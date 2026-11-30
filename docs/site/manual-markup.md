@@ -711,8 +711,8 @@ and an icon's label count separately).
 | `color`, `stroke-width`, `opacity`, `step`, `hide`, `run-time`, `lag`, `href` | | | as for connections |
 | the hand-drawn attributes, `tremble` | | | |
 
-Targets must be text, image, math, code, shapes, icons or groups of the same scope (a group's
-members cannot be targeted from outside the group). The listed ids are the attachment's
+Targets must be text, image, math, code, shapes, icons or groups of the same scope or of a group
+inside it (a member of a group may be targeted from outside the group, not the reverse). The listed ids are the attachment's
 `target`, which is not written as an attribute.
 
 ### [[icon]] and [[artwork]]

@@ -148,7 +148,9 @@ Round with pivot *r* … {step=1}
 - One direction and at most one constraint per axis are allowed; an explicit coordinate may set
   the free axis (`below:#h x=0`).
 
-References target elements of the same slide (and the same [group](groups.html)), including
+References target elements of the same slide, of the same [group](groups.html) or of a group
+inside it at any depth (an element outside a group may reference its members, which stand where
+the group put them; a member may not reference what lies outside its group), including
 later ones and hidden fragments, but never arrows, lines, braces, boxes or blobs. At the slide's
 top level they also target the slides it [includes](slides.html#includes), by their id, so
 includes stack without coordinates of their own and captions follow them:

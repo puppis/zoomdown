@@ -523,7 +523,8 @@ to 1) makes any element translucent.
 `at=[anchor:]#id[.text][.anchor]` or `at=[anchor:](x,y)` puts one anchor of the element (the prefix, or
 `anchor=`, or, on a literal point, its center, or on an element its default) on an anchor of another
 element (`center` when omitted) or on a literal point: `at=(3,-2)` centers the element there. It replaces `x`, `y` and the relative constraints below, combines with `dx`/`dy`, leaves
-the flow, and follows the same reference rules (same slide, same group, no arrows or lines).
+the flow, and follows the same reference rules (same slide, its own group or a group inside it, no
+arrows or lines).
 
 ### Relative positioning
 
@@ -615,8 +616,9 @@ element itself can conflict or be refused.
 
 A `::: {.group #id …}` container holds elements, shapes, connections, attachments and nested
 groups (no includes, subslides or directives). Members are laid out in the group's own coordinates:
-flow starts at the local origin, explicit coordinates and `at=` are local, and members may only
-reference members of the same group. The group is then one element of the slide: `x`, `y` place
+flow starts at the local origin, explicit coordinates and `at=` are local, and members may reference
+the members of their group and of the groups inside it, not elements outside it; elements outside a
+group may reference its members, at any depth, which stand where the group put them. The group is then one element of the slide: `x`, `y` place
 its `origin` (the local `(0,0)`) unless `anchor=` names a bounding-box point; relative constraints,
 `at=`, `dx`/`dy`, `width` (the members' wrapping width), `opacity`, `step`, `hide` and
 `focus-only` apply to the whole; it can be an `at=` or relative reference, an arrow endpoint and a

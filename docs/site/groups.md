@@ -28,7 +28,10 @@ groups (no includes, subslides or directives).
 ## Local coordinates
 
 Members are laid out in the group's own coordinates: flow starts at the local origin, explicit
-coordinates and `at=` are local, and members may only reference other members of the same group.
+coordinates and `at=` are local, and members may reference the members of their group and of the
+groups inside it, not elements outside it. Elements outside a group may reference its members, at
+any depth, by their ids (`[caption]{below=#member}`): they wait for the group to be placed and see
+each member where the group put it.
 Member IDs without an explicit `#id` are prefixed with the group ID (`automaton.element-2`).
 
 ## One element of the slide

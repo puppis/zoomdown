@@ -271,7 +271,9 @@ describe('phase 2 markup features', () => {
     expect(group.items.map((item) => item.id)).toEqual(['c', 'g.element-2', 'ar']);
     expect(new ASTTransformer().plan(document.slides[0])[0].changes).toEqual([{ action: 'show', target: 'g' }]);
     expect(() => parse('::: {.group #g}\n[[circle: #c x=0 y=0 radius=0.5 step=1]]\n:::')).toThrow(/Group members cannot use step/);
-    expect(() => parse('::: {.group #g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n[t]{#t below:#c}')).toThrow(/different group/);
+    // An element may reference a member of a group inside its scope, not one of a neighbouring group.
+    expect(() => parse('::: {.group #g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n[t]{#t below:#c}')).not.toThrow();
+    expect(() => parse('::: {.group #g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n::: {.group #h}\n[t]{#t below:#c}\n:::')).toThrow(/different group/);
     expect(() => parse('::: {.group #g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n[[hide: #c step=1]]')).toThrow(/group member/);
     expect(() => parse('::: {.group #g}\n[[include: #x]]\n:::')).toThrow(/nested groups only/);
     expect(() => parse('[t]{#t x=0 anchor=origin}')).toThrow(/origin is an anchor of groups/);

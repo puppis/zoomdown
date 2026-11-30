@@ -600,11 +600,12 @@ export function applyStyles(item: ElementSpec | IncludeSpec | CodeSlideSpec, sty
 }
 
 /** Resolve layout dependencies iteratively, rejecting cycles before media creation. */
-export function positionOrder(elements: Map<string, ElementSpec | IncludeSpec | CodeSlideSpec>): string[] {
+export function positionOrder(elements: Map<string, ElementSpec | IncludeSpec | CodeSlideSpec>, lift: (id: string) => string = (id) => id): string[] {
   const dependents = new Map<string, string[]>();
   const remaining = new Map<string, number>();
   for (const [identifier, item] of elements) {
-    const targets = positionTargets(item);
+    // A reference to an element inside a group counts as one to that group, placed with it.
+    const targets = new Set([...positionTargets(item)].map(lift));
     remaining.set(identifier, targets.size);
     for (const target of targets) {
       if (!dependents.has(target)) dependents.set(target, []);

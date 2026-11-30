@@ -1566,8 +1566,8 @@ export class ASTTransformer {
       };
       visit(slide.items, '');
       const scopeCheck = (ownerScope: string, target: ElementSpec, what: string, line: number): void => {
-        if (scopeOf.get(target.id) !== ownerScope) {
-          throw new MarkupError(`${what} #${target.id} belongs to a different group`, line);
+        if (!within(scopeOf, scopeOf.get(target.id) as string, ownerScope)) {
+          throw new MarkupError(`${what} #${target.id} belongs to a different group: ${REACH}`, line);
         }
       };
       for (const item of elements.values()) {
@@ -1643,7 +1643,12 @@ export class ASTTransformer {
       for (const scope of scopes) {
         const members = new Map<string, ElementSpec | IncludeSpec>([...elements].filter(([id, item]) => positionable(item) && scopeOf.get(id) === scope));
         if (scope === '') for (const [id, item] of framed) if (!members.has(id)) members.set(id, item);
-        positionOrder(members);
+        // A member of a group inside this scope stands for the group of this scope that holds it.
+        positionOrder(members, (id) => {
+          let current = id;
+          while (scopeOf.has(current) && scopeOf.get(current) !== scope && scopeOf.get(current) !== '') current = scopeOf.get(current) as string;
+          return current;
+        });
       }
       ASTTransformer._verdictSteps(slide);
       ASTTransformer._spreadEdges([...elements.values()]);
@@ -2346,7 +2351,7 @@ export class ASTTransformer {
         const target = lookup(at.target.id);
         if (!target) throw new MarkupError(`Unknown at= reference #${at.target.id}`, item.line);
         if (decoration(target)) throw new MarkupError('at= cannot reference an arrow, line, brace, box or blob', item.line);
-        if (scopeOfTarget(target) !== scope) throw new MarkupError(`#${at.target.id} belongs to a different group`, item.line);
+        if (!within(scopeOf, scopeOfTarget(target) as string, scope)) throw new MarkupError(`#${at.target.id} belongs to a different group: ${REACH}`, item.line);
         if (at.target.anchor) ASTTransformer._checkAnchorFor(target, at.target.anchor, item.line);
       }
       return;
@@ -2388,7 +2393,7 @@ export class ASTTransformer {
       const target = lookup(textReference(reference.slice(1)).id);
       if (!target) throw new MarkupError(`Unknown positioning reference ${reference}`, item.line);
       if (decoration(target)) throw new MarkupError('Positioning references cannot target an arrow, line, brace, box or blob', item.line);
-      if (scopeOfTarget(target) !== scope) throw new MarkupError(`${reference} belongs to a different group`, item.line);
+      if (!within(scopeOf, scopeOfTarget(target) as string, scope)) throw new MarkupError(`${reference} belongs to a different group: ${REACH}`, item.line);
       if (key === 'baseline-aligned' && !(target instanceof ElementSpec && TEXT_LIKE.has(target.kind))) {
         throw new MarkupError('baseline-aligned must reference text, math or code', item.line);
       }
@@ -2555,6 +2560,21 @@ export class ASTTransformer {
       });
     }
     return result;
+  }
+}
+
+/** What an element of a group may reference, said when it references more. */
+const REACH = 'an element may reference the elements of its own group (of its slide, outside groups) and of the groups inside it, at any depth, but not those of an enclosing or a neighbouring group, whose coordinates are not its own';
+
+/**
+ * Whether an element in scope `inner` (the id of the group holding it, '' at the slide's top
+ * level) lies in scope `outer` or in a group inside it, at any depth: `scopeOf` maps each
+ * element, groups included, to its scope.
+ */
+function within(scopeOf: ReadonlyMap<string, string>, inner: string, outer: string): boolean {
+  for (let scope = inner; ; scope = scopeOf.get(scope) ?? '') {
+    if (scope === outer) return true;
+    if (scope === '') return false;
   }
 }
 

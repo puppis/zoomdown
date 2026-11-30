@@ -143,6 +143,24 @@ function returnChoice(attrs: Record<string, string>): boolean | undefined {
   return undefined;
 }
 
+/**
+ * The objects a scope's references see: its own elements, then the elements inside its groups at
+ * any depth, which stand where their group put them.
+ */
+class Reach extends Map<string, Mobject> {
+  constructor(private readonly own: Map<string, Mobject>, private readonly inner: (id: string) => Mobject | undefined) {
+    super();
+  }
+
+  override get(id: string): Mobject | undefined {
+    return this.own.get(id) ?? this.inner(id);
+  }
+
+  override has(id: string): boolean {
+    return this.own.has(id) || this.inner(id) !== undefined;
+  }
+}
+
 /** A compiled markup component using normal local membership and child calls. */
 export class MarkupSlide extends Slide {
   readonly spec: SlideSpec;
@@ -369,7 +387,20 @@ export class MarkupSlide extends Slide {
       named.set(node.item.target, node);
       scope.local.set(node.item.target, node.obj);
     }
-    const references = (node: FlowNode) => [...positionTargets(node.item)].map((id) => named.get(id)).filter((target): target is FlowNode => target !== undefined);
+    // The elements inside this scope's groups, at any depth, may be referenced too: such a
+    // reference waits for the group that holds them, placed with its members, which then stand
+    // where the group put them.
+    const inside = new Map<string, FlowNode>();
+    const collect = (members: SlideItem[], holder: FlowNode): void => {
+      for (const member of members) {
+        if (!(member instanceof ElementSpec)) continue;
+        if (!named.has(member.id)) inside.set(member.id, holder);
+        if (member instanceof GroupSpec) collect(member.items, holder);
+      }
+    };
+    for (const node of nodes) if (node.item instanceof GroupSpec) collect(node.item.items, node);
+    const reach = new Reach(scope.local, (id) => (inside.has(id) ? this.elements.get(id) : undefined));
+    const references = (node: FlowNode) => [...positionTargets(node.item)].map((id) => named.get(id) ?? inside.get(id)).filter((target): target is FlowNode => target !== undefined && target !== node);
     // Whether `from` is placed, through references and the flow, from `to`.
     const reaches = (from: FlowNode, to: FlowNode): boolean => {
       const seen = new Set<FlowNode>();
@@ -509,8 +540,8 @@ export class MarkupSlide extends Slide {
         node.beside = true;
         obj.shift([0, head.obj.getTop()[1] - obj.getTop()[1], 0]);
       }
-      if (item instanceof ElementSpec) placeRelative(item, obj, scope.local, layout.gap, layout.textAnchor, layout.margin);
-      else placeRelative(item, obj, scope.local, layout.gap, 'left-baseline', layout.margin);
+      if (item instanceof ElementSpec) placeRelative(item, obj, reach, layout.gap, layout.textAnchor, layout.margin);
+      else placeRelative(item, obj, reach, layout.gap, 'left-baseline', layout.margin);
       offset(item, obj);
       const made = madeAt.get(obj);
       if (made) {
@@ -542,7 +573,7 @@ export class MarkupSlide extends Slide {
     }
     for (const item of items) {
       if (item instanceof ElementSpec && ATTACHMENTS.has(item.kind)) {
-        const obj = await located(item.line, () => this.renderer.attachment(item, scope.local, edges));
+        const obj = await located(item.line, () => this.renderer.attachment(item, reach, edges));
         if (item.attributes.href) LINKED_OBJECTS.set(obj, item.attributes.href);
         SOURCE_OBJECTS.set(obj, this.locate(item.line));
         this.elements.set(item.id, obj);
@@ -552,7 +583,7 @@ export class MarkupSlide extends Slide {
     const drawn: [ElementSpec, Mobject][] = [];
     for (const item of items) {
       if (item instanceof ElementSpec && CONNECTIONS.has(item.kind)) {
-        const obj = await located(item.line, () => this.renderer.connection(item, scope.local));
+        const obj = await located(item.line, () => this.renderer.connection(item, reach));
         drawn.push([item, obj]);
         this.elements.set(item.id, obj);
         scope.local.set(item.id, obj);
