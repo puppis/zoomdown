@@ -18,15 +18,17 @@ export function dotSpacing(width: number, height: number): number {
  * each dot is: those on the axes and, more, those where both coordinates are multiples of five
  * spacings, the origin among them.
  */
-export function designPoints(width: number, height: number): Array<{ x: number; y: number; size: number }> {
+export function designPoints(width: number, height: number, corner = false): Array<{ x: number; y: number; size: number }> {
   const step = dotSpacing(width, height);
+  // From the center, or from the top-left corner (a deck's coordinates, y downward).
   const along = (extent: number): number[] => {
+    if (corner) return Array.from({ length: Math.floor(extent / step + 1e-9) + 1 }, (_, index) => index);
     const most = Math.floor(extent / 2 / step + 1e-9);
     return Array.from({ length: 2 * most + 1 }, (_, index) => index - most);
   };
   return along(height).flatMap((j) => along(width).map((i) => ({
-    x: i * step,
-    y: j * step,
+    x: corner ? i * step - width / 2 : i * step,
+    y: corner ? height / 2 - j * step : j * step,
     size: i % 5 === 0 && j % 5 === 0 ? 2 : i === 0 || j === 0 ? 1.5 : 1,
   })));
 }
@@ -42,16 +44,16 @@ export class SlideGuides {
   /** The dots; null for a frame alone, as around a child left out of a partial rendering. */
   readonly dots: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null;
 
-  constructor(width: number, height: number, style: { color: string; frameColor: string; frameWidth: number; dots?: boolean }) {
+  constructor(width: number, height: number, style: { color: string; frameColor: string; frameWidth: number; dots?: boolean; corner?: boolean }) {
     // As thick on the screen on a slide of any size, when the camera is on it.
     this.frame = new Rectangle({ width, height, fillOpacity: 0, color: style.frameColor, strokeWidth: (style.frameWidth * width) / 16 });
-    this.dots = style.dots === false ? null : SlideGuides._dots(width, height, style.color);
+    this.dots = style.dots === false ? null : SlideGuides._dots(width, height, style.color, style.corner ?? false);
   }
 
-  private static _dots(width: number, height: number, color: string): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
+  private static _dots(width: number, height: number, color: string, corner: boolean): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
     const radius = width / 900;
     const sides = 8;
-    const points = designPoints(width, height);
+    const points = designPoints(width, height, corner);
     const positions = new Float32Array(points.length * sides * 9);
     let at = 0;
     for (const { x, y, size } of points) {
@@ -105,19 +107,29 @@ export function cameraNearness(target: { center: ArrayLike<number>; width: numbe
   return Math.max(0, 1 - zoom / 0.7) * Math.max(0, 1 - away);
 }
 
-/** Draw unit grid lines and small axis labels inside a logical canvas. */
-export function coordinateGrid(width: number, height: number): Mobject {
+/**
+ * Draw unit grid lines and small axis labels inside a logical canvas: from its center, or from its
+ * top-left corner with y downward (`corner`, a deck's coordinates), the labels along its top and
+ * left edges.
+ */
+export function coordinateGrid(width: number, height: number, corner = false): Mobject {
   const halfWidth = width / 2;
   const halfHeight = height / 2;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (let x = Math.ceil(-halfWidth); x <= Math.floor(halfWidth); x++) xs.push(x);
-  for (let y = Math.ceil(-halfHeight); y <= Math.floor(halfHeight); y++) ys.push(y);
+  // Each coordinate with the canvas point it stands at.
+  const xs: Array<[number, number]> = [];
+  const ys: Array<[number, number]> = [];
+  if (corner) {
+    for (let x = 0; x <= Math.floor(width + 1e-9); x++) xs.push([x, x - halfWidth]);
+    for (let y = 0; y <= Math.floor(height + 1e-9); y++) ys.push([y, halfHeight - y]);
+  } else {
+    for (let x = Math.ceil(-halfWidth); x <= Math.floor(halfWidth); x++) xs.push([x, x]);
+    for (let y = Math.ceil(-halfHeight); y <= Math.floor(halfHeight); y++) ys.push([y, y]);
+  }
   const lines = new VGroup();
-  for (const x of xs) {
+  for (const [, x] of xs) {
     lines.add(new Line({ start: [x, -halfHeight, 0], end: [x, halfHeight, 0], color: '#D3D3D3', strokeWidth: 0.6 }));
   }
-  for (const y of ys) {
+  for (const [, y] of ys) {
     lines.add(new Line({ start: [-halfWidth, y, 0], end: [halfWidth, y, 0], color: '#D3D3D3', strokeWidth: 0.6 }));
   }
   const labels = new Group();
@@ -135,7 +147,9 @@ export function coordinateGrid(width: number, height: number): Mobject {
     ]);
     labels.add(label);
   };
-  for (const x of xs) addLabel(x, [x, -0.16, 0]);
-  for (const y of ys) if (y !== 0) addLabel(y, [0.16, y, 0]); // The origin is labelled on the horizontal axis.
+  // Along the axes through the origin; from a corner, along the edges that meet there.
+  const [axisX, axisY] = corner ? [-halfWidth, halfHeight] : [0, 0];
+  for (const [value, x] of xs) addLabel(value, [x, axisY - 0.16, 0]);
+  for (const [value, y] of ys) if (value !== 0) addLabel(value, [axisX + 0.16, y, 0]); // The origin is labelled on the horizontal axis.
   return new Group(lines, labels);
 }

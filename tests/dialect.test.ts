@@ -117,14 +117,20 @@ describe('the migration', () => {
     expect(text).toContain('  font-size: 24');
     expect(text).toContain('Text {#t below=#x font-size=20 start-here}');
     expect(text).toContain('[[move-along: #x, step=1, path=#p, rate=ease-in]]');
-    // One coordinate of an include that stood by its center: it says so.
-    expect(text).toContain('[[include: Orbit x=1 anchor=center]]');
+    // What changed meaning is left alone unless the release the deck was written for is known.
+    expect(text).toContain('[[include: Orbit x=1]]');
     expect(text).toContain('Some text [more] {x=1}');
     expect(text).toContain('`below:#code` and $a_b=1$ and label="x_y=2"');
     expect(text).toContain('```python {#l font-size=12}\nk_v=1');
     expect(text).toContain('$$ x $$ {#f x=1}');
     expect(text.split('\n')).toHaveLength(deck.split('\n').length);
     expect(changes['below:#a is below=#a']).toBe(1);
+    // Written for 0.8.21: an include stood by its center, and coordinates started at the slide's
+    // center (16 × 9), y upward; an omitted axis of an include was 0.
+    const former = migrateMarkup(deck, { from: '0.8.21' }).text;
+    expect(former).toContain('[[include: Orbit x=9 anchor=center y=4.5]]');
+    expect(former).toContain('Some text [more] {x=9}');
+    expect(former).toContain('$$ x $$ {#f x=9}');
     expect(migrateSettings('styles:\n  big: \'font_size=40\'\nlayout:\n  codeFont: Mono').text).toBe('styles:\n  big: \'font-size=40\'\nlayout:\n  code-font: Mono');
   });
 
@@ -142,7 +148,7 @@ describe('the migration', () => {
     const report = await migrateFiles(['/d/course.yaml', '/d/talk/slides.zd'], files);
     expect(report.decks).toEqual([{ path: '/d/talk/slides.zd', error: null }]);
     expect(disk.get('/d/talk/slides.zd')).toContain('Text {.note below=#h}');
-    expect(disk.get('/d/talk/slides.zd')).toContain('[[include: #b x=4 width=3 anchor=center]]');
+    expect(disk.get('/d/talk/slides.zd')).toContain('[[include: #b x=4 width=3]]');
     expect(disk.get('/d/course.yaml')).toContain('font-size: 24');
     // A deck that would read differently is left as it was.
     disk.set('/d/talk/other.zd', '::: slide {#o}\nA [span]{color=RED x=1} inside\n:::\n');

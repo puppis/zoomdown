@@ -140,7 +140,7 @@ export class LayoutConfig {
     this.haloBridgeTolerance = options.haloBridgeTolerance ?? 0.2;
     this.animationTime = options.animationTime ?? DEFAULT_ANIMATION_TIME;
     this.defaultSlideSize = options.defaultSlideSize ?? Slide.defaultSize;
-    this.textAnchor = options.textAnchor ?? 'left-baseline';
+    this.textAnchor = options.textAnchor ?? 'top-left';
     this.steps = options.steps ?? 'explicit';
     if (this.steps !== 'explicit' && this.steps !== 'sequential') throw new Error('steps must be explicit or sequential');
     // A step never changes the size of a text: the setting that sized captions by their tile is gone.
@@ -216,8 +216,41 @@ export function sketchOptions(
   };
 }
 
+/**
+ * Where the coordinates of a scope stand on the canvas they are drawn on: the canvas point of the
+ * scope's origin (a slide's top-left corner, the start of a group's flow), y growing downward. The
+ * canvas is manim-web's, centered with y upward; the markup's coordinates enter it through a frame.
+ */
+export interface Frame {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The frame of a group or a cell: its own origin, where its flow starts. */
+export const LOCAL_FRAME: Frame = { x: 0, y: 0 };
+
+/** The frame of a slide `width` by `height`: its top-left corner. */
+export function slideFrame(width: number, height: number): Frame {
+  return { x: -width / 2, y: height / 2 };
+}
+
+/** A point of a scope, (x, y) with y downward, where it stands on the canvas. */
+export function onCanvas(frame: Frame, point: readonly number[]): [number, number, number] {
+  return [frame.x + point[0], frame.y - point[1], 0];
+}
+
+/** The points of a polyline or a polygon, on the canvas. */
+function shapePoints(element: ElementSpec, frame: Frame, minimum = 2): Array<[number, number, number]> {
+  return polylinePoints(element.attributes.points, element.line, minimum).map((point) => onCanvas(frame, point));
+}
+
+/** The center of an arc's circle, on the canvas. */
+function arcCenter(element: ElementSpec, frame: Frame): [number, number, number] {
+  return onCanvas(frame, [Number(element.attributes.x ?? 0), Number(element.attributes.y ?? 0)]);
+}
+
 /** The hand-drawn counterpart of a crisp shape, remembering the exact geometry for paths. */
-function sketchShape(element: ElementSpec, crisp: VMobject, options: SketchOptions): Mobject {
+function sketchShape(element: ElementSpec, crisp: VMobject, options: SketchOptions, frame: Frame): Mobject {
   const attrs = element.attributes;
   let rough;
   switch (element.kind) {
@@ -234,27 +267,41 @@ function sketchShape(element: ElementSpec, crisp: VMobject, options: SketchOptio
       rough = sketch.ellipse(Number(attrs.width), Number(attrs.height), options);
       break;
     case 'polygon':
-      rough = sketch.polygon(polylinePoints(attrs.points, element.line, 3), options);
+      rough = sketch.polygon(shapePoints(element, frame, 3), options);
       break;
-    case 'arc':
-      rough = sketch.arc([Number(attrs.x ?? 0), Number(attrs.y ?? 0)], Number(attrs.radius), Number(attrs.start_angle ?? 0), Number(attrs.angle), options);
+    case 'arc': {
+      const center = arcCenter(element, frame);
+      rough = sketch.arc([center[0], center[1]], Number(attrs.radius), Number(attrs.start_angle ?? 0), Number(attrs.angle), options);
       break;
+    }
     default:
-      rough = sketch.polyline(polylinePoints(attrs.points, element.line), options);
+      rough = sketch.polyline(shapePoints(element, frame), options);
   }
   (rough as OutlineMobject).markupOutline = crisp;
   return rough;
 }
 
 /**
- * The anchor name an item is positioned by: its `anchor` attribute, else the text default for text,
- * the local origin for a group, or the center.
+ * The anchor an item is placed by at a point (`x`, `y`, `at=(x,y)`): its `anchor` attribute, else
+ * its top-left corner (a text's is `text-anchor`, top-left by default), a group's local origin (the
+ * top-left corner of its flow), or an arc's center, the center of its circle.
  */
-export function elementAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, textAnchor = 'left-baseline'): string {
+export function elementAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, textAnchor = 'top-left'): string {
   const explicit = item.attributes.anchor;
   if (explicit) return explicit;
   if (item instanceof GroupSpec) return 'origin';
-  // A layout container, as a group's flow, starts at its top-left corner; so does a child's view.
+  if (item instanceof ElementSpec && item.kind === 'arc') return 'center';
+  return item instanceof ElementSpec && TEXT_LIKE.has(item.kind) ? textAnchor : 'top-left';
+}
+
+/**
+ * The anchor an item lands by on another element (`at=#id`): its `anchor` attribute, else its
+ * center, a text's `text-anchor`, a group's origin, a child's view's and a layout's top-left corner.
+ */
+export function centeredAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, textAnchor = 'top-left'): string {
+  const explicit = item.attributes.anchor;
+  if (explicit) return explicit;
+  if (item instanceof GroupSpec) return 'origin';
   if (standsByCorner(item)) return 'top-left';
   return item instanceof ElementSpec && TEXT_LIKE.has(item.kind) ? textAnchor : 'center';
 }
@@ -396,26 +443,25 @@ export function anchorPoint(obj: Mobject, anchor: string): [number, number, numb
   return [x, y, center[2]];
 }
 
-/**
- * The anchor of an element that `at=` lands: the one it names; on a point, the element's center
- * unless `anchor=` names another; on an element, the element's own anchor.
- */
-/** Whether an item stands by its top-left corner unless it names an anchor: a child's view (an include) and a layout container. */
+/** Whether an item stands by its top-left corner on another element too: a child's view (an include) and a layout container. */
 export function standsByCorner(item: ElementSpec | IncludeSpec | CodeSlideSpec): boolean {
   return item instanceof IncludeSpec || item instanceof CodeSlideSpec || item instanceof LayoutSpec;
 }
 
-export function atAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, at: AtExpression, textAnchor = 'left-baseline'): string {
+/**
+ * The anchor of an element that `at=` lands: the one it names; at a point, the one it stands by at
+ * a point; at a corner of the slide, its own corner of that side; on an element, its center.
+ */
+export function atAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, at: AtExpression, textAnchor = 'top-left'): string {
   if (at.anchor) return at.anchor;
-  // At a point an element stands by its center, a child's view and a layout by their top-left corner.
-  if ('point' in at.target && !item.attributes.anchor) return standsByCorner(item) ? 'top-left' : 'center';
+  if ('point' in at.target) return elementAnchor(item, textAnchor);
   // At a corner of the slide, an element fills it: its own corner of that side lands there.
-  if ('id' in at.target && at.target.id in SLIDE_CORNERS && !item.attributes.anchor) return SLIDE_CORNERS[at.target.id];
-  return elementAnchor(item, textAnchor);
+  if (at.target.id in SLIDE_CORNERS && !item.attributes.anchor) return SLIDE_CORNERS[at.target.id];
+  return centeredAnchor(item, textAnchor);
 }
 
 /** Return an item's anchor point from current geometry, including uniform text scaling. */
-export function positionAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, obj: Mobject, textAnchor = 'left-baseline'): [number, number, number] {
+export function positionAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, obj: Mobject, textAnchor = 'top-left'): [number, number, number] {
   return anchorPoint(obj, elementAnchor(item, textAnchor));
 }
 
@@ -453,8 +499,9 @@ export function placeRelative(
   obj: Mobject,
   objects: Map<string, Mobject>,
   gap: number,
-  textAnchor = 'left-baseline',
+  textAnchor = 'top-left',
   edgeGap = gap,
+  frame: Frame = LOCAL_FRAME,
 ): void {
   const attrs = item.attributes;
   if ('at' in attrs) {
@@ -463,7 +510,7 @@ export function placeRelative(
     const reference = 'point' in at.target ? null : referenced(objects, at.target);
     // A text is aimed at its baseline (in the middle), anything else at its center.
     const target = reference === null
-      ? (at.target as { point: [number, number, number] }).point
+      ? onCanvas(frame, (at.target as { point: [number, number, number] }).point)
       : anchorPoint(reference, (at.target as { anchor: string | null }).anchor ?? (textLines(reference) ? 'baseline' : 'center'));
     const mine = anchorPoint(obj, atAnchor(item, at, textAnchor));
     obj.shift([target[0] - mine[0], target[1] - mine[1], 0]);
@@ -535,10 +582,15 @@ export function placeRelative(
     if (key in attrs) {
       const point = positionAnchor(item, obj, textAnchor);
       const delta: [number, number, number] = [0, 0, 0];
-      delta[axis] = Number(attrs[key]) - point[axis];
+      delta[axis] = canvasAxis(frame, axis, Number(attrs[key])) - point[axis];
       obj.shift(delta);
     }
   }
+}
+
+/** One coordinate of a scope (axis 0 for x, 1 for y, which grows downward) on the canvas. */
+export function canvasAxis(frame: Frame, axis: 0 | 1, value: number): number {
+  return axis === 0 ? frame.x + value : frame.y - value;
 }
 
 /** What a renderer is made with: the layout, the document's base path, macros, preloaded assets, and the deck's library folders and modules. */
@@ -1153,8 +1205,9 @@ export class MarkupRenderer {
   }
 
   /** Create one local mobject; connections follow anchor layout. */
-  async make(element: ElementSpec, maxWidth: number, options: { columns?: SharedColumns } = {}): Promise<Mobject> {
+  async make(element: ElementSpec, maxWidth: number, options: { columns?: SharedColumns; frame?: Frame } = {}): Promise<Mobject> {
     const attrs = element.attributes;
+    const frame = options.frame ?? LOCAL_FRAME;
     const size = this._size(element);
     const width = numberValue(attrs, 'width', element.line, maxWidth) as number;
     const color = attrs.color ? parseColor(attrs.color) : this.layout.color;
@@ -1217,14 +1270,14 @@ export class MarkupRenderer {
       } else if (element.kind === 'ellipse') {
         obj = new Ellipse({ width: Number(attrs.width), height: Number(attrs.height) });
       } else if (element.kind === 'polygon') {
-        obj = new Polygon({ vertices: polylinePoints(attrs.points, element.line, 3), closed: true });
+        obj = new Polygon({ vertices: shapePoints(element, frame, 3), closed: true });
       } else if (element.kind === 'arc') {
         obj = new Arc({
           radius: Number(attrs.radius), startAngle: Number(attrs.start_angle ?? 0), angle: Number(attrs.angle),
-          center: [Number(attrs.x ?? 0), Number(attrs.y ?? 0), 0],
+          center: arcCenter(element, frame),
         });
       } else {
-        obj = new VMobject().setPointsAsCorners(polylinePoints(attrs.points, element.line));
+        obj = new VMobject().setPointsAsCorners(shapePoints(element, frame));
       }
       const shape = obj as VMobject;
       const strokeWidth = Number(attrs.stroke_width ?? 2);
@@ -1239,15 +1292,16 @@ export class MarkupRenderer {
         setGradientFill(shape, stops, (attrs.gradient_direction as GradientDirection | undefined) ?? 'right');
       } else shape.setFill(fillColor, fillOpacity);
       const sketchy = sketchOptions(element, { color, strokeWidth, fillColor, fillOpacity }, element.kind === 'dot' ? 'solid' : undefined);
-      if (sketchy) obj = sketchShape(element, shape, sketchy);
+      if (sketchy) obj = sketchShape(element, shape, sketchy, frame);
       if (element.kind === 'circle' || element.kind === 'dot' || element.kind === 'ellipse') (obj as RoundMobject).markupRound = true;
       if (element.kind === 'arc') {
         // An arc is placed, and met, by the center of its circle, which is not its box's.
         const box = obj.getCenter();
+        const center = arcCenter(element, frame);
         const [width, height] = [obj.getWidth(), obj.getHeight()];
         (obj as ArcMobject).markupCircle = [
-          width > 1e-9 ? (Number(attrs.x ?? 0) - box[0]) / width : 0,
-          height > 1e-9 ? (Number(attrs.y ?? 0) - box[1]) / height : 0,
+          width > 1e-9 ? (center[0] - box[0]) / width : 0,
+          height > 1e-9 ? (center[1] - box[1]) / height : 0,
         ];
       }
       if (attrs.label || attrs.sublabel) obj = await this._shapeLabels(element, obj, size, color);
@@ -1602,7 +1656,7 @@ export class MarkupRenderer {
    * (`bend`), a loop (`loop`), wavy (`wavy`) or through points (`via`), with an arrow's tip
    * (`tip`) a filled triangle, open or none.
    */
-  async connection(element: ElementSpec, objects: Map<string, Mobject>): Promise<Mobject> {
+  async connection(element: ElementSpec, objects: Map<string, Mobject>, frame: Frame = LOCAL_FRAME): Promise<Mobject> {
     const attrs = element.attributes;
     const [start, end] = ['from', 'to'].map((key) => connectionEnd(attrs[key], element.line));
     // An arrow to a labeled icon aims at the icon itself, not at the box of icon and label together.
@@ -1612,7 +1666,7 @@ export class MarkupRenderer {
     const anchorOf = (side: typeof start) => (Array.isArray(side) ? null : side.anchor);
     // An end at a named anchor is that point; any other end of an element aims from its center.
     const at = (obj: Mobject | null, side: typeof start): [number, number, number] => {
-      if (!obj) return side as [number, number, number];
+      if (!obj) return onCanvas(frame, side as [number, number, number]);
       const anchor = anchorOf(side);
       return anchor ? anchorPoint(obj, anchor) : shapeFrame(obj).center;
     };
@@ -1666,7 +1720,7 @@ export class MarkupRenderer {
       } else if (isArrow && tip !== 'triangle') path = new Spline([lineCubic([start3[0], start3[1]], [end3[0], end3[1]])]);
     } else {
       // A curve: the space at each end is measured along it.
-      const curve = curvePath(element, source, target, [a[0], a[1]], [b[0], b[1]], !!anchorOf(start), !!anchorOf(end));
+      const curve = curvePath(element, source, target, [a[0], a[1]], [b[0], b[1]], !!anchorOf(start), !!anchorOf(end), frame);
       const [from, to] = endGaps(element, curve.length);
       path = from > 0 || to > 0 ? curve.part(from, curve.length - to) : curve;
     }
@@ -1781,7 +1835,7 @@ const LOOP_REACH = 1;
  * other; a curve through points is cut where it leaves the first element and where it last
  * enters the second.
  */
-function curvePath(element: ElementSpec, source: Mobject | null, target: Mobject | null, a: Vec, b: Vec, anchoredStart: boolean, anchoredEnd: boolean): Spline {
+function curvePath(element: ElementSpec, source: Mobject | null, target: Mobject | null, a: Vec, b: Vec, anchoredStart: boolean, anchoredEnd: boolean, frame: Frame): Spline {
   const attrs = element.attributes;
   const looseness = numberValue(attrs, 'looseness', element.line, 1) as number;
   const border = (obj: Mobject | null, anchored: boolean, from: Vec, angle: number): Vec => {
@@ -1805,7 +1859,8 @@ function curvePath(element: ElementSpec, source: Mobject | null, target: Mobject
     const reach = Math.max(LOOP_REACH, 1.6 * Math.hypot(to[0] - from[0], to[1] - from[1])) * looseness;
     return new Spline([loopCubic(from, to, out, into, reach)]);
   }
-  const curve = new Spline(throughPoints([a, ...viaPoints(attrs.via, a), b]));
+  // The points of via= are the scope's, y downward, as a step from the point before is.
+  const curve = new Spline(throughPoints([a, ...viaPoints(attrs.via, a, [frame.x, frame.y], -1), b]));
   let from = 0;
   let to = curve.length;
   if (source && !anchoredStart) {

@@ -105,15 +105,15 @@ describe('an align block', () => {
   });
 
   it('is placed by its first row, under which the others flow', async () => {
-    const placed = await slide('', `${align('a && b {#a}\n\nc && d {#c}', '{x=2 y=1}')}`);
+    const placed = await slide('', `${align('a && b {#a}\n\nc && d {#c}', '{at=left-baseline:(10,3.5)}')}`);
     expect(element(placed, 'c').getLeft()[0]).toBeCloseTo(element(placed, 'a').getLeft()[0], 6);
     expect(baselineY(element(placed, 'a'))).toBeCloseTo(1, 6);
     expect(baselineY(element(placed, 'c'))).toBeLessThan(1);
     // An x alone is every row's, in the flow.
-    const column = await slide('', `Before {#before}\n\n${align('a && b {#a}\n\nc && d {#c}', '{x=2}')}`);
+    const column = await slide('', `Before {#before}\n\n${align('a && b {#a}\n\nc && d {#c}', '{x=10}')}`);
     expect(element(column, 'c').getLeft()[0]).toBeCloseTo(element(column, 'a').getLeft()[0], 6);
     expect(baselineY(element(column, 'c'))).toBeLessThan(baselineY(element(column, 'a')));
-    const under = await slide('', `[Before]{#before x=1 y=2}\n\n${align('a && b {#a}\n\nc && d {#c}', '{below=#before left-aligned=#before}')}`);
+    const under = await slide('', `[Before]{#before at=left-baseline:(9,2.5)}\n\n${align('a && b {#a}\n\nc && d {#c}', '{below=#before left-aligned=#before}')}`);
     expect(element(under, 'a').getLeft()[0]).toBeCloseTo(element(under, 'before').getLeft()[0], 6);
     expect(element(under, 'c').getLeft()[0]).toBeCloseTo(element(under, 'before').getLeft()[0], 6);
   });

@@ -16,13 +16,13 @@ const near = (a: number[], b: number[]) => {
 describe('labels on shapes', () => {
   it('put a label in the middle and a sublabel below, where the texts placed against the shape stood', async () => {
     const before = await slide('', [
-      '[[circle: #A x=1 y=0.5 radius=0.34 color=#1f3d7a]]',
+      '[[circle: #A at=center:(9,4) radius=0.34 color=#1f3d7a]]',
       '',
       '[A]{#letter at=center:#LAST color=#1f3d7a}',
       '',
-      '[Alice]{#who at=top:#A.bottom dy=-0.08 font-size=20}',
+      '[Alice]{#who at=top:#A.bottom dy=0.08 font-size=20}',
     ].join('\n'));
-    const after = await slide('', '[[circle: #N x=1 y=0.5 radius=0.34 color=#1f3d7a label="A" sublabel="Alice" sublabel-buff=0.08 sublabel-font-size=20 sublabel-color=#000000]]');
+    const after = await slide('', '[[circle: #N at=center:(9,4) radius=0.34 color=#1f3d7a label="A" sublabel="Alice" sublabel-buff=0.08 sublabel-font-size=20 sublabel-color=#000000]]');
     const [circle, letter, who] = parts(element(after, 'N'));
     near(circle.getCenter(), element(before, 'A').getCenter());
     near(letter.getCenter(), element(before, 'letter').getCenter());
@@ -31,7 +31,7 @@ describe('labels on shapes', () => {
   });
 
   it('place the shape by its own anchors, whatever the labels add to its box', async () => {
-    const built = await slide('', '[[rectangle: #R x=-2 y=1 width=2 height=1 anchor=top-left sublabel="a long name under the box"]]\n\n[[dot: #D at=center:#R]]');
+    const built = await slide('', '[[rectangle: #R x=6 y=3.5 width=2 height=1 anchor=top-left sublabel="a long name under the box"]]\n\n[[dot: #D at=center:#R]]');
     const box = element(built, 'R');
     near(anchorPoint(box, 'top-left'), [-2, 1]);
     near(element(built, 'D').getCenter(), [-1, 0.5]);
@@ -41,9 +41,9 @@ describe('labels on shapes', () => {
 
   it('put labels on any side, and arrows still reach the shape', async () => {
     const built = await slide('', [
-      '[[circle: #P x=-3 y=0 radius=0.5 label="p" label-side=left label-buff=0.2 sublabel="q" sublabel-side=above]]',
+      '[[circle: #P at=center:(5,4.5) radius=0.5 label="p" label-side=left label-buff=0.2 sublabel="q" sublabel-side=above]]',
       '',
-      '[[circle: #Q x=3 y=0 radius=0.5]]',
+      '[[circle: #Q at=center:(11,4.5) radius=0.5]]',
       '',
       '[[arrow: #P -> #Q, #pq buff=0]]',
     ].join('\n'));

@@ -172,6 +172,13 @@ export class Slide {
   preview: boolean;
   /** Drawn for its design, with a frame and faint dots at its coordinates; null follows the parent. */
   debug: boolean | null;
+  /**
+   * Whether the coordinates its author writes start at its top-left corner with y downward, as a
+   * deck's do; a slide written in code takes manim-web's, from its center with y upward.
+   */
+  get cornerCoordinates(): boolean {
+    return false;
+  }
   /** Where the slide is defined in the deck's source, when it was written in Markdown. */
   source: SourceLocation | null = null;
   /** Where the parent places the slide (its include or subslide directive), when written in Markdown. */

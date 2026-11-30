@@ -36,10 +36,12 @@ page, as a PDF opened in the player is.
 
 ## Coordinates
 
-Inside a slide, coordinates are the slide's own: the origin is the center of the canvas, `x` grows
-to the right and `y` upwards, and one unit is one unit of the canvas whatever the zoom level. Text
-is positioned by its left edge and first baseline, images and shapes by their center, and any
-element can choose another anchor. Children are placed by the center of their viewport.
+Inside a slide, coordinates are the slide's own: the origin is the top-left corner of the canvas,
+`x` grows to the right and `y` downward, as in Figma, and one unit is one unit of the canvas
+whatever the zoom level. An element placed by a point stands by its top-left corner, text,
+images, shapes and children alike, and any element can choose another anchor; an axis it does not
+give is the flow's. Slides written in code keep manim-web's coordinates, from the center with `y`
+upward.
 
 ## Stops, clips and recording
 

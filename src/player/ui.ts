@@ -4362,7 +4362,12 @@ export class PlayerUI {
     const world = stage.pixelToWorld(clientX - bounds.left, clientY - bounds.top);
     const [x, y] = ctx.toLocal([world.x, world.y, 0]);
     const spec = (ctx.slide as { spec?: { id?: string } }).spec;
-    return { point: { x, y, clientX, clientY }, slide: spec?.id ? `#${spec.id}` : ctx.slide.name };
+    // A deck's coordinates start at the slide's top-left corner, y downward; code keeps manim-web's.
+    const slide = ctx.slide;
+    const point = slide.cornerCoordinates
+      ? { x: x + slide.width / 2, y: slide.height / 2 - y, clientX, clientY }
+      : { x, y, clientX, clientY, up: true };
+    return { point, slide: spec?.id ? `#${spec.id}` : slide.name };
   }
 
   /** The measure's label at the pointer, or none. */

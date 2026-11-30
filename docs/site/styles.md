@@ -19,7 +19,7 @@ callout: color=ORANGE font-size=30
 :::
 
 [A side remark]{.footnote below=#body left-aligned=#body}
-[Look here]{#c .callout x=0 y=-2}
+[Look here]{#c .callout x=8 y=6.5}
 ```
 
 A **style** is a named set of attributes. Styles are defined under `styles` in the front

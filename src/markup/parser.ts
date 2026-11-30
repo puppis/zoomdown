@@ -15,7 +15,7 @@ import {
   LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
-  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, LayoutSpec, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LAYOUT_KINDS, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, formerSpelling, readingLegacy, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
+  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, LayoutSpec, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LAYOUT_KINDS, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
   type CellAlignment,
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
@@ -884,13 +884,16 @@ export class MarkupParser {
     }
     const offsets = processes.map((_, i) => (gaps.length === 1 ? i * gaps[0] : gaps.slice(0, i).reduce((sum, gap) => sum + gap, 0)));
     const number = (value: number) => String(Number(value.toFixed(9)));
+    // y grows downward (upward in a deck read as it was written before coordinates started at the
+    // top-left corner, to migrate it).
+    const down = writtenBefore(MEANING_CHANGES.cornerCoordinates) ? -1 : 1;
     const at = (process: string, time: number): [number, number] => {
       const along = (time * extent) / span;
       const across = offsets[processes.indexOf(process)];
-      if (direction === 'right') return [x0 + along, y0 - across];
-      if (direction === 'left') return [x0 - along, y0 - across];
-      if (direction === 'down') return [x0 + across, y0 - along];
-      return [x0 + across, y0 + along];
+      if (direction === 'right') return [x0 + along, y0 + down * across];
+      if (direction === 'left') return [x0 - along, y0 + down * across];
+      if (direction === 'down') return [x0 + across, y0 + down * along];
+      return [x0 + across, y0 - down * along];
     };
     const point = (process: string, time: number) => `(${at(process, time).map(number).join(',')})`;
     // A process's name stands at the start of its lifeline, 0.2 before it.
@@ -898,8 +901,8 @@ export class MarkupParser {
       const [x, y] = at(process, 0);
       if (direction === 'right') return `right:(${number(x - 0.2)},${number(y)})`;
       if (direction === 'left') return `left:(${number(x + 0.2)},${number(y)})`;
-      if (direction === 'down') return `bottom:(${number(x)},${number(y + 0.2)})`;
-      return `top:(${number(x)},${number(y - 0.2)})`;
+      if (direction === 'down') return `bottom:(${number(x)},${number(y - down * 0.2)})`;
+      return `top:(${number(x)},${number(y + down * 0.2)})`;
     };
     const base = `${prefix}${attrs.id ?? `timeline-${line}`}`;
     const who = `(${processes.join('|')})`;
@@ -1009,7 +1012,8 @@ export class MarkupParser {
       if (happened) {
         const tail = MarkupParser._tail(happened[3], at);
         const [x, y] = point(happened[1], Number(happened[2])).slice(1, -1).split(',');
-        const own: Attributes = { ...tail.attrs, x, y };
+        // An event's dot stands by its center on its point.
+        const own: Attributes = { anchor: 'center', ...tail.attrs, x, y };
         if (tail.label !== null) own.sublabel = tail.label;
         // An event without a dot (dot=false, or the block's event_dot=false): its label at the point alone.
         const dot = own.dot ?? dots;
@@ -1061,7 +1065,9 @@ export class MarkupParser {
           if ('id' in tail.attrs) throw new MarkupError(`A node is named by its line, A (x,y), not by #${tail.attrs.id}`, at);
           const name = placed[1] ?? null;
           if (name !== null && GROUP_ANCHORS.has(name)) throw new MarkupError(`A node may not be named after an anchor: ${name}`, at);
-          const own: Attributes = { ...this._drawn(tail.attrs, tail.words), at: `(${number(x0 + scale * Number(placed[2]))},${number(y0 + scale * Number(placed[3]))})` };
+          // A node stands by its center on its point.
+          const drawnAttrs = this._drawn(tail.attrs, tail.words);
+          const own: Attributes = { ...drawnAttrs, at: `${drawnAttrs.anchor ? '' : 'center:'}(${number(x0 + scale * Number(placed[2]))},${number(y0 + scale * Number(placed[3]))})` };
           const label = tail.label ?? (attrs.labels === 'true' ? name : null);
           if (label !== null && label !== '') own.label = label;
           const element = this._directiveNode(drawn[1], `${base}.${name ?? k + 1}`, own, attrs, at);
@@ -1076,7 +1082,8 @@ export class MarkupParser {
         const name = placed[1] ?? null;
         if (name !== null && GROUP_ANCHORS.has(name)) throw new MarkupError(`A node may not be named after an anchor: ${name}`, at);
         const kind = ['circle', 'rectangle', 'ellipse', 'dot'].includes(tail.words[0]) ? (tail.words.shift() as string) : 'circle';
-        const own: Attributes = { ...tail.attrs, x: number(x0 + scale * Number(placed[2])), y: number(y0 + scale * Number(placed[3])) };
+        // A node stands by its center on its point.
+        const own: Attributes = { anchor: 'center', ...tail.attrs, x: number(x0 + scale * Number(placed[2])), y: number(y0 + scale * Number(placed[3])) };
         const label = tail.label ?? (attrs.labels === 'true' ? name : null);
         if (label !== null && label !== '') own.label = label;
         make(`${base}.${name ?? k + 1}`, kind, this._drawn(own, tail.words), 'node', at);
@@ -1679,7 +1686,7 @@ export class ASTTransformer {
             resolveLast(item, last, where);
             ASTTransformer._fit(item);
             // A child's view stood by its center once: read so, to migrate, where it gives a position of its own.
-            if (readingLegacy()) ASTTransformer._formerCenter(item.attributes, item.line);
+            if (writtenBefore(MEANING_CHANGES.includeCorner)) ASTTransformer._formerCenter(item.attributes, item.line);
             if (item instanceof IncludeSpec && before instanceof IncludeSpec && !LAYOUT_HOLDER.has(item)) ASTTransformer._row(item, before);
             before = item;
             previous = this._sequence(item, previous);
@@ -1689,7 +1696,7 @@ export class ASTTransformer {
           } else if (scope) throw new MarkupError('Groups cannot contain directives', item.line);
           else {
             // An include was animated by its center once: read so, to migrate, where the animation places it.
-            if (readingLegacy() && item instanceof ActionSpec && item.action === 'animate' && slide.items.some((other) => other instanceof IncludeSpec && other.target === item.target)) {
+            if (writtenBefore(MEANING_CHANGES.includeCorner) && item instanceof ActionSpec && item.action === 'animate' && slide.items.some((other) => other instanceof IncludeSpec && other.target === item.target)) {
               ASTTransformer._formerCenter(item.attributes, item.line);
             }
             previous = this._sequence(item, previous);
@@ -2603,15 +2610,12 @@ export class ASTTransformer {
 
   /**
    * Whether the flow sets an element's height, after the block before it: nothing sets its y or a
-   * vertical alignment, and it is no point-defined shape nor, placed by a coordinate, anything but
-   * text anchored off its center.
+   * vertical alignment, and it is no point-defined shape.
    */
   private static _flowsDown(item: ElementSpec | IncludeSpec | CodeSlideSpec): boolean {
     const attrs = item.attributes;
     if ('y' in attrs || 'at' in attrs || Object.keys(attrs).some((key) => VERTICAL_POSITION.has(key) || key in NEIGHBORS)) return false;
-    if (!(item instanceof ElementSpec)) return !('x' in attrs);
-    if (item.kind === 'polyline' || item.kind === 'polygon') return false;
-    return !('x' in attrs) || (TEXT_LIKE.has(item.kind) && attrs.anchor !== 'center');
+    return !(item instanceof ElementSpec && ['polyline', 'polygon', 'arc'].includes(item.kind));
   }
 
   private static _change(action: StepChange['action'], target: string, attrs: Attributes): StepChange {

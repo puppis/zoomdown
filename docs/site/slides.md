@@ -11,7 +11,7 @@ description: Slide containers, canvas sizes, includes, visit order, start and pr
 ::: slide {#overview title="Lecture overview" width=20}
 # Introduction
 
-[[include: #chapter at=center:(4,-1) width=8 angle=0.1 step=2]]
+[[include: #chapter at=center:(14,6.625) width=8 angle=0.1 step=2]]
 :::
 
 ::: slide {#chapter}
@@ -41,8 +41,9 @@ choose a different aspect ratio.
 ::: slide {#square width=10 height=10}
 ```
 
-`flow-top` and `flow-left` set where the slide's flow starts: the distance from the top edge to the
-top of the first flowing block, and from the left edge to the flow's left edge. Both default to
+`flow-top` and `flow-left` set where the slide's flow starts: the `y` of the top of the first
+flowing block and the `x` of the flow's left edge, which are their distances from the top and
+left edges. Both default to
 `layout.margin` and leave the canvas and its coordinates as they are
 ([Positioning](positioning.html#flow)).
 
@@ -53,7 +54,7 @@ top of the first flowing block, and from the left edge to the flow's left edge. 
 ## Includes
 
 ```markdown
-[[include: #diagram at=center:(4.5,-2) width=9 angle=0.08]]
+[[include: #diagram at=center:(12.5,6.5) width=9 angle=0.08]]
 [[include: #notes below=#heading left-aligned=#heading width=6 step=1]]
 ```
 
@@ -80,7 +81,7 @@ or against another element, such as a label placed over a group of tiles. A bloc
 (a paragraph without a position) ends the row.
 
 ```markdown
-[[include: #bitcoin x=-7.7 y=0.9 anchor=top-left width=2.6]]
+[[include: #bitcoin x=0.3 y=3.6 anchor=top-left width=2.6]]
 [[include: #double-spending buff=0.6]]
 [[include: #pow buff=0.6]]
 ```
@@ -97,7 +98,7 @@ includes ([Layouts](manual-markup.html#layouts)), and was once written `::: tile
 buff=0.5}`, which `zoomdown migrate` rewrites.
 
 ```markdown
-::: grid {columns=3 column-width=3.5 gap=0.5 x=-7 y=3}
+::: grid {columns=3 column-width=3.5 gap=0.5 x=1 y=1.5}
 [[include: #mining]]
 [[include: #forks]]
 [[include: #attacks]]
@@ -122,7 +123,7 @@ clicks come after them; with [sequential steps](fragments.html#steps-that-follow
 verdicts stand outside the count, the element after an include counting from its visit.
 
 ```markdown
-[[include: #bitcoin x=-7.7 y=0.9 anchor=top-left width=2.6 verdict="a public ledger of transactions"]]
+[[include: #bitcoin x=0.3 y=3.6 anchor=top-left width=2.6 verdict="a public ledger of transactions"]]
 [[include: #double-spending buff=0.6 verdict="a shared ledger is not enough"]]
 ```
 
@@ -139,9 +140,9 @@ follows at once ([Leaving a child](#leaving-a-child)).
 
 ```markdown
 [Shown first]{#a step=1}
-[[include: #left at=center:(-4,-2) width=7 step=1]]     ← visited after the reveal of step 1
+[[include: #left at=center:(4,6.5) width=7 step=1]]     ← visited after the reveal of step 1
 [Shown next]{#b step=2}
-[[include: #right at=center:(4,-2) width=7]]            ← visited after step 2
+[[include: #right at=center:(12,6.5) width=7]]            ← visited after step 2
 ```
 
 ## Flags
@@ -170,9 +171,9 @@ at once, and `skip-return` never brings it back, so the deck goes on from inside
 choice is the parent's, so `::: slide` refuses both:
 
 ```markdown
-[[include: #first at=center:(-4,-2) width=6 step=1 force-return]]   ← back to the parent after it
-[[include: #second at=center:(4,-2) width=6 step=2]]
-[[include: #proof at=center:(0,-5) width=4 skip-return]]            ← the deck goes on from inside it
+[[include: #first at=center:(4,6.5) width=6 step=1 force-return]]   ← back to the parent after it
+[[include: #second at=center:(12,6.5) width=6 step=2]]
+[[include: #proof at=center:(8,9.5) width=4 skip-return]]            ← the deck goes on from inside it
 ```
 
 Written bare, as they are meant to be, they force their choice; `=false` changes nothing and
@@ -190,12 +191,12 @@ that `x=`, `y=` and the edges of the slide can be read off the screen while it i
 ::: slide {#results width=20 debug}
 ## Results
 
-[Accuracy went up by 12 %]{#gain x=-9 y=1 step=1}
+[Accuracy went up by 12 %]{#gain x=1 y=4.625 step=1}
 :::
 ```
 
-The dots stand at whole coordinates around the origin in the middle of the slide, larger along the
-two axes and largest every five units. Only the slide the camera is on shows its guides: its dots,
+The dots stand at whole coordinates from the origin at the top-left corner of the slide, larger
+along its top and left edges and largest every five units. Only the slide the camera is on shows its guides: its dots,
 its frame, and the frames of its children, which mark their tiles; they fade as the camera moves
 away, so that the grids and the frames of nested slides never overlap. With `only-this` on some
 slides, those alone have dots, and the frames are theirs and their children's.
@@ -244,7 +245,7 @@ then ask for `transition=zoom` again, and a module of the deck's own by name
 Thank the team first. The figure is from the March run; the April one looked the same.
 :::
 
-[Accuracy went up by 12 %]{#gain x=-9 y=1 step=1}
+[Accuracy went up by 12 %]{#gain x=1 y=4.625 step=1}
 
 ::: notes {step=1}
 *Twelve* on the held-out set; say it is 9 on the public one if asked.
@@ -263,7 +264,7 @@ exported with `--without-notes`, which leaves them out ([Exporting a deck](expor
 ## Code-authored children
 
 ```markdown
-[[include: Orbit at=center:(0,-3) width=4 step=5]]
+[[include: Orbit at=center:(8,7.5) width=4 step=5]]
 ```
 
 `[[include: Name]]`, a class name instead of a `#id`, instantiates a `Slide` subclass exported by

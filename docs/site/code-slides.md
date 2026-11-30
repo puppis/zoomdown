@@ -8,7 +8,7 @@ description: Slides written in TypeScript with the complete animation engine, us
 ## Placing a code-authored slide in a Markdown deck
 
 ```markdown
-[[include: Orbit at=center:(5,-1.4) width=8 step=1]]
+[[include: Orbit at=center:(13,5.9) width=8 step=1]]
 ```
 
 ```typescript
@@ -71,7 +71,9 @@ Engine text defaults to white, so give it the deck's text color explicitly, `col
 (black on the default white canvas), unless the slide chooses its own colors.
 
 Coordinates are the slide's own: the engine's world space *is* the slide's local space, so
-`moveTo`, `nextTo`, `shift` and `.animate` behave as in any scene. Child viewports are ordinary
+`moveTo`, `nextTo`, `shift` and `.animate` behave as in any scene, from the slide's center with
+`y` upward as manim-web has them (a deck's markup measures from the top-left corner, `y`
+downward). Child viewports are ordinary
 animatable objects: moving one moves its whole subtree.
 
 ## The SlideContext API

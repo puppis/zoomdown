@@ -6,9 +6,9 @@ description: sketch=true renders shapes, icons, arrows, lines, braces, boxes and
 <a class="try" href="tour.html#slide=sketch">Open in the tour ↗</a>
 
 ```markdown
-[[rectangle: #hr x=-6.5 y=-3 width=3.4 height=1.8 color=BLUE_E fill-opacity=0.5 sketch=true]]
+[[rectangle: #hr at=center:(1.5,7.5) width=3.4 height=1.8 color=BLUE_E fill-opacity=0.5 sketch=true]]
 [[circle: #hc right-of=#hr buff=1.5 radius=0.9 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
-[[polygon: #hp points="(0.5,-3.9) (2,-2) (3.5,-3.9)" color=ORANGE fill-opacity=1 fill-style=solid roughness=2 sketch=true]]
+[[polygon: #hp points="(8.5,8.4) (10,6.5) (11.5,8.4)" color=ORANGE fill-opacity=1 fill-style=solid roughness=2 sketch=true]]
 [[arrow: #hr -> #hc, #ha, sketch=true]]
 [[brace: #hp, #hb, side=bottom, label="by hand", sketch=true]]
 ```
@@ -72,7 +72,7 @@ attachment: sketch=true
 dot: sketch=false
 :::
 
-[[rectangle: #exact x=0 y=0 width=2 height=1 sketch=false]]
+[[rectangle: #exact at=center:(8,4.5) width=2 height=1 sketch=false]]
 ```
 
 The same works from the front matter (`styles: { shape: sketch=true }`); see [Styles](styles.html).

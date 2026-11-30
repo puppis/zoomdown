@@ -7,13 +7,13 @@ description: Anchors, flow, explicit coordinates, relative constraints, at= expr
 
 ## Anchors
 
-`x`, `y` position an element's **anchor**. The default anchor is `left-baseline` for prose,
-headings, math and listings (the left edge and the first baseline), `origin` for groups (their
-local `(0,0)`) and `center` for images, shapes, icons, tables, charts and child viewports.
-`layout.text-anchor` changes the default of prose, headings, math and listings for the whole deck:
-with `text-anchor: top-left` they stand by their top-left corner, measured as the flow and
-`flow-top` measure a block, and `anchor=top-left` need not be written on each.
-`anchor=` chooses another point:
+A slide's coordinates start at its **top-left corner**: `x` grows to the right and `y` downward,
+in units, so a 16 × 9 slide spans (0, 0) to (16, 9), as Figma measures a frame. `x`, `y` position
+an element's **anchor**, by default its top-left corner, for text as for images, shapes, icons,
+tables, charts and child slides; a group stands by its `origin` (its local `(0,0)`, where its
+flow starts, its own `y` downward too), and an arc's `x`, `y` are the center of its circle.
+`layout.text-anchor` changes the default of prose, headings, math and listings for the whole deck
+(`left-baseline` puts them by their first baseline). `anchor=` chooses another point:
 
 | Anchors | Available on |
 | --- | --- |
@@ -22,9 +22,9 @@ with `text-anchor: top-left` they stand by their top-left corner, measured as th
 | `origin` | groups (their local origin) |
 
 ```markdown
-![](assets/tiles.png){#img x=-9.35 y=0.4 width=4 anchor=top-left}
-[[rectangle: #r x=9.35 y=-5 width=3 height=1.2 anchor=bottom-right]]
-[Ends at x = 9.35]{#rb x=9.35 y=-0.4 anchor=right-baseline}
+![](assets/tiles.png){#img x=0.65 y=5.225 width=4 anchor=top-left}
+[[rectangle: #r x=19.35 y=10.625 width=3 height=1.2 anchor=bottom-right]]
+[Ends at x = 19.35]{#rb x=19.35 y=6.025 anchor=right-baseline}
 ```
 
 `layout.text-anchor` changes the default for text.
@@ -36,8 +36,8 @@ by its lines, as in LaTeX: two paragraphs (separated by a blank line) have their
 `layout.paragraph-spacing` interlines apart (1.5 by default), a little more than two lines of one
 paragraph; the items of a list written without blank lines are one interline apart; a text and
 any other block (a table, a shape, an image) keep the space two paragraphs have between their
-lines. Two blocks that are not text are `layout.gap` apart. A center-anchored element with one
-missing coordinate defaults that axis to zero.
+lines. Two blocks that are not text are `layout.gap` apart. An element that gives one coordinate
+takes the other from the flow, whatever its kind.
 
 ### After a placed block
 
@@ -48,7 +48,7 @@ its top, and everything written after it follows, without `below=#LAST left-alig
 ```zoomdown {height=4}
 ::: slide {#after-placed width=16 height=4}
 
-The right column starts here {#head x=1 y=1.4 width=6.5 color=BLUE}
+The right column starts here {#head x=9 y=0.6 width=6.5 color=BLUE}
 
 and goes on under it, at its left edge, with no position of its own.
 
@@ -80,8 +80,7 @@ and goes on under it, at its left edge, with no position of its own.
   right edge, starts a column beside it: its top at that block's top, as `top-aligned=#LAST`
   would put it, and the blocks written after it without a position go on under it, in its
   column. A column so started heads the next one, so a row of columns needs a position only on
-  the first: `{y=0.75 anchor=top-left width=3.6}`, then `{x=-3.65 width=3.6}`,
-  `{x=0.45 width=3.6}`. A drawing, an arrow or a line written between the two, a block placed
+  the first: `{y=5.25 width=3.6}`, then `{x=4.35 width=3.6}`, `{x=8.45 width=3.6}`. A drawing, an arrow or a line written between the two, a block placed
   against another element (a picture's caption), a block placed by its right end or its middle,
   a caption of the parent's view and an `x` left of the block before keep the flow as above.
 - **Spacing**: `buff=` alone sets the space after the block before, as `below:` measures it, so
@@ -95,11 +94,10 @@ and goes on under it, at its left edge, with no position of its own.
   it without a `width` of their own wrap at the `width` of the block placed at its top, or at the
   flow's when that block has none.
 
-`flow-top` and `flow-left` on a slide move the start of its flow: `flow-top` is the distance from
-the slide's top edge to the top of the first flowing block, `flow-left` the distance from its left
-edge to the flow's left edge. Both default to `layout.margin` (0.65), must be nonnegative and less
-than the slide's height and width, and are measured from the top-left corner, as Figma measures
-positions in a frame. Paragraphs wrap between `flow-left` and the right margin. Nothing else moves:
+`flow-top` and `flow-left` on a slide move the start of its flow: they are the `y` of the top of
+the first flowing block and the `x` of the flow's left edge, in the slide's coordinates (the
+distances from its top and left edges). Both default to `layout.margin` (0.65), and must be
+nonnegative and less than the slide's height and width. Paragraphs wrap between `flow-left` and the right margin. Nothing else moves:
 explicit coordinates, anchors, `at=` and includes keep the slide's coordinates, paragraphs and
 lists keep their spacing, text with only `x` flows at its own left edge, and groups keep their
 local flow. A slide that continues another one, a full page laid over the end of its parent, can
@@ -121,14 +119,14 @@ Round with pivot *r* … {step=1}
 <a class="try" href="tour.html#slide=layout">Open in the tour ↗</a>
 
 ```markdown
-### A heading {#h x=0.6 y=1.6}
+### A heading {#h x=8.6 y=2.9}
 
 [Below it, left-aligned]{#p below=#h left-aligned=#h buff=0.3}
 
 [A side note]{#note right-of=#p buff=0.5 font-size=18 color=GRAY}
 
-[Big]{#big x=0.6 y=-1.4 font-size=48}
-[shares the baseline]{x=2.3 baseline-aligned=#big}
+[Big]{#big x=8.6 y=5.9 font-size=48}
+[shares the baseline]{x=10.3 baseline-aligned=#big}
 ```
 
 - `below`, `above`, `left-of` and `right-of` place the element beyond the reference's bounding
@@ -146,7 +144,7 @@ Round with pivot *r* … {step=1}
   the other axis.
 - `baseline-aligned` matches the typographic baseline of text, math or listings.
 - One direction and at most one constraint per axis are allowed; an explicit coordinate may set
-  the free axis (`below=#h x=0`).
+  the free axis (`below=#h x=8`).
 
 References target elements of the same slide, of the same [group](groups.html) or of a group
 inside it at any depth (an element outside a group may reference its members, which stand where
@@ -156,7 +154,7 @@ top level they also target the slides it [includes](slides.html#includes), by th
 includes stack without coordinates of their own and captions follow them:
 
 ```markdown
-[[include: #first at=center:(-4,2) width=4]]
+[[include: #first at=center:(4,2.5) width=4]]
 [[include: #second below=#first buff=0.3 width=4]]
 [[include: #third right-of=#second width=3]]
 [The second step]{#caption below=#second}
@@ -168,13 +166,13 @@ during preparation; dependency cycles are reported with their line.
 
 `#TOP`, `#BOTTOM`, `#LEFTMOST` and `#RIGHTMOST` name the four edges of the slide, each a line along
 its side of the canvas; `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT` and `#BOTTOMRIGHT` its four corners,
-and `#CENTER` its center, the origin, each a point. Every reference takes them, as it takes an
+and `#CENTER` its center, each a point. Every reference takes them, as it takes an
 element:
 
 ```markdown
 [A footer, centered at the bottom]{above=#BOTTOM}
 [[rectangle: #box width=3 height=1 right-of=#LEFTMOST top-aligned=#TOP]]
-[[icon: server at=#TOPRIGHT dx=-0.5 dy=-0.5]]
+[[icon: server at=#TOPRIGHT dx=-0.5 dy=0.5]]
 [A page number]{above-left-of=#BOTTOMRIGHT buff=0.3}
 [Under the top-left corner]{below=#TOPLEFT}
 [Right in the middle]{at=center:#CENTER}
@@ -188,12 +186,12 @@ element:
 - With `at=`, an edge's anchors are its middle (`#TOP`, `#TOP.center`) and its ends (`#TOP.left`,
   `#BOTTOM.right`, …, the corners of the canvas); `#CENTER` is the center.
 - At a corner, an element fills it: `at=#TOPRIGHT` puts the element's own top-right corner there,
-  flush with both edges, and `dx`/`dy` move it in (`at=#TOPRIGHT dx=-0.5 dy=-0.5`). An anchor of its
+  flush with both edges, and `dx`/`dy` move it in (`at=#TOPRIGHT dx=-0.5 dy=0.5`). An anchor of its
   own, `at=center:#TOPRIGHT` or `anchor=`, puts that anchor on the corner instead.
 - Beside a corner, an element stands `layout.margin` from it and against the side of the slide the
   two share: `below=#TOPLEFT` is a margin below the top edge, on the left edge; `left-of=#BOTTOMRIGHT`
   a margin from the right edge, on the bottom one. An alignment or a coordinate sets the other axis
-  otherwise (`below=#TOPLEFT x=-6`). Diagonally inward from a corner, an element keeps the margin
+  otherwise (`below=#TOPLEFT x=2`). Diagonally inward from a corner, an element keeps the margin
   from both sides: `below-right-of=#TOPLEFT`, `above-left-of=#BOTTOMRIGHT buff=0.3`.
 
 They follow the slide's `width` and `height`. The names are reserved: no element or slide may take
@@ -206,9 +204,9 @@ edges, corners or center; place the group itself against them.
 needs no id for that:
 
 ```markdown
-![](assets/ring.png){#ring x=-5 y=1 width=4}
+![](assets/ring.png){#ring at=center:(3,3.5) width=4}
 [The ring after one round]{below=#LAST left-aligned=#LAST}
-[[arrow: #LAST -> (3,0)]]
+[[arrow: #LAST -> (11,4.5)]]
 ```
 
 It works wherever a reference does: the relative constraints, `at=` (`at=#LAST.bottom-right`),
@@ -228,7 +226,7 @@ item, so a block can line up under either:
 ```zoomdown {height=4}
 ::: slide {#item-text width=16 height=4}
 
-10. Each node sends its identifier to both neighbors {#send x=-7 y=1.2}
+10. Each node sends its identifier to both neighbors {#send x=1 y=0.8}
 
 [Under its text]{below=#LAST left-aligned=#LAST.text color=BLUE}
 
@@ -249,37 +247,36 @@ should not end in `.text`.
 <a class="try" href="tour.html#slide=styles">Open in the tour ↗</a>
 
 ```markdown
-[[rectangle: #ref x=-6 y=-2.2 width=3 height=1.6]]
+[[rectangle: #ref at=center:(2,6.7) width=3 height=1.6]]
 [My top-left at its bottom-right]{#tl at=top-left:#ref.bottom-right dx=0.2}
 [[dot: #d at=#ref.top color=RED]]
-[Centered on a point]{#cp at=center:(5,-3.6)}
+[Centered on a point]{#cp at=center:(13,8.1)}
 ```
 
 `at=[anchor:]#id[.text][.anchor]` or `at=[anchor:](x,y)` puts one anchor of the element (the prefix,
-or `anchor=`, or, on a literal point, its center (an include's or a layout's top-left corner), or
-on an element its default anchor) on an anchor of another element or on a literal point:
-`at=(3,-2)` centers the element there, as `x=3 y=-2 anchor=center` does. Without
-an anchor, a text is aimed at on the middle of its first baseline (`baseline`), anything else
-at its `center`. It replaces `x`, `y` and the relative constraints, combines with `dx`/`dy`, and
+or `anchor=`; else, at a point, the anchor it stands by, its top-left corner by default, and on an
+element its center, a text's `text-anchor`, a group's origin, an include's and a layout's top-left
+corner) on an anchor of another element or on a literal point: `at=(3,2)` places the element as
+`x=3 y=2` does, `at=center:(3,2)` centers it there. Without an anchor, a text is aimed at on the
+middle of its first baseline (`baseline`), anything else at its `center`. It replaces `x`, `y` and the relative constraints, combines with `dx`/`dy`, and
 follows the same reference rules. Inside directives, keep `(x,y)` tuples together; the comma
 inside parentheses does not split attributes.
 
 ## Offsets and sizes
 
-- `dx`, `dy` shift the final position of any positioned element. An element placed relative to
-  it, or `at=` one of its anchors, sees it shifted.
-- `angle` turns an element by that many radians, counterclockwise, once it is placed and shifted,
-  about its anchor (the one `anchor=` or `at=` names): text about the left end of its first
-  baseline, which stays on its point, shapes and images about their center, groups about their
-  origin. The flow keeps the room of the upright element. Elements placed against it see it as
+- `dx`, `dy` shift the final position of any positioned element, `dy` downward as `y` grows. An
+  element placed relative to it, or `at=` one of its anchors, sees it shifted.
+- `angle` turns an element by that many radians, counterclockwise as seen, once it is placed and
+  shifted, about its center, or about the anchor `anchor=` or `at=` names, which stays on its
+  point. The flow keeps the room of the upright element. Elements placed against it see it as
   drawn, by the box around it, whose middle is then also its baseline; arrows and lines meet its
   turned sides, or the turned outline of a circle, an ellipse or a dot. An arc's `angle` is its
   sweep instead: `start-angle` turns it. Iframes cannot be turned.
 
 ```markdown
-[Time]{#axis-label x=-7 y=-3 angle=1.5708}       ← reads upward from (-7, -3)
-[[rectangle: #card x=3 y=0 width=3 height=2 angle=-0.2]]
-[[rectangle: #tab at=top-left:(1,2) width=2 height=1 angle=0.5]]   ← about its top-left corner
+[Time]{#axis-label x=1 y=6 angle=1.5708}         ← reads upward, turned about its center
+[[rectangle: #card at=center:(11,4.5) width=3 height=2 angle=-0.2]]
+[[rectangle: #tab at=top-left:(9,2.5) width=2 height=1 angle=0.5]]   ← about its top-left corner
 ```
 - `width` controls paragraph wrapping, image width and the maximum width of formulas and listings;
   `height` scales the result; `font-size` overrides the layout size.

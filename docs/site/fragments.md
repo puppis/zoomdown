@@ -6,22 +6,22 @@ description: Reveal and hide elements on clicks, time the fades, advance automat
 <a class="try" href="tour.html#slide=fragments">Open in the tour ↗</a>
 
 ```markdown
-[Visible on entry, hidden at step 3]{#hint x=0.6 y=1.7 hide=3}
+[Visible on entry, hidden at step 3]{#hint x=8.6 y=2.8 hide=3}
 
-[Appears at step 1]{#one x=0.6 y=0.9 step=1 color=GREEN}
+[Appears at step 1]{#one x=8.6 y=3.6 step=1 color=GREEN}
 
-[Step 2 reveals this, then advances by itself]{#two x=0.6 y=0.1 step=2 color=YELLOW}
+[Step 2 reveals this, then advances by itself]{#two x=8.6 y=4.4 step=2 color=YELLOW}
 [[next: step=2]]
 
-[Step 3 shows this and hides the hint]{#three x=0.6 y=-0.7 step=3}
+[Step 3 shows this and hides the hint]{#three x=8.6 y=5.2 step=3}
 
 [[show: #hint step=4]]
 [[hide: #one step=4]]
 [[skip-next: step=4]]
 
-[Never shown: step 5 is skipped]{#five x=0.6 y=-1.5 step=5}
+[Never shown: step 5 is skipped]{#five x=8.6 y=6 step=5}
 
-[Step 6 follows step 4 directly]{#six x=0.6 y=-2.3 step=6 color=RED}
+[Step 6 follows step 4 directly]{#six x=8.6 y=6.8 step=6 color=RED}
 ```
 
 ## Steps
@@ -61,17 +61,17 @@ parent as small as the tile makes the child. A `font-size` or a class sizes it, 
 ```zoomdown {height=5}
 ::: slide {#early-parent width=16 height=5}
 
-One click shows the tile's caption, the next visits the child. {x=-7 y=1.8 font-size=20}
+One click shows the tile's caption, the next visits the child. {x=1 y=0.7 font-size=20}
 
-[[include: #early-child at=center:(0,-0.6) width=6 step=1]]
+[[include: #early-child at=center:(8,3.1) width=6 step=1]]
 
 :::
 
 ::: slide {#early-child width=6 height=3.375}
 
-[The child's caption, shown just before the visit]{#early-cap x=0 y=1.1 anchor=center font-size=18 color=RED step=-1}
+[The child's caption, shown just before the visit]{#early-cap x=3 y=0.5875 anchor=center font-size=18 color=RED step=-1}
 
-The rest appears on the visit {x=-2.6 y=0 width=5.2 font-size=16}
+The rest appears on the visit {x=0.4 y=1.6875 width=5.2 font-size=16}
 
 :::
 ```
@@ -141,11 +141,11 @@ A [`::: align`](text.html#rows-of-their-own-align) block is no such whole: its `
 those of each of its rows that writes none, so `::: align {step=+}` reveals them one by one.
 
 ```markdown
-::: graph {step=1 hide=2}
+::: graph {step=1 hide=2 x=8 y=4.5}
 A (0,0)
 B (2,0)
 A -> B
-[x]{at=(1,1)}
+[x]{at=center:(9,3.5)}
 :::
 ```
 
@@ -160,7 +160,7 @@ start inside the step, so one click can stagger several elements. A `show`/`hide
 carry its own `run-time`, `lag` and `enter` or `exit`.
 
 ```markdown
-[Fades in over 1.5 s]{#slow x=-3.5 y=-0.4 step=1 run-time=1.5}
+[Fades in over 1.5 s]{#slow x=4.5 y=4.9 step=1 run-time=1.5}
 [Starts 0.5 s later]{#later below=#slow left-aligned=#slow step=1 lag=0.5}
 ```
 

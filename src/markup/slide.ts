@@ -28,7 +28,7 @@ import { LatexError, type MacroDefinition } from './latex';
 import { StyledLine, textLines, type SharedColumns, type TextLines } from './text';
 import { ASTTransformer } from './parser';
 import {
-  LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, atAnchor, elementAnchor, looseOutlines, placeRelative, referenced, standsByCorner, turnElement, unionRect, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges,
+  LOCAL_FRAME, LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, canvasAxis, centeredAnchor, elementAnchor, looseOutlines, onCanvas, placeRelative, referenced, slideFrame, turnElement, unionRect, type Frame, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges,
 } from './renderer';
 
 /** Slide classes by name, as `[[include: Name]]` finds them. */
@@ -76,8 +76,8 @@ const LEFT_ANCHORS = new Set(['left', 'top-left', 'bottom-left', 'left-baseline'
 /** Whether an element is placed by an anchor of its own off its left side, named by anchor= or at=: it stands aside. */
 function placedAside(item: ElementSpec | IncludeSpec | CodeSlideSpec): boolean {
   const at = 'at' in item.attributes ? parseAt(item.attributes.at, item.line) : null;
-  // At a point without an anchor of its own, an element stands by its center (a child's view and a layout by their top-left corner).
-  const named = at ? at.anchor ?? ('point' in at.target && !item.attributes.anchor ? (standsByCorner(item) ? 'top-left' : 'center') : item.attributes.anchor) : item.attributes.anchor;
+  // Without an anchor of its own an element stands by its top-left corner, a left one.
+  const named = at?.anchor ?? item.attributes.anchor;
   return named !== undefined && named !== null && !LEFT_ANCHORS.has(named);
 }
 
@@ -244,6 +244,11 @@ export class MarkupSlide extends Slide {
     if (this.flowLeft < 0 || this.flowLeft >= this.width) throw new MarkupError(`flow-left must be nonnegative and less than the slide's width, ${this.width}`, spec.line);
   }
 
+  /** A deck's coordinates start at the slide's top-left corner, y downward. */
+  override get cornerCoordinates(): boolean {
+    return true;
+  }
+
   override get fadeTime(): number {
     return this.renderer.layout.animationTime;
   }
@@ -283,9 +288,12 @@ export class MarkupSlide extends Slide {
       const message = 'flow_left' in this.spec.attributes ? 'flow-left must leave room before the right margin' : 'Canvas width must exceed twice the layout margin';
       throw new MarkupError(message, this.spec.line);
     }
+    // The slide's coordinates start at its top-left corner, y downward; so does its flow, at
+    // (flow-left, flow-top).
+    const frame = slideFrame(this.width, this.height);
     await this._layout(
       this.spec.items,
-      { left: -this.width / 2 + this.flowLeft, top: this.height / 2 - this.flowTop, width: available, local: new Map() },
+      { left: frame.x + this.flowLeft, top: frame.y - this.flowTop, width: available, local: new Map(), frame },
       (index, item) => (this.components.get(childKey(index, item)) as Slide).viewport as Mobject,
     );
     // Elements draw in source order, whichever click reveals each one.
@@ -321,10 +329,13 @@ export class MarkupSlide extends Slide {
    */
   private async _layout(
     items: SlideItem[],
-    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean },
+    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean; frame?: Frame },
     viewportOf: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null,
   ): Promise<void> {
     const layout = this.renderer.layout;
+    // Where the scope's coordinates start: the slide's top-left corner, or a group's or a cell's
+    // own origin, where its flow starts; y grows downward in both.
+    const frame = scope.frame ?? LOCAL_FRAME;
     // What the flow knows of the element it goes on after: where its column starts (its left edge,
     // less the indent a list gave it), where it ends, and its lines when it is text. Paragraphs
     // follow one another with their baselines `layout.paragraphSpacing` interlines apart, as in
@@ -373,6 +384,7 @@ export class MarkupSlide extends Slide {
       let obj: Mobject;
       let explicit: boolean;
       let position: [number, number, number] | null;
+      let fixedShape = false;
       // Nested list items flow indented by their depth and wrap within the remaining width; the
       // blocks that continue an item start where its text does, past its bullet or number.
       const list = item instanceof ElementSpec ? item.list : null;
@@ -395,7 +407,7 @@ export class MarkupSlide extends Slide {
         const tile = item.verdictOf !== null && viewportOf ? this._tile(items, item.verdictOf, viewportOf) : null;
         const wrap = tile ? tile.getWidth() : Math.max(scope.width - indent, 0.5);
         const columns = await columnsOf(item);
-        obj = item instanceof GroupSpec ? await this._buildGroup(item, scope.width) : await located(item.line, () => this.renderer.make(item, wrap, columns));
+        obj = item instanceof GroupSpec ? await this._buildGroup(item, scope.width) : await located(item.line, () => this.renderer.make(item, wrap, { ...columns, frame }));
         if (list?.marker) textColumns[list.depth] = (obj as ListItemMobject).markupTextColumn ?? layout.listIndent;
         this._register(item, obj, scope.local);
         elements.set(item.id, item);
@@ -409,21 +421,22 @@ export class MarkupSlide extends Slide {
         }
         explicit = item.position !== null;
         position = item.position;
-        if (pointShapes.includes(item.kind) && !explicit && positionTargets(item).size === 0) {
-          // Point-defined shapes keep their own coordinates unless positioned.
+        // Point-defined shapes keep their own coordinates unless positioned (an arc's x and y are
+        // the center of its circle, which it was made around).
+        if (pointShapes.includes(item.kind) && (!explicit || item.kind === 'arc') && !('at' in item.attributes) && positionTargets(item).size === 0) {
           explicit = true;
           position = obj.getCenter();
+          fixedShape = true;
         }
       }
       const attrs = item.attributes;
       const keys = Object.keys(attrs);
       const textLike = item instanceof ElementSpec && TEXT_LIKE.has(item.kind);
       const anchor = elementAnchor(item, layout.textAnchor);
-      // Point-defined shapes stand at their points, and an element placed by a coordinate that is no
-      // text (or text anchored at its center) at its anchor's point, an omitted axis at zero: the
-      // flow places neither. Anything else takes from the flow each axis no option sets.
-      const fixed = item instanceof ElementSpec && pointShapes.includes(item.kind) && item.position === null && explicit;
-      const flowing = !fixed && (!explicit || (textLike && anchor !== 'center'));
+      // Point-defined shapes stand at their points; anything else takes from the flow each axis no
+      // option sets.
+      const fixed = fixedShape;
+      const flowing = !fixed;
       nodes.push({
         index, item, obj, indent, explicit, position, fixed, textLike, anchor, tight: Boolean(list?.tight), run: item instanceof ElementSpec ? item.run : null,
         flowX: flowing && !('x' in attrs) && !('at' in attrs) && !keys.some(SETS_X),
@@ -500,14 +513,16 @@ export class MarkupSlide extends Slide {
     const offset = (item: ElementSpec | IncludeSpec | CodeSlideSpec, obj: Mobject) => {
       const dx = Number(item.attributes.dx ?? 0);
       const dy = Number(item.attributes.dy ?? 0);
-      if (dx || dy) obj.shift([dx, dy, 0]);
+      // dy grows downward, as y does.
+      if (dx || dy) obj.shift([dx, -dy, 0]);
     };
-    // A turn, likewise, about the anchor that landed (the one `at=` names, else the element's own):
-    // the flow keeps the room of the upright element. An arc's angle is its sweep instead.
+    // A turn, likewise, about the element's center, or about the anchor it names (`at=anchor:…`,
+    // `anchor=`): the flow keeps the room of the upright element. An arc's angle is its sweep instead.
     const turn = (item: ElementSpec, obj: Mobject) => {
       const angle = item.kind === 'arc' ? 0 : Number(item.attributes.angle ?? 0);
       if (!angle) return;
-      const pivot = 'at' in item.attributes ? atAnchor(item, parseAt(item.attributes.at, item.line), layout.textAnchor) : elementAnchor(item, layout.textAnchor);
+      const named = 'at' in item.attributes ? parseAt(item.attributes.at, item.line).anchor : null;
+      const pivot = named ?? item.attributes.anchor ?? 'center';
       // The group that turns it stands for the element from now on.
       const holder = turnElement(obj, angle, anchorPoint(obj, pivot));
       this.elements.set(item.id, holder);
@@ -535,7 +550,7 @@ export class MarkupSlide extends Slide {
       const columnWidth = previous ? previous.width : scope.width;
       if (node.flowX && item instanceof ElementSpec && item.kind === 'text' && !('width' in attrs) && Math.abs(columnWidth - scope.width) > 1e-9) {
         const columns = await columnsOf(item);
-        const made = await located(item.line, () => this.renderer.make(item, Math.max(columnWidth - indent, 0.5), columns));
+        const made = await located(item.line, () => this.renderer.make(item, Math.max(columnWidth - indent, 0.5), { ...columns, frame }));
         for (const member of node.obj.getFamily()) if (member instanceof StyledLine) member.dispose();
         node.obj = made;
         this._register(item, made, scope.local);
@@ -572,22 +587,17 @@ export class MarkupSlide extends Slide {
       if (!node.explicit) flowPlacement();
       else if (node.fixed) {
         // Already at its own coordinates.
-      } else if (node.textLike && node.anchor !== 'center') {
-        // Text keeps its flow position on an omitted axis; the named anchor lands on the given one
+      } else {
+        // An element keeps its flow position on an omitted axis; its anchor lands on the given one
         // (a nested list item keeps its indentation to the right of the given x).
         flowPlacement();
         for (const [key, axis] of [['x', 0], ['y', 1]] as const) {
           if (key in attrs) {
             const delta: [number, number, number] = [0, 0, 0];
-            delta[axis] = Number(attrs[key]) + (axis === 0 ? indent : 0) - anchorPoint(obj, node.anchor)[axis];
+            delta[axis] = canvasAxis(frame, axis, Number(attrs[key])) + (axis === 0 ? indent : 0) - anchorPoint(obj, node.anchor)[axis];
             obj.shift(delta);
           }
         }
-      } else {
-        // The anchor lands on the given point, an omitted axis defaulting to zero.
-        const point = anchorPoint(obj, node.anchor);
-        const target = node.position as [number, number, number];
-        obj.shift([target[0] - point[0], target[1] - point[1], 0]);
       }
       // A text with an x alone, written right after a block placed by a point (or a column this rule
       // started) and standing right of it, starts a column beside it: its top at that block's top.
@@ -596,8 +606,7 @@ export class MarkupSlide extends Slide {
         node.beside = true;
         obj.shift([0, head.obj.getTop()[1] - obj.getTop()[1], 0]);
       }
-      if (item instanceof ElementSpec) placeRelative(item, obj, reach, layout.gap, layout.textAnchor, layout.margin);
-      else placeRelative(item, obj, reach, layout.gap, 'left-baseline', layout.margin);
+      placeRelative(item, obj, reach, layout.gap, layout.textAnchor, layout.margin, frame);
       offset(item, obj);
       const following = followers.get(obj);
       if (following) {
@@ -644,7 +653,7 @@ export class MarkupSlide extends Slide {
     const drawn: [ElementSpec, Mobject][] = [];
     for (const item of items) {
       if (item instanceof ElementSpec && CONNECTIONS.has(item.kind)) {
-        const obj = await located(item.line, () => this.renderer.connection(item, reach));
+        const obj = await located(item.line, () => this.renderer.connection(item, reach, frame));
         drawn.push([item, obj]);
         this.elements.set(item.id, obj);
         scope.local.set(item.id, obj);
@@ -1007,22 +1016,27 @@ export class MarkupSlide extends Slide {
     const props = change.props ?? {};
     // An element by its id, a child's view (an include) by the slide it shows.
     const spec = this.spec.items.find((item): item is ElementSpec | IncludeSpec => (item instanceof ElementSpec && item.id === change.target) || (item instanceof IncludeSpec && item.target === change.target));
-    const anchor = props.anchor ?? (spec ? elementAnchor(spec, this.renderer.layout.textAnchor) : 'center');
+    // The anchor it moves by: at a point (x, y, at=(x,y)) the one it is placed by, its top-left
+    // corner by default; onto an element, its center by default.
+    const textAnchor = this.renderer.layout.textAnchor;
+    const anchor = props.anchor ?? (spec ? elementAnchor(spec, textAnchor) : 'top-left');
+    // Coordinates are the slide's: from its top-left corner, y downward.
+    const frame = slideFrame(this.width, this.height);
     const targets: PropertyTargets = {};
     let shift: [number, number] | null = null;
     if ('at' in props) {
       const at = parseAt(props.at, spec?.line ?? 1);
       const point = 'point' in at.target
-        ? at.target.point
+        ? onCanvas(frame, at.target.point)
         : anchorPoint(referenced(new Map([[at.target.id, this._actionTarget(at.target.id)]]), at.target), at.target.anchor ?? 'center');
-      // At a point without an anchor of its own, the element's center (a child's view by its own anchor, its top-left corner by default).
-      const mine = anchorPoint(obj, at.anchor ?? ('point' in at.target && !props.anchor ? (spec && standsByCorner(spec) ? anchor : 'center') : anchor));
+      const onto = props.anchor ?? (spec ? centeredAnchor(spec, textAnchor) : 'center');
+      const mine = anchorPoint(obj, at.anchor ?? ('point' in at.target ? anchor : onto));
       shift = [point[0] - mine[0], point[1] - mine[1]];
     } else if ('x' in props || 'y' in props) {
       const mine = anchorPoint(obj, anchor);
-      shift = ['x' in props ? Number(props.x) - mine[0] : 0, 'y' in props ? Number(props.y) - mine[1] : 0];
+      shift = ['x' in props ? canvasAxis(frame, 0, Number(props.x)) - mine[0] : 0, 'y' in props ? canvasAxis(frame, 1, Number(props.y)) - mine[1] : 0];
     }
-    if ('dx' in props || 'dy' in props) shift = [(shift?.[0] ?? 0) + Number(props.dx ?? 0), (shift?.[1] ?? 0) + Number(props.dy ?? 0)];
+    if ('dx' in props || 'dy' in props) shift = [(shift?.[0] ?? 0) + Number(props.dx ?? 0), (shift?.[1] ?? 0) - Number(props.dy ?? 0)];
     if (shift) targets.shift = shift;
     if ('angle' in props) targets.rotate = Number(props.angle);
     if ('scale' in props) targets.scale = Number(props.scale);
@@ -1253,7 +1267,8 @@ export class SlideBuilder {
         parent.addChild(child, {
           width: width ?? undefined,
           height: height ?? undefined,
-          center: [Number(attrs.x ?? 0), Number(attrs.y ?? 0), 0],
+          // Where it stands until the layout places it: at its coordinates, else the parent's middle.
+          center: 'x' in attrs || 'y' in attrs ? onCanvas(slideFrame(parent.width, parent.height), [Number(attrs.x ?? 0), Number(attrs.y ?? 0)]) : [0, 0, 0],
           angle: numberValue(attrs, 'angle', item.line, 0) ?? 0,
         });
         if (parent instanceof MarkupSlide) parent.components.set(childKey(index, item), child);

@@ -44,21 +44,23 @@ describe('the anchor of a group', () => {
   it('is its local origin unless anchor= names another point', () => {
     expect(elementAnchor(group('x=1 y=2'))).toBe('origin');
     expect(elementAnchor(group('x=1 y=2 anchor=center'))).toBe('center');
-    expect(elementAnchor(parse('[[circle: #c x=0 y=0 radius=1]]').slides[0].items[0] as ElementSpec)).toBe('center');
+    // Any other element stands by its top-left corner.
+    expect(elementAnchor(parse('[[circle: #c x=0 y=0 radius=1]]').slides[0].items[0] as ElementSpec)).toBe('top-left');
   });
 
   it('puts the origin where at= or a coordinate says', () => {
     const at = members();
-    placeRelative(group('at=origin:(3,-1)'), at, new Map(), 0.3);
+    // A group's own coordinates have y downward: (3,1) is 1 below its origin.
+    placeRelative(group('at=origin:(3,1)'), at, new Map(), 0.3);
     near(anchorPoint(at, 'origin'), 3, -1);
     near(at.getCenter(), 5, 0);
-    // At a point without an anchor, the center; anchor= names another.
+    // At a point without an anchor, the origin, as x and y place it; anchor= names another.
+    const origin = members();
+    placeRelative(group('at=(3,1)'), origin, new Map(), 0.3);
+    near(anchorPoint(origin, 'origin'), 3, -1);
     const centered = members();
-    placeRelative(group('at=(3,-1)'), centered, new Map(), 0.3);
+    placeRelative(group('at=(3,1) anchor=center'), centered, new Map(), 0.3);
     near(centered.getCenter(), 3, -1);
-    const anchored = members();
-    placeRelative(group('at=(3,-1) anchor=origin'), anchored, new Map(), 0.3);
-    near(anchorPoint(anchored, 'origin'), 3, -1);
     // Below a reference, with x moving the origin, not the center, to the given abscissa.
     const reference = new Rectangle({ width: 1, height: 1 });
     const below = members();

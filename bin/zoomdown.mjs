@@ -6,7 +6,7 @@
  *   zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--watch PATH]...   (port 8000 or the next free one)
  *   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes]
  *   zoomdown jump <file> <line>        show, in the running preview, the stop of a source line
- *   zoomdown migrate <file>... [--no-check]   rewrite decks in the current dialect
+ *   zoomdown migrate <file>... [--from VERSION] [--no-check]   rewrite decks in the current dialect
  *
  * `<deck>` is a Markdown file (its settings in its front matter), a PDF, or a JS/TS module
  * exporting a deck definition (optionally `--scene Name` for a named export).
@@ -43,9 +43,11 @@ function usage(message) {
   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--scene Name]
       --without-notes leaves the presenter's ::: notes out of the export, for a deck handed to the audience
   zoomdown jump <file> <line>          move the running preview to the stop that shows the line
-  zoomdown migrate <file>... [--no-check]
+  zoomdown migrate <file>... [--from VERSION] [--no-check]
       rewrite decks, their parts and snippets and the YAML they extend in the current dialect; each
-      deck is read before and after, and nothing is written unless every deck reads the same`);
+      deck is read before and after, and nothing is written unless every deck reads the same.
+      --from names the release the decks were written for, so that what changed meaning since is
+      rewritten too (coordinates from the top-left corner in 0.8.23); run it once per deck`);
   process.exit(message ? 2 : 0);
 }
 
@@ -63,6 +65,7 @@ export function parseArgs(argv) {
     else if (arg === '--show-outline') options.showOutline = true;
     else if (arg === '--without-notes') options.withoutNotes = true;
     else if (arg === '--no-check') options.check = false;
+    else if (arg === '--from') options.from = /^v?\d+(\.\d+)*$/.test(argv[i + 1] ?? '') ? argv[++i].replace(/^v/, '') : usage('--from needs the release the decks were written for, such as 0.8.22');
     else if (arg === '--scene') options.scene = argv[++i];
     else if (arg === '-h' || arg === '--help') usage();
     else if (arg.startsWith('-')) usage(`unknown option ${arg}`);
@@ -835,7 +838,7 @@ export async function migrate(options) {
       write: (path, text) => fs.writeFile(path, text),
       join: (base, path) => resolve(base, path),
       dirname,
-    }, options.check);
+    }, options.check, options.from ?? null);
     for (const file of report.files) {
       const what = Object.entries(file.changes).map(([rule, count]) => `${count} ${rule}`).join(', ');
       console.log(`${relative(process.cwd(), file.path) || file.path}: ${file.changed ? what : 'already current'}`);
@@ -846,6 +849,8 @@ export async function migrate(options) {
       console.log('Nothing was written.');
       process.exitCode = 1;
     } else if (report.files.some((file) => file.changed)) console.log(options.check ? 'Written.' : 'Written, unchecked.');
+    // Meanings that changed are rewritten only knowing the release the decks were written for.
+    if (!options.from) console.log('Former spellings only: to rewrite what changed meaning too (coordinates from the top-left corner since 0.8.23, an include by its top-left corner since 0.8.22), give the release the decks were written for, as in --from 0.8.22.');
   } finally {
     await server.close();
   }

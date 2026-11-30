@@ -6,7 +6,7 @@ description: Embedded web pages shown while their slide is focused, with a poste
 <a class="try" href="tour.html#slide=media">Open in the tour ↗</a>
 
 ```markdown
-[[iframe: assets/embedded.html, #page, x=5 y=-1.2, width=8, height=4.5, step=2, poster=assets/page.png]]
+[[iframe: assets/embedded.html, #page, at=center:(13,5.7), width=8, height=4.5, step=2, poster=assets/page.png]]
 [[iframe: https://example.org/demo, #demo, below=#heading, width=10, height=6, title="Demo"]]
 ```
 

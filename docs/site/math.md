@@ -13,7 +13,7 @@ $$
 $$
 
 
-$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$ {#pythagoras x=0.6 y=-0.4 font-size=34 step=2}
+$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$ {#pythagoras x=8.6 y=4.9 font-size=34 step=2}
 
 
 Macros from the front matter: $\N \subset \R$, $\pair{x}{y} \in \R^2$.

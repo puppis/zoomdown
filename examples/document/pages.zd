@@ -13,15 +13,15 @@ Press the right arrow. {color=GRAY}
 
 [And reveal them one at a time]{#b below=#a left-aligned=#a step=2}
 
-A page may also include children of its own, as the next one does: inside a page the deck zooms as usual. {y=-3 font-size=20 color=GRAY}
+A page may also include children of its own, as the next one does: inside a page the deck zooms as usual. {y=8.625 font-size=20 color=GRAY anchor=left-baseline}
 :::
 
 ::: slide {#third width=20}
 ## The third page has a child
 
-[[include: #detail at=center:(5,-1.2) width=8]]
+[[include: #detail at=center:(15,6.825) width=8]]
 
-The camera zooms into the child and, since it is the last one, back out to this root; then the deck ends here. {x=-9.3 y=-3.6 width=10 font-size=20 color=GRAY}
+The camera zooms into the child and, since it is the last one, back out to this root; then the deck ends here. {at=left-baseline:(0.7,9.225) width=10 font-size=20 color=GRAY}
 :::
 
 ::: slide {#detail}

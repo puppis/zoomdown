@@ -10,8 +10,8 @@ const near = (point: number[], x: number, y: number) => {
 };
 
 describe('at= a point', () => {
-  it('centers an element there, as x= y= anchor=center did', async () => {
-    const built = await slide('', '[Label]{#l at=(3,-2)}\n\n\n$$x^2$$ {#m at=(-3,1)}\n\n\n[[icon: user at=(1,1)]]\n\n[Before]{#b x=3 y=1 anchor=center}');
+  it('centers an element there with a center: prefix, as x= y= anchor=center does', async () => {
+    const built = await slide('', '[Label]{#l at=center:(11,6.5)}\n\n\n$$x^2$$ {#m at=center:(5,3.5)}\n\n\n[[icon: user at=center:(9,3.5)]]\n\n[Before]{#b x=11 y=3.5 anchor=center}');
     near(element(built, 'l').getCenter(), 3, -2);
     near(element(built, 'm').getCenter(), -3, 1);
     // An icon needs no id: the slide names it.
@@ -20,20 +20,20 @@ describe('at= a point', () => {
   });
 
   it('lands another point when at= or anchor= names it', async () => {
-    const built = await slide('', '[a]{#a at=left-baseline:(1,1)}\n\n[b]{#b at=(1,-1) anchor=right}');
+    const built = await slide('', '[a]{#a at=left-baseline:(9,3.5)}\n\n[b]{#b at=(9,5.5) anchor=right}');
     near(anchorPoint(element(built, 'a'), 'left-baseline'), 1, 1);
     near(anchorPoint(element(built, 'b'), 'right'), 1, -1);
   });
 
   it('turns a text about its center there, and the flow passes over it', async () => {
-    const built = await slide('', 'First {#a}\n\n[centered]{#c at=(4,-3) angle=0.5}\n\nNext {#n}');
+    const built = await slide('', 'First {#a}\n\n[centered]{#c at=center:(12,7.5) angle=0.5}\n\nNext {#n}');
     near(element(built, 'c').getCenter(), 4, -3);
     const plain = await slide('', 'First {#a}\n\nNext {#n}');
     expect(element(built, 'n').getTop()[1]).toBeCloseTo(element(plain, 'n').getTop()[1], 9);
   });
 
-  it('is where [[animate]] centers an element', async () => {
-    const built = await slide('', '[t]{#t x=0 y=0}\n\n[[animate: #t step=1 at=(2,1)]]');
+  it('is where [[animate]] centers an element with a center: prefix', async () => {
+    const built = await slide('', '[t]{#t at=left-baseline:(8,4.5)}\n\n[[animate: #t step=1 at=center:(10,3.5)]]');
     near(element(built, 't').getCenter(), 2, 1);
   });
 });

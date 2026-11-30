@@ -84,7 +84,7 @@ Upon receiving a message *m* from a neighbour: \\
     if *m* is new: \\
         store *m* and forward it to every other neighbour, which then does the same \\
     otherwise ignore it
-{x=-7 y=1.2 width=9 font-size=22}
+{x=1 y=0.8 width=9 font-size=22}
 
 :::
 ```
@@ -109,7 +109,7 @@ from the text. A list of pseudocode keeps its indentation:
 ```zoomdown {height=4}
 ::: slide {#pseudocode width=16 height=4}
 
-::: group {x=-7 y=1.7 anchor=top-left width=14 font-size=22}
+::: group {x=1 y=0.3 anchor=top-left width=14 font-size=22}
 1. **if** ($a < b$) {
 2. &emsp;&emsp;forward $M$ to $L_i$
 3. } **else** {
@@ -137,7 +137,7 @@ This is a         && test             && (be careful) \\
                   && the second column && and then the third
                   &&                   && the third again
 **Name**          && *Value*           && $x^2$
-{x=-7 y=1 font-size=22}
+{x=1 y=1 font-size=22}
 
 :::
 ```
@@ -212,7 +212,7 @@ Text takes a subscript between single tildes and a superscript between carets, a
 ```zoomdown {height=2}
 ::: slide {#scripts width=16 height=2}
 
-H~2~O and CO~2~, the 1^st^ and 2^nd^ round, T~max\ load~, **x^2^** and *y~i~* {x=-7 y=0 font-size=28}
+H~2~O and CO~2~, the 1^st^ and 2^nd^ round, T~max\ load~, **x^2^** and *y~i~* {x=1 y=1 font-size=28}
 
 :::
 ```
@@ -241,9 +241,9 @@ is clicked. The element's look does not change. Targets inside the deck, `#slide
 are inert, so a drag over a tile still draws, and the dot a tap would leave is taken back.
 
 ```markdown
-[[icon: document #paper x=0 y=0 size=1.2 label="the paper" href=https://arxiv.org/abs/1234.56789]]
+[[icon: document #paper at=center:(8,4.5) size=1.2 label="the paper" href=https://arxiv.org/abs/1234.56789]]
 
-::: group {#team x=4 y=0 href=https://example.org/team}
+::: group {#team x=12 y=4.5 href=https://example.org/team}
 Our team
 :::
 ```

@@ -6,18 +6,18 @@ description: Fenced code blocks as verbatim listings with syntax colors for comm
 <a class="try" href="tour.html#slide=listings">Open in the tour ↗</a>
 
 ````markdown
-```python {#py x=0.6 y=3.7 width=9 step=1}
+```python {#py x=8.6 y=0.8 width=9 step=1}
 def visit(slide):
     yield slide                 # pre-order
     for child in slide.children:
         yield from visit(child)
 ```
 
-```json {x=0.6 y=1.3 step=2}
+```json {x=8.6 y=3.2 step=2}
 { "keywords": ["procedure", "while", "return"] }
 ```
 
-```pseudo {x=0.6 y=0.4 step=3}
+```pseudo {x=8.6 y=4.1 step=3}
 procedure gcd(a, b)
   while b ≠ 0 do            // Euclid
     (a, b) := (b, a mod b)
@@ -86,7 +86,7 @@ also reads `~…~` and `^…^` as a subscript and a superscript of its code, as
 ````zoomdown {height=4}
 ::: slide {#pseudo-math width=16 height=4}
 
-```text {x=-7 y=1.2 font-size=22 math=true}
+```text {x=1 y=0.8 font-size=22 math=true}
 upon receiving $\langle \mathit{wave}, m \rangle$ from $q$ do
   if $\mathit{parent}_p = \bot$ then          // first wave: $O(|E|)$ messages
     $\mathit{parent}_p \gets q$

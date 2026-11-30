@@ -184,7 +184,8 @@ describe('curved arrows and lines', () => {
     expect(distance(start, [0.33, 0])).toBeLessThan(1e-9);
     expect(distance(end, [2.67, 0])).toBeLessThan(1e-9);
     expect(Math.max(...(BRIDGE_PATHS.get(wave) as BridgePath).strokes.flat().map(([, y]) => y))).toBeGreaterThan(0.15);
-    const via = await connection('line', { from: '#a', to: '#b', via: '+(1,1) +(2,-1)' }, objects);
+    // Steps of via= go down as y does.
+    const via = await connection('line', { from: '#a', to: '#b', via: '+(1,-1) +(2,1)' }, objects);
     const stroke = (BRIDGE_PATHS.get(via) as BridgePath).strokes[0];
     for (const point of [[1, 1], [2, -1]]) expect(Math.min(...stroke.map((p) => distance(p, point)))).toBeLessThan(0.01);
     // It starts where it leaves the first circle and ends where it enters the second.
@@ -201,7 +202,8 @@ describe('curved arrows and lines', () => {
   it('wavy: have the tip of the straight arrow, whatever the waves, the gaps and the tip', async () => {
     const triangle = (arrow: Mobject) => (arrow.children.find((child) => child instanceof Polygon) as Polygon).getVertices();
     for (const to of ['(4,0)', '(1,3)', '(-2,-0.5)']) {
-      const end = to.slice(1, -1).split(',').map(Number);
+      // The point on the canvas: y grows downward in the markup.
+      const end = to.slice(1, -1).split(',').map(Number).map((v, axis) => (axis === 1 ? -v : v));
       const unit = end.map((v) => v / Math.hypot(end[0], end[1]));
       const extras: Array<Record<string, string>> = [{}, { buff: '0.4' }, { buff_end: '0' }, { tip_length: '0.16', tip_width: '0.08' }, { dashed: 'true' }, { offset: '0.3' }];
       for (const extra of extras) {

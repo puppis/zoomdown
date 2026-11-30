@@ -776,7 +776,7 @@ export class SlideContext extends LocalScene {
         strokeWidth: config.slideBorderWidth,
       });
     }
-    const backgrounds = config.showSlideGrid && !slide.hidden ? [coordinateGrid(slide.width, slide.height)] : [];
+    const backgrounds = config.showSlideGrid && !slide.hidden ? [coordinateGrid(slide.width, slide.height, slide.cornerCoordinates)] : [];
     const shownFromTheStart = slide.parent === null || slide.parent.hidden || slide instanceof PlaceholderSlide || slide.preview || !config.revealOnEntry;
     this.display = new Display(this, {
       contentOpacity: slide.parent === null || slide instanceof PlaceholderSlide || slide.preview || !config.revealOnEntry ? 1 : 0,
@@ -792,7 +792,7 @@ export class SlideContext extends LocalScene {
   /** The slide's frame in the presenter's border style, with the dots of its grid or alone. */
   private _guides(dots: boolean): SlideGuides {
     const { slideBorderColor, slideBorderWidth } = this.presenter.config;
-    return new SlideGuides(this.slide.width, this.slide.height, { color: this.presenter.foreground, frameColor: slideBorderColor, frameWidth: slideBorderWidth, dots });
+    return new SlideGuides(this.slide.width, this.slide.height, { color: this.presenter.foreground, frameColor: slideBorderColor, frameWidth: slideBorderWidth, dots, corner: this.slide.cornerCoordinates });
   }
 
   /**

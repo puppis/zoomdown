@@ -253,9 +253,9 @@ describe('markup for tables and charts', () => {
     expect(() => parse(`::: element {#t header-col-rule-color=nope}\n${table}\n:::`)).toThrow(/Invalid color/);
     installFakeCanvas();
     const s = await slide('', [
-      `::: element {#plain x=0 y=2}\n${table}\n:::`,
-      `::: element {#through x=0 y=0 header-col-rules=true}\n${table}\n:::`,
-      `::: element {#styled x=0 y=-2 header-col-rules=true header-col-rule-color=RED header-col-rule-width=3}\n${table}\n:::`,
+      `::: element {#plain at=center:(8,2.5)}\n${table}\n:::`,
+      `::: element {#through at=center:(8,4.5) header-col-rules=true}\n${table}\n:::`,
+      `::: element {#styled at=center:(8,6.5) header-col-rules=true header-col-rule-color=RED header-col-rule-width=3}\n${table}\n:::`,
     ].join('\n\n'));
     const uprights = (id: string) => ((rendered(s, id) as Group).getFamily().filter((c) => c instanceof Line) as Line[])
       .filter((line) => Math.abs(line.getStart()[0] - line.getEnd()[0]) < 1e-9);

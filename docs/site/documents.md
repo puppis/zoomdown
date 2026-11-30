@@ -61,7 +61,7 @@ cannot be built into a web page with `zoomdown build` yet.
 ::: slide {#paper width=20}
 ## The paper, page by page
 
-[[pdf: assets/paper.pdf #pages at=center:(0,-1) width=18 preview=true]]
+[[pdf: assets/paper.pdf #pages at=center:(10,6.625) width=18 preview=true]]
 :::
 ```
 
@@ -102,11 +102,11 @@ Three slides that include none of the others: the player cuts from each to the n
 ::: slide {#third width=20}
 ## The third page has a child
 
-[[rectangle: #frame x=5 y=-1.2 width=8 height=4.5 color=GRAY stroke-width=1]]
+[[rectangle: #frame at=center:(15,6.825) width=8 height=4.5 color=GRAY stroke-width=1]]
 
-[[include: #detail at=center:(5,-1.2) width=8 preview=true]]
+[[include: #detail at=center:(15,6.825) width=8 preview=true]]
 
-The camera zooms into the child and back out to this page; then the deck ends. {x=-9.3 y=-3.6 width=10 font-size=20 color=GRAY}
+The camera zooms into the child and back out to this page; then the deck ends. {x=0.7 y=9.225 width=10 font-size=20 color=GRAY}
 :::
 
 ::: slide {#detail}
@@ -133,13 +133,13 @@ tree of two children, then a second root.
 ::: slide {#lecture width=20}
 # A tree with two children
 
-[[rectangle: #frame-1 x=-5 y=-1.5 width=8 height=4.5 color=GRAY stroke-width=1]]
+[[rectangle: #frame-1 at=center:(5,7.125) width=8 height=4.5 color=GRAY stroke-width=1]]
 
-[[include: #part-1 at=center:(-5,-1.5) width=8 preview=true]]
+[[include: #part-1 at=center:(5,7.125) width=8 preview=true]]
 
-[[rectangle: #frame-2 x=5 y=-1.5 width=8 height=4.5 color=GRAY stroke-width=1]]
+[[rectangle: #frame-2 at=center:(15,7.125) width=8 height=4.5 color=GRAY stroke-width=1]]
 
-[[include: #part-2 at=center:(5,-1.5) width=8 preview=true]]
+[[include: #part-2 at=center:(15,7.125) width=8 preview=true]]
 :::
 
 ::: slide {#part-1}

@@ -6,10 +6,10 @@ description: Several elements laid out in their own coordinates and handled as o
 <a class="try" href="tour.html#slide=groups">Open in the tour ↗</a>
 
 ```markdown
-::: group {#automaton x=2 y=-0.5 step=1}
-[[circle: #q0 x=0 y=0 radius=0.6 color=BLUE]]
+::: group {#automaton x=10 y=5 step=1}
+[[circle: #q0 at=center:(0,0) radius=0.6 color=BLUE]]
 [$q_0$]{at=#q0.center anchor=center}
-[[circle: #q1 x=3 y=0 radius=0.6 color=BLUE]]
+[[circle: #q1 at=center:(3,0) radius=0.6 color=BLUE]]
 [$q_1$]{at=#q1.center anchor=center}
 [[arrow: #q0 -> #q1, #t, label="$a$"]]
 :::
@@ -17,7 +17,7 @@ description: Several elements laid out in their own coordinates and handled as o
 [[box: #automaton, #gbox, buff=0.3, color=GREEN, step=2]]
 
 ::: group {#legend below=#automaton left-aligned=#automaton buff=0.9}
-[[dot: #k1 x=0 y=0 color=BLUE]]
+[[dot: #k1 at=center:(0,0) color=BLUE]]
 [a state]{at=#k1.right anchor=left-baseline dx=0.2}
 :::
 ```
@@ -28,7 +28,7 @@ groups (no includes, subslides or directives).
 ## Local coordinates
 
 Members are laid out in the group's own coordinates: flow starts at the local origin, explicit
-coordinates and `at=` are local, and members may reference the members of their group and of the
+coordinates and `at=` are local, `y` downward from the origin as on a slide, and members may reference the members of their group and of the
 groups inside it, not elements outside it. Elements outside a group may reference its members, at
 any depth, by their ids (`[caption]{below=#member}`): they wait for the group to be placed and see
 each member where the group put it.

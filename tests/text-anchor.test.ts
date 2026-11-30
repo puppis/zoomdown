@@ -14,22 +14,22 @@ const near = (point: number[], x: number, y: number) => {
 
 describe('layout.textAnchor: top-left', () => {
   it('places text, formulas and listings by their top-left corner', async () => {
-    const built = await slide('', 'A paragraph {#t x=-3 y=2}\n\n$$x^2$$\n\n```js {#c x=1 y=-1}\nlet a = 1;\n```\n\n\n$$y^2$$ {#m x=-6 y=-2}\n', TOP);
+    const built = await slide('', 'A paragraph {#t x=5 y=2.5}\n\n$$x^2$$\n\n```js {#c x=9 y=5.5}\nlet a = 1;\n```\n\n\n$$y^2$$ {#m x=2 y=6.5}\n', TOP);
     near(anchorPoint(element(built, 't'), 'top-left'), -3, 2);
     near(anchorPoint(element(built, 'c'), 'top-left'), 1, -1);
     near(anchorPoint(element(built, 'm'), 'top-left'), -6, -2);
   });
 
-  it('leaves at= a point centering a text, unless at= or anchor= name another point', async () => {
-    const built = await slide('', '[here]{#a at=(2,1)}\n\n[there]{#b at=bottom-left:(2,-1)}\n\n[corner]{#c at=(-2,-1) anchor=top-left}', TOP);
+  it('lands the anchor at= or anchor= names on a point', async () => {
+    const built = await slide('', '[here]{#a at=center:(10,3.5)}\n\n[there]{#b at=bottom-left:(10,5.5)}\n\n[corner]{#c at=(6,5.5) anchor=top-left}', TOP);
     near(element(built, 'a').getCenter(), 2, 1);
     near(anchorPoint(element(built, 'b'), 'bottom-left'), 2, -1);
     near(anchorPoint(element(built, 'c'), 'top-left'), -2, -1);
   });
 
   it('keeps a text that sets one axis on the flow for the other, by its top on y', async () => {
-    const built = await slide('', 'First {#a}\n\n[second]{#b x=3}\n\n[third]{#c y=-1}', TOP);
-    const plain = await slide('', 'First {#a}\n\n[second]{#b x=3}\n\n[third]{#c y=-1}');
+    const built = await slide('', 'First {#a}\n\n[second]{#b x=11}\n\n[third]{#c y=5.5}', TOP);
+    const plain = await slide('', 'First {#a}\n\n[second]{#b x=11}\n\n[third]{#c y=5.5}');
     // x is the left edge either way; the flow's y is the same.
     expect(element(built, 'b').getLeft()[0]).toBeCloseTo(3, 9);
     expect(element(built, 'b').getTop()[1]).toBeCloseTo(element(plain, 'b').getTop()[1], 9);
@@ -39,14 +39,14 @@ describe('layout.textAnchor: top-left', () => {
   });
 
   it('leaves images, shapes, groups and anchors written on the element alone', async () => {
-    const built = await slide('', '[[circle: #o x=1 y=1 radius=0.5]]\n\n::: group {#g x=-2 y=0}\n[[dot: #d x=0 y=0]]\n:::\n\n[t]{#t x=0 y=-2 anchor=left-baseline}', TOP);
+    const built = await slide('', '[[circle: #o at=center:(9,3.5) radius=0.5]]\n\n::: group {#g x=6 y=4.5}\n[[dot: #d at=center:(0,0)]]\n:::\n\n[t]{#t x=8 y=6.5 anchor=left-baseline}', TOP);
     near(element(built, 'o').getCenter(), 1, 1);
     near(element(built, 'g').getCenter(), -2, 0);
     near(anchorPoint(element(built, 't'), 'left-baseline'), 0, -2);
   });
 
   it('is what [[animate]] moves a text by', async () => {
-    const built = await slide('', '[t]{#t x=0 y=0}\n\n[[animate: #t step=1 x=2 y=1]]', TOP);
+    const built = await slide('', '[t]{#t x=8 y=4.5}\n\n[[animate: #t step=1 x=10 y=3.5]]', TOP);
     const t = element(built, 't') as Mobject;
     // Played to its end, the animation leaves the corner on the target.
     near(anchorPoint(t, 'top-left'), 2, 1);

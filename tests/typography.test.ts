@@ -82,7 +82,7 @@ describe('the line height', () => {
 });
 
 describe('a group\'s font_size, font, color and line_height', () => {
-  const GROUP = '::: group {#g font-size=22.5 font=Mono color=RED line-height=1.1}\nPlain {#a}\n\nOwn {#b font-size=30}\n\n[[rectangle: #r x=0 y=-1 width=1 height=1]]\n\n::: group {#inner}\nDeep {#c}\n:::\n:::';
+  const GROUP = '::: group {#g font-size=22.5 font=Mono color=RED line-height=1.1}\nPlain {#a}\n\nOwn {#b font-size=30}\n\n[[rectangle: #r at=center:(0,1) width=1 height=1]]\n\n::: group {#inner}\nDeep {#c}\n:::\n:::';
 
   it('pass to the members that take them and do not set their own', () => {
     const group = items(GROUP)[0] as GroupSpec;
@@ -332,7 +332,7 @@ describe('space that keeps its width at the start of a list item or a paragraph'
 
   it('indent a list item by its width, &nbsp;, em and en spaces and a formula of space alone, and not plain spaces after the marker', async () => {
     const s = await slide('', [
-      '::: group {#algorithm x=-7.5 y=3 anchor=top-left width=15 font-size=24}',
+      '::: group {#algorithm x=0.5 y=1.5 anchor=top-left width=15 font-size=24}',
       '1. **if** ($a < b$) {',
       '2. &nbsp;&nbsp;&nbsp;&nbsp;forward $M$ to $L_i$',
       '3. } **else** {',
@@ -352,9 +352,9 @@ describe('space that keeps its width at the start of a list item or a paragraph'
 
   it('keep their width at the start of a paragraph placed by its left, a formula of space alone too', async () => {
     const s = await slide('', [
-      'Upon receiving {#plain x=0 y=2 anchor=left font-size=28}',
-      '&nbsp;&nbsp;&nbsp;&nbsp;Upon receiving {#kept x=0 y=1 anchor=left font-size=28}',
-      '$\\quad$Upon receiving {#quad x=0 y=0 anchor=left font-size=28}',
+      'Upon receiving {#plain x=8 y=2.5 anchor=left font-size=28}',
+      '&nbsp;&nbsp;&nbsp;&nbsp;Upon receiving {#kept x=8 y=3.5 anchor=left font-size=28}',
+      '$\\quad$Upon receiving {#quad x=8 y=4.5 anchor=left font-size=28}',
     ].join('\n\n'));
     const start = inkLeft(element(s, 'plain'));
     expect(inkLeft(element(s, 'kept')) - start).toBeCloseTo(4 * (emOf(28) / 2), 6);
@@ -364,7 +364,7 @@ describe('space that keeps its width at the start of a list item or a paragraph'
   });
 
   it('leave a block whose first line starts with ink where it was, its other lines indented as before', async () => {
-    const s = await slide('', 'Upon m: \\\\\n&nbsp;&nbsp;if new: \\\\\n$\\quad$forward {#p x=0 y=0 anchor=left font-size=28}');
+    const s = await slide('', 'Upon m: \\\\\n&nbsp;&nbsp;if new: \\\\\n$\\quad$forward {#p x=8 y=4.5 anchor=left font-size=28}');
     const [first, second, third] = ((element(s, 'p') as Group).children as Mobject[]).map(inkLeft);
     expect(element(s, 'p').getLeft()[0]).toBeCloseTo(first, 9);
     expect(second - first).toBeCloseTo(2 * (emOf(28) / 2), 6);
@@ -372,7 +372,7 @@ describe('space that keeps its width at the start of a list item or a paragraph'
   });
 
   it('count a plain space after them, so that a phantom under what it hides lines the next word up', async () => {
-    const s = await slide('', '$\\Rightarrow$ either \\\\\n$\\phantom{\\Rightarrow}$ or {#p x=0 y=0 anchor=left font-size=28}');
+    const s = await slide('', '$\\Rightarrow$ either \\\\\n$\\phantom{\\Rightarrow}$ or {#p x=8 y=4.5 anchor=left font-size=28}');
     /** Where the words of a line start: its first line of text with ink. */
     const words = (line: Mobject) => Math.min(...line.getFamily().filter((part) => part instanceof StyledLine && part.runs.some((run) => run.text.trim())).map((part) => part.getBounds().min.x));
     const [either, or] = ((element(s, 'p') as Group).children as Mobject[]).map(words);
@@ -425,7 +425,7 @@ describe('space at the edges of a formula that draws', () => {
   });
 
   it('indents a line it starts, and spaces the next word after it', async () => {
-    const s = await slide('', 'A \\\\\n$\\qquad\\Downarrow$ \\\\\nB {#p x=0 y=0 anchor=left font-size=28}\n\n$x\\quad$ y {#q x=0 y=-2 anchor=left font-size=28}\n\n$x$ y {#r x=0 y=-3 anchor=left font-size=28}');
+    const s = await slide('', 'A \\\\\n$\\qquad\\Downarrow$ \\\\\nB {#p x=8 y=4.5 anchor=left font-size=28}\n\n$x\\quad$ y {#q x=8 y=6.5 anchor=left font-size=28}\n\n$x$ y {#r x=8 y=7.5 anchor=left font-size=28}');
     const arrow = ((element(s, 'p') as Group).children[1] as Mobject).getFamily().find((part) => part instanceof VMobject && part.hasOwnPoints()) as Mobject;
     expect(arrow.getBounds().min.x - element(s, 'p').getLeft()[0]).toBeCloseTo(2 * emOf(28), 6);
     const word = (id: string) => Math.min(...element(s, id).getFamily().filter((part) => part instanceof StyledLine).map((part) => part.getBounds().min.x));
@@ -459,7 +459,7 @@ describe('space at the edges of a formula that draws', () => {
   });
 
   it('spaces the next word after a relation that ends with an empty group', async () => {
-    const s = await slide('', '$m \\in {}$ y {#a x=0 y=0 anchor=left font-size=28}\n\n$m \\in$ y {#b x=0 y=-2 anchor=left font-size=28}');
+    const s = await slide('', '$m \\in {}$ y {#a x=8 y=4.5 anchor=left font-size=28}\n\n$m \\in$ y {#b x=8 y=6.5 anchor=left font-size=28}');
     const word = (id: string) => Math.min(...element(s, id).getFamily().filter((part) => part instanceof StyledLine).map((part) => part.getBounds().min.x));
     expect(word('a') - word('b')).toBeCloseTo((5 / 18) * emOf(28), 4);
   });
@@ -474,7 +474,7 @@ describe('a line that starts with space and wraps', () => {
     const long = 'forward the message to every other neighbour of the node that sent it';
     const s = await slide('', [
       `&emsp;&emsp;${long} {#p x=0 y=2 anchor=top-left width=4 font-size=24}`,
-      `::: group {#list x=0 y=-1 anchor=top-left width=5 font-size=24}\n1. first\n2. &emsp;&emsp;${long}\n:::`,
+      `::: group {#list x=8 y=5.5 anchor=top-left width=5 font-size=24}\n1. first\n2. &emsp;&emsp;${long}\n:::`,
     ].join('\n\n'));
     const paragraph = starts(element(s, 'p'));
     expect(paragraph.length).toBeGreaterThan(2);
@@ -523,7 +523,7 @@ describe('a character MathJax has no glyph for', () => {
   });
 
   it('lines a phantom of it up with it in prose', async () => {
-    const s = await slide('', '☞ configurations \\\\\n$\\phantom{☞}$ transitions {#p x=0 y=0 anchor=left font-size=28}');
+    const s = await slide('', '☞ configurations \\\\\n$\\phantom{☞}$ transitions {#p x=8 y=4.5 anchor=left font-size=28}');
     const words = ((element(s, 'p') as Group).children as Mobject[]).map((line) => Math.max(...line.getFamily().filter((part) => part instanceof StyledLine && part.runs.some((run) => /[a-z]/.test(run.text))).map((part) => part.getBounds().min.x)));
     // The first line's words are one line of text with the hand: its right part is where they start.
     const first = (element(s, 'p') as Group).children[0] as Mobject;

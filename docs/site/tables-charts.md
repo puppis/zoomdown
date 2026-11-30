@@ -6,14 +6,14 @@ description: Pipe tables with styled cells, rules and shading, and bar, line and
 <a class="try" href="tour.html#slide=tables">Open in the tour ↗</a>
 
 ````markdown
-::: element {#sales x=5 y=1.3 rules=rows stripe-opacity=0.08}
+::: element {#sales at=center:(13,3.2) rules=rows stripe-opacity=0.08}
 | Region | 2023 | 2024 |
 | :--- | ---: | ---: |
 | North | 3.2 | **5.0** |
 | South | 2.1 | $\pi$ |
 :::
 
-```chart {#bars x=5 y=-2.6 width=6 height=2.6 values=true}
+```chart {#bars at=center:(13,7.1) width=6 height=2.6 values=true}
 Region, 2023, 2024
 North, 3.2, 5.0
 South, 2.1, 3.1
@@ -94,7 +94,7 @@ them `type`: `bar`, `line`, `pie`, or the name of a chart module of the deck's o
 `charts/` folder ([Extending a deck](extending.html#chart-types)):
 
 ````markdown
-```chart {#visits x=4 y=0 width=7 height=3.5 type=line colors="RED_E TEAL_E"}
+```chart {#visits at=center:(12,4.5) width=7 height=3.5 type=line colors="RED_E TEAL_E"}
 Month, Visits, Signups
 Jan, 12, 3
 Feb, 18, 5

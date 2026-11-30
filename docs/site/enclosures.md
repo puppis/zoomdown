@@ -6,9 +6,9 @@ description: Surround a set of elements with a rectangle or with a smooth curve 
 <a class="try" href="tour.html#slide=enclosures">Open in the tour ↗</a>
 
 ```markdown
-[[icon: server #web x=-6.5 y=-1.9 size=1.1 color=GREEN_E label="web" label-side=right]]
-[[icon: server #worker x=-6.5 y=-3.9 size=1.1 color=GREEN_E label="worker" label-side=right]]
-[[icon: database #store x=-1.5 y=-2.9 size=1.1 color=GOLD_E label="store" label-side=right]]
+[[icon: server #web at=center:(1.5,6.4) size=1.1 color=GREEN_E label="web" label-side=right]]
+[[icon: server #worker at=center:(1.5,8.4) size=1.1 color=GREEN_E label="worker" label-side=right]]
+[[icon: database #store at=center:(6.5,7.4) size=1.1 color=GOLD_E label="store" label-side=right]]
 [[box: #web #worker, #tier, buff=0.3, corner-radius=0.2, color=GRAY, step=1]]
 [[blob: #web #worker #store, #backend, buff=0.45, smoothness=0.7, color=GREEN_E, fill-opacity=0.08, step=2, hide=3]]
 [[blob: #store, #attention, buff=0.3, color=RED, sketch=true, step=3, tremble=3]]
@@ -44,8 +44,8 @@ however many meet there, and every hollow is an arc of the disc, which `smoothne
 targets join when the disc cannot pass between their margins.
 
 ```markdown
-[[dot: #p x=-2 y=0 radius=0.38]]
-[[dot: #q x=1 y=0.5 radius=0.38]]
+[[dot: #p at=center:(6,4.5) radius=0.38]]
+[[dot: #q at=center:(9,4) radius=0.38]]
 [[line: #p -> #q]]
 [[blob: #p #q, #pair, color=GREEN_E]]
 ```

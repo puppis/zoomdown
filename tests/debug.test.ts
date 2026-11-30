@@ -19,7 +19,7 @@ async function prepared(source: string, options: { namespace?: Record<string, un
   return { presenter, contexts, guided: [...contexts].filter(([, ctx]) => ctx.display.guides !== null).map(([name]) => name) };
 }
 
-const DECK = (a = '', b = '', include = '') => `::: slide {#a ${a}}\n# A\n\n[[include: #b at=center:(0,0) width=4 ${include}]]\n:::\n\n::: slide {#b ${b}}\n# B\n:::`;
+const DECK = (a = '', b = '', include = '') => `::: slide {#a ${a}}\n# A\n\n[[include: #b at=center:(8,4.5) width=4 ${include}]]\n:::\n\n::: slide {#b ${b}}\n# B\n:::`;
 const STYLE = '::: styles\nslide: debug\n:::\n\n';
 
 describe('a slide drawn for its design (debug)', () => {

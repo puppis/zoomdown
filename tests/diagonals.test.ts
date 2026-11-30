@@ -6,7 +6,7 @@ import { element, installFakeCanvas, slide } from './helpers/slides';
 beforeAll(installFakeCanvas);
 
 const { gap, margin } = new LayoutConfig();
-const reference = '[[rectangle: #a x=0 y=0 width=4 height=2]]';
+const reference = '[[rectangle: #a at=center:(8,4.5) width=4 height=2]]';
 const placed = (attrs: string, body = reference) => slide('width=16 height=9', `${body}\n\n[[rectangle: #r width=2 height=1 ${attrs}]]`).then((s) => {
   const r = element(s, 'r');
   return { left: r.getLeft()[0], right: r.getRight()[0], top: r.getTop()[1], bottom: r.getBottom()[1] };
@@ -27,7 +27,7 @@ describe('the diagonal directions', () => {
   it('take a negative buff, dx and dy', async () => {
     const over = await placed('above-right-of=#a buff=-0.25');
     expect([over.left, over.bottom]).toEqual([expect.closeTo(1.75, 6), expect.closeTo(0.75, 6)]);
-    const moved = await placed('below-left-of=#a buff=0 dx=1 dy=-1');
+    const moved = await placed('below-left-of=#a buff=0 dx=1 dy=1');
     expect([moved.right, moved.top]).toEqual([expect.closeTo(-1, 6), expect.closeTo(-2, 6)]);
   });
 
@@ -41,7 +41,7 @@ describe('the diagonal directions', () => {
   });
 
   it('place a text a line below another and to its right', async () => {
-    const s = await slide('width=16 height=9', 'First line {#a x=-6 y=2}\n\nSecond {#b below-right-of=#a buff=0.2}\n\nPlain {#c below=#a buff=0.2}');
+    const s = await slide('width=16 height=9', 'First line {#a at=left-baseline:(2,2.5)}\n\nSecond {#b below-right-of=#a buff=0.2}\n\nPlain {#c below=#a buff=0.2}');
     const [a, b, c] = ['a', 'b', 'c'].map((id) => element(s, id));
     expect(b.getLeft()[0]).toBeCloseTo(a.getRight()[0] + 0.2, 6);
     // Vertically as a text below another: a line apart.
@@ -50,7 +50,7 @@ describe('the diagonal directions', () => {
 
   it('reference an include, and place one', async () => {
     // An include stands by its top-left corner: this one spans (0,0) to (4,-2.25).
-    const r = await placed('below-right-of=#c buff=0', '[[include: #c x=0 y=0 width=4]]');
+    const r = await placed('below-right-of=#c buff=0', '[[include: #c x=8 y=4.5 width=4]]');
     expect([r.left, r.top]).toEqual([expect.closeTo(4, 6), expect.closeTo(-2.25, 6)]);
     expect(() => new MarkupParser().parse(`::: slide {#s}\n${reference}\n\n[[include: #c above-left-of=#a width=3 buff=0.5]]\n:::\n\n::: slide {#c}\n:::`)).not.toThrow();
   });

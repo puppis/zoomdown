@@ -21,7 +21,7 @@ describe('angle on an element', () => {
   it('is accepted on elements and groups, not on iframes, connections and attachments', () => {
     const parse = (body: string) => new MarkupParser().parse(`::: slide {#s}\n[[rectangle: #a x=0 y=0 width=1 height=1]]\n\n${body}\n:::`);
     for (const body of ['Tilted {#t angle=0.2}', '[[rectangle: #r x=1 y=1 width=2 height=1 angle=0.2]]', '[[icon: star #i angle=-0.4]]',
-      '![](assets/tiles.png){#img angle=0.1}', '::: group {#g angle=0.3}\nOne\n:::', '[[arc: #arc x=0 y=0 radius=1 angle=2]]']) {
+      '![](assets/tiles.png){#img angle=0.1}', '::: group {#g angle=0.3}\nOne\n:::', '[[arc: #arc x=8 y=4.5 radius=1 angle=2]]']) {
       expect(() => parse(body)).not.toThrow();
     }
     expect(() => parse('Tilted {#t angle=steep}')).toThrow(/angle must be a number/);
@@ -31,7 +31,7 @@ describe('angle on an element', () => {
   });
 
   it('turns a shape about its center, counterclockwise', async () => {
-    const s = await slide('', '[[rectangle: #r x=1 y=2 width=4 height=2 angle=0.5]]');
+    const s = await slide('', '[[rectangle: #r at=center:(9,2.5) width=4 height=2 angle=0.5]]');
     const r = element(s, 'r');
     close(r.getCenter(), [1, 2]);
     expect(r.getWidth()).toBeCloseTo(4 * Math.cos(0.5) + 2 * Math.sin(0.5), 6);
@@ -43,7 +43,7 @@ describe('angle on an element', () => {
   });
 
   it('turns the exact outline of a sketchy shape with it, which paths follow', async () => {
-    const s = await slide('', `[[rectangle: #r x=2 y=1 width=4 height=1 angle=${QUARTER} sketch=true]]`);
+    const s = await slide('', `[[rectangle: #r at=center:(10,3.5) width=4 height=1 angle=${QUARTER} sketch=true]]`);
     const points = (element(s, 'r') as OutlineMobject).markupOutline?.getPoints() ?? [];
     const span = (axis: number) => Math.max(...points.map((p) => p[axis])) - Math.min(...points.map((p) => p[axis]));
     const middle = (axis: number) => (Math.max(...points.map((p) => p[axis])) + Math.min(...points.map((p) => p[axis]))) / 2;
@@ -53,8 +53,8 @@ describe('angle on an element', () => {
   });
 
   it('turns text about its anchor, the left end of its first baseline, which stays on its point', async () => {
-    const upright = element(await slide('', 'Label {#t x=-3 y=-1}'), 't');
-    const tilted = element(await slide('', `Label {#t x=-3 y=-1 angle=${QUARTER}}`), 't');
+    const upright = element(await slide('', 'Label {#t at=left-baseline:(5,5.5)}'), 't');
+    const tilted = element(await slide('', `Label {#t at=left-baseline:(5,5.5) angle=${QUARTER}}`), 't');
     // Its box before the turn, turned a quarter about (-3, -1): it reads upward from the point.
     close(shapeFrame(tilted).center, turned(upright.getCenter(), QUARTER, [-3, -1]));
     expect(tilted.getWidth()).toBeCloseTo(upright.getHeight(), 6);
@@ -65,7 +65,7 @@ describe('angle on an element', () => {
   });
 
   it('turns about the anchor at= names, once dx and dy have moved the element', async () => {
-    const s = await slide('', '[[rectangle: #r at=top-left:(1,1) width=2 height=1 angle=0.5]]\n\n[[rectangle: #q x=0 y=-2 dx=1 width=2 height=1 angle=0.5]]');
+    const s = await slide('', '[[rectangle: #r at=top-left:(9,3.5) width=2 height=1 angle=0.5]]\n\n[[rectangle: #q at=center:(8,6.5) dx=1 width=2 height=1 angle=0.5]]');
     // The rectangle's top-left corner stays on (1, 1); its center turns about it.
     close(shapeFrame(element(s, 'r')).center, turned([2, 0.5], 0.5, [1, 1]));
     close(element(s, 'q').getCenter(), [1, -2]);
@@ -73,22 +73,22 @@ describe('angle on an element', () => {
 
   it('keeps the flow\'s room for the upright element', async () => {
     const upright = await slide('', 'First {#a}\n\nSecond {#b}');
-    const tilted = await slide('', 'First {#a angle=0.3}\n\nSecond {#b}');
+    const tilted = await slide('', 'First {#a angle=0.3 anchor=left-baseline}\n\nSecond {#b}');
     close(element(tilted, 'b').getCenter(), element(upright, 'b').getCenter());
   });
 
   it('shows elements placed against it the element as drawn', async () => {
-    const s = await slide('', `[[rectangle: #r x=0 y=0 width=4 height=1 angle=${QUARTER}]]\n\n[[rectangle: #d below=#r width=1 height=1 buff=0.5]]`);
+    const s = await slide('', `[[rectangle: #r at=center:(8,4.5) width=4 height=1 angle=${QUARTER}]]\n\n[[rectangle: #d below=#r width=1 height=1 buff=0.5]]`);
     // Upright, a quarter turn makes it 4 tall: its bottom is at -2.
     expect(element(s, 'd').getTop()[1]).toBeCloseTo(-2.5, 6);
   });
 
   it('is met by connections on its turned sides and outline', async () => {
     const s = await slide('', [
-      `[[rectangle: #r x=0 y=0 width=4 height=1 angle=${Math.PI / 4}]]`,
-      '[[line: (6,0) -> #r, #l]]',
-      `[[ellipse: #e x=0 y=5 width=4 height=2 angle=${QUARTER}]]`,
-      '[[line: (6,5) -> #e, #m]]',
+      `[[rectangle: #r at=center:(8,4.5) width=4 height=1 angle=${Math.PI / 4}]]`,
+      '[[line: (14,4.5) -> #r, #l]]',
+      `[[ellipse: #e at=center:(8,-0.5) width=4 height=2 angle=${QUARTER}]]`,
+      '[[line: (14,-0.5) -> #e, #m]]',
     ].join('\n\n'));
     // Toward (6, 0), the ray from the center meets the long side, half a unit from it, at x = 1/√2
     // (its bounding box would stop it at 5/(2√2)).
@@ -98,14 +98,14 @@ describe('angle on an element', () => {
   });
 
   it('turns a group about its origin, which stays where it was placed', async () => {
-    const s = await slide('', '::: group {#g x=2 y=1 angle=0.5}\n[[rectangle: #m x=1 y=0 width=0.5 height=0.5]]\n:::');
+    const s = await slide('', '::: group {#g x=10 y=3.5 angle=0.5 anchor=origin}\n[[rectangle: #m at=center:(1,0) width=0.5 height=0.5]]\n:::');
     const g = element(s, 'g');
     close(anchorPoint(g, 'origin'), [2, 1]);
     close(element(s, 'm').getCenter(), [2 + Math.cos(0.5), 1 + Math.sin(0.5)]);
   });
 
   it('leaves an arc, whose angle is its sweep, and an element at zero as they are', async () => {
-    const s = await slide('', '[[arc: #arc x=0 y=0 radius=1 angle=2]]\n\n[[rectangle: #r x=0 y=0 width=2 height=1 angle=0]]');
+    const s = await slide('', '[[arc: #arc x=8 y=4.5 radius=1 angle=2]]\n\n[[rectangle: #r at=center:(8,4.5) width=2 height=1 angle=0]]');
     for (const id of ['arc', 'r']) expect((element(s, id) as TurnedMobject).markupTurn).toBeUndefined();
     expect(element(s, 'r').getWidth()).toBeCloseTo(2, 9);
   });
@@ -119,13 +119,13 @@ describe('the exact outline of a sketchy shape', () => {
   };
 
   it('follows the shape where the layout places it, which move_along follows', async () => {
-    const s = await slide('', '[[rectangle: #r x=4 y=-1 width=3 height=1.5 sketch=true]]\n\n[[rectangle: #q below=#r width=1 height=1 dx=0.5 sketch=true]]');
+    const s = await slide('', '[[rectangle: #r at=center:(12,5.5) width=3 height=1.5 sketch=true]]\n\n[[rectangle: #q below=#r width=1 height=1 dx=0.5 sketch=true]]');
     near(outlineMiddle(element(s, 'r')), [4, -1]);
     near(outlineMiddle(element(s, 'q')), element(s, 'q').getCenter());
   });
 
   it('moves with the group that holds the shape', async () => {
-    const s = await slide('', '::: group {#g x=2 y=1}\n[[rectangle: #m x=1 y=0 width=1 height=1 sketch=true]]\n:::');
+    const s = await slide('', '::: group {#g x=10 y=3.5}\n[[rectangle: #m at=center:(1,0) width=1 height=1 sketch=true]]\n:::');
     near(outlineMiddle(element(s, 'm')), [3, 1]);
   });
 });

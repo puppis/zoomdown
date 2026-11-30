@@ -16,7 +16,7 @@ every construct of this page live, each next to the listing that produced it; op
 ::: slide {#overview title="Lecture overview" width=20}
 # Introduction
 
-[[include: #chapter x=4 y=-1 width=8 angle=0.1 step=2]]
+[[include: #chapter x=14 y=6.625 width=8 angle=0.1 step=2]]
 :::
 
 ::: slide {#chapter}
@@ -30,7 +30,8 @@ every construct of this page live, each next to the listing that produced it; op
   directives (`move-along`), values (`ease-in-out`) and settings (`font-size:` under `layout:`); every
   attribute is `key=value` (`below=#a`), and targets are `#id`s. Former spellings (`font_size`,
   `below:#a`, `[[subslide: …]]`) are refused with a message giving the new one, and `zoomdown migrate`
-  rewrites a deck. Containers open with fences of three colons or more and close with as many.
+  rewrites a deck; `--from VERSION`, the release it was written for, rewrites what changed meaning
+  too (coordinates from the top-left corner since 0.8.23). Containers open with fences of three colons or more and close with as many.
   Definition order and heading levels never determine nesting.
 - A deck is a forest: the slides that nothing includes are its roots, visited first to last with
   cuts between them, and every other slide belongs to the tree of one root. Most decks are a
@@ -39,11 +40,13 @@ every construct of this page live, each next to the listing that produced it; op
   repeat a component, define it again under a fresh ID.
 - `width` / `height` on a **slide** set its canvas (default 16 × 9, or `layout.default-slide-size`).
   One dimension infers the other from the default proportions; two choose a different aspect.
-- `flow-top` / `flow-left` on a **slide** set where its flow starts: the distance from the top edge
-  to the top of the first flowing block, and from the left edge to the flow's left edge (both
-  `layout.margin` by default, nonnegative and less than the slide's height and width). Paragraphs
-  wrap between `flow-left` and the right margin; the slide's coordinates do not change.
-- On an **include** or **subslide**, `x`, `y` place the viewport's center, `width` / `height` size it
+- A slide's coordinates start at its top-left corner, `x` to the right and `y` downward: a 16 × 9
+  slide spans (0, 0) to (16, 9).
+- `flow-top` / `flow-left` on a **slide** set where its flow starts: the `y` of the top of the first
+  flowing block and the `x` of the flow's left edge (both `layout.margin` by default, nonnegative
+  and less than the slide's height and width). Paragraphs wrap between `flow-left` and the right
+  margin; the slide's coordinates do not change.
+- On an **include**, `x`, `y` place the viewport's top-left corner, `width` / `height` size it
   (one dimension keeps the child's aspect, two letterbox it), `angle` rotates it in radians.
   Without `width` and `height` the viewport is at most six units wide. `[[include: #id]]` is the
   same as `[[include: #id]]`; with a class name it places a code-authored child.
@@ -109,7 +112,7 @@ Exports embed the imported files.
 ## Code-authored children
 
 ```markdown
-[[include: Orbit x=0 y=-3 width=4 angle=0 step=5]]
+[[include: Orbit x=8 y=7.5 width=4 angle=0 step=5]]
 ```
 
 `[[include: Name]]`, a class name without `#`, instantiates a `Slide` subclass exported by the module named by
@@ -206,7 +209,7 @@ $$
 $$
 
 
-$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$ {#formula x=0 y=-2 width=12 font-size=34 step=2}
+$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$ {#formula x=8 y=6.5 width=12 font-size=34 step=2}
 
 ```
 
@@ -219,7 +222,7 @@ dvipsnames and CSS colors. A formula takes its attributes after its closing `$$`
 ## Images, animated images and videos
 
 ```markdown
-![Illustration](assets/diagram.svg){#image x=3 y=1 width=4}
+![Illustration](assets/diagram.svg){#image at=center:(11,3.5) width=4}
 ![Animated model](assets/model.png){#model width=6 play=loop step=1 hide=2}
 ![Explanation](assets/explanation.gif){#explanation width=4 play=once step=3}
 ![A recording](assets/clip.mp4){#movie width=8 play=once step=4 muted=false}
@@ -243,7 +246,7 @@ exports embed videos as data URIs, which grows the file quickly.
 ## Live pages
 
 ```markdown
-[[iframe: https://example.org/demo, #demo, x=4 y=-1, width=8, height=4.5, step=2, title="Demo"]]
+[[iframe: https://example.org/demo, #demo, at=center:(12,5.5), width=8, height=4.5, step=2, title="Demo"]]
 [[iframe: assets/embedded.html, #local, below=#heading, width=10, height=6]]
 ```
 
@@ -260,15 +263,15 @@ exported screenshots.
 ## Shapes, connections and attachments
 
 ```markdown
-[[rectangle: #box x=-3 y=0 width=4 height=2 corner-radius=0.2 fill-color=BLUE fill-opacity=0.1 step=1]]
+[[rectangle: #box at=center:(5,4.5) width=4 height=2 corner-radius=0.2 fill-color=BLUE fill-opacity=0.1 step=1]]
 [[circle: #state right-of=#box buff=1 radius=0.5 step=1]]
-[[dot: #p x=1 y=2 color=YELLOW]]
-[[ellipse: #e x=4 y=0 width=3 height=1.5]]
-[[polygon: #tri points="(0,0) (2,0) (1,1.5)" fill-color=ORANGE fill-opacity=0.3]]
-[[arc: #a x=0 y=-2 radius=1.2 start-angle=0 angle=2.4]]
-[[polyline: #plot points="(-4,-2) (-1,-1) (2,1)" color=RED stroke-width=2 step=2]]
+[[dot: #p at=center:(9,2.5) color=YELLOW]]
+[[ellipse: #e at=center:(12,4.5) width=3 height=1.5]]
+[[polygon: #tri points="(8,4.5) (10,4.5) (9,3)" fill-color=ORANGE fill-opacity=0.3]]
+[[arc: #a x=8 y=6.5 radius=1.2 start-angle=0 angle=2.4]]
+[[polyline: #plot points="(4,6.5) (7,5.5) (10,3.5)" color=RED stroke-width=2 step=2]]
 [[arrow: #box -> #state, #edge, label="$a$", color=YELLOW, step=3]]
-[[line: (-3,-2) -> (3,-2), #baseline, color=GRAY, stroke-width=2]]
+[[line: (5,6.5) -> (11,6.5), #baseline, color=GRAY, stroke-width=2]]
 [[brace: #e, #eb, side=bottom, label="an ellipse"]]
 [[box: #tri, #tb, buff=0.2, corner-radius=0.1, color=GREEN]]
 ```
@@ -322,7 +325,7 @@ that a picture fades under a white gradient as in Figma; `fill-opacity` (1 here)
 A hand-drawn shape takes no gradient.
 
 ```markdown
-[[rectangle: #fade x=0 y=-2 width=8 height=2 stroke-width=0 fill-gradient="#ffffff00 #ffffff" gradient-direction=down]]
+[[rectangle: #fade at=center:(8,6.5) width=8 height=2 stroke-width=0 fill-gradient="#ffffff00 #ffffff" gradient-direction=down]]
 ```
 
 A `brace` is **attached** to one element, named first: `[[brace: #target, #id, …]]`; it takes
@@ -356,7 +359,7 @@ hidden implicitly when an endpoint disappears.
 ### Icons
 
 ```markdown
-[[icon: user #alice x=-6 y=0 size=1.4 color=BLUE_E fill-color=BLUE_E fill-opacity=0.2 label="Alice"]]
+[[icon: user #alice at=center:(2,4.5) size=1.4 color=BLUE_E fill-color=BLUE_E fill-opacity=0.2 label="Alice"]]
 [[icon: server #api right-of=#alice buff=2 size=1.4 label="api" label-side=above]]
 [[icon: database #db right-of=#api buff=2 size=1.4 color=GOLD_E sketch=true]]
 [[arrow: #alice -> #api, #req, label="HTTPS"]]
@@ -387,9 +390,9 @@ the positioning attributes, `step`, `hide`, `opacity`, `enter`/`exit`, `sketch=t
 ### Hand-drawn shapes
 
 ```markdown
-[[rectangle: #hr x=-6 y=0 width=3.4 height=1.8 corner-radius=0.3 fill-color=BLUE fill-opacity=0.5 sketch=true]]
+[[rectangle: #hr at=center:(2,4.5) width=3.4 height=1.8 corner-radius=0.3 fill-color=BLUE fill-opacity=0.5 sketch=true]]
 [[circle: #hc right-of=#hr buff=1 radius=0.9 fill-color=GREEN fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
-[[polygon: #hp points="(0,-2) (1.5,0) (3,-2)" fill-color=ORANGE fill-opacity=1 fill-style=solid roughness=2 sketch=true]]
+[[polygon: #hp points="(8,6.5) (9.5,4.5) (11,6.5)" fill-color=ORANGE fill-opacity=1 fill-style=solid roughness=2 sketch=true]]
 [[arrow: #hr -> #hc, #ha, sketch=true]]
 [[brace: #hc, #hb, side=bottom, label="by hand", sketch=true]]
 ```
@@ -409,14 +412,14 @@ take `font=Zeyada` for the bundled handwriting face (or any loaded font family).
 ## Tables and charts
 
 ````markdown
-::: element {#sales x=0 y=1 rules=rows border-color=BLUE_E header-opacity=0.25 stripe-opacity=0.08}
+::: element {#sales at=center:(8,3.5) rules=rows border-color=BLUE_E header-opacity=0.25 stripe-opacity=0.08}
 | Region | 2023 | 2024 |
 | :--- | ---: | ---: |
 | North | 3.2 | **5.0** |
 | South | 2.1 | $\pi$ |
 :::
 
-```chart {#bars x=0 y=-2 width=6 height=3 type=bar values=true}
+```chart {#bars at=center:(8,6.5) width=6 height=3 type=bar values=true}
 Region, 2023, 2024
 North, 3.2, 5.0
 South, 2.1, 3.1
@@ -446,7 +449,7 @@ Both are centered on `x`, `y` (or placed by `anchor=` and the relative constrain
 ## Code listings
 
 ````markdown
-```python {#listing x=-7 y=3 width=9 font-size=20 step=2}
+```python {#listing x=1 y=1.5 width=9 font-size=20 step=2}
 def visit(slide):
     yield slide
     for child in slide.children:
@@ -478,12 +481,12 @@ light text on a dark background and dark text on a light background both stay re
 ## Positioning and layout
 
 ```markdown
-[**Positioned label**]{#label x=2 y=-1.5 width=5 font-size=32 color=RED}
+[**Positioned label**]{#label x=10 y=6 width=5 font-size=32 color=RED}
 
-A complete paragraph can also carry attributes. {#paragraph x=0 y=2 width=12}
+A complete paragraph can also carry attributes. {#paragraph x=8 y=2.5 width=12}
 
 
-$$ E=mc^2 $$ {#formula x=0 y=-2 step=3}
+$$ E=mc^2 $$ {#formula x=8 y=6.5 step=3}
 
 ```
 
@@ -492,11 +495,12 @@ A `[text]{…}` inside text is an inline span, which takes `color` and `underlin
 `::: element` container gives a table its attributes.
 IDs are unique within their slide; omitted IDs become `element-N`.
 
-`x`, `y` position the element's **anchor**: for prose, headings, math and listings the default is
-`left-baseline` (the left edge and the first baseline), for images, shapes and child viewports it
-is `center`, for groups their `origin`. `anchor=` chooses another point: `center`, `top`, `bottom`,
-`left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, or `left-baseline` /
-`right-baseline` for text-like elements (`layout.text-anchor` changes the text default). Blocks
+`x`, `y` position the element's **anchor**, in the slide's coordinates (from its top-left corner,
+`y` downward): its top-left corner by default, for text as for images, shapes and child viewports;
+a group's `origin`, its local `(0,0)` with `y` downward too; an arc's center of its circle.
+`anchor=` chooses another point: `center`, `top`, `bottom`, `left`, `right`, `top-left`,
+`top-right`, `bottom-left`, `bottom-right`, or `left-baseline` / `right-baseline` for text-like
+elements (`layout.text-anchor` changes the text default). Blocks
 without coordinates flow downward from the top-left margin (or from `flow-top` and `flow-left` on
 the slide), each after the block written before it wherever that one is placed: under it, at its
 left edge (text, formulas, listings, tables, charts and groups; pictures, drawings, a block placed
@@ -507,10 +511,10 @@ the block placed at its top. Text with only `x` stands in a
 column of its own that the flow fills from where it stands, or, written right after a block
 placed by a point (`y`, `at=` a point) and right of it, beside that block at its top, starting a
 column the blocks after it go on in; an explicit `y` or a vertical
-constraint sets the height and keeps the flow's left edge; any other element, or text anchored at
-its center, defaults an omitted axis to zero. `dx` and `dy` shift the final
-position of any positioned element. `angle` then turns it by that many radians, counterclockwise,
-about its anchor (the one `anchor=` or `at=` names, else the default above): the flow keeps the
+constraint sets the height and keeps the flow's left edge; any other element takes an omitted axis
+from the flow too. `dx` and `dy` shift the final position of any positioned element, `dy`
+downward. `angle` then turns it by that many radians, counterclockwise as seen, about its center
+(or the anchor `anchor=` or `at=` names, which stays on its point): the flow keeps the
 room of the upright element, later references see the box around it as drawn, and arrows and
 lines meet its turned sides. An arc's `angle` is its sweep, not a turn; iframes take no `angle`. `width` controls wrapping, image width and the maximum formula
 or listing width; `height` scales the result; `font-size` overrides the layout size; `opacity` (0
@@ -519,10 +523,10 @@ to 1) makes any element translucent.
 ### Anchor expressions
 
 ```markdown
-[[rectangle: #ref x=-6 y=-2 width=3 height=1.6]]
+[[rectangle: #ref at=center:(2,6.5) width=3 height=1.6]]
 [My top-left at its bottom-right]{at=top-left:#ref.bottom-right dx=0.2}
 [[dot: #d at=#ref.top]]
-[Centered on a point]{at=center:(5,-3)}
+[Centered on a point]{at=center:(13,7.5)}
 ```
 
 `at=[anchor:]#id[.text][.anchor]` or `at=[anchor:](x,y)` puts one anchor of the element (the prefix, or
@@ -534,14 +538,14 @@ arrows or lines).
 ### Relative positioning
 
 ```markdown
-# A heading {#heading x=0 y=3}
+# A heading {#heading x=8 y=1.5}
 
 [An explanation]{#explanation below=#heading left-aligned=#heading buff=0.4 width=8}
 
 [A side note]{#note right-of=#explanation top-aligned=#explanation buff=0.5 width=3}
 
-[Large label]{#label x=-6 y=2 font-size=48}
-[Small explanation]{x=1 baseline-aligned=#label font-size=24}
+[Large label]{#label x=2 y=2.5 font-size=48}
+[Small explanation]{x=9 baseline-aligned=#label font-size=24}
 
 [[include: #diagram below=#heading left-aligned=#heading width=6 step=1]]
 ```
@@ -587,7 +591,7 @@ callout: color=ORANGE font-size=30
 :::
 
 [A side remark]{.footnote below=#body}
-[Look here]{#c .callout x=0 y=-2}
+[Look here]{#c .callout x=8 y=6.5}
 ```
 
 A style may name classes among its attributes, which it builds on (`note: .smallsep color=muted`);
@@ -609,10 +613,10 @@ element itself can conflict or be refused.
 ## Groups
 
 ```markdown
-::: group {#automaton x=2 y=-0.5 step=1}
-[[circle: #q0 x=0 y=0 radius=0.6]]
+::: group {#automaton x=10 y=5 step=1}
+[[circle: #q0 at=center:(0,0) radius=0.6]]
 [$q_0$]{at=#q0.center anchor=center}
-[[circle: #q1 x=3 y=0 radius=0.6]]
+[[circle: #q1 at=center:(3,0) radius=0.6]]
 [[arrow: #q0 -> #q1, #t, label="$a$"]]
 :::
 
@@ -644,11 +648,11 @@ cannot target them. Member IDs without an explicit `#id` are prefixed with the g
 ## Fragments and click steps
 
 ```markdown
-[An initial hint]{#hint x=0 y=-2 hide=3}
+[An initial hint]{#hint x=8 y=6.5 hide=3}
 
-[First state]{#q0 x=-3 y=0 step=1}
+[First state]{#q0 x=5 y=4.5 step=1}
 
-[Second state]{#q1 x=3 y=0 step=2}
+[Second state]{#q1 x=11 y=4.5 step=2}
 [[next: step=2]]
 
 [[show: #hint step=4]]
@@ -681,13 +685,13 @@ either directive to the slide's entry.
 ## Animations
 
 ```markdown
-[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease-in-out]]
+[[animate: #ball, step=1, x=14.5, run-time=1.2, rate=ease-in-out, anchor=center]]
 [[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
-[[animate: #label, step=2, at=top-left:#card.bottom-left, dy=-0.2]]
+[[animate: #label, step=2, at=top-left:#card.bottom-left, dy=0.2]]
 [[effect: indicate #title, step=3, color=YELLOW, scale=1.2]]
 [[transform: #before -> #after, step=4]]
 [[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear, rotate=true]]
-[[animate: #diagram, step=6, x=3, angle=0.2]]
+[[animate: #diagram, step=6, x=11, angle=0.2, anchor=center]]
 [A formula]{#f step=7 enter=write exit=shrink}
 ```
 
@@ -729,9 +733,9 @@ Group members cannot be animated individually; animate the group.
 ## Decorations visible only in focus
 
 ```markdown
-[[rectangle: #paper x=0 y=0 width=16 height=9 fill-color=white fill-opacity=1 stroke-width=0 focus-only=true]]
+[[rectangle: #paper at=center:(8,4.5) width=16 height=9 fill-color=white fill-opacity=1 stroke-width=0 focus-only=true]]
 
-## Detail {#heading x=0 y=5 focus-only=true}
+## Detail {#heading x=8 y=-0.5 focus-only=true}
 ```
 
 Static text, math, images, listings and shapes with `focus-only=true` fade in when their slide is

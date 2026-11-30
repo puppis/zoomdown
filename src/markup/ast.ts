@@ -35,20 +35,45 @@ export class MarkupError extends Error {
  */
 let legacy = false;
 
-/** Run `read` in legacy mode: former spellings are read as their replacements. */
-export function readLegacy<T>(read: () => T): T {
-  const before = legacy;
+/**
+ * The release a document read in legacy mode was written for, or null when it is not known: its
+ * spellings are read as their replacements either way, but a meaning that changed (an include's
+ * anchor, the slide's coordinates) is read as it was only when the release is given and older.
+ */
+let legacyFrom: string | null = null;
+
+/** The releases whose meanings changed: an include stands by its top-left corner; coordinates start at the top-left corner, y downward. */
+export const MEANING_CHANGES = { includeCorner: '0.8.22', cornerCoordinates: '0.8.23' } as const;
+
+/** Run `read` in legacy mode: former spellings are read as their replacements, and meanings as they were before `from`. */
+export function readLegacy<T>(read: () => T, from: string | null = null): T {
+  const before = [legacy, legacyFrom] as const;
   legacy = true;
+  legacyFrom = from;
   try {
     return read();
   } finally {
-    legacy = before;
+    [legacy, legacyFrom] = before;
   }
 }
 
 /** Whether former spellings are being read (only while migrating). */
 export function readingLegacy(): boolean {
   return legacy;
+}
+
+/** Whether `a` is an earlier release than `b`, both written as 0.8.22. */
+export function earlierRelease(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((version) => version.replace(/^v/, '').split('.').map(Number));
+  for (let k = 0; k < Math.max(x.length, y.length); k += 1) {
+    if ((x[k] ?? 0) !== (y[k] ?? 0)) return (x[k] ?? 0) < (y[k] ?? 0);
+  }
+  return false;
+}
+
+/** Whether a document being migrated was written for a release before `release`, keeping a meaning that changed in it. */
+export function writtenBefore(release: string): boolean {
+  return legacy && legacyFrom !== null && earlierRelease(legacyFrom, release);
 }
 
 /**

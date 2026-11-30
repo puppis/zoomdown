@@ -3,7 +3,7 @@
  * default), the pointer is a crosshair with light guides across the whole stage, and a label beside
  * it gives its coordinates in the slide the camera is on, in that slide's units; a drag draws a
  * rectangle from where it started, the label giving its top-left corner, its width and its height,
- * as `x=`, `y=`, `anchor=top-left`, `width=` and `height=` take them.
+ * as `x=`, `y=`, `width=` and `height=` take them (a slide written in code measures from its center, y upward).
  * Nothing of it is recorded, printed or exported: it is the page's own, over the stage.
  */
 
@@ -15,6 +15,8 @@ export interface MeasuredPoint {
   y: number;
   clientX: number;
   clientY: number;
+  /** Whether y grows upward, as in a slide written in code; a deck's grows downward from its top-left corner. */
+  up?: boolean;
 }
 
 /** A number as the label writes it: two decimals, a true minus sign, no negative zero. */
@@ -25,11 +27,11 @@ export function measureNumber(value: number): string {
 }
 
 /** What the label says: a point's coordinates, or the top-left corner, width and height of the rectangle from `start` to `end`. */
-export function measureText(end: Pick<MeasuredPoint, 'x' | 'y'>, start: Pick<MeasuredPoint, 'x' | 'y'> | null = null): string {
+export function measureText(end: Pick<MeasuredPoint, 'x' | 'y' | 'up'>, start: Pick<MeasuredPoint, 'x' | 'y'> | null = null): string {
   if (!start) return `x ${measureNumber(end.x)}   y ${measureNumber(end.y)}`;
-  // A slide's y grows upward: its top is the larger one.
+  // A deck's y grows downward, its top the smaller one; in a slide written in code, upward.
   const left = Math.min(start.x, end.x);
-  const top = Math.max(start.y, end.y);
+  const top = end.up ? Math.max(start.y, end.y) : Math.min(start.y, end.y);
   const width = Math.abs(end.x - start.x);
   const height = Math.abs(end.y - start.y);
   return `x ${measureNumber(left)}   y ${measureNumber(top)}   width ${measureNumber(width)}   height ${measureNumber(height)}`;

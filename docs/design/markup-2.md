@@ -1,7 +1,7 @@
 # ZoomDown markup 2: design
 
-Status: proposal, 2026-11-29. Phases A (§5) and C (§4) are implemented, and the coordinates of §8
-are decided; the rest is not yet. It answers the five proposed
+Status: proposal, 2026-11-29. Phases A (§5), C (§4) and F (§8) are implemented; the rest is not
+yet. It answers the five proposed
 improvements (containers, layouts, syntax, components, unifying abstractions) with a concrete
 model, concrete syntax, a migration path and a list of decisions to take before any code is
 written. Numbers of uses come from the thirteen Distributed Systems decks and the tour.
@@ -280,7 +280,7 @@ Decided (2026-11-30, D12):
    timeline by their origin. An arc's `x` and `y` stay the center of its circle, and a polyline
    or a polygon stands at its points.
 
-Recommended (D13 to D15):
+Decided as recommended when phase F started (D13 to D15):
 
 5. **Text** stands by its top-left corner too: `text-anchor` defaults to `top-left`, as the
    Distributed Systems decks already set it, and may still be `left-baseline`.
@@ -331,7 +331,7 @@ rewrites of former spellings recognize what they rewrite, so they always run (D1
 | C (done) | Layouts (§4): `stack`, `grid`, `columns`, `multicol`, `%` and `fr`; `align` on top; `tiles` migrated to `grid` | large | medium | new tests per layout; the 14 tiles migrated with layout dumps before/after; other decks unchanged |
 | D | Components (§6), snippets migrated | medium | medium | migration by parse equivalence |
 | E | graph, timeline as generated containers (§7) | medium | medium | layout dumps of the 126 diagrams |
-| F | Coordinates (§8): the origin at the top-left corner with y downward, one rule for a missing axis, the top-left anchor; `zoomdown migrate --from` | large | medium (every coordinate of every deck is rewritten) | layout dumps identical on every deck, the tour and the document; the migration's parse check |
+| F (done) | Coordinates (§8): the origin at the top-left corner with y downward, one rule for a missing axis, the top-left anchor; `zoomdown migrate --from` | large | medium (every coordinate of every deck is rewritten) | layout dumps identical on every deck, the tour and the document; the migration's parse check |
 
 A first: it is mechanical, it shrinks what later phases must handle, and the decks move once.
 B is the foundation of C, D and E, which are then independent of each other.
@@ -349,7 +349,19 @@ where tiles took the first one. The `row-span` of a grid member and `align=basel
 built.
 
 F touches where placement reads its numbers, not the container model, so it can come before or
-after B.
+after B. It was built on 2026-11-30, after A and C: scopes carry a frame (`slideFrame`,
+`LOCAL_FRAME`, `onCanvas` in the renderer), the timeline's generator counts y downward and graph
+nodes and events stand by their centers, and `src/markup/corner.ts` holds the migration: one
+conversion of an element's attributes (`formerPlacement`, `formerAnimation`) applied to the
+document read as written (`formerDocument`, what the check compares with) and to the text
+(`formerText`, which also rewrites snippet bodies for the slides that use them, parts for the slides
+that import them, positional arrow ends, `p@t` naming an event, and an arc placed by another
+anchor). The 13 Teaching decks, the tour and the document read the same after it, and their layout
+dumps under the 0.8.22 engine and under this one are identical (the tour's but for listings whose
+text changed and readings of headings caught mid-draw). An anchor is written only where it differs
+along the axes an element gives: with `x` alone, left-baseline and top-left are both its left. Not
+done: slides written in code keep manim-web's coordinates (D15), and the docs' text examples were
+moved to top-left anchors rather than given `anchor=left-baseline`.
 
 ## 10. Decisions
 
@@ -376,9 +388,8 @@ Each comes with a recommendation.
 - **D12 Coordinates.** Decided: the origin is the slide's top-left corner and y points down;
   every element takes a missing axis from the flow and stands by its top-left corner; `flow-top`
   and `flow-left` stay as the flow's start, and the origin takes no offset (§8).
-- **D13 Text anchor.** `top-left` by default (recommended), or `left-baseline` as today.
-- **D14 Turning and angles.** About the center unless an anchor is written, and counterclockwise
-  as seen (recommended).
-- **D15 Code slides.** Keep manim-web's coordinates (recommended), or convert them in the API too.
-- **D16 Migrating once.** Rewrites that change meaning run only with `--from VERSION`
-  (recommended), or the migration writes a marker into the deck's front matter.
+- **D13 Text anchor.** Decided: `top-left` by default; `left-baseline` stays a setting.
+- **D14 Turning and angles.** Decided: about the center unless an anchor is written, and
+  counterclockwise as seen.
+- **D15 Code slides.** Decided: they keep manim-web's coordinates.
+- **D16 Migrating once.** Decided: rewrites that change meaning run only with `--from VERSION`.

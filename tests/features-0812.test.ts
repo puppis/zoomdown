@@ -50,7 +50,7 @@ describe('a timeline\'s names, tips, parts, events and lengths (10–14)', () =>
   it('ends a lifeline where its process\'s line says', () => {
     const list = items('::: timeline {#t processes="p q" length=10}\np: $p_{1}$ {length=9}\n:::');
     expect(byId(list, 't.p').attributes.to).toBe('(9,0)');
-    expect(byId(list, 't.q').attributes.to).toBe('(10,-1)');
+    expect(byId(list, 't.q').attributes.to).toBe('(10,1)');
     expect(byId(list, 't.p-name').spans[0].content).toBe('p_{1}');
   });
 
@@ -58,7 +58,7 @@ describe('a timeline\'s names, tips, parts, events and lengths (10–14)', () =>
     const list = items('::: timeline {#t processes="p" length=4}\np@1 "a statement" {#e dot=false}\n:::');
     expect(byId(list, 't.e').attributes).toMatchObject({ fill_opacity: '0', stroke_width: '0' });
     expect(byId(items('::: timeline {#t processes="p" length=4 event-dot=false}\np@1 {#e}\n:::'), 't.e').attributes.stroke_width).toBe('0');
-    const built = await slide('', '[[dot: #d x=0 y=0 sublabel="a statement long enough to wrap" sublabel-width=2]]');
+    const built = await slide('', '[[dot: #d at=center:(8,4.5) sublabel="a statement long enough to wrap" sublabel-width=2]]');
     const label = (element(built, 'd') as unknown as { markupParts: unknown[] }).markupParts[1];
     expect(textLines(label as never)!.first).toBeGreaterThan(textLines(label as never)!.last);
   });
@@ -78,12 +78,12 @@ describe('the revision round\'s fixes', () => {
   it('reads a {…} stuck to a span\'s ] as the span\'s own, on a process\'s line (bug 1)', () => {
     const list = items('::: timeline {#t processes="P Q R S" length=10}\nP: [proposer]{color=RED}\nQ: [acceptor]{color=RED} {length=9}\nR: {length=8}\nS: name {length=7}\n:::');
     expect(byId(list, 't.P-name').spans[0]).toMatchObject({ content: 'proposer', color: 'RED' });
-    expect([byId(list, 't.Q').attributes.to, byId(list, 't.R').attributes.to, byId(list, 't.S').attributes.to]).toEqual(['(9,-1)', '(8,-2)', '(7,-3)']);
+    expect([byId(list, 't.Q').attributes.to, byId(list, 't.R').attributes.to, byId(list, 't.S').attributes.to]).toEqual(['(9,1)', '(8,2)', '(7,3)']);
     expect(byId(list, 't.R-name')).toBeUndefined();
   });
 
   it('hangs a verdict from its first line box, so a row\'s verdicts share a baseline (bug 2)', async () => {
-    const root = await (await import('./helpers/slides')).built('::: slide {#r}\n[[include: #a x=-4 y=0 width=3 verdict="Dickson"]]\n\n[[include: #b verdict="xxxx"]]\n:::\n::: slide {#a}\nA\n:::\n::: slide {#b}\nB\n:::');
+    const root = await (await import('./helpers/slides')).built('::: slide {#r}\n[[include: #a x=4 y=4.5 width=3 verdict="Dickson"]]\n\n[[include: #b verdict="xxxx"]]\n:::\n::: slide {#a}\nA\n:::\n::: slide {#b}\nB\n:::');
     const [a, b] = ['a-verdict', 'b-verdict'].map((id) => textLines(element(root, id))!);
     expect(a.first).toBeCloseTo(b.first, 9);
     const tile = (root.components.values().next().value as { viewport: { getBottom(): number[] } }).viewport;
@@ -91,10 +91,10 @@ describe('the revision round\'s fixes', () => {
   });
 
   it('sizes a lifeline\'s tip from the whole lifeline, with a line\'s width (bugs 3, 4)', async () => {
-    const list = items('::: timeline {#t processes="p" direction=down width=6.3 lifeline-tip=true}\np@1 .. p@6.2 {dashed=true}\n:::');
+    const list = items('::: timeline {#t processes="p" direction=down width=6.3 lifeline-tip=true x=8 y=4.5}\np@1 .. p@6.2 {dashed=true}\n:::');
     const last = byId(list, 't.p-3');
     expect([last.kind, last.lifeline]).toEqual(['arrow', 6.3]);
-    const built = await slide('', '::: timeline {#t processes="p" direction=down width=6.3 lifeline-tip=true}\np@1 .. p@6.2 {dashed=true}\n:::\n\n::: timeline {#u processes="p" x=3 direction=down width=6.3 lifeline-tip=true}\n:::');
+    const built = await slide('', '::: timeline {#t processes="p" direction=down width=6.3 lifeline-tip=true x=8 y=4.5}\np@1 .. p@6.2 {dashed=true}\n:::\n\n::: timeline {#u processes="p" x=11 direction=down width=6.3 lifeline-tip=true y=4.5}\n:::');
     // The stub's tip is a whole lifeline's, longer than the 0.1 stub, not a quarter of it.
     expect(element(built, 't.p-3').getHeight()).toBeGreaterThan(0.15);
     expect(element(built, 'u.p').getHeight()).toBeCloseTo(6.3, 6);

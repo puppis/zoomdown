@@ -63,7 +63,7 @@ describe('a gradient fill', () => {
   });
 
   it('fills a shape written with fill_gradient', async () => {
-    const s = await slide('', '[[rectangle: #fade x=0 y=0 width=4 height=2 stroke-width=0 fill-gradient="#ffffff00 #ffffff" gradient-direction=down]]');
+    const s = await slide('', '[[rectangle: #fade at=center:(8,4.5) width=4 height=2 stroke-width=0 fill-gradient="#ffffff00 #ffffff" gradient-direction=down]]');
     const shape = element(s, 'fade') as VMobject;
     expect(shape.getFillGradient()?.stops.map((stop) => stop.color)).toEqual(['#FFFFFF', '#FFFFFF']);
     expect(shape.fillOpacity).toBe(1);

@@ -19,7 +19,7 @@ const expectOnCircle = (obj: Mobject, center: readonly number[], radius: number)
 };
 
 describe('an arc', () => {
-  const ARC = '[[arc: #a x=0 y=0 radius=1 start-angle=0 angle=0.8]]\n\n[[dot: #c x=0 y=0]]';
+  const ARC = '[[arc: #a x=8 y=4.5 radius=1 start-angle=0 angle=0.8]]\n\n[[dot: #c at=center:(8,4.5)]]';
 
   it('has the center of its circle at x, y, which its anchor center names', async () => {
     const s = await slide('', ARC);
@@ -34,19 +34,19 @@ describe('an arc', () => {
   });
 
   it('stays where it is written without x and y, as before', async () => {
-    const s = await slide('', '[[arc: #a radius=2 start-angle=1 angle=-2]]');
+    const s = await slide('', '[[arc: #a radius=2 start-angle=1 angle=-2 x=8 y=4.5]]');
     expectOnCircle(element(s, 'a'), [0, 0], 2);
   });
 
   it('keeps its other anchors on its box', async () => {
-    const s = await slide('', '[[arc: #a x=1 y=-1 anchor=top-left radius=1 start-angle=0 angle=0.8]]');
+    const s = await slide('', '[[arc: #a at=top-left:(9,5.5) radius=1 start-angle=0 angle=0.8]]');
     const arc = element(s, 'a');
     close(anchorPoint(arc, 'top-left'), [1, -1]);
     close([arc.getLeft()[0], arc.getTop()[1]], [1, -1]);
   });
 
   it('puts the center of its circle on at=, and an element at=#arc on it', async () => {
-    const s = await slide('', '[[arc: #a at=(2,1) radius=1.5 start-angle=0.5 angle=2]]\n\n[[dot: #d at=#a]]\n\n[[arc: #b at=center:#a.top radius=0.5 angle=3]]');
+    const s = await slide('', '[[arc: #a at=(10,3.5) radius=1.5 start-angle=0.5 angle=2]]\n\n[[dot: #d at=#a]]\n\n[[arc: #b at=center:#a.top radius=0.5 angle=3]]');
     expectOnCircle(element(s, 'a'), [2, 1], 1.5);
     close(element(s, 'd').getCenter(), [2, 1]);
     // Other anchors are on the box: #a.top is the middle of its top side.
@@ -57,10 +57,10 @@ describe('an arc', () => {
 
   it('is placed the same way filled and hand-drawn, its exact outline with it', async () => {
     const s = await slide('', [
-      '[[arc: #fill x=-3 y=1 radius=1 start-angle=0.3 angle=1.2 fill-opacity=0.4]]',
-      '[[arc: #rough x=3 y=-1 radius=1.2 start-angle=-0.5 angle=1.5 sketch=true]]',
-      '[[arc: #both x=0 y=2 radius=0.8 angle=2.5 sketch=true fill-opacity=0.5]]',
-      '[[arc: #moved at=(-2,-2) radius=1 start-angle=1 angle=1.5 sketch=true]]',
+      '[[arc: #fill x=5 y=3.5 radius=1 start-angle=0.3 angle=1.2 fill-opacity=0.4]]',
+      '[[arc: #rough x=11 y=5.5 radius=1.2 start-angle=-0.5 angle=1.5 sketch=true]]',
+      '[[arc: #both x=8 y=2.5 radius=0.8 angle=2.5 sketch=true fill-opacity=0.5]]',
+      '[[arc: #moved at=(6,6.5) radius=1 start-angle=1 angle=1.5 sketch=true]]',
     ].join('\n\n'));
     for (const [id, center, radius] of [['fill', [-3, 1], 1], ['rough', [3, -1], 1.2], ['both', [0, 2], 0.8], ['moved', [-2, -2], 1]] as const) {
       const arc = element(s, id);
@@ -70,7 +70,7 @@ describe('an arc', () => {
   });
 
   it('is followed by move_along along the arc as drawn', async () => {
-    const s = await slide('', '[[dot: #d x=5 y=5]]\n\n[[arc: #a x=1 y=-1 radius=2 start-angle=0 angle=1.5]]\n\n[[arc: #r x=-1 y=1 radius=1 start-angle=3 angle=-1 sketch=true]]');
+    const s = await slide('', '[[dot: #d at=center:(13,-0.5)]]\n\n[[arc: #a x=9 y=5.5 radius=2 start-angle=0 angle=1.5]]\n\n[[arc: #r x=7 y=3.5 radius=1 start-angle=3 angle=-1 sketch=true]]');
     const follow = (path: string) => {
       const change = { action: 'move_along', target: 'd', path };
       const animation = (s as unknown as { _changeAnimation(ctx: unknown, change: unknown, movies: string[]): Animation })._changeAnimation(null, change, []);
@@ -90,7 +90,7 @@ describe('an arc', () => {
 
   it('moves by its circle\'s center when animated to x, y or at=', async () => {
     // The slide is played to its last step.
-    const s = await slide('', '[[arc: #a x=0 y=0 radius=1 angle=1]]\n\n[[arc: #b x=0 y=0 radius=0.5 start-angle=2 angle=1]]\n\n[[animate: #a, step=1, x=2, y=3]]\n\n[[animate: #b, step=1, at=(-1,-2)]]');
+    const s = await slide('', '[[arc: #a x=8 y=4.5 radius=1 angle=1]]\n\n[[arc: #b x=8 y=4.5 radius=0.5 start-angle=2 angle=1]]\n\n[[animate: #a, step=1, x=10, y=1.5]]\n\n[[animate: #b, step=1, at=(7,6.5)]]');
     expectOnCircle(element(s, 'a'), [2, 3], 1);
     expectOnCircle(element(s, 'b'), [-1, -2], 0.5);
   });

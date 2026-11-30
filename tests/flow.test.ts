@@ -62,7 +62,7 @@ describe('the start of a slide\'s flow', () => {
 
   it('goes on after a block placed with an explicit y, which keeps flow-left and the slide\'s coordinates', async () => {
     const plain = await slide('flow-top=3 flow-left=2', 'First {#a}\n\nSecond {#b}');
-    const mixed = await slide('flow-top=3 flow-left=2', 'First {#a}\n\nPlaced {#p y=-3}\n\nSecond {#b}\n\n[[rectangle: #r x=1 y=-2 width=1 height=1]]');
+    const mixed = await slide('flow-top=3 flow-left=2', 'First {#a}\n\nPlaced {#p y=7.5 anchor=left-baseline}\n\nSecond {#b}\n\n[[rectangle: #r at=center:(9,6.5) width=1 height=1]]');
     // The placed text lands on its y in the slide's coordinates, its left edge the flow's.
     const placed = element(mixed, 'p');
     expect(anchorPoint(placed, 'left-baseline')[1]).toBeCloseTo(-3, 9);
@@ -76,7 +76,7 @@ describe('the start of a slide\'s flow', () => {
   });
 
   it('leaves text with only x, early captions and the flow inside groups as they were', async () => {
-    const body = 'Caption {#cap step=-1}\n\nShifted {#x x=1}\n\n::: group {#g}\nOne {#g1}\n\nTwo {#g2}\n:::';
+    const body = 'Caption {#cap step=-1}\n\nShifted {#x x=9}\n\n::: group {#g}\nOne {#g1}\n\nTwo {#g2}\n:::';
     const plain = await slide('', body);
     const moved = await slide('flow-top=2 flow-left=1', body);
     // The caption flows first, at the flow's start.
@@ -157,7 +157,7 @@ describe('the text of a list item as a reference, #id.text', () => {
   });
 
   it('works with at=, #LAST and a wide number, and is the element itself on anything else', async () => {
-    const s = await slide('', '10. ten {#ten}\n\n[[dot: #d at=#LAST.text.left radius=0.05]]\n\n[P]{#p x=0 y=-2}\n\n[Q]{#q below=#p left-aligned=#p.text}');
+    const s = await slide('', '10. ten {#ten}\n\n[[dot: #d at=#LAST.text.left radius=0.05]]\n\n[P]{#p at=left-baseline:(8,6.5)}\n\n[Q]{#q below=#p left-aligned=#p.text}');
     const text = left(element(s, 'ten')) + column(element(s, 'ten'));
     expect(column(element(s, 'ten'))).toBeGreaterThan(0.6);
     expect(element(s, 'd').getCenter()[0]).toBeCloseTo(text, 6);
@@ -175,7 +175,7 @@ describe('the flow after a placed element', () => {
   };
 
   it('starts under the block before, at its left edge, wherever that one is placed', async () => {
-    const s = await slide('', 'Placed {#p x=2 y=1}\n\nAfter it {#n}\n\n[[rectangle: #r x=-4 y=-2 width=2 height=1]]\n\nNot under the box {#u}');
+    const s = await slide('', 'Placed {#p at=left-baseline:(10,3.5)}\n\nAfter it {#n}\n\n[[rectangle: #r at=center:(4,6.5) width=2 height=1]]\n\nNot under the box {#u}');
     expect(left(element(s, 'n'))).toBeCloseTo(left(element(s, 'p')), 9);
     expect(baseline(s, 'p') - baseline(s, 'n')).toBeCloseTo(await spacing(), 9);
     // A drawing placed out of the flow stands beside it: the flow goes on past it, after #n.
@@ -185,20 +185,20 @@ describe('the flow after a placed element', () => {
 
   it('goes on past a block placed by its right end or its middle, a corner link or a centered label', async () => {
     const plain = await slide('', 'Heading {#h}');
-    const s = await slide('', '[Documentation]{#docs x=7.35 y=4 anchor=right-baseline}\n\n[label]{#l at=center:(3,0)}\n\nHeading {#h}');
+    const s = await slide('', '[Documentation]{#docs x=15.35 y=0.5 anchor=right-baseline}\n\n[label]{#l at=center:(11,4.5)}\n\nHeading {#h}');
     expect(top(element(s, 'h'))).toBeCloseTo(top(element(plain, 'h')), 9);
     expect(left(element(s, 'h'))).toBeCloseTo(left(element(plain, 'h')), 9);
   });
 
   it('goes on past a picture or a background placed out of the flow', async () => {
     const plain = await slide('', 'First {#a}\n\nSecond {#b}');
-    const s = await slide('', 'First {#a}\n\n[[rectangle: #sheet x=0 y=0 width=8 height=4.5]]\n\n[[dot: #d x=6 y=3]]\n\nSecond {#b}');
+    const s = await slide('', 'First {#a}\n\n[[rectangle: #sheet at=center:(8,4.5) width=8 height=4.5]]\n\n[[dot: #d at=center:(14,1.5)]]\n\nSecond {#b}');
     for (const id of ['a', 'b']) expect(top(element(s, id))).toBeCloseTo(top(element(plain, id)), 9);
     expect(left(element(s, 'b'))).toBeCloseTo(left(element(plain, 'b')), 9);
   });
 
   it('keeps a list a list: items under one another, nested ones indented, item blocks under their text', async () => {
-    const s = await slide('', 'Placed {#p x=-3 y=2}\n\n- one {#i1}\n\n  more of one {#m}\n\n- two {#i2}\n  - nested {#n}');
+    const s = await slide('', 'Placed {#p at=left-baseline:(5,2.5)}\n\n- one {#i1}\n\n  more of one {#m}\n\n- two {#i2}\n  - nested {#n}');
     const one = element(s, 'i1');
     expect(left(one)).toBeCloseTo(left(element(s, 'p')), 9);
     expect(left(element(s, 'i2'))).toBeCloseTo(left(one), 9);
@@ -217,13 +217,13 @@ describe('the flow after a placed element', () => {
   });
 
   it('takes from the flow only the axes no option sets, and a direction keeps centering', async () => {
-    const s = await slide('', 'Placed {#p x=-3 y=2}\n\nOwn x {#a x=1}\n\n[Reference]{#q x=4 y=-3}\n\nAligned {#b left-aligned=#p}\n\nCentered under {#c below=#b}');
+    const s = await slide('', 'Placed {#p at=left-baseline:(5,2.5)}\n\nOwn x {#a x=9}\n\n[Reference]{#q at=left-baseline:(12,7.5)}\n\nAligned {#b left-aligned=#p}\n\nCentered under {#c below=#b}');
     // An x of its own right of the block placed just before starts a column beside it, at its top.
     expect(anchorPoint(element(s, 'a'), 'left-baseline')[0]).toBeCloseTo(1, 9);
     expect(top(element(s, 'a'))).toBeCloseTo(top(element(s, 'p')), 9);
     // Left of it, the x makes a column the flow fills from where it is, not under #p.
     const plain = await slide('', 'Own x {#a x=-7}');
-    const leftOf = await slide('', 'Placed {#p x=-3 y=2}\n\nOwn x {#a x=-7}');
+    const leftOf = await slide('', 'Placed {#p at=left-baseline:(5,2.5)}\n\nOwn x {#a x=-7}');
     expect(top(element(leftOf, 'a'))).toBeCloseTo(top(element(plain, 'a')), 9);
     // Aligned with #p, under #q, the element before it.
     expect(left(element(s, 'b'))).toBeCloseTo(left(element(s, 'p')), 9);
@@ -231,18 +231,18 @@ describe('the flow after a placed element', () => {
     // below: alone sets both axes, centered as before.
     expect(element(s, 'c').getCenter()[0]).toBeCloseTo(element(s, 'b').getCenter()[0], 9);
     // An element whose height is set follows nothing: it keeps the flow's left edge.
-    const pinned = await slide('', 'Placed {#p x=2 y=2}\n\nAt its own height {#h y=-2}\n\n[[dot: #d x=5 y=0]]\n\nAligned on a baseline {#k baseline-aligned=#h}');
+    const pinned = await slide('', 'Placed {#p at=left-baseline:(10,2.5)}\n\nAt its own height {#h y=-2}\n\n[[dot: #d x=5 y=0]]\n\nAligned on a baseline {#k baseline-aligned=#h}');
     expect(left(element(pinned, 'h'))).toBeCloseTo(-8 + 0.65, 9);
     expect(left(element(pinned, 'k'))).toBeCloseTo(-8 + 0.65, 9);
   });
 
   it('starts a column beside a block placed by a point, at its top, with a text that sets its x alone', async () => {
     const s = await slide('', [
-      '**proposer**: picks a number {#a y=1 anchor=top-left width=3}',
+      '**proposer**: picks a number {#a y=3.5 anchor=top-left width=3}',
       '',
-      '**acceptor**: promises it {#b x=-4 width=3}',
+      '**acceptor**: promises it {#b x=4 width=3}',
       '',
-      '**proposer** again {#c x=0 width=3}',
+      '**proposer** again {#c x=8 width=3}',
       '',
       'Under the last column {#d}',
     ].join('\n'));
@@ -255,21 +255,21 @@ describe('the flow after a placed element', () => {
   });
 
   it('starts no column beside a block that a drawing, a caption of a picture or the start of the slide separates from it', async () => {
-    const plain = await slide('', 'Own x {#b x=4}');
+    const plain = await slide('', 'Own x {#b x=12}');
     const flowTop = top(element(plain, 'b'));
-    const after = async (before: string) => top(element(await slide('', `${before}\n\nOwn x {#b x=4}`), 'b'));
-    expect(await after('Placed {#a y=1 width=3}\n\n[[line: (0,0) -> (1,1)]]')).toBeCloseTo(flowTop, 9);
-    expect(await after('[[dot: #d x=-6 y=0]]\n\n[a caption]{#a at=left:#d.right}')).toBeCloseTo(flowTop, 9);
-    expect(await after('Caption {#a x=-7 y=1 step=-1}')).toBeCloseTo(flowTop, 9);
-    expect(await after('[corner]{#a x=-4 y=1 anchor=right-baseline}')).toBeCloseTo(flowTop, 9);
+    const after = async (before: string) => top(element(await slide('', `${before}\n\nOwn x {#b x=12}`), 'b'));
+    expect(await after('Placed {#a y=3.5 width=3 anchor=left-baseline}\n\n[[line: (8,4.5) -> (9,3.5)]]')).toBeCloseTo(flowTop, 9);
+    expect(await after('[[dot: #d at=center:(2,4.5)]]\n\n[a caption]{#a at=left:#d.right}')).toBeCloseTo(flowTop, 9);
+    expect(await after('Caption {#a at=left-baseline:(1,3.5) step=-1}')).toBeCloseTo(flowTop, 9);
+    expect(await after('[corner]{#a x=4 y=3.5 anchor=right-baseline}')).toBeCloseTo(flowTop, 9);
     // Nor beside a block that flows: it goes on under it.
-    const flowing = await slide('', 'Flowing {#a width=3}\n\nOwn x {#b x=4}');
+    const flowing = await slide('', 'Flowing {#a width=3}\n\nOwn x {#b x=12}');
     expect(top(element(flowing, 'b'))).toBeLessThan(element(flowing, 'a').getBottom()[1]);
   });
 
   it('passes over a caption of the parent\'s view and an overlay written before what it marks', async () => {
     const plain = await slide('', 'Body {#b}');
-    const s = await slide('', 'Caption {#cap x=-7 y=4 font-size=60 step=-1}\n\n[[rectangle: #hl at=center:#b width=1 height=0.5]]\n\nBody {#b}');
+    const s = await slide('', 'Caption {#cap at=left-baseline:(1,0.5) font-size=60 step=-1}\n\n[[rectangle: #hl at=center:#b width=1 height=0.5]]\n\nBody {#b}');
     expect(top(element(s, 'b'))).toBeCloseTo(top(element(plain, 'b')), 9);
     expect(left(element(s, 'b'))).toBeCloseTo(left(element(plain, 'b')), 9);
     expect(element(s, 'hl').getCenter()[0]).toBeCloseTo(element(s, 'b').getCenter()[0], 9);
@@ -277,14 +277,14 @@ describe('the flow after a placed element', () => {
 
   it('wraps text at the width its column\'s first block gives, or at the flow\'s', async () => {
     const long = 'every concerned node sends a request to the pivot and waits for its answer before going on with the next round';
-    const s = await slide('', `Placed {#p x=2 y=2 width=5}\n\n${long} {#w}\n\n${long} {#v}`);
+    const s = await slide('', `Placed {#p at=left-baseline:(10,2.5) width=5}\n\n${long} {#w}\n\n${long} {#v}`);
     for (const id of ['w', 'v']) {
       expect(left(element(s, id))).toBeCloseTo(left(element(s, 'p')), 9);
       expect(element(s, id).getRight()[0]).toBeLessThanOrEqual(left(element(s, 'p')) + 5 + 1e-6);
     }
     // With no width, the column wraps as the flow does, as a chain of below:#LAST left-aligned:#LAST did.
-    const own = await slide('', `Placed {#p x=2 y=2}\n\n${long} {#w buff=0.3}`);
-    const chained = await slide('', `Placed {#p x=2 y=2}\n\n${long} {#w below=#LAST left-aligned=#LAST buff=0.3}`);
+    const own = await slide('', `Placed {#p at=left-baseline:(10,2.5)}\n\n${long} {#w buff=0.3}`);
+    const chained = await slide('', `Placed {#p at=left-baseline:(10,2.5)}\n\n${long} {#w below=#LAST left-aligned=#LAST buff=0.3}`);
     expect(element(own, 'w').getWidth()).toBeCloseTo(element(chained, 'w').getWidth(), 9);
   });
 });
@@ -294,7 +294,7 @@ describe('a buff of its own on a block that flows', () => {
 
   it('is the space after the block before, as below=#LAST left-aligned=#LAST buff= gives it', async () => {
     for (const [after, buff] of [['Next paragraph {#n BUFF}', '0.6'], ['```text {#n BUFF}\ncode\n```', '0.4'], ['- an item {#n BUFF}', '0.15']]) {
-      const head = 'The head {#h x=-3 y=2 width=6}\n\n';
+      const head = 'The head {#h at=left-baseline:(5,2.5) width=6}\n\n';
       const own = await slide('', head + after.replace('BUFF', `buff=${buff}`));
       const chained = await slide('', head + after.replace('BUFF', `below=#LAST left-aligned=#LAST buff=${buff}`));
       const [a, b] = [bounds(element(own, 'n')), bounds(element(chained, 'n'))];
@@ -314,6 +314,8 @@ describe('a buff of its own on a block that flows', () => {
     expect(() => parse('Text {x=1 buff=0.3}')).not.toThrow();
     expect(() => parse('Text {y=1 buff=0.3}')).toThrow(/buff requires a relative direction, or an element that flows down/);
     expect(() => parse('Text {#a x=0 y=0}\n\nMore {baseline-aligned=#a buff=0.3}')).toThrow(/buff requires/);
-    expect(() => parse('[[rectangle: x=1 width=1 height=1 buff=0.3]]')).toThrow(/buff requires/);
+    // A shape with an x alone flows down, as a text does; with a y it does not.
+    expect(() => parse('[[rectangle: x=1 width=1 height=1 buff=0.3]]')).not.toThrow();
+    expect(() => parse('[[rectangle: y=1 width=1 height=1 buff=0.3]]')).toThrow(/buff requires/);
   });
 });

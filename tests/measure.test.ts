@@ -9,9 +9,12 @@ describe('measuring on a slide', () => {
 
   it('gives a point\'s coordinates, or the top-left corner, width and height of a drag\'s rectangle', () => {
     expect(measureText({ x: 1.5, y: -2 })).toBe('x 1.50   y −2.00');
-    expect(measureText({ x: 4, y: 2 }, { x: 1, y: -2 })).toBe('x 1.00   y 2.00   width 3.00   height 4.00');
+    // A deck's y grows downward: the top is the smaller.
+    expect(measureText({ x: 4, y: 6 }, { x: 1, y: 2 })).toBe('x 1.00   y 2.00   width 3.00   height 4.00');
     // Dragged up and to the left, the same rectangle.
-    expect(measureText({ x: 1, y: -2 }, { x: 4, y: 2 })).toBe('x 1.00   y 2.00   width 3.00   height 4.00');
+    expect(measureText({ x: 1, y: 2 }, { x: 4, y: 6 })).toBe('x 1.00   y 2.00   width 3.00   height 4.00');
+    // In a slide written in code, y grows upward: the top is the larger.
+    expect(measureText({ x: 4, y: 2, up: true }, { x: 1, y: -2 })).toBe('x 1.00   y 2.00   width 3.00   height 4.00');
   });
 
   it('is held with Control by default, a gesture of its own that takes the main button only', () => {
@@ -29,7 +32,8 @@ describe('the measure overlay', () => {
     document.body.append(host);
   });
   afterEach(() => host.remove());
-  const at = (x: number, y: number, clientX = x * 10, clientY = -y * 10) => ({ x, y, clientX, clientY });
+  // y grows downward, as on the page.
+  const at = (x: number, y: number, clientX = x * 10, clientY = y * 10) => ({ x, y, clientX, clientY });
 
   it('shows the coordinates and guides through the pointer, and the rectangle of a drag until the pointer moves on', () => {
     const overlay = new MeasureOverlay(host);
@@ -43,12 +47,12 @@ describe('the measure overlay', () => {
     expect(rectangle.style.display).toBe('none');
     overlay.begin(at(1, 2));
     overlay.show(at(4, 6), '#s');
-    expect(overlay.label.textContent).toContain('x 1.00   y 6.00   width 3.00   height 4.00');
+    expect(overlay.label.textContent).toContain('x 1.00   y 2.00   width 3.00   height 4.00');
     expect(rectangle.style.display).toBe('');
     expect([rectangle.getAttribute('width'), rectangle.getAttribute('height')]).toEqual(['30', '40']);
     overlay.end();
     // A little jitter keeps the measure; moving on shows the coordinates again.
-    overlay.show(at(4, 6, 41, -59), '#s');
+    overlay.show(at(4, 6, 41, 59), '#s');
     expect(overlay.label.textContent).toContain('width 3.00');
     overlay.show(at(5, 6), '#s');
     expect(overlay.label.textContent).toBe('#sx 5.00   y 6.00');

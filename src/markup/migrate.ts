@@ -4,13 +4,19 @@
  * `return-to-parent`, `[[move_along: …]]` and `[[skip_next: …]]`, rates with underscores,
  * `style="color: …"`, `[[subslide: …]]`, targets written without `#`, a span inside text carrying a
  * block's attributes, `::: element` around anything but a table, `::: tiles` (now a `::: grid`), an
- * include that stood by its center (`at=center:(x,y)` now), and settings written in camelCase.
- * Each deck is then read before (its former spellings read in legacy mode) and after (strictly):
- * both readings must make the same document, or nothing is written.
+ * and settings written in camelCase. Each deck is then read before (its former spellings read in
+ * legacy mode) and after (strictly): both readings must make the same document, or nothing is
+ * written.
+ *
+ * A meaning that changed is rewritten only for a deck written for an earlier release, which
+ * `from` names, since the rewrite cannot tell a deck it already rewrote: an include that stood by
+ * its center (before 0.8.22: `at=center:(x,y)` now), and coordinates from the slide's center with y
+ * upward (before 0.8.23: from its top-left corner with y downward now, see corner.ts).
  */
 import { MarkupParser } from './parser';
 import { expandImports } from './imports';
-import { normalizeStyles, readLegacy, setDeckColors, shownName, type StyleSheet } from './ast';
+import { MEANING_CHANGES, earlierRelease, normalizeStyles, readLegacy, setDeckColors, shownName, writtenBefore, type StyleSheet } from './ast';
+import { formerDocument, formerText, textAnchors, usesBySize, type TextAnchors } from './corner';
 import { resolveSettings, settingName } from './frontmatter.mjs';
 
 /** A file's text after the migration, and how many of each former spelling it rewrote. */
@@ -143,7 +149,24 @@ export function migrateSettings(yaml: string, counter = new Counter()): Migrated
 }
 
 /** A ZoomDown file (a deck, an imported part, a theme): its front matter and its markup rewritten. */
-export function migrateMarkup(text: string, options: { styles?: StyleSheet } = {}): Migrated {
+/**
+ * What a deck's text is migrated with: the styles its classes name, the release it was written
+ * for (null when not known: then only former spellings are rewritten), and its default slide size
+ * and text anchors, which its coordinates are measured with.
+ */
+export interface MarkupMigration {
+  styles?: StyleSheet;
+  from?: string | null;
+  defaultSize?: readonly [number, number];
+  anchors?: TextAnchors;
+}
+
+/** Whether a deck written for `from` keeps a meaning that changed in `release`. */
+function before(from: string | null | undefined, release: string): boolean {
+  return from !== null && from !== undefined && earlierRelease(from, release);
+}
+
+export function migrateMarkup(text: string, options: MarkupMigration = {}): Migrated {
   const counter = new Counter();
   let body = text;
   let front = '';
@@ -194,9 +217,19 @@ export function migrateMarkup(text: string, options: { styles?: StyleSheet } = {
       out.push(rewrite(line, /(?<=[\s:])([a-z]+[A-Z][A-Za-z]*)(?==)/g, (name) => settingName(name), 'settings with hyphens', counter));
       continue;
     }
-    out.push(includeAnchor(markupLine(line, counter), counter, options.styles ?? {}, included));
+    const spelled = markupLine(line, counter);
+    out.push(before(options.from, MEANING_CHANGES.includeCorner) ? includeAnchor(spelled, counter, options.styles ?? {}, included) : spelled);
   }
-  return { text: front + tilesBlocks(elementBlocks(out, counter), counter, options.styles ?? {}).join('\n'), changes: counter.changes };
+  let rewritten = tilesBlocks(elementBlocks(out, counter), counter, options.styles ?? {});
+  if (before(options.from, MEANING_CHANGES.cornerCoordinates)) {
+    rewritten = formerText(rewritten, {
+      defaultSize: options.defaultSize ?? [16, 9],
+      anchors: options.anchors ?? textAnchors(undefined),
+      styles: options.styles ?? {},
+      count: (rule) => counter.add(rule),
+    });
+  }
+  return { text: front + rewritten.join('\n'), changes: counter.changes };
 }
 
 /**
@@ -349,8 +382,8 @@ export interface DeckFiles {
 }
 
 /** A deck read as the player reads it: its settings and its document, as JSON. */
-async function readDeck(path: string, files: DeckFiles, legacy: boolean): Promise<string> {
-  const { settings, document } = await parseDeck(path, files, legacy);
+async function readDeck(path: string, files: DeckFiles, legacy: boolean, from: string | null = null): Promise<string> {
+  const { settings, document } = await parseDeck(path, files, legacy, from);
   // Source lines aside: a migration may move them (an element wrapper's two lines go). The styles
   // count as the document applies them: their spelling in the settings may change. Attributes in
   // any order.
@@ -362,7 +395,7 @@ async function readDeck(path: string, files: DeckFiles, legacy: boolean): Promis
 }
 
 /** A deck's settings and document, as the player reads them. */
-async function parseDeck(path: string, files: DeckFiles, legacy: boolean): Promise<{ settings: Record<string, unknown>; document: ReturnType<MarkupParser['parse']>; styles: StyleSheet }> {
+async function parseDeck(path: string, files: DeckFiles, legacy: boolean, from: string | null = null): Promise<{ settings: Record<string, unknown>; document: ReturnType<MarkupParser['parse']>; styles: StyleSheet }> {
   const text = await files.read(path);
   const { settings, body } = await resolveSettings(text, path, { read: files.read, join: (base: string, relative: string) => files.join(files.dirname(base), relative), legacy });
   const dir = files.dirname(path);
@@ -381,11 +414,19 @@ async function parseDeck(path: string, files: DeckFiles, legacy: boolean): Promi
     const styles: StyleSheet = normalizeStyles((settings.styles ?? {}) as Record<string, string>);
     const layout = (settings.layout ?? {}) as { steps?: 'explicit' | 'sequential' };
     const document = new MarkupParser().parse(source, { styles, steps: layout.steps });
+    // Written with coordinates from the slide's center: read as they are written now.
+    if (writtenBefore(MEANING_CHANGES.cornerCoordinates)) formerDocument(document, deckSize(settings as Record<string, unknown>), textAnchors(settings.layout as { textAnchor?: string } | undefined));
     // The styles its classes name: the settings', then its own `::: styles` blocks'.
     const own = /^\s*:{3,}\s*styles\s*$/m.test(source) ? MarkupParser.parseStyles(source) : {};
     return { settings: settings as Record<string, unknown>, document, styles: { ...styles, ...own } };
   };
-  return legacy ? readLegacy(parse) : parse();
+  return legacy ? readLegacy(parse, from) : parse();
+}
+
+/** A deck's default slide size. */
+function deckSize(settings: Record<string, unknown>): readonly [number, number] {
+  const size = (settings.layout as { defaultSlideSize?: [number, number] } | undefined)?.defaultSlideSize;
+  return size ?? [16, 9];
 }
 
 /** Where two readings first differ, with some context, or null when they are the same. */
@@ -407,23 +448,39 @@ export interface MigrationReport {
  * is rewritten, each deck among them is read before and after, and the files are written only when
  * every deck reads the same (or `check` is false).
  */
-export async function migrateFiles(paths: string[], files: DeckFiles & { write(path: string, text: string): Promise<void> }, check = true): Promise<MigrationReport> {
+export async function migrateFiles(paths: string[], files: DeckFiles & { write(path: string, text: string): Promise<void> }, check = true, from: string | null = null): Promise<MigrationReport> {
   const before = new Map<string, string>();
   const after = new Map<string, string>();
   const report: MigrationReport = { files: [], decks: [] };
-  // The styles the decks among the files use, which a former `::: tiles` may name.
+  // The styles the decks among the files use, which a former `::: tiles` may name, and the size
+  // and text anchors their coordinates are measured with (the first deck's, for its parts).
   const styles: StyleSheet = {};
+  let measures: { defaultSize: readonly [number, number]; anchors: TextAnchors } | null = null;
   for (const path of paths) {
     if (/\.ya?ml$/i.test(path) || !/^\s*:{3,}\s*slide\s/m.test(await files.read(path))) continue;
     try {
-      Object.assign(styles, (await parseDeck(path, files, true)).styles);
+      const deck = await parseDeck(path, files, true, from);
+      Object.assign(styles, deck.styles);
+      measures ??= { defaultSize: deckSize(deck.settings as Record<string, unknown>), anchors: textAnchors(deck.settings.layout as { textAnchor?: string } | undefined) };
     } catch {
       // A deck that does not read now is reported by the check below.
     }
   }
+  // A part imported inside slides of one size is written in their coordinates.
+  const partSizes = new Map<string, string | null>();
+  for (const path of paths) {
+    if (/\.ya?ml$/i.test(path)) continue;
+    const text = await files.read(path);
+    for (const [part, size] of usesBySize(text.split('\n'), measures?.defaultSize ?? [16, 9], /\[\[import:\s*([^\]\s]+)\s*\]\]/g).uses) {
+      const resolved = files.join(files.dirname(path), part);
+      partSizes.set(resolved, partSizes.has(resolved) && partSizes.get(resolved) !== size ? null : size);
+    }
+  }
   for (const path of paths) {
     const text = await files.read(path);
-    const migrated = /\.ya?ml$/i.test(path) ? migrateSettings(text) : migrateMarkup(text, { styles });
+    const imported = partSizes.get(path);
+    const size = imported && imported !== 'deck' ? (imported.split('x').map(Number) as [number, number]) : measures?.defaultSize;
+    const migrated = /\.ya?ml$/i.test(path) ? migrateSettings(text) : migrateMarkup(text, { styles, from, ...(measures ?? {}), ...(size ? { defaultSize: size } : {}) });
     before.set(path, text);
     after.set(path, migrated.text);
     report.files.push({ path, changes: migrated.changes, changed: migrated.text !== text });
@@ -434,7 +491,7 @@ export async function migrateFiles(paths: string[], files: DeckFiles & { write(p
       if (/\.ya?ml$/i.test(path) || !/^\s*:{3,}\s*slide\s/m.test(after.get(path) as string)) continue;
       let error: string | null;
       try {
-        error = difference(await readDeck(path, reading(before), true), await readDeck(path, reading(after), false));
+        error = difference(await readDeck(path, reading(before), true, from), await readDeck(path, reading(after), false));
       } catch (problem) {
         error = (problem as Error).message;
       }

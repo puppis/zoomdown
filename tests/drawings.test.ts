@@ -33,11 +33,11 @@ describe('a timeline', () => {
   it('draws a lifeline for each process, its name at its left', () => {
     const list = items(TIMELINE, { styles: 'snap: color=#c0392b' });
     expect(own(byId(list, 't.p'))).toEqual({ from: '(-5,1)', to: '(5,1)' });
-    expect(own(byId(list, 't.q'))).toEqual({ from: '(-5,-1)', to: '(5,-1)' });
+    expect(own(byId(list, 't.q'))).toEqual({ from: '(-5,3)', to: '(5,3)' });
     expect(byId(list, 't.p-name').spans.map((s) => s.content)).toEqual(['p']);
     expect(byId(list, 't.p-name').spans[0].kind).toBe('math');
     expect(byId(list, 't.q-name').spans.map((s) => s.content)).toEqual(['server']);
-    expect(own(byId(list, 't.q-name'))).toEqual({ at: 'right:(-5.2,-1)' });
+    expect(own(byId(list, 't.q-name'))).toEqual({ at: 'right:(-5.2,3)' });
     expect([byId(list, 't.p').role, byId(list, 't.p-name').role]).toEqual(['lifeline', 'process']);
   });
 
@@ -45,11 +45,12 @@ describe('a timeline', () => {
     const list = items(TIMELINE, { styles: 'snap: color=#c0392b' });
     // Line 3 of the block's source: the message.
     const sent = list.find((item) => item.role === 'message' && item.kind === 'arrow')!;
-    expect(own(sent)).toEqual({ from: '(-3,1)', to: '(1,-1)', label: 'm1' });
+    expect(own(sent)).toEqual({ from: '(-3,1)', to: '(1,3)', label: 'm1' });
     const line = list.find((item) => item.role === 'message' && item.kind === 'line')!;
-    expect(own(line)).toEqual({ from: '(3,1)', to: '(4,-1)', color: 'RED' });
+    expect(own(line)).toEqual({ from: '(3,1)', to: '(4,3)', color: 'RED' });
     const dot = list.find((item) => item.role === 'event')!;
-    expect(own(dot)).toEqual({ x: '-1', y: '-1', sublabel: '(0,1)', color: '#c0392b' });
+    // A dot stands by its center on its point.
+    expect(own(dot)).toEqual({ anchor: 'center', x: '-1', y: '3', sublabel: '(0,1)', color: '#c0392b' });
   });
 
   it('lets any element name the point of a process at a time', () => {
@@ -75,7 +76,7 @@ describe('a timeline', () => {
   });
 
   it('is drawn where it says', async () => {
-    const built = await slide('', '::: timeline {#t processes="p q" x=-4 y=1 length=8 spacing=2}\np@2 -> q@6 {#m buff=0}\nq@6 {#e}\n:::');
+    const built = await slide('', '::: timeline {#t processes="p q" x=4 y=3.5 length=8 spacing=2}\np@2 -> q@6 {#m buff=0}\nq@6 {#e}\n:::');
     const lifeline = element(built, 't.q') as Mobject;
     expect(lifeline.getLeft()[0]).toBeCloseTo(-4, 6);
     expect(lifeline.getRight()[0]).toBeCloseTo(4, 6);
@@ -133,9 +134,9 @@ describe('a point where an event stands', () => {
   const styled = (body: string) => built(`::: styles\nevent: radius=0.15\n:::\n::: slide {#s}\n${body}\n:::`);
 
   it('names the event, so that a message stops at its border as an arrow between circles does', async () => {
-    const timeline = await styled('::: timeline {#t processes="p q" length=4 x=-4 y=1 width=8}\np@1 "e"\nq@3 "f"\np@1 -> q@3 {#m}\n:::');
+    const timeline = await styled('::: timeline {#t processes="p q" length=4 x=4 y=3.5 width=8}\np@1 "e"\nq@3 "f"\np@1 -> q@3 {#m}\n:::');
     const m = 't.m';
-    const circles = await styled('[[circle: #c1 x=-2 y=1 radius=0.15]]\n\n[[circle: #c2 x=2 y=0 radius=0.15]]\n\n[[arrow: #c1 -> #c2, #m]]');
+    const circles = await styled('[[circle: #c1 at=center:(6,3.5) radius=0.15]]\n\n[[circle: #c2 at=center:(10,4.5) radius=0.15]]\n\n[[arrow: #c1 -> #c2, #m]]');
     const box = (slide: MarkupSlide, id: string) => [element(slide, id).getLeft()[0], element(slide, id).getRight()[0], element(slide, id).getTop()[1], element(slide, id).getBottom()[1]];
     box(timeline, m).forEach((value, i) => expect(value).toBeCloseTo(box(circles, 'm')[i], 6));
     expect(element(timeline, m).getLeft()[0]).toBeGreaterThan(-2 + 0.15);
@@ -144,14 +145,14 @@ describe('a point where an event stands', () => {
   it('is named with an anchor, and stays a point without an event', () => {
     const list = items('::: timeline {#t processes="p q" length=4}\np@1\n[a]{#a at=bottom:p@1.top}\n[b]{#b at=center:q@2}\np@1 -> q@2\n:::');
     expect(byId(list, 't.a').attributes.at).toBe('bottom:#t.1.top');
-    expect(byId(list, 't.b').attributes.at).toBe('center:(2,-1)');
-    expect(list.find((item) => item.role === 'message')!.attributes).toMatchObject({ from: '#t.1', to: '(2,-1)' });
+    expect(byId(list, 't.b').attributes.at).toBe('center:(2,1)');
+    expect(list.find((item) => item.role === 'message')!.attributes).toMatchObject({ from: '#t.1', to: '(2,1)' });
     expect(() => items('::: timeline {processes="p" length=4}\n[a]{at=p@2.top}\n:::')).toThrow(/p@2 names no event, so it has no .top/);
   });
 
   it('is reached at its border in a graph too', async () => {
-    const graph = await styled('::: graph {#g}\nA (-2,1) {radius=0.15}\nB (2,0) {radius=0.15}\nA -> B {#m}\n:::');
-    const circles = await styled('[[circle: #c1 x=-2 y=1 radius=0.15]]\n\n[[circle: #c2 x=2 y=0 radius=0.15]]\n\n[[arrow: #c1 -> #c2, #m]]');
+    const graph = await styled('::: graph {#g x=8 y=4.5}\nA (-2,-1) {radius=0.15}\nB (2,0) {radius=0.15}\nA -> B {#m}\n:::');
+    const circles = await styled('[[circle: #c1 at=center:(6,3.5) radius=0.15]]\n\n[[circle: #c2 at=center:(10,4.5) radius=0.15]]\n\n[[arrow: #c1 -> #c2, #m]]');
     expect(element(graph, 'g.m').getLeft()[0]).toBeCloseTo(element(circles, 'm').getLeft()[0], 6);
   });
 });
@@ -170,9 +171,10 @@ describe('a graph', () => {
 
   it('places nodes, sized as their style says or by default, and joins them by edges', () => {
     const list = items(GRAPH, { styles: 'big: radius=0.5' });
-    expect([byId(list, 'n.A').kind, own(byId(list, 'n.A'))]).toEqual(['circle', { x: '1', y: '-1', radius: '0.3' }]);
-    expect(own(byId(list, 'n.B'))).toEqual({ x: '3', y: '0', label: 'Bob', radius: '0.5' });
-    expect([byId(list, 'n.t').kind, own(byId(list, 'n.t'))]).toEqual(['rectangle', { x: '5', y: '-1', width: '0.2', height: '0.8' }]);
+    // Each by its center on its point, the graph's y downward as the slide's.
+    expect([byId(list, 'n.A').kind, own(byId(list, 'n.A'))]).toEqual(['circle', { anchor: 'center', x: '1', y: '-1', radius: '0.3' }]);
+    expect(own(byId(list, 'n.B'))).toEqual({ anchor: 'center', x: '3', y: '0', label: 'Bob', radius: '0.5' });
+    expect([byId(list, 'n.t').kind, own(byId(list, 'n.t'))]).toEqual(['rectangle', { anchor: 'center', x: '5', y: '-1', width: '0.2', height: '0.8' }]);
     const edges = list.filter((item) => item.role === 'edge');
     expect(edges.map((item) => [item.kind, own(item)])).toEqual([
       ['arrow', { from: '#n.A', to: '#n.B', label: '3', bend: '20' }],
@@ -187,8 +189,8 @@ describe('a graph', () => {
     expect('label' in byId(list, 'g.B').attributes).toBe(false);
     expect(list.find((item) => item.role === 'edge')!.attributes.stroke_width).toBe('3');
     // A node style made for circles gives a rectangle what it takes, and no radius.
-    const mixed = items('::: graph {#g}\nA (0,0)\nt (1,0) rectangle\n:::', { styles: 'node: radius=0.4 color=#111111' });
-    expect(byId(mixed, 'g.t').attributes).toEqual({ id: 't', x: '1', y: '0', color: '#111111', width: '0.6', height: '0.6' });
+    const mixed = items('::: graph {#g x=8 y=4.5}\nA (0,0)\nt (1,0) rectangle\n:::', { styles: 'node: radius=0.4 color=#111111' });
+    expect(byId(mixed, 'g.t').attributes).toEqual({ id: 't', anchor: 'center', x: '9', y: '4.5', color: '#111111', width: '0.6', height: '0.6' });
     expect(byId(mixed, 'g.A').attributes.radius).toBe('0.4');
   });
 
@@ -220,7 +222,7 @@ describe('names local to their blocks (rule D)', () => {
   });
 
   it('take nodes without a name, an event or any line\'s #id, and edges between anchors', () => {
-    const list = items('::: graph {#g}\n(0,0) {radius=0.1}\n(1,0)\np (2,0)\nt (3,0) rectangle\np.right -> t.left\n[x]{#x at=center:#p}\n:::');
+    const list = items('::: graph {#g x=8 y=4.5}\n(0,0) {radius=0.1}\n(1,0)\np (2,0)\nt (3,0) rectangle\np.right -> t.left\n[x]{#x at=center:#p}\n:::');
     expect(list.filter((item) => item.kind === 'circle').map((item) => item.id)).toEqual(['g.1', 'g.2', 'g.p']);
     expect(list.find((item) => item.kind === 'arrow')!.attributes).toMatchObject({ from: '#g.p.right', to: '#g.t.left' });
     expect(byId(list, 'g.x').attributes.at).toBe('center:#g.p');
@@ -237,19 +239,19 @@ describe('a timeline\'s direction and spacing', () => {
   const at = (body: string, id: string) => byId(items(body), id).attributes;
 
   it('lets time flow down, left or up, the names at the start of each lifeline', () => {
-    expect(at('::: timeline {#t processes="p q" length=4 direction=down x=-2 y=3 spacing=2}\n:::', 't.q')).toMatchObject({ from: '(0,3)', to: '(0,-1)' });
-    expect(at('::: timeline {#t processes="p q" length=4 direction=down x=-2 y=3}\n:::', 't.p-name').at).toBe('bottom:(-2,3.2)');
+    expect(at('::: timeline {#t processes="p q" length=4 direction=down x=-2 y=3 spacing=2}\n:::', 't.q')).toMatchObject({ from: '(0,3)', to: '(0,7)' });
+    expect(at('::: timeline {#t processes="p q" length=4 direction=down x=-2 y=3}\n:::', 't.p-name').at).toBe('bottom:(-2,2.8)');
     expect(at('::: timeline {#t processes="p" length=4 direction=left x=2 y=0}\n:::', 't.p')).toMatchObject({ from: '(2,0)', to: '(-2,0)' });
     expect(at('::: timeline {#t processes="p" length=4 direction=left x=2 y=0}\n:::', 't.p-name').at).toBe('left:(2.2,0)');
-    expect(at('::: timeline {#t processes="p" length=4 direction=up}\n:::', 't.p-name').at).toBe('top:(0,-0.2)');
+    expect(at('::: timeline {#t processes="p" length=4 direction=up}\n:::', 't.p-name').at).toBe('top:(0,0.2)');
     // Events and messages follow the direction.
-    expect(at('::: timeline {#t processes="p q" length=4 direction=down}\np@1 {#e}\n:::', 't.e')).toMatchObject({ x: '0', y: '-1' });
+    expect(at('::: timeline {#t processes="p q" length=4 direction=down}\np@1 {#e}\n:::', 't.e')).toMatchObject({ x: '0', y: '1' });
     expect(() => items('::: timeline {processes="p" length=4 direction=sideways}\n:::')).toThrow(/direction must be right, left, down or up/);
   });
 
   it('takes one spacing, or one gap between each two lifelines', () => {
     const list = items('::: timeline {#t processes="p q r" length=4 spacing="1.2 1.4"}\n:::');
-    expect(['t.p', 't.q', 't.r'].map((id) => byId(list, id).attributes.from)).toEqual(['(0,0)', '(0,-1.2)', '(0,-2.6)']);
+    expect(['t.p', 't.q', 't.r'].map((id) => byId(list, id).attributes.from)).toEqual(['(0,0)', '(0,1.2)', '(0,2.6)']);
     expect(() => items('::: timeline {processes="p q r" length=4 spacing="1 2 3"}\n:::')).toThrow(/one between each two lifelines \(2 here\)/);
   });
 });
@@ -258,17 +260,17 @@ describe('a graph\'s nodes of any kind, and its parallel edges', () => {
   it('draws a node with any directive, centered on its point, an edge reaching it', async () => {
     const list = items('::: graph {#g node-color=RED}\nA (0,0) [[icon: server size=1]] "api"\nB (3,0) [[process: value=1]] big\nC (6,0) [[circle: radius=0.5]]\nA -> B\nB -> C\n:::', { styles: 'big: size=2' });
     expect(byId(list, 'g.A')).toMatchObject({ kind: 'icon', source: 'server', localName: 'A', part: 'node' });
-    expect(byId(list, 'g.A').attributes).toMatchObject({ at: '(0,0)', size: '1', label: 'api', color: 'RED' });
+    expect(byId(list, 'g.A').attributes).toMatchObject({ at: 'center:(0,0)', size: '1', label: 'api', color: 'RED' });
     expect(byId(list, 'g.B')).toMatchObject({ kind: 'custom', source: 'process' });
-    expect(byId(list, 'g.B').attributes).toMatchObject({ value: '1', size: '2', at: '(3,0)' });
-    expect(byId(list, 'g.C').attributes).toMatchObject({ radius: '0.5', at: '(6,0)' });
-    const built = await slide('', '::: graph {#g}\nA (0,0) [[circle: radius=0.5]]\nB (3,0)\nA -> B {#e buff=0}\n:::');
+    expect(byId(list, 'g.B').attributes).toMatchObject({ value: '1', size: '2', at: 'center:(3,0)' });
+    expect(byId(list, 'g.C').attributes).toMatchObject({ radius: '0.5', at: 'center:(6,0)' });
+    const built = await slide('', '::: graph {#g x=8 y=4.5}\nA (0,0) [[circle: radius=0.5]]\nB (3,0)\nA -> B {#e buff=0}\n:::');
     expect(element(built, 'g.e').getLeft()[0]).toBeCloseTo(0.5, 6);
     expect(() => items('::: graph\nA (0,0) [[arrow: (0,0) -> (1,1)]]\n:::')).toThrow(/A node is drawn by one directive that makes an element/);
   });
 
   it('gives a node drawn by a directive or a shape its name as id, and text() a clear refusal', async () => {
-    const list = items('::: graph {#g}\nA (0,0) [[node:]]\nB (2,0)\n(4,0)\n:::');
+    const list = items('::: graph {#g x=8 y=4.5}\nA (0,0) [[node:]]\nB (2,0)\n(4,0)\n:::');
     expect([byId(list, 'g.A').attributes.id, byId(list, 'g.B').attributes.id, byId(list, 'g.3').attributes.id]).toEqual(['A', 'B', undefined]);
     const module = { default: (options: { text: (s: unknown) => Promise<unknown> }) => options.text(undefined) };
     const { SlideBuilder } = await import('../src/markup/slide');
@@ -285,7 +287,7 @@ describe('a graph\'s nodes of any kind, and its parallel edges', () => {
   });
 
   it('bends two arrows between the same nodes apart, one each way, and leaves a highlight on its edge', () => {
-    const list = items('::: graph {#g}\np (0,0)\nt (2,0)\np -> t\nt -> p\nq (0,2)\nr (2,2)\nq -> r\nq -> r {color=RED step=1}\nq -- r\nr -> q {offset=0.1}\nq -> r {bend=30}\n:::', { steps: 'explicit' });
+    const list = items('::: graph {#g x=8 y=4.5}\np (0,0)\nt (2,0)\np -> t\nt -> p\nq (0,2)\nr (2,2)\nq -> r\nq -> r {color=RED step=1}\nq -- r\nr -> q {offset=0.1}\nq -> r {bend=30}\n:::', { steps: 'explicit' });
     const bends = list.filter((item) => item.part === 'edge').map((item) => item.attributes.bend ?? item.attributes.offset ?? '');
     // One each way: both to their own right, so on either side of the line between the nodes.
     expect(bends.slice(0, 2)).toEqual(['-20', '-20']);
@@ -304,11 +306,11 @@ describe('a graph\'s nodes of any kind, and its parallel edges', () => {
   });
 
   it('shifts a straight arrow or line sideways with offset=, still ending on the outlines', async () => {
-    const built = await slide('', '[[circle: #a x=0 y=0 radius=1]]\n\n[[circle: #b x=4 y=0 radius=1]]\n\n[[line: #a -> #b, #l, offset=0.6]]');
+    const built = await slide('', '[[circle: #a at=center:(8,4.5) radius=1]]\n\n[[circle: #b at=center:(12,4.5) radius=1]]\n\n[[line: #a -> #b, #l, offset=0.6]]');
     const line = element(built, 'l');
     expect(line.getTop()[1]).toBeCloseTo(0.6, 6);
     // On the outline of the left circle, 0.6 above its center: x = 0.8.
     expect(line.getLeft()[0]).toBeCloseTo(0.8, 6);
-    expect(() => items('[[circle: #a x=0 y=0 radius=1]]\n\n[[circle: #b x=4 y=0 radius=1]]\n\n[[arrow: #a -> #b, offset=0.1, bend=20]]')).toThrow(/offset shifts a straight arrow or line/);
+    expect(() => items('[[circle: #a at=center:(8,4.5) radius=1]]\n\n[[circle: #b at=center:(12,4.5) radius=1]]\n\n[[arrow: #a -> #b, offset=0.1, bend=20]]')).toThrow(/offset shifts a straight arrow or line/);
   });
 });

@@ -6,13 +6,13 @@ description: Rectangles, circles, dots, ellipses, polygons, arcs and polylines; 
 <a class="try" href="tour.html#slide=shapes">Open in the tour ↗</a>
 
 ```markdown
-[[rectangle: #box x=-6 y=-2.4 width=3.4 height=1.8 corner-radius=0.3 color=BLUE fill-color=BLUE fill-opacity=0.15]]
+[[rectangle: #box at=center:(4,8.025) width=3.4 height=1.8 corner-radius=0.3 color=BLUE fill-color=BLUE fill-opacity=0.15]]
 [[circle: #disk right-of=#box buff=2.2 radius=0.9 color=GREEN stroke-width=4]]
-[[dot: #p x=-8.5 y=-2.4 color=YELLOW]]
-[[ellipse: #e x=-5.5 y=-2.4 width=3.4 height=1.6 color=TEAL fill-color=TEAL fill-opacity=0.2]]
-[[polygon: #tri points="(-2.5,-3.2) (-0.5,-1.2) (0.5,-3.2)" color=ORANGE fill-color=ORANGE fill-opacity=0.3]]
-[[arc: #a x=3.5 y=-2.8 radius=1.4 start-angle=0 angle=2.4 color=RED stroke-width=4]]
-[[polyline: #zigzag points="(2,-4.2) (4,-2.3) (6,-3.8) (8,-2)" color=ORANGE stroke-width=3]]
+[[dot: #p at=center:(1.5,8.025) color=YELLOW]]
+[[ellipse: #e at=center:(4.5,8.025) width=3.4 height=1.6 color=TEAL fill-color=TEAL fill-opacity=0.2]]
+[[polygon: #tri points="(7.5,8.825) (9.5,6.825) (10.5,8.825)" color=ORANGE fill-color=ORANGE fill-opacity=0.3]]
+[[arc: #a x=13.5 y=8.425 radius=1.4 start-angle=0 angle=2.4 color=RED stroke-width=4]]
+[[polyline: #zigzag points="(12,9.825) (14,7.925) (16,9.425) (18,7.625)" color=ORANGE stroke-width=3]]
 ```
 
 ## Shapes
@@ -26,7 +26,7 @@ to the last in `gradient-direction` (`right`, `left`, `up` or `down`). Its color
 translucent (`#RRGGBBAA`, `#RGBA`), so a picture can fade under a white gradient as in Figma:
 
 ```markdown
-[[rectangle: #fade x=0 y=-2 width=8 height=2 stroke-width=0 fill-gradient="#ffffff00 #ffffff" gradient-direction=down]]
+[[rectangle: #fade at=center:(8,6.5) width=8 height=2 stroke-width=0 fill-gradient="#ffffff00 #ffffff" gradient-direction=down]]
 ```
 
 | Directive | Required | Optional |
@@ -45,8 +45,8 @@ A shape takes a `label`, written in its middle, and a `sublabel`, written beside
 letter and the name under it, without a text of their own placed against the shape.
 
 ```markdown
-[[circle: .node x=1 y=0 label="A" sublabel="Alice"]]
-[[dot: x=3 y=0 sublabel="$p_1$" sublabel-side=right]]
+[[circle: .node at=center:(9,4.5) label="A" sublabel="Alice"]]
+[[dot: at=center:(11,4.5) sublabel="$p_1$" sublabel-side=right]]
 ```
 
 | Attribute | Default | Meaning |
@@ -78,8 +78,8 @@ like shapes.
 
 ```markdown
 [[arrow: #box -> #disk, #edge, label="**labeled** $\to$", color=YELLOW]]
-[[line: #disk -> (-1.2,-5), #drop, color=GRAY, stroke-width=2]]
-[[arrow: (-8.8,-5) -> #box, #pointer, color=RED, step=1]]
+[[line: #disk -> (8.8,10.625), #drop, color=GRAY, stroke-width=2]]
+[[arrow: (1.2,10.625) -> #box, #pointer, color=RED, step=1]]
 ```
 
 An arrow or line goes from one endpoint to another: an element ID, attached where the line
@@ -89,7 +89,7 @@ bounding edge of anything else), an element at one of its anchors, or a literal 
 ```markdown
 [[arrow: #a0.top-right -> #b1.top-left]]
 [[line: #a0.bottom -> #b1]]
-[[arrow: #p -> (3,-2), buff-start=0.2, buff-end=0]]
+[[arrow: #p -> (11,6.5), buff-start=0.2, buff-end=0]]
 ```
 
 The anchors are those of [`at=`](positioning.html#anchor-expressions): `top-left`, `top`,
@@ -170,7 +170,7 @@ A connection may curve instead of running straight:
 [[arrow: #p2 -> #q2, bend=20]]
 [[arrow: #pq -> #pq, loop=above, dashed=true]]
 [[arrow: #p -> #q, wavy=2.5, amplitude=0.3, dashed=true]]
-[[arrow: #p3 -> #r3, via="+(0.4,-0.3) +(0.1,-0.9) +(0.8,-1.1)", dashed=true]]
+[[arrow: #p3 -> #r3, via="+(0.4,0.3) +(0.1,0.9) +(0.8,1.1)", dashed=true]]
 ```
 
 A curve stops at each element's border along its own way: a bend and a loop leave and arrive at
@@ -236,7 +236,7 @@ lifeline for each process, time flowing to the right, the process's name at its 
 by line, what happens on them.
 
 ```markdown
-::: timeline {#run processes="p q r" x=-5.5 y=1.5 width=11 length=11 spacing=1.3}
+::: timeline {#run processes="p q r" x=2.5 y=3 width=11 length=11 spacing=1.3}
 r: $r$ (the initiator)
 p@0.4 -> q@0.6
 p@0.4 "(1,0,0)"
@@ -289,7 +289,7 @@ A `::: graph` block places nodes by coordinates and joins them by name: networks
 Petri nets.
 
 ```markdown
-::: graph {#net x=-4 y=-3.2 scale=1.75}
+::: graph {#net x=4 y=7.7 scale=1.75}
 p1 (0,0) place
 t1 (1,0) rectangle transition
 p2 (2,0) place
@@ -333,13 +333,13 @@ an event or any element with an `#e` of its own. Inside the block, `#A` names it
 the same names, and a node needs no name at all (`(3,1) grid-point`).
 
 ```markdown
-::: graph {#g1}
+::: graph {#g1 x=8 y=4.5}
 A (0,0)
 B (1,0)
 A -> B
 :::
 
-::: graph {#g2 x=4}
+::: graph {#g2 x=12 y=4.5}
 A (0,0)
 B (1,0)
 A -> B

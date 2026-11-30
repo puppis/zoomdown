@@ -30,7 +30,7 @@ describe('the edges of the slide', () => {
     const flush = await box(rect('left-aligned=#LEFTMOST top-aligned=#TOP'));
     expect([flush.left, flush.top]).toEqual([expect.closeTo(-8, 6), expect.closeTo(4.5, 6)]);
     expect((await box(rect('at=#CENTER'))).center.slice(0, 2)).toEqual([expect.closeTo(0, 6), expect.closeTo(0, 6)]);
-    const topRight = await box(rect('at=top-right:#RIGHTMOST.top dx=-0.5 dy=-0.5'));
+    const topRight = await box(rect('at=top-right:#RIGHTMOST.top dx=-0.5 dy=0.5'));
     expect([topRight.right, topRight.top]).toEqual([expect.closeTo(7.5, 6), expect.closeTo(4, 6)]);
     expect((await box(rect('at=top:#TOP'))).top).toBeCloseTo(4.5, 6);
   });
@@ -41,7 +41,7 @@ describe('the edges of the slide', () => {
       const r = await box(rect(`at=#${name}`));
       expect([x < 0 ? r.left : r.right, y > 0 ? r.top : r.bottom]).toEqual([expect.closeTo(x, 6), expect.closeTo(y, 6)]);
     }
-    const inset = await box(rect('at=#TOPRIGHT dx=-0.5 dy=-0.5'));
+    const inset = await box(rect('at=#TOPRIGHT dx=-0.5 dy=0.5'));
     expect([inset.right, inset.top]).toEqual([expect.closeTo(7.5, 6), expect.closeTo(4, 6)]);
     expect((await box(rect('at=center:#BOTTOMLEFT'))).center.slice(0, 2)).toEqual([expect.closeTo(-8, 6), expect.closeTo(-4.5, 6)]);
     expect((await box(rect('at=#TOPLEFT anchor=center'))).center.slice(0, 2)).toEqual([expect.closeTo(-8, 6), expect.closeTo(4.5, 6)]);
@@ -59,7 +59,7 @@ describe('the edges of the slide', () => {
     const right = await box(rect('right-of=#TOPLEFT'));
     expect([right.left, right.top]).toEqual([expect.closeTo(-8 + margin, 6), expect.closeTo(4.5, 6)]);
     // An alignment or a coordinate of the other axis has the last word.
-    expect((await box(rect('below=#TOPRIGHT x=0'))).center[0]).toBeCloseTo(0, 6);
+    expect((await box(rect('below=#TOPRIGHT x=8 anchor=center'))).center[0]).toBeCloseTo(0, 6);
     expect((await box(rect('below=#TOPLEFT left-aligned=#CENTER'))).left).toBeCloseTo(0, 6);
   });
 
@@ -94,10 +94,10 @@ describe('the edges of the slide', () => {
 
 describe('a negative buff', () => {
   it('overlaps what an element is placed against, by an edge or another element', async () => {
-    const s = await slide('width=16 height=9', '[[rectangle: #a x=0 y=0 width=4 height=2]]\n\n[[rectangle: #r width=2 height=1 above=#a buff=-0.5]]\n\n[[rectangle: #b width=1 height=1 right-of=#LEFTMOST buff=-0.25]]\n\nFirst {#t1 x=-7 y=-2}\n\nSecond {#t2 buff=-0.1}');
+    const s = await slide('width=16 height=9', '[[rectangle: #a at=center:(8,4.5) width=4 height=2]]\n\n[[rectangle: #r width=2 height=1 above=#a buff=-0.5]]\n\n[[rectangle: #b width=1 height=1 right-of=#LEFTMOST buff=-0.25]]\n\nFirst {#t1 at=left-baseline:(1,6.5)}\n\nSecond {#t2 buff=-0.1}');
     expect(element(s, 'r').getBottom()[1]).toBeCloseTo(1 - 0.5, 6);
     expect(element(s, 'b').getLeft()[0]).toBeCloseTo(-8 - 0.25, 6);
-    const plain = await slide('width=16 height=9', 'First {#t1 x=-7 y=-2}\n\nSecond {#t2 buff=0}');
+    const plain = await slide('width=16 height=9', 'First {#t1 at=left-baseline:(1,6.5)}\n\nSecond {#t2 buff=0}');
     expect(element(s, 't2').getCenter()[1] - element(plain, 't2').getCenter()[1]).toBeCloseTo(0.1, 6);
   });
 

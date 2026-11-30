@@ -6,11 +6,11 @@ description: Elements that appear only while their slide is focused, such as an 
 <a class="try" href="tour.html#slide=focus">Open in the tour ↗</a>
 
 ```markdown
-[[rectangle: #paper x=0 y=0 width=20 height=11.25 fill-color="#1E293B" fill-opacity=1 stroke-width=0 focus-only=true]]
+[[rectangle: #paper at=center:(10,5.625) width=20 height=11.25 fill-color="#1E293B" fill-opacity=1 stroke-width=0 focus-only=true]]
 
 ## Decorations visible only in focus
 
-[This caption fades in with focus and out when the camera leaves]{#caption x=-9.35 y=0.6 width=19 focus-only=true color=TEAL}
+[This caption fades in with focus and out when the camera leaves]{#caption x=0.65 y=5.025 width=19 focus-only=true color=TEAL}
 ```
 
 Static text, math, images, listings, shapes, icons, tables, charts and groups with `focus-only=true` fade in when their

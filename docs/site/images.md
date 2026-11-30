@@ -6,9 +6,9 @@ description: SVG and raster images, animated PNG and GIF, and video files played
 <a class="try" href="tour.html#slide=images">Open in the tour ↗</a>
 
 ```markdown
-![Vector artwork](assets/slides.svg){#svg x=-6.5 y=-2.6 width=4}
+![Vector artwork](assets/slides.svg){#svg at=center:(1.5,7.1) width=4}
 
-![Plays once when revealed](assets/orbit.png){#once x=0 y=-2.6 width=3 play=once step=1}
+![Plays once when revealed](assets/orbit.png){#once at=center:(8,7.1) width=3 play=once step=1}
 
 ![Loops until the next click](assets/orbit.png){#loop right-of=#once buff=1.5 width=3 play=loop step=2 hide=3}
 

@@ -11,8 +11,8 @@ const byId = (items: SlideItem[], id: string) => items.find((item): item is Elem
 describe('styles fill in only what fits (rule A)', () => {
   it('ignore a style\'s buff on a line placed by at=', async () => {
     const styles = 'v: color=green buff=0.1';
-    const body = 'First block {x=-7 y=4}\n\nA line placed by a point {#l .v at=(0,0)}';
-    expect(byId(parse(styles, body).slides[0].items, 'l').attributes).toEqual({ id: 'l', color: 'green', at: '(0,0)' });
+    const body = 'First block {at=left-baseline:(1,0.5)}\n\nA line placed by a point {#l .v at=center:(8,4.5)}';
+    expect(byId(parse(styles, body).slides[0].items, 'l').attributes).toEqual({ id: 'l', color: 'green', at: 'center:(8,4.5)' });
     const built = await slide('', body.replace('.v ', ''));
     expect(element(built, 'l').getCenter()[0]).toBeCloseTo(0, 9);
     // The same style spaces a block that flows.

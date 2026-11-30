@@ -67,7 +67,7 @@ describe('a grid', () => {
   });
 
   it('aligns its cells as justify and align say, and spans columns', async () => {
-    const root = await built('::: slide {#s}\n::: grid {columns="4 4" gap=0 justify=center align=end x=-4 y=3}\n[[rectangle: #tall width=1 height=2]]\n[[rectangle: #short width=1 height=1]]\n[[rectangle: #wide width=6 height=1 span=2]]\n:::\n:::');
+    const root = await built('::: slide {#s}\n::: grid {columns="4 4" gap=0 justify=center align=end x=4 y=1.5}\n[[rectangle: #tall width=1 height=2]]\n[[rectangle: #short width=1 height=1]]\n[[rectangle: #wide width=6 height=1 span=2]]\n:::\n:::');
     expect(element(root, 'tall').getCenter()[0]).toBeCloseTo(-2, 9);
     expect(element(root, 'short').getCenter()[0]).toBeCloseTo(2, 9);
     expect(element(root, 'short').getBottom()[1]).toBeCloseTo(element(root, 'tall').getBottom()[1], 9);
@@ -76,7 +76,7 @@ describe('a grid', () => {
   });
 
   it('makes an include as wide as its column, and is referenced as a whole', async () => {
-    const root = await built('::: slide {#s}\n::: grid {#g columns=2 column-width=3 gap=0.5 x=-6 y=3}\n[[include: #a]]\n[[include: #b]]\n:::\n\nBelow {#t below=#g left-aligned=#g}\n:::\n::: slide {#a}\nA\n:::\n::: slide {#b}\nB\n:::');
+    const root = await built('::: slide {#s}\n::: grid {#g columns=2 column-width=3 gap=0.5 x=2 y=1.5}\n[[include: #a]]\n[[include: #b]]\n:::\n\nBelow {#t below=#g left-aligned=#g}\n:::\n::: slide {#a}\nA\n:::\n::: slide {#b}\nB\n:::');
     const viewports = [...root.components.values()].map((child) => (child as MarkupSlide).viewport as unknown as Mobject);
     expect(viewports.map((viewport) => viewport.getWidth())).toEqual([3, 3]);
     expect(left(viewports[1]) - left(viewports[0])).toBeCloseTo(3.5, 9);
@@ -88,18 +88,18 @@ describe('a grid', () => {
 describe('a stack', () => {
   it('goes down, up, right or left, gap apart, aligned across', async () => {
     const shapes = '[[rectangle: #p width=1 height=1]]\n[[rectangle: #q width=2 height=0.5]]';
-    const down = await built(`::: slide {#s}\n::: stack {gap=0.5 align=center x=0 y=0}\n${shapes}\n:::\n:::`);
+    const down = await built(`::: slide {#s}\n::: stack {gap=0.5 align=center x=8 y=4.5}\n${shapes}\n:::\n:::`);
     expect(top(element(down, 'q'))).toBeCloseTo(-1.5, 9);
     expect(element(down, 'p').getCenter()[0]).toBeCloseTo(element(down, 'q').getCenter()[0], 9);
-    const right = await built(`::: slide {#s}\n::: stack {direction=right gap=0.5 align=end x=0 y=0}\n${shapes}\n:::\n:::`);
+    const right = await built(`::: slide {#s}\n::: stack {direction=right gap=0.5 align=end x=8 y=4.5}\n${shapes}\n:::\n:::`);
     expect(left(element(right, 'q'))).toBeCloseTo(1.5, 9);
     expect(element(right, 'q').getBottom()[1]).toBeCloseTo(element(right, 'p').getBottom()[1], 9);
-    const leftward = await built(`::: slide {#s}\n::: stack {direction=left gap=0.5 x=0 y=0}\n${shapes}\n:::\n:::`);
+    const leftward = await built(`::: slide {#s}\n::: stack {direction=left gap=0.5 x=8 y=4.5}\n${shapes}\n:::\n:::`);
     expect(left(element(leftward, 'p'))).toBeCloseTo(2.5, 9);
   });
 
   it('wraps a row at its width, and takes a member\'s buff as the space before it', async () => {
-    const root = await built('::: slide {#s}\n::: stack {direction=right wrap width=3 gap=0.2 x=0 y=0}\n[[rectangle: #a width=1.4 height=1]]\n[[rectangle: #b width=1.4 height=1]]\n[[rectangle: #c width=1.4 height=1]]\n:::\n\n::: stack {x=5 y=0}\n[[rectangle: #d width=1 height=1]]\n[[rectangle: #e width=1 height=1 buff=1]]\n:::\n:::');
+    const root = await built('::: slide {#s}\n::: stack {direction=right wrap width=3 gap=0.2 x=8 y=4.5}\n[[rectangle: #a width=1.4 height=1]]\n[[rectangle: #b width=1.4 height=1]]\n[[rectangle: #c width=1.4 height=1]]\n:::\n\n::: stack {x=13 y=4.5}\n[[rectangle: #d width=1 height=1]]\n[[rectangle: #e width=1 height=1 buff=1]]\n:::\n:::');
     expect(left(element(root, 'c'))).toBeCloseTo(0, 9);
     expect(top(element(root, 'c'))).toBeCloseTo(-1.2, 9);
     expect(top(element(root, 'e'))).toBeCloseTo(-2, 9);
@@ -108,7 +108,7 @@ describe('a stack', () => {
 
 describe('columns', () => {
   it('share the width by their own widths, each a flow of its own', async () => {
-    const root = await built('::: slide {#s}\n:::: columns {gap=1 width=10 x=-5 y=3}\n::: column {width=2fr}\nOne {#one}\n\nTwo {#two}\n:::\n::: column {width=30%}\nThree {#three}\n:::\n::: column\nFour {#four}\n:::\n::::\n:::');
+    const root = await built('::: slide {#s}\n:::: columns {gap=1 width=10 x=3 y=1.5}\n::: column {width=2fr}\nOne {#one}\n\nTwo {#two}\n:::\n::: column {width=30%}\nThree {#three}\n:::\n::: column\nFour {#four}\n:::\n::::\n:::');
     // 10 wide, 2 gaps: 30% is 3, and the 5 that remain go 2fr to 1fr.
     expect(left(element(root, 'one'))).toBeCloseTo(-5, 6);
     expect(left(element(root, 'three'))).toBeCloseTo(-5 + 10 / 3 + 1, 6);
@@ -121,7 +121,7 @@ describe('columns', () => {
 describe('multicol', () => {
   it('cuts a flow into balanced columns, the first ones the fuller', async () => {
     const list = ['reflexive', 'symmetric', 'transitive', 'total', 'antisymmetric', 'well-founded', 'dense'];
-    const root = await built(`::: slide {#s}\n::: multicol {columns=3 gap=0.5 width=12 x=-6 y=3}\n${list.map((word, i) => `- ${word} {#w${i}}`).join('\n')}\n:::\n:::`);
+    const root = await built(`::: slide {#s}\n::: multicol {columns=3 gap=0.5 width=12 x=2 y=1.5}\n${list.map((word, i) => `- ${word} {#w${i}}`).join('\n')}\n:::\n:::`);
     const lefts = list.map((_, i) => left(element(root, `w${i}`)));
     const columns = [...new Set(lefts.map((x) => x.toFixed(3)))];
     expect(columns).toHaveLength(3);
@@ -153,24 +153,30 @@ describe('an include', () => {
   const view = async (include: string) => ((await built(deck(include))).components.values().next().value as MarkupSlide).viewport as unknown as Mobject;
 
   it('stands by its top-left corner unless it names an anchor, as at= a point does', async () => {
-    const corner = await view('[[include: #c x=-2 y=3 width=4]]');
+    const corner = await view('[[include: #c x=6 y=1.5 width=4]]');
     expect([left(corner), top(corner)]).toEqual([expect.closeTo(-2, 9), expect.closeTo(3, 9)]);
-    const point = await view('[[include: #c at=(-2,3) width=4]]');
+    const point = await view('[[include: #c at=(6,1.5) width=4]]');
     expect([left(point), top(point)]).toEqual([expect.closeTo(-2, 9), expect.closeTo(3, 9)]);
-    const centered = await view('[[include: #c at=center:(-2,3) width=4]]');
+    const centered = await view('[[include: #c at=center:(6,1.5) width=4]]');
     expect(centered.getCenter()[0]).toBeCloseTo(-2, 9);
     expect(centered.getCenter()[1]).toBeCloseTo(3, 9);
-    expect((await view('[[include: #c x=-2 y=3 width=4 anchor=center]]')).getCenter()[1]).toBeCloseTo(3, 9);
+    expect((await view('[[include: #c x=6 y=1.5 width=4 anchor=center]]')).getCenter()[1]).toBeCloseTo(3, 9);
   });
 
   it('that stood by its center migrates to say so, and reads so before', () => {
-    const text = migrateMarkup(deck('[[include: #c x=-2 y=3 width=4]]\n[[include: #d below=#LAST x=1 width=2]]\n[[include: #e at=(1,2) width=2]]\n[[include: #f at=#TOPLEFT width=2]]\n[[animate: #c, step=1, x=2, y=1]]')).text;
-    expect(text).toContain('[[include: #c at=center:(-2,3) width=4]]');
-    expect(text).toContain('[[include: #d below=#LAST x=1 width=2 anchor=center]]');
-    expect(text).toContain('[[include: #e at=center:(1,2) width=2]]');
+    // Written for 0.8.21: by its center, in coordinates from the slide's center (16 × 9), y upward.
+    const old = deck('[[include: #c x=-2 y=3 width=4]]\n[[include: #d below=#LAST x=1 width=2]]\n[[include: #e at=(1,2) width=2]]\n[[include: #f at=#TOPLEFT width=2]]\n[[animate: #c, step=1, x=2, y=1]]');
+    const text = migrateMarkup(old, { from: '0.8.21' }).text;
+    expect(text).toContain('[[include: #c at=center:(6,1.5) width=4]]');
+    expect(text).toContain('[[include: #d below=#LAST x=9 width=2 anchor=center]]');
+    expect(text).toContain('[[include: #e at=center:(9,2.5) width=2]]');
     expect(text).toContain('[[include: #f at=#TOPLEFT width=2]]');
-    expect(text).toContain('[[animate: #c, step=1, at=center:(2,1)]]');
-    const legacy = readLegacy(() => new MarkupParser().parse(deck('[[include: #c x=-2 y=3 width=4]]'))).slides[0].items[0] as IncludeSpec;
+    expect(text).toContain('[[animate: #c, step=1, at=center:(10,3.5)]]');
+    // Written for 0.8.22, it stood by its corner already: only its coordinates move.
+    expect(migrateMarkup(old, { from: '0.8.22' }).text).toContain('[[include: #c x=6 y=1.5 width=4]]');
+    // Without the release, nothing that changed meaning is rewritten.
+    expect(migrateMarkup(old).text).toContain('[[include: #c x=-2 y=3 width=4]]');
+    const legacy = readLegacy(() => new MarkupParser().parse(deck('[[include: #c x=-2 y=3 width=4]]')), '0.8.21').slides[0].items[0] as IncludeSpec;
     expect(legacy.attributes).toMatchObject({ at: 'center:(-2,3)', width: '4' });
   });
 });

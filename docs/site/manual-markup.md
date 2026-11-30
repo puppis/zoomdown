@@ -39,9 +39,9 @@ A container opens with a fence of three colons or more followed by its kind, `::
 closes with a fence of as many colons, so a longer outer fence shows the nesting:
 
 ````markdown
-:::: group {#outer x=2 y=1}
+:::: group {#outer x=10 y=3.5}
 ::: group {#inner}
-[[circle: #c x=0 y=0 radius=0.5]]
+[[circle: #c at=center:(0,0) radius=0.5]]
 :::
 ::::
 ````
@@ -84,17 +84,27 @@ Each spelling below is refused, with a message that gives the new one and the li
 | `::: element` around a formula, a listing, a paragraph or an image | `$$ … $$ {…}`, `` ```lang {…} ``, `… {…}`, `![…](…){…}` |
 | `::: {.group …}`, `::: {.element …}` | `::: group {…}`, `::: element {…}` |
 | `::: tiles {cols=3 width=3.2 buff=0.5}` | `::: grid {columns=3 column-width=3.2 gap=0.5}`: a [grid](#grid) holds anything, included slides among them |
-
-An include stood by its center before it stood by its top-left corner: `zoomdown migrate` writes
-the center out where an include relied on it, `x=-12 y=2.9` as `at=center:(-12,2.9)`, `at=(1,2)` as
-`at=center:(1,2)`, one coordinate beside a relative placement with `anchor=center`, and the same for
-an `[[animate]]` that moves an include.
 | `fontSize:`, `transitionTime:`, any setting in camelCase | `font-size:`, `transition-time:` |
 
-`zoomdown migrate <deck> [parts…] [course.yaml]` rewrites a deck with its imported parts, its
-snippets and the YAML it extends: it reads every deck among the files before (the former
-spellings read as what replaced them) and after, and writes nothing unless each makes the same
-document. Line numbers do not move, so the ids made from them (`graph-120`) stay valid.
+`zoomdown migrate <deck> [parts…] [course.yaml] [--from VERSION]` rewrites a deck with its
+imported parts, its snippets and the YAML it extends: it reads every deck among the files before
+(the former spellings read as what replaced them, and with `--from` what changed meaning read as
+it was) and after, and writes nothing unless each makes the same document. Line numbers do not
+move, so the ids made from them (`graph-120`) stay valid.
+
+What changed meaning, rather than spelling, is rewritten only for a deck written for an earlier
+release, which `zoomdown migrate --from VERSION` names: a deck already rewritten cannot be told
+from one that is not. Written before 0.8.22, an include stood by its center: the migration writes
+the center out where an include relied on it, `x=-4 y=2.9` as `at=center:(-4,2.9)`, `at=(1,2)` as
+`at=center:(1,2)`, one coordinate beside a relative placement with `anchor=center`, and the same
+for an `[[animate]]` that moves an include. Written before 0.8.23, coordinates started at the
+slide's center with `y` upward, and an element placed by a point stood by its center (a text by
+its left baseline): the migration moves every coordinate to the top-left corner with `y` downward
+(on a 16 × 9 slide `x=-4 y=2` becomes `x=4 y=2.5`, a `dy` changes sign, a group's `y` too), writes
+an anchor that was a default (`[[circle: #c x=-4 y=2 …]]` as `[[circle: #c at=center:(4,2.5) …]]`),
+writes an axis an element left at 0, and keeps a turned element turning about the anchor it turned
+about. A style's coordinates are rewritten for the slides that use it, and a part's for the slides
+that import it.
 
 ### Identifiers
 
@@ -107,7 +117,9 @@ includes and chart or code fences you refer to need an explicit `#id`.
 ### Numbers and units
 
 Lengths and coordinates are in **logical units** of the slide's canvas, which is 16 × 9 units
-by default (`layout.default-slide-size`), the origin at its center, `x` to the right and `y` up.
+by default (`layout.default-slide-size`), the origin at its top-left corner, `x` to the right and
+`y` down: a 16 × 9 slide spans (0, 0) to (16, 9). An element stands by its top-left corner at a
+point unless it names another anchor, and angles turn counterclockwise as seen.
 Font sizes are in points, the engine's convention: text of `font-size=28` is about 0.47 units
 tall. Angles are in radians. Times are in seconds. Opacities run from 0 to 1. Steps are
 nonnegative integers. Every numeric attribute must be a finite number; `width`, `height`,
@@ -170,7 +182,7 @@ may hold `::: group`, `::: element` and `::: notes` blocks.
 | `id` | identifier | required | the slide's name, used by `[[include: #id]]`, by the outline links and by `#slide=id` in the address bar |
 | `title` | text | the first heading, else the id | the name shown in the outline and the breadcrumb |
 | `width`, `height` | units | `layout.default-slide-size`, 16 × 9 | the canvas; one of them keeps the default proportions |
-| `flow-top`, `flow-left` | units | `layout.margin`, 0.65 | where the flow starts: the distance from the top edge to the top of the first flowing block, and from the left edge to the flow's left edge; nonnegative and less than the height and width |
+| `flow-top`, `flow-left` | units | `layout.margin`, 0.65 | where the flow starts: the `y` of the top of the first flowing block and the `x` of the flow's left edge, the distances from the top and left edges; nonnegative and less than the height and width |
 | `start-here` | flag | false | playback opens at this slide's entry; at most one slide (or include) may say so |
 | `only-this` | flag | false | render only the slides that say so (a partial render while editing); nothing of any other is drawn, but for a frame around each child of a slide that is, in the style of [debug](#debug) and like it never in an export; the starting slide must be among them |
 | `transition` | `zoom`, `cut`, a name | unset | how the camera arrives at this slide; a name is a module of the deck's `transitions/` folder |
@@ -185,8 +197,8 @@ error on a forest. Including a slide that is not defined makes a red placeholder
 ### [[include]]
 
 ```markdown
-[[include: #child x=0 y=3 width=8 step=2 preview]]    a slide of the deck, by its #id, its top-left corner at (0,3)
-[[include: Orbit at=center:(5,0) width=6]]            a class of the deck's classes module or slides/ folder, centered on (5,0)
+[[include: #child x=8 y=1.5 width=8 step=2 preview]]    a slide of the deck, by its #id, its top-left corner at (8,1.5)
+[[include: Orbit at=center:(13,4.5) width=6]]            a class of the deck's classes module or slides/ folder, centered on (13,4.5)
 ```
 
 An include places another slide as a child inside this one, as a viewport of the given width or
@@ -219,7 +231,7 @@ from `slides/Name.ts`, and a dotted name (`helpers.Orbit`) walks namespaces.
 ### [[pdf]]
 
 ```markdown
-[[pdf: assets/paper.pdf #pages at=center:(0,-1) width=18 preview=true]]
+[[pdf: assets/paper.pdf #pages at=center:(8,5.5) width=18 preview=true]]
 ```
 
 A PDF placed inside a slide: an include whose child is the document, a hidden slide of a page's
@@ -289,7 +301,7 @@ strings or maps; the `::: styles` definition wins. How styles are applied is und
 ::: snippet card
 ::: slide {#{{id}} width=20}
 ## {{title}}
-[{{note|A note}}]{#{{id}}-note x=0 y=-2}
+[{{note|A note}}]{#{{id}}-note x=10 y=7.625}
 :::
 :::
 
@@ -355,7 +367,7 @@ keeps the braces off the text when the paragraph ends in a bracket:
 ```markdown
 A caption under the figure. {#cap below=#figure font-size=20 color=GRAY}
 [Shown on the second click]{#later step=2}
-## A heading placed by hand {x=-7 y=4}
+## A heading placed by hand {x=1 y=0.5}
 ```
 
 Text elements take the common attributes:
@@ -465,7 +477,7 @@ Rows too wide for their width (`width`, or the flow's) shrink all alike, so that
 ### ::: element
 
 ```markdown
-::: element {#sales x=5 y=1.6 rules=rows}
+::: element {#sales at=center:(13,2.9) rules=rows}
 | Region | 2023 |
 | --- | --- |
 | North | 3.2 |
@@ -480,7 +492,7 @@ wrapper's, which win.
 ### Display math
 
 ```markdown
-$$ e^{i\pi} + 1 = 0 $$ {#euler x=-2 y=1}
+$$ e^{i\pi} + 1 = 0 $$ {#euler x=6 y=3.5}
 
 $$
 \int_0^1 f(x)\,dx
@@ -496,7 +508,7 @@ the front matter apply.
 ### Images and video
 
 ```markdown
-![alt text](figures/plot.png){#plot x=4 y=0 width=6}
+![alt text](figures/plot.png){#plot at=center:(12,4.5) width=6}
 ![a clip](assets/clip.mp4){#clip width=8 play=loop muted=true}
 ```
 
@@ -518,7 +530,7 @@ Without `play=`, a video shows its poster frame and an animated image its first 
 ### Code listings
 
 ````markdown
-```python {#listing x=-7 y=3 font-size=18 width=9}
+```python {#listing x=1 y=1.5 font-size=18 width=9}
 def f(x):
     return x * x
 ```
@@ -544,7 +556,7 @@ A fence named `chart` is a chart, not a listing;
 ### Tables
 
 ```markdown
-::: element {#t x=0 y=0 rules=rows stripe-opacity=0.08 header=true}
+::: element {#t at=center:(8,4.5) rules=rows stripe-opacity=0.08 header=true}
 | Left | Center | Right |
 | :-- | :-: | --: |
 | a | b | c |
@@ -584,7 +596,7 @@ hand-drawn attributes, and:
 ### Charts
 
 ````markdown
-```chart {#visits x=4 y=0 width=7 height=3.5 type=line colors="RED_E TEAL_E" values=true}
+```chart {#visits at=center:(12,4.5) width=7 height=3.5 type=line colors="RED_E TEAL_E" values=true}
 Month, Visits, Signups
 Jan, 12, 3
 Feb, 18, 5
@@ -625,13 +637,13 @@ Directives are `[[kind: …]]` on a line of their own. Those below draw; the dir
 ### Shapes
 
 ```markdown
-[[rectangle: #frame x=0 y=0 width=6 height=3 corner-radius=0.3 fill-color=BLUE_E fill-opacity=0.2]]
-[[circle: #c x=-4 y=1 radius=1.2 color=TEAL_E]]
-[[dot: #p x=2 y=2]]
-[[ellipse: #e x=4 y=0 width=3 height=1.5]]
-[[polygon: #tri points="(0,2) (-2,-1) (2,-1)" sketch=true]]
-[[polyline: #path points="(-6,0) (-3,2) (0,0)" stroke-width=3]]
-[[arc: #a x=0 y=-2 radius=2 start-angle=3.14 angle=-3.14]]
+[[rectangle: #frame at=center:(8,4.5) width=6 height=3 corner-radius=0.3 fill-color=BLUE_E fill-opacity=0.2]]
+[[circle: #c at=center:(4,3.5) radius=1.2 color=TEAL_E]]
+[[dot: #p at=center:(10,2.5)]]
+[[ellipse: #e at=center:(12,4.5) width=3 height=1.5]]
+[[polygon: #tri points="(8,2.5) (6,5.5) (10,5.5)" sketch=true]]
+[[polyline: #path points="(2,4.5) (5,2.5) (8,4.5)" stroke-width=3]]
+[[arc: #a x=8 y=6.5 radius=2 start-angle=3.14 angle=-3.14]]
 ```
 
 A shape needs an `#id` only to be referred to, as any element. Shapes take the common attributes except
@@ -670,14 +682,14 @@ spaces, and `fill-opacity` (1 with a gradient) scales them all; the fill color i
 hand-drawn shape takes no gradient.
 
 ```markdown
-[[rectangle: #fade x=0 y=-2 width=8 height=2 stroke-width=0 fill-gradient="#ffffff00 #ffffff" gradient-direction=down]]
+[[rectangle: #fade at=center:(8,6.5) width=8 height=2 stroke-width=0 fill-gradient="#ffffff00 #ffffff" gradient-direction=down]]
 ```
 
 ### [[arrow]] and [[line]]
 
 ```markdown
 [[arrow: #alice -> #api, #req, label="HTTPS", color=GRAY]]
-[[line: (-6,0) -> (6,0), #axis, stroke-width=1]]
+[[line: (2,4.5) -> (14,4.5), #axis, stroke-width=1]]
 ```
 
 A connection runs between two endpoints, each an element `#id`, met where the straight line
@@ -696,7 +708,7 @@ labels, `label-pos`, `slanted`, dashes, hand-drawn strokes and `halo-bridge` fol
 [[arrow: #p -> #q, bend=20, tip=open]]
 [[arrow: #q -> #q, loop=above, dashed=true]]
 [[arrow: #p -> #r, wavy=2.5, amplitude=0.3]]
-[[arrow: #p -> #s, via="+(0.4,-0.3) +(0.1,-0.9) +(0.8,-1.1)"]]
+[[arrow: #p -> #s, via="+(0.4,0.3) +(0.1,0.9) +(0.8,1.1)"]]
 ```
 
 | Attribute | Values | Default | Meaning |
@@ -777,8 +789,8 @@ inside it (a member of a group may be targeted from outside the group, not the r
 ### [[icon]] and [[artwork]]
 
 ```markdown
-[[icon: database #db x=3 y=0 size=1.4 label="Store" label-side=right color=GOLD_E]]
-[[artwork: rocket #r x=-3 y=0 size=1.6 color=BLUE_E]]
+[[icon: database #db at=center:(11,4.5) size=1.4 label="Store" label-side=right color=GOLD_E]]
+[[artwork: rocket #r at=center:(5,4.5) size=1.6 color=BLUE_E]]
 ```
 
 An icon is one of the built-in symbols, drawn from geometry in the current stroke: `user`,
@@ -807,7 +819,7 @@ around separately. The icon's style role is `icon-<name>`.
 ### Directives of the deck's own
 
 ```markdown
-[[gauge: #load x=4 y=0 level=0.7 label="load" step=2]]
+[[gauge: #load at=center:(12,4.5) level=0.7 label="load" step=2]]
 ```
 
 Any `[[name: …]]` the dialect does not know is drawn by `directives/name.ts` of the deck. It
@@ -818,7 +830,7 @@ with a message naming the folder.
 ### [[iframe]]
 
 ```markdown
-[[iframe: https://example.org/demo #demo x=3 y=0 width=8 height=4.5 title="A live page" poster=assets/demo.png]]
+[[iframe: https://example.org/demo #demo at=center:(11,4.5) width=8 height=4.5 title="A live page" poster=assets/demo.png]]
 ```
 
 A live web page inside the slide; see [Live pages](live-pages.html) for how it behaves while
@@ -837,14 +849,14 @@ path, or a `.html` file. `width` and `height` are required.
 ### ::: timeline and ::: graph
 
 ```markdown
-::: timeline {processes="p q" length=10}
+::: timeline {processes="p q" length=10 x=8 y=4.5}
 p@1 -> q@3 "m1"
 q@2 "(0,1)" snap
 :::
 
-::: graph {x=-4 y=0 scale=1.5}
+::: graph {x=4 y=4.5 scale=1.5}
 A (0,0)
-B (2,1) "Bob"
+B (2,-1) "Bob"
 A -> B "3" {bend=20}
 :::
 ```
@@ -852,7 +864,8 @@ A -> B "3" {bend=20}
 A timeline draws a lifeline per process (`processes`, names of letters, digits and `_`), time
 flowing from `x`, `y` (the start of the first lifeline) over `width` units for `length` units of
 time (either alone gives both), `right` by default or as `direction` says (`left`, `down`, `up`),
-the lifelines `spacing` apart (1, or a list of the gaps between each two), each name at the start
+the lifelines `spacing` apart (1, or a list of the gaps between each two), the next below (or right
+of) the one before, each name at the start
 of its lifeline (`$p$`, or the text of a line `p: name`; none with an empty `p:` or the block's
 `names=false`; `p: name {length=9}` ends that lifeline at time 9). `lifeline-tip=true` (or `open`)
 ends the lifelines in a tip; `p@2 .. p@4 {dashed=true}` draws a part of a lifeline its own way, the
@@ -861,7 +874,8 @@ lifeline in pieces (`#id.p`, `#id.p-2`, …); an event with `dot=false` (or the 
 line), events `q@2` (a dot, its label the dot's sublabel), and any element, where `p@t` is the
 point of `p` at time `t`, or, where an event stands, that event (`p@t.top` one of its anchors):
 messages and arrows then end at its border. A graph's lines draw nodes `A (x,y)` (a circle, or the `rectangle`,
-`ellipse` or `dot` written after; at the block's `x`, `y` plus `scale` times its own; `radius`
+`ellipse` or `dot` written after, by its center; at the block's `x`, `y` plus `scale` times its own,
+`y` downward as the slide's; `radius`
 0.3, 0.6 squares and 0.8 by 0.5 ellipses unless styled; labeled by `"…"`, or by its name with
 `labels=true`; or drawn by any directive after the point, `A (0,0) [[icon: server]]`), edges
 `A -> B` (`--` a line; two arrows one each way bend apart, 20 degrees each to its own right, when
@@ -889,8 +903,8 @@ under what a line writes (`message-buff=0.09`,
 ### ::: group
 
 ```markdown
-::: group {#pair x=4 y=0 width=6 step=1}
-[[circle: #c x=0 y=0 radius=0.5]]
+::: group {#pair x=12 y=4.5 width=6 step=1}
+[[circle: #c at=center:(0,0) radius=0.5]]
 A caption {below=#c}
 :::
 ```
@@ -1086,13 +1100,14 @@ diagonal one such as `below-right-of`) or `at` places the element entirely.
 
 ### Coordinates and anchors
 
-`x` and `y` place the element's **anchor** at that point: the left end of the first baseline
-for text, formulas and listings (`layout.text-anchor`, `left-baseline`), the local origin for
-groups, the top-left corner for includes and layouts, the center for everything else. `anchor=` names another point: `center`, `top`,
-`bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`,
-`left-baseline`, `baseline` (its middle) or `right-baseline` (the first baseline, for text,
-formulas and listings only), and `origin`, the local (0, 0) of a group. For a text element an
-omitted coordinate is the flow position, unless `anchor=center`; for any other element it is 0.
+`x` and `y` place the element's **anchor** at that point, in the slide's coordinates (from its
+top-left corner, `y` downward; in a group, from the group's origin): its top-left corner by
+default, for text, formulas and listings as for anything else (`layout.text-anchor` changes it for
+text), the local origin for groups, and for an arc the center of its circle. `anchor=` names
+another point: `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`,
+`bottom-right`, `left-baseline`, `baseline` (its middle) or `right-baseline` (the first baseline,
+for text, formulas and listings only), and `origin`, the local (0, 0) of a group. An omitted
+coordinate is the flow position, for every element.
 
 ### Relative placement
 
@@ -1133,27 +1148,28 @@ anchors after it: `left-aligned=#LAST.text`, `at=top-left:#item.text.bottom-left
 ```markdown
 [Label]{#l at=center:#box.top}      my center on the top of #box
 [Label]{#l at=#box}                 my anchor on the center of #box
-[Label]{#t at=(3,-2)}               my center on a point
+[Label]{#t at=(3,2)}                my top-left corner on a point
+[Label]{#t at=center:(3,2)}         my center on a point
 ```
 
 `at=[anchor:]#id[.text][.anchor]` or `at=[anchor:](x,y)` lands an anchor of the element on an
 anchor of another element (its center when omitted) or on a point. The element's anchor is the
-prefix, else `anchor=`, else, on a point, its center (`at=(3,-2)` is `x=3 y=-2 anchor=center`),
-an include's or a layout's top-left corner, and on an element its default anchor.
+prefix, else `anchor=`, else, on a point, the anchor it stands by (`at=(3,2)` is `x=3 y=2`), and
+on an element its center (a text's `text-anchor`, a group's origin, an include's and a layout's
+top-left corner).
 `at` replaces `x`, `y`, `buff` and the relative references, and may not reference a connection
 or an attachment.
 
 ### Offsets
 
-`dx` and `dy` shift the element after every other placement, in units; they require a
-coordinate, an `at` or a relative reference.
+`dx` and `dy` shift the element after every other placement, in units, `dy` downward as `y`
+grows; they require a coordinate, an `at` or a relative reference.
 
 ### Turning
 
-`angle` turns an element by that many radians, counterclockwise, after every other placement and
-the offsets, about its anchor: the one `anchor=` names, or the one `at=` lands, else the
-element's default (the left end of the first baseline for text, the center for shapes, images,
-icons, tables and charts, the origin for groups). The anchor stays on its point. The flow keeps
+`angle` turns an element by that many radians, counterclockwise as seen, after every other
+placement and the offsets, about its center, or about the anchor `anchor=` names or `at=` lands,
+which stays on its point. The flow keeps
 the room of the upright element, as it does for an offset. Anything placed against the element
 afterward sees it as drawn: its anchors are those of the box around it, whose middle is also
 its baseline. Arrows and lines meet its turned sides, or the turned outline of a circle, a dot or
@@ -1234,9 +1250,9 @@ takes `step` and nothing else, once per step.
 ### [[animate]]
 
 ```markdown
-[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease-in-out]]
+[[animate: #ball, step=1, x=14.5, run-time=1.2, rate=ease-in-out, anchor=center]]
 [[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
-[[animate: #child, step=3, at=center:(4,-2)]]
+[[animate: #child, step=3, at=center:(12,6.5)]]
 ```
 
 Moves or restyles a visible element, or an included child by its slide id. At least one target
@@ -1425,7 +1441,7 @@ matter in the same way.
 | `halo-bridge-tolerance` | 0.2 | two arrows or lines whose ends lie closer than this never bridge one another with `halo-bridge` |
 | `animation-time` | 0.35 | the default `run-time` of fades and effects |
 | `default-slide-size` | `[16, 9]` | the canvas of slides without `width` or `height` |
-| `text-anchor` | `left-baseline` | the default anchor of text, formulas and listings placed by a point (`x`, `y`, `at=` a point, `[[animate]]`): any anchor; `top-left` places them by their top-left corner, as the flow and `flow-top` measure |
+| `text-anchor` | `top-left` | the default anchor of text, formulas and listings placed by a point (`x`, `y`, `at=` a point, `[[animate]]`): any anchor; `left-baseline` places them by the left end of their first baseline |
 | `steps` | `explicit` | `sequential`: an element without `step` takes the step of the element before it, and `step=+` and `hide=+` count from it; see [Sequential steps](#sequential-steps) |
 
 ### presenter

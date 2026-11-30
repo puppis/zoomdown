@@ -45,9 +45,9 @@ searched last for every kind. Modules may import `manim-web` and `zoomdown` as
 ::: slide {#{{id}} width=20}
 ## {{title}}
 
-[{{note|A detail follows.}}]{#{{id}}-note x=-9 y=-3 font-size=22 color=GRAY}
+[{{note|A detail follows.}}]{#{{id}}-note x=1 y=8.625 font-size=22 color=GRAY}
 
-[[include: #{{id}}-detail at=center:(4,-1) width=8 preview=true]]
+[[include: #{{id}}-detail at=center:(14,6.625) width=8 preview=true]]
 :::
 :::
 
@@ -83,7 +83,7 @@ export default async function gauge({ attributes, color, text }: DirectiveOption
 ```
 
 ```markdown
-[[gauge: #load x=4 y=0 level=0.7 label="load" step=2]]
+[[gauge: #load at=center:(12,4.5) level=0.7 label="load" step=2]]
 ```
 
 A directive of the deck's own is any `[[name: …]]` the dialect does not know: it is drawn by

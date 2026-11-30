@@ -6,13 +6,13 @@ description: Move, rotate, scale, recolor and fade elements, play named effects,
 <a class="try" href="tour.html#slide=animations">Open in the tour ↗</a>
 
 ```markdown
-[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease-in-out]]
+[[animate: #ball, step=1, x=14.5, run-time=1.2, rate=ease-in-out, anchor=center]]
 [[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
 [[effect: indicate #before, step=3, color=GOLD_E]]
 [[transform: #before -> #after, step=4, run-time=1]]
 [[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
-[[animate: #satellite, step=6, at=center:(7.5,-3.6), angle=-0.3, run-time=1.5]]
-[[include: #satellite at=center:(5.5,-3.6) width=4 step=7 preview=true]]
+[[animate: #satellite, step=6, at=center:(15.5,8.1), angle=-0.3, run-time=1.5]]
+[[include: #satellite at=center:(13.5,8.1) width=4 step=7 preview=true]]
 ```
 
 Animation directives play at a numbered step together with the fades of that step. They share
@@ -89,7 +89,7 @@ over such loops instead of playing them backwards.
 
 ```markdown
 [[blob: #a #b, #focus, buff=0.4, color=RED, sketch=true, step=2, tremble=2-4]]
-[[icon: server #api x=0 y=0 tremble=true tremble-amplitude=0.06]]
+[[icon: server #api at=center:(8,4.5) tremble=true tremble-amplitude=0.06]]
 ```
 
 ## Rates

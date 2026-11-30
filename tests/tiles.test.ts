@@ -48,7 +48,7 @@ describe('a row of tiles', () => {
   });
 
   it('places the tiles side by side, layout.gap apart unless buff says otherwise', async () => {
-    const root = await built(`::: slide {#r}\n[[include: #a x=-4 y=2 width=3]]\n\n[[include: #b]]\n\n[[include: #c buff=1]]\n:::\n${children(['a', 'b', 'c'])}`);
+    const root = await built(`::: slide {#r}\n[[include: #a x=4 y=2.5 width=3]]\n\n[[include: #b]]\n\n[[include: #c buff=1]]\n:::\n${children(['a', 'b', 'c'])}`);
     const tile = (id: string) => (root.components.get([...root.components.keys()].find((key) => key.endsWith(id))!) as MarkupSlide).viewport as Mobject;
     expect(tile('b').getWidth()).toBeCloseTo(3, 9);
     expect(tile('b').getLeft()[0] - tile('a').getRight()[0]).toBeCloseTo(0.35, 9);
@@ -61,7 +61,7 @@ describe('a grid of tiles', () => {
   const tile = (root: MarkupSlide, id: string) => (root.components.get([...root.components.keys()].find((key) => key.endsWith(id))!) as MarkupSlide).viewport as Mobject;
 
   it('fills rows of its columns, each row under the tallest tile of the row before, verdicts included', async () => {
-    const root = await built(`::: slide {#r}\n::: grid {columns=2 column-width=3 gap=0.5 x=-6 y=3}\n[[include: #a verdict="first"]]\n[[include: #b]]\n[[include: #c]]\n[[include: #d width=2]]\n:::\n:::\n${children(['a', 'b', 'c', 'd'])}`);
+    const root = await built(`::: slide {#r}\n::: grid {columns=2 column-width=3 gap=0.5 x=2 y=1.5}\n[[include: #a verdict="first"]]\n[[include: #b]]\n[[include: #c]]\n[[include: #d width=2]]\n:::\n:::\n${children(['a', 'b', 'c', 'd'])}`);
     expect(tile(root, 'a').getLeft()[0]).toBeCloseTo(-6, 9);
     expect(tile(root, 'a').getTop()[1]).toBeCloseTo(3, 9);
     expect(tile(root, 'a').getWidth()).toBeCloseTo(3, 9);
@@ -85,12 +85,12 @@ describe('a grid of tiles', () => {
 
 describe('a column of tiles', () => {
   it('steps evenly whatever the verdicts\' letters reach (bug 5)', async () => {
-    const root = await built(`::: slide {#r}\n::: grid {columns=1 column-width=4 gap=0.3 x=-4 y=5.5}\n[[include: #a verdict="not the actual run"]]\n[[include: #b verdict="no money lost"]]\n[[include: #c verdict="none"]]\n[[include: #d verdict="x"]]\n:::\n:::\n${children(['a', 'b', 'c', 'd'])}`);
+    const root = await built(`::: slide {#r}\n::: grid {columns=1 column-width=4 gap=0.3 x=4 y=-1}\n[[include: #a verdict="not the actual run"]]\n[[include: #b verdict="no money lost"]]\n[[include: #c verdict="none"]]\n[[include: #d verdict="x"]]\n:::\n:::\n${children(['a', 'b', 'c', 'd'])}`);
     const tops = ['a', 'b', 'c', 'd'].map((id) => ((root.components.get([...root.components.keys()].find((key) => key.endsWith(id))!) as MarkupSlide).viewport as Mobject).getTop()[1]);
     const steps = tops.slice(1).map((top, i) => tops[i] - top);
     for (const step of steps) expect(step).toBeCloseTo(steps[0], 9);
     // The rule itself: a tile's top is buff under the text's line box (last baseline less descent).
-    const placed = await built(`::: slide {#r}\n[money]{#t x=-4 y=3}\n\n[[include: #a below=#t buff=0.3 width=4]]\n:::\n${children(['a'])}`);
+    const placed = await built(`::: slide {#r}\n[money]{#t at=left-baseline:(4,1.5)}\n\n[[include: #a below=#t buff=0.3 width=4]]\n:::\n${children(['a'])}`);
     const lines = textLines(element(placed, 't'))!;
     const tile = ((placed.components.values().next().value as MarkupSlide).viewport as Mobject);
     expect(tile.getTop()[1]).toBeCloseTo(lines.last - lines.descent - 0.3, 9);
@@ -140,7 +140,7 @@ describe('the verdict of a tile', () => {
   });
 
   it('wraps at the tile\'s width, centered under it', async () => {
-    const root = await built(`::: slide {#r}\n[[include: #a x=0 y=1 width=2 verdict="a line long enough to wrap under the tile"]]\n:::\n${children(['a'])}`);
+    const root = await built(`::: slide {#r}\n[[include: #a x=8 y=3.5 width=2 verdict="a line long enough to wrap under the tile"]]\n:::\n${children(['a'])}`);
     const tile = (root.components.values().next().value as MarkupSlide).viewport as Mobject;
     const line = element(root, 'a-verdict');
     expect(line.getWidth()).toBeLessThanOrEqual(2 + 1e-9);
@@ -151,7 +151,7 @@ describe('the verdict of a tile', () => {
 });
 
 describe('the size of a caption', () => {
-  const deck = (caption: string, styles = '') => `${styles ? `::: styles\n${styles}\n:::\n` : ''}::: slide {#r}\n[[include: #a x=-4 y=0 width=4]]\n\n[[include: #b x=4 y=0 width=2]]\n:::\n`
+  const deck = (caption: string, styles = '') => `${styles ? `::: styles\n${styles}\n:::\n` : ''}::: slide {#r}\n[[include: #a x=4 y=4.5 width=4]]\n\n[[include: #b x=12 y=4.5 width=2]]\n:::\n`
     + `::: slide {#a}\n${caption.replace('ID', 'a')}\n:::\n::: slide {#b}\n${caption.replace('ID', 'b')}\n:::`;
   // The reach of the caption's font above its baseline: its size, measured exactly.
   const height = (root: MarkupSlide, id: string) => {

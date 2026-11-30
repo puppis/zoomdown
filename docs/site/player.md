@@ -83,10 +83,11 @@ While a slide is laid out, the player reads its coordinates and lengths off the 
 **Control** (the "Coordinates in the slide while held" gesture of the [Pointer settings](#settings)):
 the pointer becomes a crosshair, light gray guides cross the whole stage through it, and a label
 beside it gives its `x` and `y` in the slide the camera is on, in that slide's own units, the ones
-`x=`, `y=`, `width=` and `at=(x,y)` take, with the slide's id above them. Press the main button and
+`x=`, `y=`, `width=` and `at=(x,y)` take (from its top-left corner, `y` downward), with the
+slide's id above them. Press the main button and
 drag, still holding the key: a light gray rectangle spans from where the drag started to the
 pointer, and the label gives its top-left corner, its width and its height, as
-`{x=… y=… anchor=top-left width=… height=…}` would place a block over it. Released, the rectangle
+`{x=… y=… width=… height=…}` would place a block over it. Released, the rectangle
 stays until the pointer moves on; releasing the key hides it all. Nothing of it is recorded, printed or exported, and it is off while a recorded talk
 plays. With [`debug`](slides.html#designing-a-slide) on, the dots of the grid show the same
 coordinates.
