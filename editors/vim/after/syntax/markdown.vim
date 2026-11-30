@@ -1,12 +1,21 @@
 " Highlighting of ZoomDown containers, directives and attributes on top of Markdown.
-syntax match zoomdownContainer /^\s*:::\s*\%(slide\|styles\)\?/ contains=zoomdownKeyword
-syntax match zoomdownKeyword /\<\%(slide\|styles\)\>/ contained
-syntax match zoomdownDirective /^\s*\[\[[a-z_]\+:/ contains=zoomdownDirectiveName
-syntax match zoomdownDirectiveName /[a-z_]\+/ contained
+let s:kinds = 'slide\|styles\|group\|element\|align\|tiles\|graph\|timeline\|notes\|snippet'
+execute 'syntax match zoomdownContainer /^\s*:\{3,}\s*\%(' . s:kinds . '\)\?/ contains=zoomdownKeyword'
+execute 'syntax match zoomdownKeyword /\<\%(' . s:kinds . '\)\>/ contained'
+syntax match zoomdownDirective /^\s*\[\[[a-z][a-z-]*:/ contains=zoomdownDirectiveName
+syntax match zoomdownDirectiveName /[a-z][a-z-]*/ contained
 syntax match zoomdownDirectiveEnd /\]\]\s*$/
 syntax match zoomdownId /#[[:alpha:]_][[:alnum:]_.-]*/
-syntax match zoomdownAttribute /\<[[:alpha:]_][[:alnum:]_-]*\ze=/
+syntax match zoomdownAttribute /\<[[:alpha:]][[:alnum:]_-]*\ze=/
 syntax match zoomdownArrow /->/
+
+" A container's contents are read relative to its fence, so indentation makes no code block in a
+" deck: only fenced listings are code. Other Markdown files keep their indented code blocks.
+if expand('%:e') ==? 'zd'
+  syntax clear markdownCodeBlock
+  syntax region markdownCodeBlock matchgroup=markdownCodeDelimiter start="^\s*\z(`\{3,\}\).*$" end="^\s*\z1\ze\s*$" keepend
+  syntax region markdownCodeBlock matchgroup=markdownCodeDelimiter start="^\s*\z(\~\{3,\}\).*$" end="^\s*\z1\ze\s*$" keepend
+endif
 
 highlight default link zoomdownContainer PreProc
 highlight default link zoomdownKeyword Keyword

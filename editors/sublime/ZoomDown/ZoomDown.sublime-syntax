@@ -10,15 +10,21 @@ version: 2
 extends: Packages/Markdown/Markdown.sublime-syntax
 file_extensions: [zd]
 first_line_match: '^(?:<!--.*?-->\s*)?:::\s*(?:slide|styles)\b'
+variables:
+  container_kind: (?:slide|styles|group|element|align|tiles|graph|timeline|notes|snippet)
 contexts:
   main:
     - meta_prepend: true
-    - match: '^\s*(:::)\s*(slide|styles)?(?=\s*(?:\{|$))'
+    - include: zoomdown-lines
+
+  zoomdown-lines:
+    - match: '^\s*(:{3,})\s*({{container_kind}})?(?:\s+([A-Za-z][\w-]*))?(?=\s*(?:\{|$))'
       captures:
         1: punctuation.definition.block.zoomdown
         2: keyword.control.container.zoomdown
+        3: entity.name.function.zoomdown
       push: line-attributes
-    - match: '^\s*(\[\[)([a-z_]+)(:)'
+    - match: '^\s*(\[\[)([a-z][a-z-]*)(:)'
       captures:
         1: punctuation.definition.directive.zoomdown
         2: keyword.control.directive.zoomdown
@@ -26,6 +32,26 @@ contexts:
       push: directive
     - match: '(?=\{[^{}\n]*\}\s*$)'
       push: line-attributes
+
+  # A block's attributes at the end of a paragraph's or a heading's line.
+  inlines:
+    - meta_prepend: true
+    - match: '(?=\{[^{}\n]*\}\s*$)'
+      push: line-attributes
+
+  # A container's contents are read relative to its fence, so indentation makes no code block in a
+  # deck: an indented line holds Markdown blocks (paragraphs, lists, listings, headings) and the
+  # dialect's lines, up to the next line that is not indented.
+  indented-code-blocks:
+    - match: '(?={{indented_code_block}}[ \t]*\S)'
+      push: zoomdown-indented
+
+  zoomdown-indented:
+    - match: '^(?!{{indented_code_block}}|[ \t]*$)'
+      pop: 1
+    - include: zoomdown-lines
+    - include: indented-markdown
+
   line-attributes:
     - meta_content_scope: meta.attributes.zoomdown
     - match: $
@@ -53,9 +79,9 @@ contexts:
       scope: entity.other.attribute-name.class.zoomdown
     - match: '->'
       scope: keyword.operator.arrow.zoomdown
-    - match: '([A-Za-z_][\w-]*)(=|:)(?=\S)'
+    - match: '([A-Za-z][\w-]*)(=)(?=\S)'
       captures:
         1: variable.parameter.zoomdown
         2: keyword.operator.assignment.zoomdown
-    - match: '-?\d+(?:\.\d+)?'
+    - match: '[-+]?\d+(?:\.\d+)?'
       scope: constant.numeric.zoomdown

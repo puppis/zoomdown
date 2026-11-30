@@ -109,14 +109,18 @@ Starts the Emacs server when it is not running, so that emacsclient can reach th
                 (format "--server-file=%s" server-name)
               (format "--socket-name=%s" server-name)))))
 
+(defconst zoomdown--container-kinds
+  '("slide" "styles" "group" "element" "align" "tiles" "graph" "timeline" "notes" "snippet")
+  "The kinds of `:::' containers.")
+
 (defconst zoomdown-font-lock-keywords
-  `(("^[ \t]*\\(:::\\)[ \t]*\\(slide\\|styles\\)?"
+  `((,(concat "^[ \t]*\\(:::+\\)[ \t]*\\(" (regexp-opt zoomdown--container-kinds) "\\_>\\)?")
      (1 font-lock-preprocessor-face) (2 font-lock-keyword-face nil t))
-    ("^[ \t]*\\(\\[\\[\\)\\([a-z_]+\\)\\(:\\)"
+    ("^[ \t]*\\(\\[\\[\\)\\([a-z][a-z-]*\\)\\(:\\)"
      (1 font-lock-preprocessor-face) (2 font-lock-keyword-face) (3 font-lock-preprocessor-face))
     ("\\]\\][ \t]*$" . font-lock-preprocessor-face)
     ("#[[:alpha:]_][[:alnum:]_.-]*" . font-lock-function-name-face)
-    ("\\_<\\([[:alpha:]_][[:alnum:]_-]*\\)\\(=\\)" (1 font-lock-variable-name-face))
+    ("\\_<\\([[:alpha:]][[:alnum:]_-]*\\)\\(=\\)" (1 font-lock-variable-name-face))
     ("->" . font-lock-keyword-face))
   "Highlighting for containers, directives, IDs and attributes.")
 
@@ -186,6 +190,16 @@ last saved; with unsaved changes the message says so."
     (define-key map (kbd "C-c C-k") #'zoomdown-stop)
     map)
   "Keymap of `zoomdown-mode'.")
+
+(defun zoomdown--no-indented-code (function &rest arguments)
+  "Call FUNCTION with ARGUMENTS, except in a ZoomDown deck.
+A container's contents are read relative to its fence, so indentation makes no
+code block in a deck: markdown-mode leaves its indented lines unmarked as
+preformatted text, and highlights them as the Markdown they are."
+  (unless (derived-mode-p 'zoomdown-mode) (apply function arguments)))
+
+(with-eval-after-load 'markdown-mode
+  (advice-add 'markdown-syntax-propertize-pre-blocks :around #'zoomdown--no-indented-code))
 
 (defalias 'zoomdown--parent-mode (if (fboundp 'markdown-mode) 'markdown-mode 'text-mode))
 

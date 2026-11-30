@@ -1,43 +1,128 @@
 {
   "scopeName": "markdown.zoomdown.injection",
-  "injectionSelector": "L:text.html.markdown - (markup.fenced_code | markup.raw)",
+  "injectionSelector": "L:text.html.markdown - (markup.fenced_code | markup.raw | meta.attributes.zoomdown | meta.directive.zoomdown)",
   "patterns": [
-    { "include": "#container" },
-    { "include": "#directive" },
-    { "include": "#trailing-attributes" }
+    {
+      "include": "#indentation"
+    },
+    {
+      "include": "#container"
+    },
+    {
+      "include": "#directive"
+    },
+    {
+      "include": "#trailing-attributes"
+    }
   ],
   "repository": {
+    "indentation": {
+      "comment": "A container's contents are read relative to its fence, so indentation makes no code block in a deck: the indentation is taken off each line, and what follows is read as Markdown blocks (paragraphs, lists, listings, headings).",
+      "begin": "^(?:[ ]{4}|[ ]{0,3}\\t)[ \\t]*(?=\\S)",
+      "while": "^(?:[ ]{4}|[ ]{0,3}\\t)[ \\t]*(?=\\S)|^[ \\t]*$",
+      "patterns": [
+        {
+          "include": "text.html.markdown#block"
+        }
+      ]
+    },
     "container": {
-      "match": "^\\s*(:::)\\s*(slide|styles)?\\s*(\\{[^}]*\\})?\\s*$",
+      "match": "(?:^|\\G)\\s*(:{3,})\\s*(slide|styles|group|element|align|tiles|graph|timeline|notes|snippet)?(?:\\s+([A-Za-z][\\w-]*))?\\s*(\\{[^}]*\\})?\\s*$",
       "captures": {
-        "1": { "name": "punctuation.definition.block.zoomdown" },
-        "2": { "name": "keyword.control.container.zoomdown" },
-        "3": { "patterns": [{ "include": "#attributes" }] }
+        "1": {
+          "name": "punctuation.definition.block.zoomdown"
+        },
+        "2": {
+          "name": "keyword.control.container.zoomdown"
+        },
+        "3": {
+          "name": "entity.name.function.zoomdown"
+        },
+        "4": {
+          "name": "meta.attributes.zoomdown",
+          "patterns": [
+            {
+              "include": "#attributes"
+            }
+          ]
+        }
       }
     },
     "directive": {
-      "match": "^\\s*(\\[\\[)([a-z_]+)(:)(.*?)(\\]\\])\\s*$",
+      "match": "(?:^|\\G)\\s*(\\[\\[)([a-z][a-z-]*)(:)(.*?)(\\]\\])\\s*$",
       "captures": {
-        "1": { "name": "punctuation.definition.directive.zoomdown" },
-        "2": { "name": "keyword.control.directive.zoomdown" },
-        "3": { "name": "punctuation.separator.zoomdown" },
-        "4": { "patterns": [{ "include": "#attributes" }] },
-        "5": { "name": "punctuation.definition.directive.zoomdown" }
+        "1": {
+          "name": "punctuation.definition.directive.zoomdown"
+        },
+        "2": {
+          "name": "keyword.control.directive.zoomdown"
+        },
+        "3": {
+          "name": "punctuation.separator.zoomdown"
+        },
+        "4": {
+          "name": "meta.directive.zoomdown",
+          "patterns": [
+            {
+              "include": "#attributes"
+            }
+          ]
+        },
+        "5": {
+          "name": "punctuation.definition.directive.zoomdown"
+        }
       }
     },
     "trailing-attributes": {
       "match": "(\\{[^{}\\n]*\\})\\s*$",
-      "captures": { "1": { "patterns": [{ "include": "#attributes" }] } }
+      "captures": {
+        "1": {
+          "name": "meta.attributes.zoomdown",
+          "patterns": [
+            {
+              "include": "#attributes"
+            }
+          ]
+        }
+      }
     },
     "attributes": {
       "patterns": [
-        { "match": "\"[^\"]*\"|'[^']*'", "name": "string.quoted.zoomdown" },
-        { "match": "#[A-Za-z_][\\w.-]*", "name": "entity.name.tag.id.zoomdown" },
-        { "match": "\\.[A-Za-z_][\\w-]*", "name": "entity.other.attribute-name.class.zoomdown" },
-        { "match": "->", "name": "keyword.operator.arrow.zoomdown" },
-        { "match": "([A-Za-z_][\\w-]*)(=|:)", "captures": { "1": { "name": "variable.parameter.zoomdown" }, "2": { "name": "keyword.operator.assignment.zoomdown" } } },
-        { "match": "-?\\d+(\\.\\d+)?", "name": "constant.numeric.zoomdown" },
-        { "match": "\\((-?\\d*\\.?\\d+),\\s*(-?\\d*\\.?\\d+)\\)", "name": "constant.other.point.zoomdown" }
+        {
+          "match": "\"[^\"]*\"|'[^']*'",
+          "name": "string.quoted.zoomdown"
+        },
+        {
+          "match": "#[A-Za-z_][\\w.-]*",
+          "name": "entity.name.tag.id.zoomdown"
+        },
+        {
+          "match": "\\.[A-Za-z_][\\w-]*",
+          "name": "entity.other.attribute-name.class.zoomdown"
+        },
+        {
+          "match": "->",
+          "name": "keyword.operator.arrow.zoomdown"
+        },
+        {
+          "match": "([A-Za-z][\\w-]*)(=)",
+          "captures": {
+            "1": {
+              "name": "variable.parameter.zoomdown"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.zoomdown"
+            }
+          }
+        },
+        {
+          "match": "\\((-?\\d*\\.?\\d+),\\s*(-?\\d*\\.?\\d+)\\)",
+          "name": "constant.other.point.zoomdown"
+        },
+        {
+          "match": "[-+]?\\d+(\\.\\d+)?",
+          "name": "constant.numeric.zoomdown"
+        }
       ]
     }
   }

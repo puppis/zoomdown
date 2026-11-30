@@ -53,8 +53,10 @@ shortcuts there, so a README or any other Markdown file keeps the editor's usual
 still kept as `.md` gets the same where an editor can tell it from its first line (Sublime Text,
 Emacs and Vim, for a file that opens with `::: slide` or `::: styles`); elsewhere run the
 commands from the editor's menus, or rename the deck to `.zd`. Highlighting adds, on top of the
-editor's Markdown, the slide and styles containers, the `[[directive: …]]` lines, `#id`s,
-`.classes`, `key=value` attributes, quoted strings and numbers. Errors in a deck appear in the
+editor's Markdown, the `:::` containers and their kinds, the `[[directive: …]]` lines, `#id`s,
+`.classes`, `key=value` attributes, quoted strings and numbers. As the deck reads a container's
+contents relative to its fence, indented lines in a `.zd` file are highlighted as the Markdown
+they hold, never as an indented code block; listings are fenced. Errors in a deck appear in the
 browser with their line number (and file, for imported files), so the browser window doubles as
 the editor's problems panel.
 
