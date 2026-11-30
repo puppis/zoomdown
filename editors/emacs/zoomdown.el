@@ -113,16 +113,81 @@ Starts the Emacs server when it is not running, so that emacsclient can reach th
   '("slide" "styles" "group" "element" "align" "grid" "stack" "columns" "column" "multicol" "graph" "timeline" "notes" "component" "slot")
   "The kinds of `:::' containers.")
 
+(defconst zoomdown--container-regexp
+  (concat "^[ \t]*\\(:::+\\)\\(?:[ \t]*\\(" (regexp-opt zoomdown--container-kinds) "\\)\\_>\\)?"
+          "\\(?:[ \t]+\\([[:alpha:]][[:alnum:]_-]*\\)\\)?")
+  "A container's line: its fence, its kind, and the name of a component it defines or uses.")
+
+(defconst zoomdown--directive-regexp "^[ \t]*\\(\\[\\[\\)\\([a-z][a-z-]*\\)\\(:\\)"
+  "The start of a directive's line: its brackets, its name and the colon.")
+
+(defconst zoomdown--attributes-regexp "\\({\\(?:[^{}\n]\\|{{[^{}\n]*}}\\)*}\\)[ \t]*$"
+  "A block's attributes at the end of its line, a container's included.")
+
+(defconst zoomdown--attribute-token
+  (concat "\\(\"[^\"\n]*\"\\)"                          ; a quoted string
+          "\\|\\(#[[:alpha:]_][[:alnum:]_.-]*\\)"       ; an id
+          "\\|\\(\\.[[:alpha:]_][[:alnum:]_-]*\\)"      ; a class
+          "\\|\\(->\\)"                                  ; an arrow
+          "\\|\\_<\\([[:alpha:]][[:alnum:]_-]*\\)="      ; a key
+          "\\|\\([-+]?[0-9]+\\(?:\\.[0-9]+\\)?\\)")     ; a number
+  "One token of a list of attributes.")
+
+(defconst zoomdown--attribute-faces
+  '((1 font-lock-string-face prepend t)
+    (2 font-lock-function-name-face prepend t)
+    (3 font-lock-type-face prepend t)
+    (4 font-lock-keyword-face prepend t)
+    (5 font-lock-variable-name-face prepend t)
+    (6 font-lock-constant-face prepend t))
+  "The faces of the groups of `zoomdown--attribute-token', over the face of a heading or
+of emphasis, which they leave in place.")
+
+(defun zoomdown--literal-p (pos)
+  "Whether POS is in a listing, inline code or a formula, whose text is no deck's line."
+  (or (and (fboundp 'markdown-code-block-at-point-p) (markdown-code-block-at-point-p pos))
+      (let ((faces (get-text-property pos 'face)))
+        (unless (listp faces) (setq faces (list faces)))
+        (cl-intersection faces '(markdown-pre-face markdown-code-face markdown-inline-code-face
+                                 markdown-math-face)))))
+
+(defun zoomdown--search (regexp limit)
+  "Search for REGEXP up to LIMIT, passing over listings, inline code and formulas."
+  (let (found)
+    (while (and (not found) (re-search-forward regexp limit t))
+      (unless (zoomdown--literal-p (match-beginning 0)) (setq found t)))
+    found))
+
+(defun zoomdown--match-container (limit)
+  "Find a container's line up to LIMIT, for font-lock."
+  (zoomdown--search zoomdown--container-regexp limit))
+
+(defun zoomdown--match-directive (limit)
+  "Find a directive's line up to LIMIT, for font-lock."
+  (zoomdown--search zoomdown--directive-regexp limit))
+
+(defun zoomdown--match-attributes (limit)
+  "Find a block's attributes at the end of a line up to LIMIT, for font-lock."
+  (zoomdown--search zoomdown--attributes-regexp limit))
+
+;; The keywords come after markdown-mode's, as markdown-mode lays a heading's face over its
+;; whole line: the dialect's faces replace (a fence, a directive) or come in front of (an
+;; attribute) the face of a heading, of emphasis or of a line read as a table's row, the
+;; same at any indentation and right after a line of text, as the deck reads them.
 (defconst zoomdown-font-lock-keywords
-  `((,(concat "^[ \t]*\\(:::+\\)[ \t]*\\(" (regexp-opt zoomdown--container-kinds) "\\_>\\)?")
-     (1 font-lock-preprocessor-face) (2 font-lock-keyword-face nil t))
-    ("^[ \t]*\\(\\[\\[\\)\\([a-z][a-z-]*\\)\\(:\\)"
-     (1 font-lock-preprocessor-face) (2 font-lock-keyword-face) (3 font-lock-preprocessor-face))
-    ("\\]\\][ \t]*$" . font-lock-preprocessor-face)
-    ("#[[:alpha:]_][[:alnum:]_.-]*" . font-lock-function-name-face)
-    ("\\_<\\([[:alpha:]][[:alnum:]_-]*\\)\\(=\\)" (1 font-lock-variable-name-face))
-    ("->" . font-lock-keyword-face))
-  "Highlighting for containers, directives, IDs and attributes.")
+  `((zoomdown--match-container
+     (1 font-lock-preprocessor-face t) (2 font-lock-keyword-face t t)
+     (3 font-lock-function-name-face t t))
+    (zoomdown--match-directive
+     (1 font-lock-preprocessor-face t) (2 font-lock-keyword-face t)
+     (3 font-lock-preprocessor-face t)
+     ;; The closing brackets, then the attributes, each from the directive's colon.
+     ("\\(\\]\\]\\)[ \t]*$" (goto-char (match-end 0)) nil (1 font-lock-preprocessor-face t))
+     (,zoomdown--attribute-token (goto-char (match-end 0)) nil ,@zoomdown--attribute-faces))
+    (zoomdown--match-attributes
+     (,zoomdown--attribute-token
+      (progn (goto-char (match-beginning 1)) (match-end 1)) nil ,@zoomdown--attribute-faces)))
+  "Highlighting for containers, directives and attributes.")
 
 (defun zoomdown--deck-file ()
   "The deck to serve or build: the buffer's Markdown file, its settings in its front matter."
@@ -206,7 +271,10 @@ preformatted text, and highlights them as the Markdown they are."
 ;;;###autoload
 (define-derived-mode zoomdown-mode zoomdown--parent-mode "ZoomDown"
   "Major mode for ZoomDown decks: Markdown plus containers, directives and a live preview."
-  (font-lock-add-keywords nil zoomdown-font-lock-keywords)
+  ;; Formulas, $…$ and $$…$$ as in the deck: a star or an underscore in one opens no emphasis,
+  ;; which would run on over the lines that follow (markdown-mode's math, in this buffer only).
+  (when (boundp 'markdown-enable-math) (setq-local markdown-enable-math t))
+  (font-lock-add-keywords nil zoomdown-font-lock-keywords 'append)
   (when zoomdown-ctrl-alt-keys
     (let ((map (make-sparse-keymap)))
       (set-keymap-parent map zoomdown-mode-map)
