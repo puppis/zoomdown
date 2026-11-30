@@ -12,10 +12,62 @@ file_extensions: [zd]
 first_line_match: '^(?:<!--.*?-->\s*)?:::\s*(?:slide|styles)\b'
 variables:
   container_kind: (?:slide|styles|group|element|align|grid|stack|columns|column|multicol|graph|timeline|notes|component|slot)
+  # A container's or a directive's line, at any indentation.
+  zoomdown_line: '^(?=[ \t]*(?::{3,}|\[\[[a-z][a-z-]*:))'
+  # A block's attributes at the end of its line.
+  trailing_attributes: '(?=\{[^{}\n]*\}\s*$)'
 contexts:
-  main:
+  # Markdown's `main` hands every line after the front matter to `markdown`, which reads the
+  # blocks: the dialect's lines come before Markdown's own there, whatever their indentation.
+  markdown:
     - meta_prepend: true
     - include: zoomdown-lines
+  # The lines that follow a list item, up to the next line that is not indented.
+  list-block-content:
+    - meta_prepend: true
+    - include: zoomdown-lines
+
+  # A container's or a directive's line ends a paragraph, a list item's paragraph, a quote and a
+  # table, as in the deck.
+  paragraph-end:
+    - meta_prepend: true
+    - include: zoomdown-line-end
+  list-paragraph-end:
+    - meta_prepend: true
+    - include: zoomdown-line-end
+  block-quote-paragraph-end:
+    - meta_prepend: true
+    - include: zoomdown-line-end
+  table-end:
+    - meta_prepend: true
+    - include: zoomdown-line-end
+  # A line with pipes reads as a table's first row, and the next line decides: a container's
+  # fence (`:::`) or a blank line is no row of dashes and colons.
+  table-header-separator-begin:
+    - meta_prepend: true
+    - match: '^(?=[ \t]*$)'
+      pop: 1
+    - include: zoomdown-line-end
+
+  zoomdown-line-end:
+    - match: '{{zoomdown_line}}'
+      pop: 1
+
+  # A block's attributes at the end of a list item's or an indented paragraph's line (indented
+  # lines read as a list's contents), of a heading and of a line read as a table's row.
+  list-paragraph:
+    - meta_prepend: true
+    - include: trailing-attributes
+  atx-heading-content:
+    - meta_prepend: true
+    - include: trailing-attributes
+  table-cell-content:
+    - meta_prepend: true
+    - include: trailing-attributes
+
+  trailing-attributes:
+    - match: '{{trailing_attributes}}'
+      push: line-attributes
 
   zoomdown-lines:
     - match: '^\s*(:{3,})\s*({{container_kind}})?(?:\s+([A-Za-z][\w-]*))?(?=\s*(?:\{|$))'
@@ -30,14 +82,12 @@ contexts:
         2: keyword.control.directive.zoomdown
         3: punctuation.separator.zoomdown
       push: directive
-    - match: '(?=\{[^{}\n]*\}\s*$)'
-      push: line-attributes
+    - include: trailing-attributes
 
-  # A block's attributes at the end of a paragraph's or a heading's line.
+  # A block's attributes at the end of a paragraph's line.
   inlines:
     - meta_prepend: true
-    - match: '(?=\{[^{}\n]*\}\s*$)'
-      push: line-attributes
+    - include: trailing-attributes
 
   # A container's contents are read relative to its fence, so indentation makes no code block in a
   # deck: an indented line holds Markdown blocks (paragraphs, lists, listings, headings) and the

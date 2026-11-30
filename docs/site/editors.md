@@ -54,11 +54,12 @@ still kept as `.md` gets the same where an editor can tell it from its first lin
 Emacs and Vim, for a file that opens with `::: slide` or `::: styles`); elsewhere run the
 commands from the editor's menus, or rename the deck to `.zd`. Highlighting adds, on top of the
 editor's Markdown, the `:::` containers and their kinds, the `[[directive: …]]` lines, `#id`s,
-`.classes`, `key=value` attributes, quoted strings and numbers. As the deck reads a container's
-contents relative to its fence, indented lines in a `.zd` file are highlighted as the Markdown
-they hold, never as an indented code block; listings are fenced. Errors in a deck appear in the
-browser with their line number (and file, for imported files), so the browser window doubles as
-the editor's problems panel.
+`.classes`, `key=value` attributes, quoted strings and numbers, the same at any indentation, on a
+heading's line and right after a line of text, as the deck reads them. As the deck reads a
+container's contents relative to its fence, indented lines in a `.zd` file are highlighted as the
+Markdown they hold, never as an indented code block; listings are fenced. Errors in a deck appear
+in the browser with their line number (and file, for imported files), so the browser window
+doubles as the editor's problems panel.
 
 **If the browser opens on a page that refuses to connect**, read the build panel or terminal:
 the server prints the address it actually listens on, `http://127.0.0.1:8000/` or the next free
