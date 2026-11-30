@@ -212,7 +212,7 @@ export const POINTER_ACTIONS: PointerActionInfo[] = [
   { name: 'pointer', label: 'Spotlight or laser while held; drag to highlight', kind: 'hold' },
   { name: 'advance', label: 'Click: next stop (off unless you set a gesture)', kind: 'click' },
   { name: 'edit', label: 'Click: open the source of the element in the editor (preview server)', kind: 'click' },
-  { name: 'measure', label: 'Coordinates in the slide while held; drag to measure a length', kind: 'hold' },
+  { name: 'measure', label: 'Coordinates in the slide while held; drag to measure a rectangle', kind: 'hold' },
 ];
 
 /**

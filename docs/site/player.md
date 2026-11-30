@@ -81,12 +81,13 @@ of their section. Settings are stored in the browser and apply to every deck you
 
 While a slide is laid out, the player reads its coordinates and lengths off the screen. Hold
 **Control** (the "Coordinates in the slide while held" gesture of the [Pointer settings](#settings)):
-the pointer becomes a crosshair, and a label beside it gives its `x` and `y` in the slide the camera
-is on, in that slide's own units, the ones `x=`, `y=`, `width=` and `at=(x,y)` take, with the slide's
-id above them. Press the main button and drag, still holding the key: the label gives the length from
-where the drag started and its horizontal and vertical parts (`dx`, `dy`), along a dashed line
-between the two points. Released, the measure stays until the pointer moves on; releasing the key
-hides it all. Nothing of it is recorded, printed or exported, and it is off while a recorded talk
+the pointer becomes a crosshair, light gray guides cross the whole stage through it, and a label
+beside it gives its `x` and `y` in the slide the camera is on, in that slide's own units, the ones
+`x=`, `y=`, `width=` and `at=(x,y)` take, with the slide's id above them. Press the main button and
+drag, still holding the key: a light gray rectangle spans from where the drag started to the
+pointer, and the label gives its top-left corner, its width and its height, as
+`{x=… y=… anchor=top-left width=… height=…}` would place a block over it. Released, the rectangle
+stays until the pointer moves on; releasing the key hides it all. Nothing of it is recorded, printed or exported, and it is off while a recorded talk
 plays. With [`debug`](slides.html#designing-a-slide) on, the dots of the grid show the same
 coordinates.
 
@@ -113,8 +114,9 @@ With the default gestures:
 - A click never moves between stops unless you ask for it: the "Click: next stop" gesture is
   off by default, and recording one in the settings (a key + click, or another mouse button) makes
   it behave like the `→` key.
-- Hold **Control** to [measure](#measuring): the pointer is a crosshair and its coordinates in
-  the slide show beside it; **Control + drag** measures a length.
+- Hold **Control** to [measure](#measuring): the pointer is a crosshair with guides across the
+  stage, and its coordinates in the slide show beside it; **Control + drag** draws a rectangle and
+  gives its corner, width and height.
 
 - **⇧⌘ + click** (Shift + Ctrl + click on Windows and Linux) an element to open its source line in
   your editor, when the deck is served by

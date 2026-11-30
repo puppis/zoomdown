@@ -630,7 +630,7 @@ export class PlayerUI {
       pointer === null ? null : `${describeGesture(pointer, 'drag')}: highlight · ${pointer ? describeGesture(pointer, 'scroll') : 'scroll'}: resize`,
       advance === null ? null : `${describeGesture(advance, 'click')}: next stop`,
       edit === null || !this._editSource ? null : `${describeGesture(edit, 'click')}: open the element's source in the editor`,
-      measure === null ? null : `${describeGesture(measure, 'hold')}: coordinates in the slide · ${describeGesture(measure, 'drag')}: measure a length`,
+      measure === null ? null : `${describeGesture(measure, 'hold')}: coordinates in the slide · ${describeGesture(measure, 'drag')}: measure a rectangle`,
     ].filter((line): line is string => line !== null);
     const lines = [
       `${keys('next')}: continue`, `${keys('previous')}: previous stop`, `${keys('replay')}: replay`, `${keys('home')}: overview`,

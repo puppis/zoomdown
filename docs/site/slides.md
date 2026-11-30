@@ -213,7 +213,7 @@ printouts and videos never draw the frame and the dots. They are there only in t
 the desktop app, so take the line out before presenting from one of those.
 
 To read a coordinate or a length exactly, hold Control in the player: the pointer shows its
-coordinates in the slide, and a drag measures a length ([Measuring](player.html#measuring)).
+coordinates in the slide, and a drag gives the corner, width and height of a rectangle ([Measuring](player.html#measuring)).
 
 The `slide` style sets `width` and `height`, `flow-top`, `flow-left`, `transition` and `preview` for
 every slide in the same way.
