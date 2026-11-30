@@ -41,8 +41,9 @@ describe('a reference to an element inside a group', () => {
     expect(() => new SlideBuilder().build(parse(`${NESTED}\n\n[[rectangle: #o x=-4 y=0 width=1 height=0.5]]\n[[arrow: #o -> #m]]`))).not.toThrow();
   });
 
-  it('is refused from inside a neighbouring group, whose coordinates are its own', () => {
-    expect(() => new SlideBuilder().build(parse(`${NESTED}\n\n::: group {#h x=-3 y=0}\n[x]{below=#m}\n:::`))).toThrow(/#m belongs to a different group/);
+  it('is made from inside a neighbouring group placed by its origin at a point, refused otherwise', () => {
+    expect(() => new SlideBuilder().build(parse(`${NESTED}\n\n::: group {#h x=5 y=4}\n[x]{below=#m}\n:::`))).not.toThrow();
+    expect(() => new SlideBuilder().build(parse(`${NESTED}\n\n::: group {#h}\n[x]{below=#m}\n:::`))).toThrow(/#m is outside the group #h, which must then stand by its origin at a point/);
   });
 
   it('is a cycle when a group is placed against its own member', () => {

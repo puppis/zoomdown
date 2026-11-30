@@ -4,7 +4,7 @@
  */
 import { Group, MoveAlongPath, Rectangle, ReplacementTransform, type Animation, type Mobject } from 'manim-web';
 import { sketchSeed, type OutlineMobject } from '../sketch';
-import { PropertyAnimation, RATE_FUNCTIONS, Tremble, enterAnimation, exitAnimation, makeEffect, type PropertyTargets } from '../animations';
+import { ENTER_STYLES as BUILT_IN_ENTER, EXIT_STYLES as BUILT_IN_EXIT, MemberFade, PropertyAnimation, RATE_FUNCTIONS, Tremble, enterAnimation, exitAnimation, hideMember, makeEffect, type PropertyTargets } from '../animations';
 import { Slide, PlaceholderSlide, pageSequence, resolveSize, startingSlide, type SourceLocation, type TransitionMode } from '../slides';
 import type { ArtworkModule } from '../icons';
 import type { EffectModule } from '../animations';
@@ -19,8 +19,8 @@ import { markEarly, setSourceRank } from '../display';
 import { BRIDGE_PATHS, findBridges, withBridges, type BridgePath } from '../bridges';
 import {
   ATTACHMENTS, CONNECTIONS, EFFECT_NAMES, ENTER_STYLES, EXIT_STYLES, NEIGHBORS, POSITION_REFERENCES, TEXT_LIKE, VERTICAL_POSITION,
-  ActionSpec, type AlignSpec, AnimationStep, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
-  SkipNextSpec, SlideItem, SlideSpec, StepChange, childKey, connectionEnd, numberValue, parseAt, parseColor, parseTremble, positionTargets,
+  ActionSpec, type AlignSpec, AnimationStep, ElementSpec, placedChildren, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
+  SkipNextSpec, SlideItem, SlideSpec, StepChange, SLIDE_EDGES, attachmentTargets, childKey, connectionEnd, numberValue, parseAt, parseColor, parseTremble, positionTargets,
   elementStep, roleStyledKeys, trackList, trackSize, trackWidths, type TrackSize,
   stepValue,
 } from './ast';
@@ -28,7 +28,7 @@ import { LatexError, type MacroDefinition } from './latex';
 import { StyledLine, textLines, type SharedColumns, type TextLines } from './text';
 import { ASTTransformer } from './parser';
 import {
-  LOCAL_FRAME, LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, canvasAxis, centeredAnchor, elementAnchor, looseOutlines, onCanvas, placeRelative, referenced, slideFrame, turnElement, unionRect, type Frame, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges,
+  LOCAL_FRAME, LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, canvasAxis, centeredAnchor, elementAnchor, looseOutlines, onCanvas, placeRelative, referenced, slideFrame, turnElement, unionRect, type Frame, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges, frameEdges, isEdge, scaleAbout,
 } from './renderer';
 
 /** Slide classes by name, as `[[include: Name]]` finds them. */
@@ -51,6 +51,8 @@ interface FlowNode {
   tight: boolean;
   /** What it has in common with the texts written right before and after it, without a blank line; null for none. */
   run: object | null;
+  /** For a group whose members reference what is outside it: those ids, which it waits for, made where it stands. */
+  outward: Set<string> | null;
   /** Whether the flow sets its horizontal and its vertical position: no option of its own does. */
   flowX: boolean;
   flowY: boolean;
@@ -188,6 +190,38 @@ function returnChoice(attrs: Record<string, string>): boolean | undefined {
  * The objects a scope's references see: its own elements, then the elements inside its groups at
  * any depth, which stand where their group put them.
  */
+/**
+ * The ids a group's members reference outside it, at any depth: what they are placed against, the
+ * ends of their arrows and lines, what their braces, boxes and blobs enclose. Its own edges, corners
+ * and center are its own.
+ */
+function outwardReferences(group: GroupSpec): Set<string> {
+  const inside = new Set<string>();
+  const referenced = new Set<string>();
+  const walk = (items: readonly SlideItem[]): void => {
+    for (const member of items) {
+      if (member instanceof IncludeSpec) {
+        inside.add(member.target);
+        for (const id of positionTargets(member)) referenced.add(id);
+        continue;
+      }
+      if (!(member instanceof ElementSpec)) continue;
+      inside.add(member.id);
+      for (const id of positionTargets(member)) referenced.add(id);
+      if (CONNECTIONS.has(member.kind)) {
+        for (const key of ['from', 'to']) {
+          const end = connectionEnd(member.attributes[key], member.line);
+          if (!Array.isArray(end)) referenced.add(end.id);
+        }
+      }
+      if (ATTACHMENTS.has(member.kind)) for (const id of attachmentTargets(member)) referenced.add(id);
+      if (member instanceof GroupSpec) walk(member.items);
+    }
+  };
+  walk(group.items);
+  return new Set([...referenced].filter((id) => !inside.has(id) && !SLIDE_EDGES.has(id)));
+}
+
 class Reach extends Map<string, Mobject> {
   constructor(private readonly own: Map<string, Mobject>, private readonly inner: (id: string) => Mobject | undefined) {
     super();
@@ -216,6 +250,10 @@ export class MarkupSlide extends Slide {
   readonly flowTop: number;
   /** The distance from the slide's left edge to the left edge of its flow (`flow-left`, the layout margin by default). */
   readonly flowLeft: number;
+  /** The members of its groups, at any depth, each shown when its group first is or not (it shows at a later step). */
+  private readonly _members = new Map<string, boolean>();
+  /** Whether each member is shown, as the slide's steps play. */
+  private _shown = new Map<string, boolean>();
 
   constructor(spec: SlideSpec, options: { renderer: MarkupRenderer; locate?: (line: number) => SourceLocation }) {
     const heading = spec.items.find((item): item is ElementSpec => item instanceof ElementSpec && item.level > 0);
@@ -320,6 +358,18 @@ export class MarkupSlide extends Slide {
       ctx.display.backgrounds = [...focused, ...ctx.display.backgrounds];
     }
     for (const [id, obj] of this.elements) ctx.objects[id] = obj;
+    // A member shown after its group waits in it at opacity 0, the group drawn as a whole.
+    const waiting = (group: GroupSpec, appearing: number): void => {
+      for (const member of group.items) {
+        if (!(member instanceof ElementSpec)) continue;
+        const own = elementStep(member.attributes, member.line);
+        this._members.set(member.id, own <= appearing);
+        const obj = this.elements.get(member.id);
+        if (own > appearing && obj) hideMember(obj);
+        if (member instanceof GroupSpec) waiting(member, Math.max(own, appearing));
+      }
+    };
+    for (const item of this.spec.items) if (item instanceof GroupSpec) waiting(item, elementStep(item.attributes, item.line));
   }
 
   /**
@@ -329,7 +379,7 @@ export class MarkupSlide extends Slide {
    */
   private async _layout(
     items: SlideItem[],
-    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean; frame?: Frame },
+    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean; frame?: Frame; frameSize?: [number, number]; outer?: ReadonlyMap<string, Mobject> },
     viewportOf: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null,
   ): Promise<void> {
     const layout = this.renderer.layout;
@@ -352,7 +402,12 @@ export class MarkupSlide extends Slide {
     const nodes: FlowNode[] = [];
     // The slide's edges and center, which the elements of its canvas may be placed against; a group's
     // elements may not, its coordinates being its own.
-    if (viewportOf && scope.edges !== false) for (const [name, line] of slideEdges(this.width, this.height)) scope.local.set(name, line);
+    if (scope.edges !== false) {
+      // The edges, corners and center of the scope's frame: the slide's canvas, or a group's frame
+      // (its width, and its height when it gives one), which its elements may be placed against.
+      const edges = scope.frameSize ? frameEdges(frame, scope.frameSize[0], scope.frameSize[1]) : viewportOf ? slideEdges(this.width, this.height) : null;
+      if (edges) for (const [name, line] of edges) scope.local.set(name, line);
+    }
     // What a layout container holds it places itself, when the layout reaches it.
     const held = new Set<SlideItem>();
     for (const item of items) if (item instanceof LayoutSpec) for (const member of item.contents()) held.add(member);
@@ -385,6 +440,7 @@ export class MarkupSlide extends Slide {
       let explicit: boolean;
       let position: [number, number, number] | null;
       let fixedShape = false;
+      let outward: Set<string> | null = null;
       // Nested list items flow indented by their depth and wrap within the remaining width; the
       // blocks that continue an item start where its text does, past its bullet or number.
       const list = item instanceof ElementSpec ? item.list : null;
@@ -407,7 +463,10 @@ export class MarkupSlide extends Slide {
         const tile = item.verdictOf !== null && viewportOf ? this._tile(items, item.verdictOf, viewportOf) : null;
         const wrap = tile ? tile.getWidth() : Math.max(scope.width - indent, 0.5);
         const columns = await columnsOf(item);
-        obj = item instanceof GroupSpec ? await this._buildGroup(item, scope.width) : await located(item.line, () => this.renderer.make(item, wrap, { ...columns, frame }));
+        // A group whose members reference what is outside it is made once that is placed, where it stands.
+        outward = item instanceof GroupSpec ? outwardReferences(item) : null;
+        if (outward && !outward.size) outward = null;
+        obj = item instanceof GroupSpec ? (outward ? new Group() : await this._buildGroup(item, scope.width, viewportOf)) : await located(item.line, () => this.renderer.make(item, wrap, { ...columns, frame }));
         if (list?.marker) textColumns[list.depth] = (obj as ListItemMobject).markupTextColumn ?? layout.listIndent;
         this._register(item, obj, scope.local);
         elements.set(item.id, item);
@@ -438,7 +497,7 @@ export class MarkupSlide extends Slide {
       const fixed = fixedShape;
       const flowing = !fixed;
       nodes.push({
-        index, item, obj, indent, explicit, position, fixed, textLike, anchor, tight: Boolean(list?.tight), run: item instanceof ElementSpec ? item.run : null,
+        index, item, obj, indent, explicit, position, fixed, textLike, anchor, tight: Boolean(list?.tight), run: item instanceof ElementSpec ? item.run : null, outward,
         flowX: flowing && !('x' in attrs) && !('at' in attrs) && !keys.some(SETS_X),
         flowY: flowing && !('y' in attrs) && !('at' in attrs) && !keys.some(SETS_Y),
         after: null, next: null, besideOf: null, beside: false,
@@ -468,8 +527,9 @@ export class MarkupSlide extends Slide {
       }
     };
     for (const node of nodes) if (node.item instanceof GroupSpec) collect(node.item.items, node);
-    const reach = new Reach(scope.local, (id) => (inside.has(id) ? this.elements.get(id) : undefined));
-    const references = (node: FlowNode) => [...positionTargets(node.item)].map((id) => named.get(id) ?? inside.get(id)).filter((target): target is FlowNode => target !== undefined && target !== node);
+    // What is outside the scope, placed already, its elements may reference too.
+    const reach = new Reach(scope.local, (id) => (inside.has(id) ? this.elements.get(id) : scope.outer?.get(id)));
+    const references = (node: FlowNode) => [...positionTargets(node.item), ...(node.outward ?? [])].map((id) => named.get(id) ?? inside.get(id)).filter((target): target is FlowNode => target !== undefined && target !== node);
     // Whether `from` is placed, through references and the flow, from `to`.
     const reaches = (from: FlowNode, to: FlowNode): boolean => {
       const seen = new Set<FlowNode>();
@@ -543,6 +603,12 @@ export class MarkupSlide extends Slide {
       placed.add(node);
       const { item, indent } = node;
       const attrs = item.attributes;
+      if (node.outward && item instanceof GroupSpec) {
+        // What its members reference is placed: it is made with its origin at its point, its
+        // members placed on the canvas from there (its offset in that point already).
+        node.obj = await this._buildGroup(item, scope.width, viewportOf, { origin: this._pinnedOrigin(item, frame, reach), outer: reach });
+        this._register(item, node.obj, scope.local);
+      }
       const previous = node.after?.next ?? null;
       const column = previous ? previous.left : scope.left;
       // A column is as wide as its first block says: text that flows in it without a width of its own
@@ -584,7 +650,9 @@ export class MarkupSlide extends Slide {
         else shift = previous.bottom - layout.gap - obj.getTop()[1];
         obj.shift([0, shift, 0]);
       };
-      if (!node.explicit) flowPlacement();
+      if (node.outward) {
+        // Made where it stands.
+      } else if (!node.explicit) flowPlacement();
       else if (node.fixed) {
         // Already at its own coordinates.
       } else {
@@ -606,8 +674,8 @@ export class MarkupSlide extends Slide {
         node.beside = true;
         obj.shift([0, head.obj.getTop()[1] - obj.getTop()[1], 0]);
       }
-      placeRelative(item, obj, reach, layout.gap, layout.textAnchor, layout.margin, frame);
-      offset(item, obj);
+      if (!node.outward) placeRelative(item, obj, reach, layout.gap, layout.textAnchor, layout.margin, frame);
+      if (!node.outward) offset(item, obj);
       const following = followers.get(obj);
       if (following) {
         const now = obj.getCenter();
@@ -931,17 +999,44 @@ export class MarkupSlide extends Slide {
     return { box: layoutBox(0, 0, Math.max(width, used * columnWidth + (used - 1) * gap), deepest), objects };
   }
 
+  /** The point a pinned group's origin stands at, on the canvas: its x and y, or what at= names, moved by dx and dy. */
+  private _pinnedOrigin(spec: GroupSpec, frame: Frame, reach: ReadonlyMap<string, Mobject>): [number, number, number] {
+    const attrs = spec.attributes;
+    let point: [number, number, number];
+    if ('at' in attrs) {
+      const at = parseAt(attrs.at, spec.line);
+      if ('point' in at.target) point = onCanvas(frame, at.target.point);
+      else {
+        const reference = referenced(reach, at.target);
+        point = anchorPoint(reference, at.target.anchor ?? (textLines(reference) ? 'baseline' : 'center'));
+      }
+    } else point = [canvasAxis(frame, 0, Number(attrs.x)), canvasAxis(frame, 1, Number(attrs.y)), 0];
+    return [point[0] + Number(attrs.dx ?? 0), point[1] - Number(attrs.dy ?? 0), 0];
+  }
+
   /** Lay out a group's members in local coordinates (flow from the origin) and wrap them in one object. */
-  private async _buildGroup(spec: GroupSpec, availableWidth: number): Promise<Mobject> {
+  private async _buildGroup(
+    spec: GroupSpec, availableWidth: number, viewportOf: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null,
+    pin: { origin: [number, number, number]; outer: ReadonlyMap<string, Mobject> } | null = null,
+  ): Promise<Mobject> {
     const local = new Map<string, Mobject>();
-    const width = numberValue(spec.attributes, 'width', spec.line, availableWidth) as number;
-    await this._layout(spec.items, { left: 0, top: 0, width, local }, null);
-    const group = new Group(...local.values()) as OriginMobject & PartsMobject;
-    if (local.size) {
+    // Its frame is in its own units, `scale` of the slide's each.
+    const scale = numberValue(spec.attributes, 'scale', spec.line, 1) as number;
+    const width = numberValue(spec.attributes, 'width', spec.line, availableWidth / scale) as number;
+    const height = 'height' in spec.attributes ? (numberValue(spec.attributes, 'height', spec.line) as number) : 0;
+    // Its includes stand in its frame and move with it; its edges are its frame's.
+    // Made where it stands (its members reference outside it), its frame starts at its origin on the canvas.
+    const [x0, y0] = pin ? [pin.origin[0], pin.origin[1]] : [0, 0];
+    await this._layout(spec.items, { left: x0, top: y0, width, local, frameSize: [width, height], frame: { x: x0, y: y0 }, outer: pin?.outer }, viewportOf);
+    const members = [...new Set(local.values())].filter((obj) => !isEdge(obj));
+    const group = new Group(...members) as OriginMobject & PartsMobject;
+    // Scaled about its origin, the start of its flow.
+    if (scale !== 1) scaleAbout(group, scale, [0, 0, 0]);
+    if (members.length) {
       const center = group.getCenter();
-      group.markupOrigin = [-center[0], -center[1]];
+      group.markupOrigin = [x0 - center[0], y0 - center[1]];
       // Blobs flow around the members rather than around the group's box.
-      group.markupParts = [...local.values()];
+      group.markupParts = members;
     }
     if ('opacity' in spec.attributes) applyOpacity(group, Number(spec.attributes.opacity));
     return group;
@@ -974,8 +1069,11 @@ export class MarkupSlide extends Slide {
     const options = rateFunc ? { duration, rateFunc } : { duration };
     if (change.action === 'show' || change.action === 'hide') {
       const obj = this.elements.get(change.target) as Mobject;
-      // Skipped steps can leave the object in the desired state already.
-      if (ctx.mobjects.includes(obj) === (change.action === 'show')) return null;
+      const member = this._members.has(change.target);
+      // Skipped steps can leave the object in the desired state already. A group's member is shown
+      // in its group, which stays one object of the slide.
+      if ((member ? this._shown.get(change.target) ?? true : ctx.mobjects.includes(obj)) === (change.action === 'show')) return null;
+      if (member) this._shown.set(change.target, change.action === 'show');
       const movie = change.action === 'show' ? this.movies.get(change.target) : undefined;
       if (movie) {
         // The movie's own picture: a turned one is held in the group that turns it.
@@ -984,6 +1082,10 @@ export class MarkupSlide extends Slide {
         movies.push(change.target);
       }
       const style = change.style ?? 'fade';
+      if (member) {
+        const builtIn: readonly string[] = change.action === 'show' ? BUILT_IN_ENTER : BUILT_IN_EXIT;
+        return new MemberFade(obj, change.action === 'show', options, builtIn.includes(style) ? style : 'fade');
+      }
       const own = (change.action === 'show' ? ENTER_STYLES : EXIT_STYLES).has(style) ? null : this.renderer.customEffect(style, obj, options);
       return own ?? (change.action === 'show' ? enterAnimation(style, obj, options) : exitAnimation(style, obj, options));
     }
@@ -1130,6 +1232,7 @@ export class MarkupSlide extends Slide {
   /** Execute planned clicks and resume after visits through the slide runtime. */
   override async *construct(ctx: SlideContext): AsyncGenerator<ReturnType<SlideContext['visit']>> {
     const presenter = ctx.presenter;
+    this._shown = new Map(this._members);
     // Every stop remembers the line it shows: the slide's own until a numbered step names another.
     ctx.source(this.source);
     if (!presenter.config.pauseOnEntry) this._stop(ctx, 0);
@@ -1240,14 +1343,13 @@ export class SlideBuilder {
     const order = [...document.roots];
     for (let i = 0; i < order.length; i++) {
       const slide = definitions.get(order[i]) as SlideSpec;
-      for (const item of slide.items) if (item instanceof IncludeSpec) order.push(item.target);
+      for (const [, item] of placedChildren(slide.items)) if (item instanceof IncludeSpec) order.push(item.target);
     }
     // Link descendants first so each parent is still unattached when its children arrive.
     for (const identifier of [...order].reverse()) {
       const slide = definitions.get(identifier) as SlideSpec;
       const parent = this.slides.get(slide.id) as Slide;
-      for (const [index, item] of slide.items.entries()) {
-        if (!(item instanceof IncludeSpec) && !(item instanceof CodeSlideSpec)) continue;
+      for (const [index, item] of placedChildren(slide.items)) {
         const child = item instanceof IncludeSpec ? (this.slides.get(item.target) as Slide) : instantiateSlide(item, options.namespace ?? null);
         // A code-authored child has no definition in the document; its directive stands for it.
         child.placement = locate(item.line);

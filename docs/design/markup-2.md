@@ -1,7 +1,7 @@
 # ZoomDown markup 2: design
 
-Status: proposal, 2026-11-29. Phases A (§5), C (§4) and F (§8) are implemented; the rest is not
-yet. It answers the five proposed
+Status: proposal, 2026-11-29. Phases A (§5), B (§2, §3), C (§4) and F (§8) are implemented; the
+rest is not yet. It answers the five proposed
 improvements (containers, layouts, syntax, components, unifying abstractions) with a concrete
 model, concrete syntax, a migration path and a list of decisions to take before any code is
 written. Numbers of uses come from the thirteen Distributed Systems decks and the tour.
@@ -327,7 +327,7 @@ rewrites of former spellings recognize what they rewrite, so they always run (D1
 | Phase | Content | Size | Risk | Check |
 | --- | --- | --- | --- | --- |
 | A (done) | Syntax (§5): `key=value` only, hyphenated directives, values and settings, fences, inline/block rule, `include` for code classes, `::: element` for tables; `zoomdown migrate` | medium | low | parse equivalence on every deck; refusals tested |
-| B | Containers (§2, §3): one container model in parser and layout; lexical scope; member steps; includes and actions inside containers; `scale` | large | high (layout, camera into moving frames) | layout dumps before/after on every deck; render speed A/B of the tour |
+| B (done) | Containers (§2, §3): one container model in parser and layout; lexical scope; member steps; includes and actions inside containers; `scale` | large | high (layout, camera into moving frames) | layout dumps before/after on every deck; render speed A/B of the tour |
 | C (done) | Layouts (§4): `stack`, `grid`, `columns`, `multicol`, `%` and `fr`; `align` on top; `tiles` migrated to `grid` | large | medium | new tests per layout; the 14 tiles migrated with layout dumps before/after; other decks unchanged |
 | D | Components (§6), snippets migrated | medium | medium | migration by parse equivalence |
 | E | graph, timeline as generated containers (§7) | medium | medium | layout dumps of the 126 diagrams |
@@ -347,6 +347,33 @@ grid that replaces it to migrate (`columns=N column-width=W gap=B`), and all 14 
 migrated with identical layout and steps; a grid's rows clear the tallest cell of the row before,
 where tiles took the first one. The `row-span` of a grid member and `align=baseline` are not
 built.
+
+B was built on 2026-11-30, after C and F, for groups (layout containers already held anything,
+and are placed by the slide's or the group's flow they stand in):
+
+- A member's steps play in its group, which stays one object of the slide: a member shown later
+  than its group waits in it at opacity 0 (`hideMember`) and fades in and out in place
+  (`MemberFade`), since adding a group's member to the slide on its own would break the group up.
+  Members are numbered on the slide's one timeline; one shown with its group changes nothing.
+- The directives written in a group go to the slide's items after it (`_hoistDirectives`), their
+  steps counted where they were written; any directive may aim at a member.
+- An include in a group is a member: its viewport is drawn with the group and moves, turns and
+  scales with it, the child's view following it as a top-level include's follows its viewport.
+  It is visited once the group shows and shows no preview before. Code-written children stay at
+  the slide's top level (their key is their index among the slide's items).
+- References reach outward from a group that is pinned: placed by its origin at a point given
+  before its members (`x` and `y`, `at=`), unscaled and unturned. Such a group waits in its
+  slide's layout for what its members reference, then is made where it stands, its members laid
+  out on the canvas from its origin (`_pinnedOrigin`, `outwardReferences`).
+- `#TOP`… inside a group are its frame's (`frameEdges`): `width`, and a `height` for the bottom,
+  the sides and the center. `scale=` scales the group about its origin once laid out
+  (`scaleAbout`, which sets again the sizes that the engine's rectangles and arcs keep of their
+  own and do not scale).
+
+Not done: lexical paths (`#outer.inner.leaf`; ids are unique per slide, so a bare id reaches any
+member), `focus-only` on members, a member coming back with its group after the group is hidden
+and shown again (it comes back as it was when the group was first shown), and steps for the
+members of layout containers beyond what they had.
 
 F touches where placement reads its numbers, not the container model, so it can come before or
 after B. It was built on 2026-11-30, after A and C: scopes carry a frame (`slideFrame`,

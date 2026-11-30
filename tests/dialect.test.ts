@@ -44,14 +44,14 @@ describe('fences', () => {
 
   it('read what they hold relative to the opening fence, an indented container as one written flush', () => {
     const group = items('  ::: group {#g}\n    **Las Vegas**\n\n    - always correct\n\n    ```python\n    x = 1\n    ```\n  :::')[0] as GroupSpec;
-    expect(group.items.map((item) => item.kind)).toEqual(['text', 'text', 'code']);
-    expect(group.items[2].source).toBe('x = 1');
+    expect((group.items as ElementSpec[]).map((item) => item.kind)).toEqual(['text', 'text', 'code']);
+    expect((group.items[2] as ElementSpec).source).toBe('x = 1');
     // Four spaces further in than the fence is code, as in Markdown; so is it under a fence at the margin.
-    expect((items('  ::: group {#h}\n      x = 1\n  :::')[0] as GroupSpec).items[0].kind).toBe('code');
+    expect(((items('  ::: group {#h}\n      x = 1\n  :::')[0] as GroupSpec).items[0] as ElementSpec).kind).toBe('code');
     expect(byId(items('    x = 1'), 'element-1').kind).toBe('code');
     // Each container counts from its own fence.
     const outer = items('  :::: group {#outer}\n    ::: group {#inner}\n      Text\n    :::\n  ::::')[0] as GroupSpec;
-    expect(((outer.items[0] as GroupSpec).items[0]).kind).toBe('text');
+    expect(((outer.items[0] as GroupSpec).items[0] as ElementSpec).kind).toBe('text');
     // The lines keep their numbers.
     expect(group.items[1].line).toBe(5);
   });

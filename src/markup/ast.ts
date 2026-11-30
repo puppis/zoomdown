@@ -218,9 +218,30 @@ export class TableSpec extends ElementSpec {
 
 /** Elements laid out in their own coordinates and handled as one element by the slide. */
 export class GroupSpec extends ElementSpec {
-  constructor(id: string, readonly items: ElementSpec[], attributes: Attributes = {}, line = 1) {
+  /** Its members: elements, nested groups and includes (the directives written in it go to its slide's timeline). */
+  constructor(id: string, readonly items: SlideItem[], attributes: Attributes = {}, line = 1) {
     super(id, 'group', [], attributes, '', line);
   }
+}
+
+/**
+ * The children a slide places, each with its index among the slide's items: those written in the
+ * slide itself, and the includes written in its groups, at any depth, in the order of the source
+ * (their index -1: a child included in a group is known by the slide it shows).
+ */
+export function placedChildren(items: readonly SlideItem[]): Array<[number, IncludeSpec | CodeSlideSpec]> {
+  const found: Array<[number, IncludeSpec | CodeSlideSpec]> = [];
+  const nested = (members: readonly SlideItem[]): void => {
+    for (const member of members) {
+      if (member instanceof IncludeSpec) found.push([-1, member]);
+      else if (member instanceof GroupSpec) nested(member.items);
+    }
+  };
+  items.forEach((item, index) => {
+    if (item instanceof IncludeSpec || item instanceof CodeSlideSpec) found.push([index, item]);
+    else if (item instanceof GroupSpec) nested(item.items);
+  });
+  return found;
 }
 
 /** A reference to another slide, with parent-local placement attributes. */
@@ -480,7 +501,7 @@ export const ELEMENT_ATTRS = new Set([
 ]);
 /** Attributes of a `::: group` container. */
 export const GROUP_ATTRS = new Set([
-  'id', 'x', 'y', 'width', 'angle', 'step', 'hide', 'opacity', 'anchor', 'dx', 'dy', 'at', 'class', 'focus_only', 'enter', 'exit', 'href',
+  'id', 'x', 'y', 'width', 'height', 'scale', 'angle', 'step', 'hide', 'opacity', 'anchor', 'dx', 'dy', 'at', 'class', 'focus_only', 'enter', 'exit', 'href',
   ...POSITION_REFERENCES, 'buff', ...TIMING_ATTRS, 'font_size', 'font', 'color', 'line_height',
 ]);
 /** Attributes of the layout containers: a position and a width for the container, its steps for what it holds, and its own. */
@@ -742,8 +763,9 @@ export function positionOrder(elements: Map<string, ElementSpec | IncludeSpec | 
   const dependents = new Map<string, string[]>();
   const remaining = new Map<string, number>();
   for (const [identifier, item] of elements) {
-    // A reference to an element inside a group counts as one to that group, placed with it.
-    const targets = new Set([...positionTargets(item)].map(lift));
+    // A reference to an element inside a group counts as one to that group, placed with it; one to
+    // what is outside the scope (from a group's member) is placed before the group.
+    const targets = new Set([...positionTargets(item)].map(lift).filter((target) => elements.has(target)));
     remaining.set(identifier, targets.size);
     for (const target of targets) {
       if (!dependents.has(target)) dependents.set(target, []);

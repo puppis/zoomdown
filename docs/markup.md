@@ -623,11 +623,15 @@ element itself can conflict or be refused.
 [[box: #automaton, #slide, buff=0.3, step=2]]
 ```
 
-A `::: group {#id …}` container holds elements, shapes, connections, attachments and nested
-groups (no includes, subslides or directives). Members are laid out in the group's own coordinates:
-flow starts at the local origin, explicit coordinates and `at=` are local, and members may reference
-the members of their group and of the groups inside it, not elements outside it; elements outside a
-group may reference its members, at any depth, which stand where the group put them. The group is then one element of the slide: `x`, `y` place
+A `::: group {#id …}` container holds elements, shapes, connections, attachments, nested groups and
+includes; the directives written in it play on its slide's timeline. Members are laid out in the
+group's own coordinates: flow starts at the local origin, `y` downward, explicit coordinates and
+`at=` are local, `#TOP`… name the group's frame (`width`, and `height` for its bottom, sides and
+center), and `scale=` sizes its units. Members take steps of their own, shown in their group,
+which stays one element. They may reference the members of their group and of the groups inside
+it, and what is outside it when the group stands by its origin at a point (`x` and `y`, or `at=`,
+unscaled and unturned); elements outside a group may reference its members, at any depth, which
+stand where the group put them. The group is then one element of the slide: `x`, `y` place
 its `origin` (the local `(0,0)`) unless `anchor=` names a bounding-box point; relative constraints,
 `at=`, `dx`/`dy`, `width` (the members' wrapping width), `opacity`, `step`, `hide` and
 `focus-only` apply to the whole; it can be an `at=` or relative reference, an arrow endpoint and a
@@ -675,7 +679,8 @@ takes the step of the element before it (0 at the top of the slide), `step=+` is
 that one, an explicit `step=N` is taken by the elements after it without a step, `hide=+` is the
 click after the element's own step, and a child without `step` is visited at the click after the
 element before it. Captions (`step=-1`) and `focus-only` decorations without a step are left out
-of the count; group members take no step. `+` is refused without sequential steps.
+of the count; a group's members count on from the group's step. `+` is refused without sequential
+steps.
 
 `[[next: step=N]]` advances automatically once step N (and the child visits it triggers) has
 finished. `[[skip-next: step=N]]` omits exactly one following event: a fragment step, a child visit

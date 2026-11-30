@@ -148,7 +148,8 @@ Round with pivot *r* … {step=1}
 
 References target elements of the same slide, of the same [group](groups.html) or of a group
 inside it at any depth (an element outside a group may reference its members, which stand where
-the group put them; a member may not reference what lies outside its group), including
+the group put them; a member may reference what lies outside its group when the group stands by
+its origin at a point, `x` and `y` or `at=`, see [Groups](groups.html#local-coordinates)), including
 later ones and hidden fragments, but never arrows, lines, braces, boxes or blobs. At the slide's
 top level they also target the slides it [includes](slides.html#includes), by their id, so
 includes stack without coordinates of their own and captions follow them:
@@ -195,8 +196,8 @@ element:
   from both sides: `below-right-of=#TOPLEFT`, `above-left-of=#BOTTOMRIGHT buff=0.3`.
 
 They follow the slide's `width` and `height`. The names are reserved: no element or slide may take
-one. A group has coordinates of its own, so the elements inside it cannot reference the slide's
-edges, corners or center; place the group itself against them.
+one. Inside a group, the names stand for the group's own frame: its top edge and corners, `width`
+wide, and with a `height` its bottom, sides and center ([Groups](groups.html#local-coordinates)).
 
 ## The element before, and an item's text
 

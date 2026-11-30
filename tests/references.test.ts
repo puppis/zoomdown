@@ -21,8 +21,8 @@ describe('includes as positioning references', () => {
     expect(() => parse('[[include: #a]]\n\n[t]{#t baseline-aligned=#a}', CHILDREN)).toThrow(/must reference text/);
   });
 
-  it('keeps includes out of groups', () => {
-    expect(() => parse('[[include: #a]]\n\n::: group {#g}\n[t]{#t below=#a}\n:::', CHILDREN)).toThrow(/different group/);
+  it('are outside a group unless it stands by its origin at a point', () => {
+    expect(() => parse('[[include: #a]]\n\n::: group {#g}\n[t]{#t below=#a}\n:::', CHILDREN)).toThrow(/outside the group #g/);
   });
 });
 

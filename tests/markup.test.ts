@@ -249,14 +249,17 @@ describe('phase 2 markup features', () => {
     const document = parse('::: group {#g x=1 y=-2 step=1}\n[[circle: #c x=0 y=0 radius=0.5]]\n[label]{at=#c.center anchor=center}\n[[arrow: #c -> (2,0), #ar]]\n:::\n[[box: #g, #gb]]');
     const group = document.slides[0].items[0] as GroupSpec;
     expect(group.kind).toBe('group');
-    expect(group.items.map((item) => item.id)).toEqual(['c', 'g.element-2', 'ar']);
+    expect((group.items as ElementSpec[]).map((item) => item.id)).toEqual(['c', 'g.element-2', 'ar']);
     expect(new ASTTransformer().plan(document.slides[0])[0].changes).toEqual([{ action: 'show', target: 'g' }]);
-    expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5 step=1]]\n:::')).toThrow(/Group members cannot use step/);
+    // A member takes a step of its own, shown in its group.
+    expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5 step=1]]\n:::')).not.toThrow();
     // An element may reference a member of a group inside its scope, not one of a neighbouring group.
     expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n[t]{#t below=#c}')).not.toThrow();
-    expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n::: group {#h}\n[t]{#t below=#c}\n:::')).toThrow(/different group/);
-    expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n[[hide: #c step=1]]')).toThrow(/group member/);
-    expect(() => parse('::: group {#g}\n[[include: #x]]\n:::')).toThrow(/nested groups only/);
+    expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n::: group {#h}\n[t]{#t below=#c}\n:::')).toThrow(/outside the group #h/);
+    // A member is shown and hidden in its group.
+    expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n[[hide: #c step=1]]')).not.toThrow();
+    // A group holds includes too, standing in its frame.
+    expect(() => parse('::: group {#g}\n[[include: #x]]\n:::')).not.toThrow();
     expect(() => parse('[t]{#t x=0 anchor=origin}')).toThrow(/origin is an anchor of groups/);
     expect(parse('::: group {#g at=top-left:(0,0)}\n::: group {#inner}\n[[dot: #d x=0 y=0]]\n:::\n:::').slides).toHaveLength(1);
   });
@@ -298,7 +301,8 @@ describe('phase 3 animation directives', () => {
     expect(() => parse('[[dot: #d x=0 y=0]]\n[[effect: sparkle #d, step=1]]')).not.toThrow();
     expect(() => parse('[[dot: #d x=0 y=0]]\n[[effect: 2fast #d, step=1]]')).toThrow(/Unknown effect/);
     expect(() => parse('[[dot: #d x=0 y=0]]\n[[animate: #d, step=1, dx=1, rate=bouncy]]')).toThrow(/Unknown rate/);
-    expect(() => parse('::: group {#g}\n[[dot: #d x=0 y=0]]\n:::\n[[animate: #d, step=1, dx=1]]')).toThrow(/group member/);
+    // A member is animated in its group.
+    expect(() => parse('::: group {#g}\n[[dot: #d x=0 y=0]]\n:::\n[[animate: #d, step=1, dx=1]]')).not.toThrow();
     expect(() => parse('[a]{#a1 x=0}\n\n[b]{#b1 x=0}\n[[transform: #a1 -> #b1, step=1]]')).toThrow(/must be hidden before/);
     expect(() => parse('[a]{#a1 x=0 step=5}\n\n[b]{#b1 x=0 step=6}\n[[transform: #a1 -> #b1, step=3]]')).toThrow(/must be visible/);
     expect(() => parse('[[dot: #d x=0 y=0]]\n[t]{#t x=0}\n[[move-along: #d, step=1, path=#t]]')).toThrow(/paths must be shapes/);

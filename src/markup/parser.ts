@@ -15,7 +15,7 @@ import {
   LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
-  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, LayoutSpec, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LAYOUT_KINDS, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
+  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LAYOUT_KINDS, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
   type CellAlignment,
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
@@ -1297,10 +1297,9 @@ export class MarkupParser {
         if (kind === 'group') {
           const identifier = attrs.id ?? `${prefix}element-${items.length - containers + 1}`;
           const nested = this._body(insideFence(lines, index, end), line + 1, `${identifier}.`);
-          if (nested.some((item) => !(item instanceof ElementSpec))) {
-            throw new MarkupError('A group contains elements, shapes, connections and nested groups only', line);
-          }
-          items.push(new GroupSpec(identifier, nested as ElementSpec[], attrs, line));
+          const coded = nested.find((item): item is CodeSlideSpec => item instanceof CodeSlideSpec);
+          if (coded) throw new MarkupError(`[[include: ${coded.className}]] places a slide written in code, which stands at its slide's top level, not in a group`, coded.line);
+          items.push(new GroupSpec(identifier, nested, attrs, line));
           index = end + 1;
           continue;
         }
@@ -1613,15 +1612,18 @@ export class ASTTransformer {
     for (const slide of document.slides) {
       const elements = new Map<string, ElementSpec>();
       const scopeOf = new Map<string, string>();
+      // The group each include stands in ('' on the slide itself), by the slide it shows.
+      const includeScope = new Map<string, string>();
       // What a group passes down to its members that do not set their own: the text's size, face,
       // color and line height, a member taking those it has (a shape no font, an arrow no line height).
       ASTTransformer._resolveNames(slide);
-      const visit = (items: SlideItem[], scope: string, inherited: Attributes = {}): void => {
+      // One numbering of steps per slide: the members of a group count on, from the group's step.
+      const visit = (items: SlideItem[], scope: string, inherited: Attributes = {}, start = 0): number => {
         // The element written last in this scope, which `#LAST` names: arrows, lines and
         // attachments, which nothing can reference, and subslides are passed over.
         let last: string | null = null;
-        // The step of the item before, which the next one counts from (sequential steps, on the slide itself).
-        let previous = 0;
+        // The step of the item before, which the next one counts from (sequential steps).
+        let previous = start;
         // The item written before, which an include without a position goes right of when it is an include.
         let before: SlideItem | null = null;
         const where = scope ? 'in its group' : 'on its slide';
@@ -1651,7 +1653,8 @@ export class ASTTransformer {
             if (item.verdictOf !== null && !Object.keys(item.attributes).some((key) => key === 'x' || key === 'y' || key === 'at' || POSITION_REFERENCES.has(key))) {
               item.attributes.below = `#${item.verdictOf}`;
             }
-            if (!scope) previous = this._sequence(item, previous);
+            const prior = previous;
+            previous = this._sequence(item, previous);
             if (!IDENTIFIER.test(item.id) || elements.has(item.id)) {
               throw new MarkupError(`Invalid or duplicate element ID ${JSON.stringify(item.id)} in ${slide.id}`, item.line);
             }
@@ -1665,7 +1668,12 @@ export class ASTTransformer {
             if (item instanceof GroupSpec) {
               const passed: Attributes = { ...inherited };
               for (const key of INHERITED_ATTRS) if (key in item.attributes) passed[key] = item.attributes[key];
-              visit(item.items, item.id, passed);
+              // Its members count from its own step (one before the slide's visit counts as none);
+              // the items after it go on from the last of theirs, when they went further.
+              const own = item.attributes.step === undefined ? 0 : Number(item.attributes.step);
+              const last = visit(item.items, item.id, passed, own);
+              if (last > own) previous = last;
+              else if (item.attributes.step === '-1') previous = prior;
             }
             // #LAST names what was written: a verdict is part of its include. A row of tiles passes
             // over what does not flow (pictures, drawings, parts of blocks, anything placed by a point
@@ -1681,7 +1689,7 @@ export class ASTTransformer {
             if (item instanceof CodeSlideSpec && slides.has(item.className)) {
               throw new MarkupError(`[[include: ${item.className}]] names a class written in code: to include the slide ${item.className}, write [[include: #${item.className}]]`, item.line);
             }
-            if (scope) throw new MarkupError('Groups cannot contain includes or subslides', item.line);
+            if (item instanceof IncludeSpec) includeScope.set(item.target, scope);
             applyStyles(item, styles);
             resolveLast(item, last, where);
             ASTTransformer._fit(item);
@@ -1693,8 +1701,7 @@ export class ASTTransformer {
             this._checkChild(item, slide, slides, parents);
             // An include is referenced by the id of the slide it includes.
             if (item instanceof IncludeSpec) last = item.target;
-          } else if (scope) throw new MarkupError('Groups cannot contain directives', item.line);
-          else {
+          } else {
             // An include was animated by its center once: read so, to migrate, where the animation places it.
             if (writtenBefore(MEANING_CHANGES.includeCorner) && item instanceof ActionSpec && item.action === 'animate' && slide.items.some((other) => other instanceof IncludeSpec && other.target === item.target)) {
               ASTTransformer._formerCenter(item.attributes, item.line);
@@ -1702,12 +1709,14 @@ export class ASTTransformer {
             previous = this._sequence(item, previous);
           }
         }
+        return previous;
       };
       visit(slide.items, '');
+      ASTTransformer._hoistDirectives(slide);
+      ASTTransformer._checkNestedIncludes(slide);
       const scopeCheck = (ownerScope: string, target: ElementSpec, what: string, line: number): void => {
-        if (!within(scopeOf, scopeOf.get(target.id) as string, ownerScope)) {
-          throw new MarkupError(`${what} #${target.id} belongs to a different group: ${REACH}`, line);
-        }
+        const refused = outside(scopeOf, elements, scopeOf.get(target.id) as string, ownerScope);
+        if (refused) throw new MarkupError(`${what} #${target.id} ${refused}`, line);
       };
       for (const item of elements.values()) {
         const scope = scopeOf.get(item.id) as string;
@@ -1748,7 +1757,7 @@ export class ASTTransformer {
           }
         }
       }
-      const includes = new Set(slide.items.filter((item): item is IncludeSpec => item instanceof IncludeSpec).map((item) => item.target));
+      const includes = new Set(placedChildren(slide.items).flatMap(([, item]) => (item instanceof IncludeSpec ? [item.target] : [])));
       for (const item of slide.items) {
         const aimed = item instanceof EventSpec || item instanceof ActionSpec ? elements.get(item.target) : undefined;
         if (aimed instanceof LayoutSpec) {
@@ -1757,7 +1766,6 @@ export class ASTTransformer {
         if (item instanceof EventSpec && elements.has(item.target)) {
           const target = elements.get(item.target) as ElementSpec;
           if (target.attributes.focus_only === 'true') throw new MarkupError('focus-only elements cannot have visibility events', item.line);
-          if (scopeOf.get(item.target)) throw new MarkupError(`#${item.target} is a group member; show or hide its group instead`, item.line);
           const style = item.attributes.enter ?? item.attributes.exit;
           // A style that is not built in is an effect of the deck's own, found in its effects folders when the deck is built.
           if (style !== undefined && !(item.action === 'show' ? ENTER_STYLES : EXIT_STYLES).has(style) && !LIBRARY_NAME.test(style)) {
@@ -1774,18 +1782,18 @@ export class ASTTransformer {
         }
       }
       const positionable = (item: ElementSpec) => !CONNECTIONS.has(item.kind) && !ATTACHMENTS.has(item.kind);
-      // An include is a positioning reference by the id of the slide it includes, at the slide's top level.
-      const framed = new Map(slide.items.filter((item): item is IncludeSpec => item instanceof IncludeSpec).map((item) => [item.target, item]));
+      // An include is a positioning reference by the id of the slide it includes, in its scope.
+      const framed = new Map(placedChildren(slide.items).flatMap(([, item]) => (item instanceof IncludeSpec ? [[item.target, item] as const] : [])));
       for (const item of elements.values()) {
-        if (positionable(item)) ASTTransformer._checkPositioning(item, elements, scopeOf, scopeOf.get(item.id) as string, framed);
+        if (positionable(item)) ASTTransformer._checkPositioning(item, elements, scopeOf, scopeOf.get(item.id) as string, framed, includeScope);
       }
-      for (const item of slide.items) {
-        if (item instanceof IncludeSpec || item instanceof CodeSlideSpec) ASTTransformer._checkPositioning(item, elements, scopeOf, '', framed);
+      for (const [, item] of placedChildren(slide.items)) {
+        ASTTransformer._checkPositioning(item, elements, scopeOf, item instanceof IncludeSpec ? includeScope.get(item.target) ?? '' : '', framed, includeScope);
       }
       const scopes = new Set([...scopeOf.values(), '']);
       for (const scope of scopes) {
         const members = new Map<string, ElementSpec | IncludeSpec>([...elements].filter(([id, item]) => positionable(item) && scopeOf.get(id) === scope));
-        if (scope === '') for (const [id, item] of framed) if (!members.has(id)) members.set(id, item);
+        for (const [id, item] of framed) if ((includeScope.get(id) ?? '') === scope && !members.has(id)) members.set(id, item);
         // A member of a group inside this scope stands for the group of this scope that holds it.
         positionOrder(members, (id) => {
           let current = id;
@@ -1981,11 +1989,8 @@ export class ASTTransformer {
     if (!['text', 'image', 'math', 'code', 'group', 'iframe', 'icon', 'table', 'chart', 'custom'].includes(item.kind) && !SHAPES.has(item.kind) && !decoration && !(item instanceof LayoutSpec && LAYOUT_KINDS.has(item.kind))) {
       throw new MarkupError(`Unknown element kind ${JSON.stringify(item.kind)}`, item.line);
     }
-    if (scope) {
-      for (const key of ['step', 'hide', 'focus_only', 'play']) {
-        if (key in item.attributes) throw new MarkupError(`Group members cannot use ${shownName(key)}; apply it to the group`, item.line);
-      }
-    }
+    // A member of a group takes its own steps, shown in its group; focus-only is the slide's.
+    if (scope && 'focus_only' in item.attributes) throw new MarkupError('Group members cannot use focus-only; apply it to the group', item.line);
     const allowed = ASTTransformer.allowedAttributes(item);
     if (item instanceof LayoutSpec) this._checkLayout(item, allowed as Set<string>);
     else if (allowed) this._checkAttrs(item.attributes, allowed, item.line);
@@ -2358,10 +2363,7 @@ export class ASTTransformer {
     const attrs = item.attributes;
     const resolve = (id: string, what: string): ElementSpec | null => {
       const element = elements.get(id);
-      if (element) {
-        if (scopeOf.get(id)) throw new MarkupError(`#${id} is a group member; animate its group instead`, item.line);
-        return element;
-      }
+      if (element) return element;
       if (item.action === 'animate' && includes.has(id)) return null;
       throw new MarkupError(`Unknown ${what} #${id}`, item.line);
     };
@@ -2509,7 +2511,7 @@ export class ASTTransformer {
       if (['buff_start', 'buff_end', 'corner_radius', 'stroke_width', 'lag', 'roughness', 'bowing', 'fill_weight', 'seed', 'tremble_amplitude', 'padding_x', 'padding_y', 'row_rule_width', 'col_rule_width', 'header_col_rule_width', 'label_buff', 'sublabel_buff', 'halo_width', 'flow_top', 'flow_left'].includes(key) && number < 0) {
         throw new MarkupError(`${shownName(key)} must be nonnegative`, line);
       }
-      if (['radius', 'run_time', 'hachure_gap', 'tremble_rate', 'tip_length', 'tip_width', 'looseness', 'wavy', 'label_width', 'line_height', 'header_font_size', 'sublabel_font_size', 'sublabel_width'].includes(key) && number <= 0) throw new MarkupError(`${shownName(key)} must be positive`, line);
+      if (['radius', 'run_time', 'hachure_gap', 'tremble_rate', 'tip_length', 'tip_width', 'looseness', 'wavy', 'label_width', 'line_height', 'header_font_size', 'sublabel_font_size', 'sublabel_width', 'scale'].includes(key) && number <= 0) throw new MarkupError(`${shownName(key)} must be positive`, line);
       if (['fill_opacity', 'opacity', 'smoothness', 'header_opacity', 'stripe_opacity'].includes(key) && (number < 0 || number > 1)) {
         throw new MarkupError(`${shownName(key)} must be between zero and one`, line);
       }
@@ -2526,18 +2528,22 @@ export class ASTTransformer {
 
   private static _checkPositioning(
     item: ElementSpec | IncludeSpec | CodeSlideSpec, elements: Map<string, ElementSpec>, scopeOf: Map<string, string>, scope: string,
-    includes: Map<string, IncludeSpec> = new Map(),
+    includes: Map<string, IncludeSpec> = new Map(), includeScope: Map<string, string> = new Map(),
   ): void {
     const attrs = item.attributes;
-    // A reference names an element of the slide or, at its top level and when no element has
-    // that id, a slide it includes.
+    // A reference names an element of the slide or, when no element has that id, a slide it
+    // includes, in the group the include stands in.
     const lookup = (id: string): ElementSpec | IncludeSpec | undefined => elements.get(id) ?? includes.get(id);
-    const scopeOfTarget = (target: ElementSpec | IncludeSpec) => (target instanceof IncludeSpec ? '' : scopeOf.get(target.id));
+    const scopeOfTarget = (target: ElementSpec | IncludeSpec) => (target instanceof IncludeSpec ? includeScope.get(target.target) ?? '' : scopeOf.get(target.id));
     const decoration = (target: ElementSpec | IncludeSpec) => target instanceof ElementSpec && (CONNECTIONS.has(target.kind) || ATTACHMENTS.has(target.kind));
     const keys = Object.keys(attrs);
-    // The slide's edges, corners and center stand for the canvas of the slide, whose coordinates a group does not share.
+    // The edges, corners and center of the slide, or in a group those of the group's frame: its
+    // width, and its height, which a group gives for its bottom, its sides and its center.
     const edge = (reference: string) => {
-      if (scope !== '') throw new MarkupError(`${reference} names the slide's ${slidePart(reference.slice(1))}, which an element inside a group cannot reference: place the group instead`, item.line);
+      const group = scope !== '' ? elements.get(scope) : undefined;
+      if (group && !('height' in group.attributes) && !['TOP', 'TOPLEFT', 'TOPRIGHT'].includes(reference.slice(1))) {
+        throw new MarkupError(`${reference} names the ${slidePart(reference.slice(1))} of the group #${group.id}, whose frame needs a height for it: give the group height=`, item.line);
+      }
     };
     if (('dx' in attrs || 'dy' in attrs) && !keys.some((key) => POSITION_REFERENCES.has(key) || ['x', 'y', 'at'].includes(key))) {
       throw new MarkupError('dx and dy require coordinates, at= or a relative constraint', item.line);
@@ -2559,7 +2565,8 @@ export class ASTTransformer {
         const target = lookup(at.target.id);
         if (!target) throw new MarkupError(`Unknown at= reference #${at.target.id}`, item.line);
         if (decoration(target)) throw new MarkupError('at= cannot reference an arrow, line, brace, box or blob', item.line);
-        if (!within(scopeOf, scopeOfTarget(target) as string, scope)) throw new MarkupError(`#${at.target.id} belongs to a different group: ${REACH}`, item.line);
+        const refused = outside(scopeOf, elements, scopeOfTarget(target) as string, scope);
+        if (refused) throw new MarkupError(`#${at.target.id} ${refused}`, item.line);
         if (at.target.anchor) ASTTransformer._checkAnchorFor(target, at.target.anchor, item.line);
       }
       return;
@@ -2601,11 +2608,61 @@ export class ASTTransformer {
       const target = lookup(textReference(reference.slice(1)).id);
       if (!target) throw new MarkupError(`Unknown positioning reference ${reference}`, item.line);
       if (decoration(target)) throw new MarkupError('Positioning references cannot target an arrow, line, brace, box or blob', item.line);
-      if (!within(scopeOf, scopeOfTarget(target) as string, scope)) throw new MarkupError(`${reference} belongs to a different group: ${REACH}`, item.line);
+      const refused = outside(scopeOf, elements, scopeOfTarget(target) as string, scope);
+      if (refused) throw new MarkupError(`${reference} ${refused}`, item.line);
       if (key === 'baseline-aligned' && !(target instanceof ElementSpec && TEXT_LIKE.has(target.kind))) {
         throw new MarkupError('baseline-aligned must reference text, math or code', item.line);
       }
     }
+  }
+
+  /**
+   * The directives written in a slide's groups (shows, hides, animations, effects, transforms,
+   * next and skip-next) belong to the slide's timeline: they go to the slide's items, after the
+   * group that held them, in the order they were written, their steps already counted where they
+   * stood.
+   */
+  static _hoistDirectives(slide: SlideSpec): void {
+    const directive = (item: SlideItem) => item instanceof EventSpec || item instanceof ActionSpec || item instanceof NextSpec || item instanceof SkipNextSpec;
+    const drain = (group: GroupSpec): SlideItem[] => {
+      const out: SlideItem[] = [];
+      const kept: SlideItem[] = [];
+      for (const member of group.items) {
+        if (directive(member)) out.push(member);
+        else {
+          kept.push(member);
+          if (member instanceof GroupSpec) out.push(...drain(member));
+        }
+      }
+      group.items.splice(0, group.items.length, ...kept);
+      return out;
+    };
+    const items: SlideItem[] = [];
+    for (const item of slide.items) {
+      items.push(item);
+      if (item instanceof GroupSpec) items.push(...drain(item));
+    }
+    slide.items.splice(0, slide.items.length, ...items);
+  }
+
+  /**
+   * An include in a group stands in the group's frame and shows with it: it is visited once the
+   * group is shown, and shows no preview before (a preview shows from the start).
+   */
+  static _checkNestedIncludes(slide: SlideSpec): void {
+    const walk = (group: GroupSpec, appearing: number): void => {
+      for (const member of group.items) {
+        if (member instanceof GroupSpec) walk(member, Math.max(appearing, elementStep(member.attributes, member.line)));
+        if (!(member instanceof IncludeSpec)) continue;
+        if (appearing > 0 && member.attributes.preview === 'true') {
+          throw new MarkupError(`#${member.target} shows a preview from the start, but its group appears at step ${appearing}: drop the preview, or show the group from the start`, member.line);
+        }
+        if ('step' in member.attributes && stepValue(member.attributes, 'step', member.line) < appearing) {
+          throw new MarkupError(`#${member.target} would be visited at step ${member.attributes.step}, before its group appears at step ${appearing}`, member.line);
+        }
+      }
+    };
+    for (const item of slide.items) if (item instanceof GroupSpec) walk(item, Math.max(0, elementStep(item.attributes, item.line)));
   }
 
   /**
@@ -2655,6 +2712,32 @@ export class ASTTransformer {
     };
     // Each step remembers the first line that names it, so an editor can find the stop of a line.
     const noteLine = (step: number, line: number) => lines.set(step, Math.min(lines.get(step) ?? Infinity, line));
+    // The members of a group, at any depth: one shown with its group (its step no later than the
+    // group's) changes nothing of its own, one shown later or hidden earlier does, in the group.
+    const members = (group: GroupSpec, appearing: number, hiding: number | null): void => {
+      for (const member of group.items) {
+        if (!(member instanceof ElementSpec)) continue;
+        const own = elementStep(member.attributes, member.line);
+        const appear = Math.max(own, appearing);
+        states.set(member.id, own <= appearing);
+        if (own > appearing) {
+          if (hiding !== null && own >= hiding) throw new MarkupError(`#${member.id} would appear at step ${own}, when its group is hidden (step ${hiding})`, member.line);
+          push(changes, own, ['show', member.id, member.line, member.attributes]);
+          noteLine(own, member.line);
+        }
+        let hides = hiding;
+        if ('hide' in member.attributes) {
+          const hide = stepValue(member.attributes, 'hide', member.line);
+          if (hide <= appear) throw new MarkupError("hide must be later than the element's appearance step", member.line);
+          if (hiding === null || hide < hiding) {
+            push(changes, hide, ['hide', member.id, member.line, member.attributes]);
+            noteLine(hide, member.line);
+            hides = hide;
+          }
+        }
+        if (member instanceof GroupSpec) members(member, appear, hides);
+      }
+    };
     for (const item of slide.items) {
       if (item instanceof ElementSpec) {
         const appear = elementStep(item.attributes, item.line);
@@ -2663,12 +2746,15 @@ export class ASTTransformer {
         states.set(item.id, appear <= 0);
         if (appear > 0) push(changes, appear, ['show', item.id, item.line, item.attributes]);
         noteLine(Math.max(0, appear), item.line);
+        let hiding: number | null = null;
         if ('hide' in item.attributes) {
           const hide = stepValue(item.attributes, 'hide', item.line);
           if (hide <= appear) throw new MarkupError("hide must be later than the element's appearance step", item.line);
           push(changes, hide, ['hide', item.id, item.line, item.attributes]);
           noteLine(hide, item.line);
+          hiding = hide;
         }
+        if (item instanceof GroupSpec) members(item, appear, hiding);
       } else if (item instanceof EventSpec) {
         if (item.step === 0) throw new MarkupError('Visibility event steps must be at least one', item.line);
         // A directive's own timing and style win over the element's defaults.
@@ -2701,22 +2787,21 @@ export class ASTTransformer {
       }
     }
     let last = Math.max(0, ...changes.keys(), ...nextSteps, ...skipSteps);
-    const explicitVisits = slide.items
-      .filter((item): item is IncludeSpec | CodeSlideSpec => (item instanceof IncludeSpec || item instanceof CodeSlideSpec) && 'step' in item.attributes)
-      .map((item) => stepValue(item.attributes, 'step', item.line));
+    const children = placedChildren(slide.items);
+    const explicitVisits = children
+      .filter(([, item]) => 'step' in item.attributes)
+      .map(([, item]) => stepValue(item.attributes, 'step', item.line));
     last = Math.max(last, ...explicitVisits);
-    slide.items.forEach((item, index) => {
-      if (item instanceof IncludeSpec || item instanceof CodeSlideSpec) {
-        let number: number;
-        if ('step' in item.attributes) number = stepValue(item.attributes, 'step', item.line);
-        else {
-          last += 1;
-          number = last;
-        }
-        push(visits, number, childKey(index, item));
-        noteLine(number, item.line);
+    for (const [index, item] of children) {
+      let number: number;
+      if ('step' in item.attributes) number = stepValue(item.attributes, 'step', item.line);
+      else {
+        last += 1;
+        number = last;
       }
-    });
+      push(visits, number, childKey(index, item));
+      noteLine(number, item.line);
+    }
     const result: AnimationStep[] = [];
     const numbers = new Set<number>([...changes.keys(), ...visits.keys(), ...nextSteps, ...skipSteps, ...[...nextSteps].map((n) => n + 1)]);
     for (const number of [...numbers].sort((a, b) => a - b)) {
@@ -2768,8 +2853,41 @@ export class ASTTransformer {
   }
 }
 
-/** What an element of a group may reference, said when it references more. */
-const REACH = 'an element may reference the elements of its own group (of its slide, outside groups) and of the groups inside it, at any depth, but not those of an enclosing or a neighbouring group, whose coordinates are not its own';
+/**
+ * Whether a group stands by its origin at a point given before its members are placed: by `x` and
+ * `y`, or by `at=` a point or an element, with no anchor but its origin, no relative placement, no
+ * scale and no turn. Its members may then reference what is outside it, which is placed first.
+ */
+function pinned(group: ElementSpec): boolean {
+  const attrs = group.attributes;
+  if (Object.keys(attrs).some((key) => POSITION_REFERENCES.has(key))) return false;
+  if ('scale' in attrs && Number(attrs.scale) !== 1) return false;
+  if ('angle' in attrs && Number(attrs.angle) !== 0) return false;
+  if (attrs.anchor !== undefined && attrs.anchor !== 'origin') return false;
+  if ('at' in attrs) {
+    const at = parseAt(attrs.at, group.line);
+    // At a corner of the slide without an anchor, it would stand by that corner of its box.
+    if ('id' in at.target && at.target.id in SLIDE_CORNERS && at.anchor === null && attrs.anchor === undefined) return false;
+    return at.anchor === null || at.anchor === 'origin';
+  }
+  return 'x' in attrs && 'y' in attrs;
+}
+
+/**
+ * Why an element in scope `scope` may not reference one in scope `target`, or null when it may:
+ * what is in its own group or in groups inside it, at any depth, always; what is outside, when
+ * every group between the two is pinned (see pinned), since its members are then placed after it.
+ */
+function outside(scopeOf: ReadonlyMap<string, string>, elements: ReadonlyMap<string, ElementSpec>, target: string, scope: string): string | null {
+  for (let current = scope; !within(scopeOf, target, current); current = scopeOf.get(current) ?? '') {
+    const group = elements.get(current);
+    if (group && !pinned(group)) {
+      return `is outside the group #${group.id}, which must then stand by its origin at a point, placed by x and y or by at=, unscaled and unturned: its members are placed after what they reference, which needs the group's place first`;
+    }
+  }
+  return null;
+}
+
 
 /**
  * Whether an element in scope `inner` (the id of the group holding it, '' at the slide's top

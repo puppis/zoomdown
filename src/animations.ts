@@ -353,6 +353,60 @@ export class OpacityFade extends Animation {
   }
 }
 
+/**
+ * The opacities each part of a group member has of its own, while the member is hidden in its
+ * group (at opacity 0, still drawn with the group): the member's appearance brings them back.
+ */
+export const MEMBER_OPACITIES = new WeakMap<Mobject, Array<[Mobject, number]>>();
+
+/** Hide a member in its group: its parts at opacity 0, their own opacities kept for its appearance. */
+export function hideMember(mobject: Mobject): void {
+  if (!MEMBER_OPACITIES.has(mobject)) MEMBER_OPACITIES.set(mobject, mobject.getFamily().map((part) => [part, part.opacity]));
+  for (const part of mobject.getFamily()) part.opacity = 0;
+}
+
+/**
+ * A group member shown or hidden in its group, which stays drawn as a whole: its parts fade to their
+ * own opacities or to 0, and it never joins or leaves the slide's objects, which would break the group
+ * up. Another style than a fade plays the named effect on the member, shown at its opacities.
+ */
+export class MemberFade extends Animation {
+  private _own: Array<[Mobject, number]> | null = null;
+  private readonly _inner: Animation | null;
+
+  constructor(mobject: Mobject, readonly entering: boolean, options: AnimationTiming = {}, style = 'fade') {
+    super(mobject, timing(options));
+    this._inner = style === 'fade' || !style ? null : makeEffect(style, mobject, options);
+    if (this._inner) this._inner.remover = false;
+  }
+
+  override begin(): void {
+    super.begin();
+    // The opacities to show it at: kept while it was hidden, else those it has now.
+    this._own ??= MEMBER_OPACITIES.get(this.mobject) ?? this.mobject.getFamily().map((part) => [part, part.opacity]);
+    if (!this.entering) MEMBER_OPACITIES.set(this.mobject, this._own);
+    if (this._inner) {
+      if (this.entering) this._set(1);
+      this._inner.begin();
+    } else this.interpolate(0);
+  }
+
+  private _set(factor: number): void {
+    for (const [part, own] of this._own ?? []) part.opacity = own * factor;
+  }
+
+  interpolate(alpha: number): void {
+    if (this._inner) this._inner.interpolate(alpha);
+    else this._set(this.entering ? alpha : 1 - alpha);
+  }
+
+  override finish(): void {
+    if (this._inner) this._inner.finish();
+    this._set(this.entering ? 1 : 0);
+    super.finish();
+  }
+}
+
 /** The animation of an element's appearance: a fade, or the named style. */
 export function enterAnimation(style: string, mobject: Mobject, options: AnimationTiming = {}): Animation {
   if (style === 'fade' || !style) return new OpacityFade(mobject, true, options);

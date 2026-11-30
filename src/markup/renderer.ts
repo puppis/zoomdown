@@ -481,16 +481,59 @@ type EdgeMobject = Mobject & { markupEdge?: string };
  * `#TOPRIGHT`, `#BOTTOMLEFT`, `#BOTTOMRIGHT` and `#CENTER`, for a canvas of this size.
  */
 export function slideEdges(width: number, height: number): Map<string, Mobject> {
-  const [w, h] = [width / 2, height / 2];
+  return frameEdges(slideFrame(width, height), width, height);
+}
+
+/**
+ * The edges, corners and center of a frame `width` by `height` from the frame's origin, its
+ * top-left corner (a slide's canvas, a group's frame), as lines and points of the canvas.
+ */
+export function frameEdges(frame: Frame, width: number, height: number): Map<string, Mobject> {
+  const point = (x: number, y: number): [number, number] => {
+    const at = onCanvas(frame, [x, y]);
+    return [at[0], at[1]];
+  };
+  const [left, right, top, bottom] = [0, width, 0, height];
   const ends: Record<string, [[number, number], [number, number]]> = {
-    TOP: [[-w, h], [w, h]], BOTTOM: [[-w, -h], [w, -h]], LEFTMOST: [[-w, -h], [-w, h]], RIGHTMOST: [[w, -h], [w, h]], CENTER: [[0, 0], [0, 0]],
-    TOPLEFT: [[-w, h], [-w, h]], TOPRIGHT: [[w, h], [w, h]], BOTTOMLEFT: [[-w, -h], [-w, -h]], BOTTOMRIGHT: [[w, -h], [w, -h]],
+    TOP: [point(left, top), point(right, top)], BOTTOM: [point(left, bottom), point(right, bottom)],
+    LEFTMOST: [point(left, bottom), point(left, top)], RIGHTMOST: [point(right, bottom), point(right, top)],
+    CENTER: [point(width / 2, height / 2), point(width / 2, height / 2)],
+    TOPLEFT: [point(left, top), point(left, top)], TOPRIGHT: [point(right, top), point(right, top)],
+    BOTTOMLEFT: [point(left, bottom), point(left, bottom)], BOTTOMRIGHT: [point(right, bottom), point(right, bottom)],
   };
   return new Map(Object.entries(ends).map(([name, [a, b]]) => {
     const line = new Line({ start: [a[0], a[1], 0], end: [b[0], b[1], 0] }) as EdgeMobject;
     line.markupEdge = name;
     return [name, line];
   }));
+}
+
+/**
+ * Scale an object `factor` times about a point, its geometry baked in: the engine keeps a scale as
+ * a transform, which a rectangle's and an arc's sizes do not see (their width, height and radius are
+ * their own), so those are set again.
+ */
+export function scaleAbout(obj: Mobject, factor: number, about: [number, number, number]): void {
+  // An arc is made again from its radius: then put where its box goes.
+  const arcs = obj.getFamily().filter((part): part is Arc => part instanceof Arc).map((arc) => ({ arc, center: arc.getCenter(), radius: arc.getRadius() }));
+  obj.scale(factor, { aboutPoint: about });
+  obj.normalizeTransform();
+  for (const part of obj.getFamily()) {
+    if (part instanceof Rectangle) {
+      const sized = part as unknown as { _width: number; _height: number };
+      sized._width *= factor;
+      sized._height *= factor;
+    }
+  }
+  for (const { arc, center, radius } of arcs) {
+    arc.setRadius(radius * factor);
+    arc.moveTo([about[0] + (center[0] - about[0]) * factor, about[1] + (center[1] - about[1]) * factor, center[2]]);
+  }
+}
+
+/** Whether an object stands for an edge, a corner or the center of a slide or a group. */
+export function isEdge(obj: Mobject): boolean {
+  return (obj as EdgeMobject).markupEdge !== undefined;
 }
 
 /** Apply nextTo/alignTo placement in the owning slide's logical coordinates. */

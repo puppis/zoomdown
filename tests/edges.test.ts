@@ -76,15 +76,17 @@ describe('the edges of the slide', () => {
     expect(element(s, 'n').getLeft()[0]).toBeGreaterThan(element(s, 'f').getRight()[0]);
   });
 
-  it('are reserved, refused inside groups, and no text to share a baseline with', () => {
+  it('are reserved, a group\'s own inside it, and no text to share a baseline with', () => {
     const parse = (body: string) => () => new MarkupParser().parse(`::: slide {#s}\n${body}\n:::`);
     expect(parse('[x]{#TOP}')).toThrow(/TOP is reserved: #TOP names the slide's top edge/);
     expect(parse('[x]{#LEFTMOST}')).toThrow(/#LEFTMOST names the slide's left edge/);
     expect(parse('[x]{#CENTER}')).toThrow(/#CENTER names the slide's center/);
     expect(parse('[x]{#BOTTOMRIGHT}')).toThrow(/BOTTOMRIGHT is reserved: #BOTTOMRIGHT names the slide's bottom-right corner/);
     expect(() => new MarkupParser().parse('::: slide {#BOTTOM}\nx\n:::')).toThrow(/BOTTOM is reserved/);
-    expect(parse('::: group {#g}\n[x]{above=#BOTTOM}\n:::')).toThrow(/#BOTTOM names the slide's bottom edge, which an element inside a group cannot reference: place the group instead/);
-    expect(parse('::: group {#g}\n[x]{at=#TOPLEFT}\n:::')).toThrow(/#TOPLEFT names the slide's top-left corner, which an element inside a group/);
+    // Inside a group they are the group's frame's, whose bottom needs a height.
+    expect(parse('::: group {#g}\n[x]{above=#BOTTOM}\n:::')).toThrow(/#BOTTOM names the bottom edge of the group #g, whose frame needs a height/);
+    expect(parse('::: group {#g height=3}\n[x]{above=#BOTTOM}\n:::')).not.toThrow();
+    expect(parse('::: group {#g}\n[x]{at=#TOPLEFT}\n:::')).not.toThrow();
     expect(parse('::: group {#g above=#BOTTOM}\nx\n:::')).not.toThrow();
     expect(parse('[x]{baseline-aligned=#TOP}')).toThrow(/baseline-aligned must reference text, math or code, not the slide's top edge/);
     expect(parse('[x]{at=left-baseline:#TOP.baseline}')).toThrow(/#TOP takes a box anchor/);

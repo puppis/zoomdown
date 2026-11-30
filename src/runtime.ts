@@ -483,6 +483,12 @@ export class RevealOp implements Op {
   reset(): void {}
 }
 
+/** Add a slide's child viewports to its local scene, but those drawn already as part of a group. */
+function addViewports(ctx: LocalScene, slide: Slide): void {
+  const family = new Set(ctx.getMobjectFamilyMembers());
+  ctx.add(...slide._children.map((child) => child.viewport as Rectangle).filter((viewport) => !family.has(viewport)));
+}
+
 /** Execute an operation to completion without rendering. */
 export function runInstantly(op: Op): void {
   op.begin();
@@ -1109,8 +1115,9 @@ export class Presenter {
       const before = slide.children.length;
       if (!skipBuilds || this._drawn(slide)) await slide.build(ctx);
       total += countSubtrees(slide.children.slice(before));
-      // Viewports belong to the parent canvas; they are ordinary animatable local objects.
-      ctx.add(...slide._children.map((child) => child.viewport as Rectangle));
+      // Viewports belong to the parent canvas; they are ordinary animatable local objects (one in a
+      // group is drawn with it already: adding it alone would break the group up).
+      addViewports(ctx, slide);
       await ctx.awaitAssets();
       slide._frozen = true;
       ctx.phase = 'ready';
@@ -1124,7 +1131,7 @@ export class Presenter {
         if (this._drawn(slide)) continue;
         if (!skipBuilds) {
           ctx.clear();
-          ctx.add(...slide._children.map((child) => child.viewport as Rectangle));
+          addViewports(ctx, slide);
         }
         ctx.leaveOut(slide.parent?.onlyThis ?? false);
       }

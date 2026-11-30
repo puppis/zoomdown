@@ -910,18 +910,38 @@ A caption {below=#c}
 ```
 
 A group lays out its members in coordinates of its own, flow starting at the local origin
-`(0,0)`, and is then one element: positioned, shown, hidden, animated and enclosed as a whole.
-Members are elements, shapes, connections, attachments and nested groups; includes, subslides
-and step directives are not allowed inside, and members take no `step`, `hide`, `focus-only`
-or `play` of their own. Relative references stay within a group.
+`(0,0)`, `y` downward, and is then one element: positioned, shown, hidden, animated and enclosed
+as a whole. Its members are elements, shapes, connections, attachments, nested groups and includes
+(a slide written in code stands at its slide's top level), and the directives written in it play
+on its slide's timeline.
+
+- **Steps.** A member takes `step`, `hide`, `enter`, `exit`, `play` and the timing options of its
+  own: it shows in its group at its step, the group staying one element, and hides at its `hide`.
+  One whose step is not later than the group's shows with it; none shows while the group is
+  hidden. With sequential steps the members count on from the group's step, and what follows the
+  group goes on from the last of theirs. `[[show]]`, `[[hide]]`, `[[animate]]` and the other
+  directives may target a member. `focus-only` is the group's alone.
+- **Includes.** An include stands in the group's frame and moves, turns and fades with it; the
+  camera finds its view where it is when the slide is visited, once the group shows. It shows no
+  preview before its group does.
+- **References.** A member may reference the members of its group and of the groups inside it. It
+  may reference what is outside the group too, when the group stands by its origin at a point
+  given before its members are placed: `x` and `y`, or `at=` a point or an element, with no other
+  anchor, no relative placement, no `scale` and no `angle`; the group is then made after what its
+  members reference. Elements outside a group may reference its members, at any depth.
+- **Frame.** Inside a group `#TOP`, `#TOPLEFT` and `#TOPRIGHT` name its frame's top edge and
+  corners, `width` wide; with a `height`, `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER` and the
+  bottom corners too.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
 | `id` | identifier | `element-N` | members are named `id.element-N` when they have no id |
 | `x`, `y` | units | flow | place the group's origin, unless `anchor` names another point |
 | `anchor` | the anchors, or `origin` | `origin` | `origin` is the local (0, 0), where the members' flow starts |
-| `width` | units | the available width | the flow width inside the group |
-| `at`, `dx`, `dy`, `buff`, the relative references, `angle`, `class`, `opacity`, `step`, `hide`, `enter`, `exit`, `run-time`, `lag`, `focus-only`, `href` | | | as for elements; a group turns about its origin |
+| `width` | units | the available width | the flow width inside the group, the width of its frame |
+| `height` | units | | the height of its frame, for `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER` and the bottom corners inside it |
+| `scale` | positive number | 1 | the size of one of its units in its slide's, about its origin: `0.5` draws it half as large |
+| `at`, `dx`, `dy`, `buff`, the relative references, `angle`, `class`, `opacity`, `step`, `hide`, `enter`, `exit`, `run-time`, `lag`, `focus-only`, `href` | | | as for elements; a group turns about its center, or the anchor it names |
 | `font-size`, `font`, `color`, `line-height` | | | passed to the members, nested groups included, that take them and do not set their own (a shape takes the color only), as CSS inherits them |
 | `tremble`, `tremble-amplitude`, `tremble-rate` | | | shake the group's geometry |
 
@@ -1206,7 +1226,8 @@ With `layout.steps: sequential`, steps follow the source: an element or a direct
 after that one, an explicit `step=N` (`step=0` included) is taken by the elements after it without
 a step, and `hide=+` is the click after the element's own step. A child without `step` is visited
 at the click after the element before it. Captions (`step=-1`) and `focus-only` decorations
-without a step are left out of the count, and group members take no step. `+` is refused without
+without a step are left out of the count, and a group's members count on from the group's step,
+what follows the group going on from the last of theirs. `+` is refused without
 sequential steps. See [Steps that follow the source](fragments.html#steps-that-follow-the-source).
 
 ### [[show]] and [[hide]]
@@ -1491,8 +1512,11 @@ file or snippet) it comes from. Besides the constraints listed above, the parser
   a position (`x`, `y`, `at`, `anchor`, a relative placement) on what a layout places; `span` on
   anything a grid does not hold; `[[show]]`, `[[hide]]` or `[[animate]]` aimed at a layout;
 - a former spelling (see [Former spellings](#former-spellings)), with the new one in the message;
-- an `element` container around anything but a table; a group holding an include, a subslide
-  or a directive; a group member with `step`, `hide`, `focus-only` or `play`;
+- an `element` container around anything but a table; a group holding a slide written in code;
+  a group member with `focus-only`, or shown at a step when its group is hidden; an include in a
+  group with a preview or a visit before the group shows; a member referencing what is outside a
+  group that does not stand by its origin at a point; `#BOTTOM`, `#CENTER` and the sides inside
+  a group without a `height`;
 - an unknown attribute, a duplicate one, a malformed value, an unknown color, an unknown style
   class, an unknown anchor, a baseline anchor on anything but text, `origin` on anything but
   a group;
