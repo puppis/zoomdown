@@ -8,7 +8,7 @@ export function deckKind(deckPath: string): 'markdown' | 'pdf' | 'module' | 'sla
 /** The manifest of a Slajdomat presentation given by its folder, its index.html or its manifest.json; null otherwise. */
 export function slajdomatManifestPath(path: string): string | null;
 export const LIBRARY_KINDS: ReadonlyArray<{ key: string; folder: string | null; modules: boolean }>;
-export function deckFolders(deckPath: string): Promise<{ paths: string[]; artworks: string[]; fonts: string[]; effects: string[]; charts: string[]; languages: string[]; codeThemes: string[]; themes: string[]; slides: string[]; directives: string[]; snippets: string[]; transitions: string[]; all: string[]; extended: string[] }>;
+export function deckFolders(deckPath: string): Promise<{ paths: string[]; artworks: string[]; fonts: string[]; effects: string[]; charts: string[]; languages: string[]; codeThemes: string[]; themes: string[]; slides: string[]; directives: string[]; components: string[]; transitions: string[]; all: string[]; extended: string[] }>;
 /** The settings of a Markdown deck on disk: its front matter over the files it extends, paths absolute; the Markdown with its front matter blank; the files extended. */
 export function deckSettings(deckPath: string): Promise<{ settings: import('../src/markup/frontmatter.mjs').DeckSettings; body: string; extended: string[] }>;
 /** What a preview reloads for: the files the deck's pages opened since the last reload, its source and the files it extends, its library folders and --watch paths. */

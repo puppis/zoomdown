@@ -1,11 +1,11 @@
 ---
 title: Extending a deck
-description: Folders next to the Markdown that add to the player by name, without touching it: snippets, directives, fonts, effects, camera transitions, chart types and data, languages, code themes, themes, artworks and slide classes.
+description: Folders next to the Markdown that add to the player by name, without touching it: components, directives, fonts, effects, camera transitions, chart types and data, languages, code themes, themes, artworks and slide classes.
 ---
 
 A deck extends the player by putting files in folders next to its Markdown. Each folder holds
-one kind of thing, one file per name, and the name is what the Markdown says: `[[snippet: card …]]`
-expands `snippets/card.zd`, `[[gauge: …]]` draws with `directives/gauge.ts`, `[[effect: pulse …]]`
+one kind of thing, one file per name, and the name is what the Markdown says: `[[card: …]]`
+uses `components/card.zd`, `[[gauge: …]]` draws with `directives/gauge.ts`, `[[effect: pulse …]]`
 plays `effects/pulse.ts`, `transition=swoop` moves the camera with `transitions/swoop.ts`,
 `type=donut` draws with `charts/donut.ts`, `` ```zig `` colors with `languages/zig.json`, and
 `font: Inter` loads `fonts/Inter.woff2`. Nothing registers
@@ -17,7 +17,7 @@ files copied into the folder export or embedded in the single file.
 ```text
 talk/
 ├── slides.zd
-├── snippets/        card.zd             [[snippet: card id=one title="…"]]
+├── components/      card.zd             [[card: id=one title="…"]]
 ├── directives/      gauge.ts            [[gauge: #g level=0.7]]
 ├── fonts/           Inter.woff2, Inter-Bold.woff2, Inter-Italic.woff2, Inter-BoldItalic.woff2
 ├── effects/         pulse.ts            [[effect: pulse #id, step=N]], enter=pulse
@@ -31,39 +31,41 @@ talk/
 ```
 
 The standard folders are found on their own. The front matter names further ones under the same
-keys (`snippets`, `directives`, `fonts`, `effects`, `transitions`, `charts`, `languages`,
+keys (`components`, `directives`, `fonts`, `effects`, `transitions`, `charts`, `languages`,
 `code-themes`, `themes`, `artworks`, `slides`), relative to the file that names them, so a library
 shared between talks lives once: `effects: ../shared/effects`, or the same line in a file the
 talks extend ([Configuration](configuration.html#shared-settings)). The `paths` folders are
 searched last for every kind. Modules may import `manim-web` and `zoomdown` as
 [code-authored slides](code-slides.html) do, and need no `node_modules` of their own.
 
-## Snippets
+## Components
 
 ```markdown
-::: snippet card
+::: component card {note="A detail follows."}
 ::: slide {#{{id}} width=20}
 ## {{title}}
 
-[{{note|A detail follows.}}]{#{{id}}-note x=1 y=8.625 font-size=22 color=GRAY}
+[{{note}}]{#{{id}}-note x=1 y=8.625 font-size=22 color=GRAY}
 
 [[include: #{{id}}-detail at=center:(14,6.625) width=8 preview=true]]
 :::
 :::
 
-[[snippet: card id=intro title="Where we start"]]
-[[snippet: card id=method title="How it works" note="Three steps, one slide each."]]
+[[card: id=intro title="Where we start"]]
+[[card: id=method title="How it works" note="Three steps, one slide each."]]
 ```
 
-A snippet is markup written once and used many times: a `::: snippet name` block anywhere in
-the document (or an imported file), or the file `snippets/name.zd` (`snippets/name.md` is found too). `[[snippet: name key=value …]]`
-on a line of its own is replaced by the snippet's lines before anything is parsed, with every
-`{{key}}` filled from the attributes of the use; `{{key|default}}` has a value when the use gives
-none, and a key with neither is an error that names the snippet. A snippet may hold whole slides,
-as above, or a few elements inside one; it may use imports and other snippets, and the ids it
-needs come from its attributes, so two uses never collide. Errors inside a snippet name the block
-and its line. Snippets need no code: they are the way to repeat a slide skeleton, a framed child
-with its caption, or a footer.
+A component is markup written once and used many times: a `::: component name {key=default …}`
+block anywhere in the document (or an imported file), or the file `components/name.zd`
+(`components/name.md` is found too), which holds such a block or the body alone. `[[name: key=value
+…]]` on a line of its own, or a `::: name {…}` container whose lines fill `{{content}}`, is
+replaced by the component's lines before anything is parsed, with every `{{key}}` filled from the
+use, else from the definition's default; a key with neither is an error that names the
+component. The use's other attributes (an `#id`, classes, a position, steps) go on the body's
+element, or on a group holding a body of several, whose ids are then its own. A component may
+hold whole slides, as above, or a few elements inside one; it may use imports and other
+components. Errors inside a component name the block and its line. Components need no code: they
+are the way to repeat a slide skeleton, a framed child with its caption, or a footer.
 
 ## Directives
 

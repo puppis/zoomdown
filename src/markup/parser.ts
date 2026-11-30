@@ -1231,7 +1231,7 @@ export class MarkupParser {
       if (custom) {
         // A directive of the deck's own, drawn by a module of its directives folders when the deck is built.
         const [, name, value] = custom;
-        if (name === 'snippet') throw new MarkupError(`Unknown snippet: no ::: snippet block defines ${value.trim().split(/\s+/)[0]} and no snippets folder has it`, line);
+        if (name === 'snippet') formerSpelling(`"[[snippet: ${value.trim().split(/\s+/)[0]} …]]" is now written [[${value.trim().split(/\s+/)[0]}: …]], a use of a component`, line);
         const attrs = parseAttributes(value, line, { commas: true });
         items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length - containers + 1}`, 'custom', [], attrs, name, line));
         index += 1;

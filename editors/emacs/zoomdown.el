@@ -110,7 +110,7 @@ Starts the Emacs server when it is not running, so that emacsclient can reach th
               (format "--socket-name=%s" server-name)))))
 
 (defconst zoomdown--container-kinds
-  '("slide" "styles" "group" "element" "align" "grid" "stack" "columns" "column" "multicol" "graph" "timeline" "notes" "snippet")
+  '("slide" "styles" "group" "element" "align" "grid" "stack" "columns" "column" "multicol" "graph" "timeline" "notes" "component" "slot")
   "The kinds of `:::' containers.")
 
 (defconst zoomdown-font-lock-keywords

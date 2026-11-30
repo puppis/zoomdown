@@ -1,7 +1,7 @@
 # ZoomDown markup 2: design
 
-Status: proposal, 2026-11-29. Phases A (§5), B (§2, §3), C (§4) and F (§8) are implemented; the
-rest is not yet. It answers the five proposed
+Status: proposal, 2026-11-29. Phases A (§5), B (§2, §3), C (§4), D (§6) and F (§8) are
+implemented; the rest is not yet. It answers the five proposed
 improvements (containers, layouts, syntax, components, unifying abstractions) with a concrete
 model, concrete syntax, a migration path and a list of decisions to take before any code is
 written. Numbers of uses come from the thirteen Distributed Systems decks and the tour.
@@ -329,7 +329,7 @@ rewrites of former spellings recognize what they rewrite, so they always run (D1
 | A (done) | Syntax (§5): `key=value` only, hyphenated directives, values and settings, fences, inline/block rule, `include` for code classes, `::: element` for tables; `zoomdown migrate` | medium | low | parse equivalence on every deck; refusals tested |
 | B (done) | Containers (§2, §3): one container model in parser and layout; lexical scope; member steps; includes and actions inside containers; `scale` | large | high (layout, camera into moving frames) | layout dumps before/after on every deck; render speed A/B of the tour |
 | C (done) | Layouts (§4): `stack`, `grid`, `columns`, `multicol`, `%` and `fr`; `align` on top; `tiles` migrated to `grid` | large | medium | new tests per layout; the 14 tiles migrated with layout dumps before/after; other decks unchanged |
-| D | Components (§6), snippets migrated | medium | medium | migration by parse equivalence |
+| D (done) | Components (§6), snippets migrated | medium | medium | migration by parse equivalence |
 | E | graph, timeline as generated containers (§7) | medium | medium | layout dumps of the 126 diagrams |
 | F (done) | Coordinates (§8): the origin at the top-left corner with y downward, one rule for a missing axis, the top-left anchor; `zoomdown migrate --from` | large | medium (every coordinate of every deck is rewritten) | layout dumps identical on every deck, the tour and the document; the migration's parse check |
 
@@ -375,6 +375,28 @@ member), `focus-only` on members, a member coming back with its group after the 
 and shown again (it comes back as it was when the group was first shown), and steps for the
 members of layout containers beyond what they had.
 
+D was built on 2026-11-30 as snippets were: a component's use is replaced by its body before
+parsing, line for line, so the ids the parser makes from lines (`graph-215`) stay where the deck
+expects them and a migrated snippet expands to the very text it did. What makes it a component:
+
+- `::: component name {key=default}` defines it (in the deck, an imported file, or
+  `components/name.zd`, which holds the block or the body alone; the `components:` setting names
+  library folders). Its parameters are the definition's keys and its body's placeholders.
+- `[[name: …]]` and `::: name {…} … :::` use it; a container's lines fill `{{content}}`, its
+  `::: slot name` blocks `{{name}}`.
+- The use's other attributes are the instance's: merged into the body's element when it holds one,
+  else on a group holding the body, whose ids it prefixes (`#head` is `#fermat.head`), named
+  `name-N` without an `#id`.
+- A component may not take a directive's or a container's name of the dialect; it hides a deck
+  directive of its name.
+- `zoomdown migrate` rewrites snippets as components (a former spelling, so without `--from`):
+  `{{key|default}}` becomes a default of the definition, `[[snippet: name …]]` `[[name: …]]`, and
+  an argument that filled no placeholder, which the snippet ignored, is dropped. The 4 snippets of
+  the Teaching decks (32 uses) and the tour's (34) expand as before.
+
+Not done: an unknown argument is not an error naming the component (it goes on the element, whose
+checks name it), and components are expanded before parsing rather than parsed.
+
 F touches where placement reads its numbers, not the container model, so it can come before or
 after B. It was built on 2026-11-30, after A and C: scopes carry a frame (`slideFrame`,
 `LOCAL_FRAME`, `onCanvas` in the renderer), the timeline's generator counts y downward and graph
@@ -401,9 +423,8 @@ Each comes with a recommendation.
 - **D3 tiles.** Decided: `::: tiles` goes, migrated to `::: grid` (14 uses in seven decks), so a
   grid of slides and a grid of anything else are one construction.
 - **D4 Scope.** Lexical (recommended), or strict as today with explicit paths.
-- **D5 Components.** `::: component name {params}` with `{{param}}`, `{{content}}` and
-  `::: slot`, used as `::: name {…}` or `[[name: …]]` (recommended); replace snippets entirely
-  (recommended).
+- **D5 Components.** Decided and built: `::: component name {params}` with `{{param}}`,
+  `{{content}}` and `::: slot`, used as `::: name {…}` or `[[name: …]]`, replacing snippets.
 - **D6 Captions.** Decided: `step=-1` stays.
 - **D7 subslide.** Drop it for `[[include: Name]]` (recommended), or keep both names.
 - **D8 element.** Keep `::: element` for tables only (recommended), or let tables take a trailing

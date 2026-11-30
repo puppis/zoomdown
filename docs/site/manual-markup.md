@@ -64,7 +64,7 @@ were written flush. Indenting the contents a little further than the fence shows
 
 Here the text is a paragraph and a list. As in Markdown, a line four spaces further in than its
 fence is code: `    **Las Vegas**` under a fence at the margin is shown as written, in the code
-font. The same holds for `::: notes`, `::: snippet` and `::: styles` blocks.
+font. The same holds for `::: notes`, `::: component` and `::: styles` blocks.
 
 ### Former spellings
 
@@ -85,9 +85,12 @@ Each spelling below is refused, with a message that gives the new one and the li
 | `::: {.group …}`, `::: {.element …}` | `::: group {…}`, `::: element {…}` |
 | `::: tiles {cols=3 width=3.2 buff=0.5}` | `::: grid {columns=3 column-width=3.2 gap=0.5}`: a [grid](#grid) holds anything, included slides among them |
 | `fontSize:`, `transitionTime:`, any setting in camelCase | `font-size:`, `transition-time:` |
+| `::: snippet name` with `{{key\|default}}` placeholders | `::: component name {key=default}` with `{{key}}` |
+| `[[snippet: name key=value]]` | `[[name: key=value]]` |
+| `snippets:` in the front matter, a `snippets/` folder | `components:`, a `components/` folder |
 
 `zoomdown migrate <deck> [parts…] [course.yaml] [--from VERSION]` rewrites a deck with its
-imported parts, its snippets and the YAML it extends: it reads every deck among the files before
+imported parts, its components and the YAML it extends: it reads every deck among the files before
 (the former spellings read as what replaced them, and with `--from` what changed meaning read as
 it was) and after, and writes nothing unless each makes the same document. Line numbers do not
 move, so the ids made from them (`graph-120`) stay valid.
@@ -173,8 +176,8 @@ listings. Formulas take the size of the text they sit in.
 ```
 
 A slide is a container opening with `::: slide {…}` and closing with a line holding `:::`.
-Everything in the document is inside a slide, except `::: styles` and `::: snippet` blocks,
-comments, imports and snippet uses. Nested containers close with their own `:::`, so a slide
+Everything in the document is inside a slide, except `::: styles` and `::: component` blocks,
+comments, imports and component uses. Nested containers close with their own `:::`, so a slide
 may hold `::: group`, `::: element` and `::: notes` blocks.
 
 | Attribute | Values | Default | Meaning |
@@ -295,27 +298,48 @@ and `class`. The same names may be defined under `styles` in the front matter, a
 strings or maps; the `::: styles` definition wins. How styles are applied is under
 [Style roles and classes](#style-roles-and-classes).
 
-### ::: snippet and [[snippet]]
+### ::: component and its uses
 
-```markdown
-::: snippet card
+````markdown
+::: component card {note="A note"}
 ::: slide {#{{id}} width=20}
 ## {{title}}
-[{{note|A note}}]{#{{id}}-note x=10 y=7.625}
+[{{note}}]{#{{id}}-note x=10 y=7.625}
 :::
 :::
 
-[[snippet: card id=one title="First"]]
-```
+[[card: id=one title="First"]]
 
-A snippet is markup written once and expanded wherever `[[snippet: name key=value …]]` stands
-on a line of its own, before anything is parsed. It is defined in a `::: snippet name` block
-anywhere (in the document or an imported file), whose lines run to the `:::` that closes it,
-nested containers included, or in `snippets/name.zd`. Placeholders `{{key}}` take the
-attribute of the use; `{{key|default}}` has a value when the use gives none; a key with
-neither is an error naming the snippet. Snippets may use imports and other snippets, eight
-levels deep; a snippet that uses itself is an error. Errors inside an expansion name the block
-and its line.
+::: component theorem {kind=Theorem title=""}
+**{{kind}}** {{title}}
+
+{{content}}
+:::
+
+::: theorem {#fermat title="(Fermat)" x=1 y=2 step=1}
+No three positive integers satisfy $a^n + b^n = c^n$ for $n > 2$.
+:::
+````
+
+A component is markup written once and used wherever `[[name: key=value …]]` stands on a line
+of its own, or a `::: name {…}` container: its body, its placeholders filled, takes the use's place
+before anything is parsed. It is defined in a `::: component name {key=default …}` block anywhere
+(in the document or an imported file), whose lines run to the `:::` that closes it, nested
+containers included, or in `components/name.zd`, which holds such a block or the body alone.
+
+- **Parameters** are the keys of its definition, with their defaults, and its body's
+  placeholders. `{{key}}` takes the use's value, else the default; a key with neither is an error
+  naming the component.
+- **Content and slots.** Used as a container, what the use holds fills `{{content}}`, and its
+  `::: slot name … :::` blocks fill `{{name}}`. A directive's use gives `content="…"`.
+- **The instance.** The use's other attributes (`#id`, classes, placement, steps) go on the body's
+  element when it holds one, merged over its own; a body of several elements is held in a group
+  that takes them, its ids its own: `#head` in the body is `#fermat.head` on the slide, so two
+  uses never collide (an instance without `#id` is `name-N`).
+- A component's name is no directive's or container's of the dialect; one of the deck's own
+  directives with its name is hidden by it. Components may use imports and other components,
+  eight levels deep; one that uses itself is an error. Errors inside an expansion name the block
+  and its line.
 
 ### ::: notes
 
@@ -1431,7 +1455,7 @@ styles:
 | `theme` | name or list | themes applied under the deck's own settings |
 | `extends` | path | a `.zd` or `.md` file (its front matter) or a `.yaml`/`.yml` file (all settings) this one builds on, below |
 | `paths` | folder or list of folders | searched, after the Markdown's own folder, for imports, images, videos, pages and data files |
-| `artworks`, `fonts`, `effects`, `transitions`, `charts`, `languages`, `code-themes`, `themes`, `slides`, `directives`, `snippets` | folder or list of folders | the deck's library, besides the folder of the same name next to the Markdown (`code-themes/` for `code-themes`); see [Extending a deck](extending.html) |
+| `artworks`, `fonts`, `effects`, `transitions`, `charts`, `languages`, `code-themes`, `themes`, `slides`, `directives`, `components` | folder or list of folders | the deck's library, besides the folder of the same name next to the Markdown (`code-themes/` for `code-themes`); see [Extending a deck](extending.html) |
 
 ### extends
 
@@ -1487,7 +1511,7 @@ Next to the Markdown, each of these folders extends the player by name when it e
 the folders the settings above list: `artworks/` (`name.svg`, `name.ts`), `fonts/`
 (`Family.woff2` and `-Bold`, `-Italic`, `-BoldItalic`), `effects/`, `transitions/`, `charts/`,
 `directives/`, `slides/` (modules), `languages/` (`lang.json`), `code-themes/` (`name.json`),
-`themes/` (`name.zd`), `snippets/` (`name.zd`; for both, a `name.md` is found too). The `paths` folders are
+`themes/` (`name.zd`), `components/` (`name.zd`; for both, a `name.md` is found too). The `paths` folders are
 searched last for every kind. [Extending a deck](extending.html) describes each file format.
 
 ### Theme files
@@ -1501,7 +1525,7 @@ override earlier ones; the deck's own settings override them all.
 ## Errors
 
 A document that breaks a rule does not build; the message names the line (and the imported
-file or snippet) it comes from. Besides the constraints listed above, the parser rejects:
+file or component) it comes from. Besides the constraints listed above, the parser rejects:
 
 - a slide without `#id`, a duplicate slide or element id, an invalid identifier;
 - a document without slides, or whose slides include one another in a cycle;
@@ -1531,5 +1555,5 @@ file or snippet) it comes from. Besides the constraints listed above, the parser
   URL, `play=` on a still image;
 - a chart without rows, with rows and `src=` both, with a type, color or bound that is not
   valid; a table with an unknown `rules`;
-- an effect, enter or exit style, camera transition, chart type, directive, artwork, snippet
+- an effect, enter or exit style, camera transition, chart type, directive, artwork
   or theme that is neither built in nor found in the deck's folders.

@@ -88,8 +88,8 @@ export interface MarkupDeckOptions {
   slides?: string[];
   /** Folders with directive modules for `[[name: …]]` the dialect does not know; `directives/` next to the document is searched anyway. */
   directives?: string[];
-  /** Folders with snippets, `name.zd` or `name.md` with `{{placeholders}}`, for `[[snippet: name …]]`; `snippets/` next to the document is searched anyway. */
-  snippets?: string[];
+  /** Folders with components, `name.zd` or `name.md` (a `::: component name {…}` block, or its body), for `[[name: …]]`; `components/` next to the document is searched anyway. */
+  components?: string[];
   /** Folders with camera transition modules for `transition=name`; `transitions/` next to the document is searched anyway. */
   transitions?: string[];
   effectModules?: Record<string, EffectModule>;
@@ -169,7 +169,7 @@ function libraryFolders(options: MarkupDeckOptions) {
     themes: kind(options.themes, 'themes'),
     slides: kind(options.slides, 'slides'),
     directives: kind(options.directives, 'directives'),
-    snippets: kind(options.snippets, 'snippets'),
+    components: kind(options.components, 'components'),
     transitions: kind(options.transitions, 'transitions'),
   };
 }
@@ -434,9 +434,9 @@ export function markupDeck(options: MarkupDeckOptions): ResolvedDeck {
       const { paths } = folders;
       const read = libraryReader(options, base, paths);
       const expanded = await expandImports(source as string, {
-        snippet: async (name) => {
-          const found = await readMarkup(read, name, folders.snippets);
-          return found && { text: found.text, file: `snippets/${found.file}` };
+        component: async (name) => {
+          const found = await readMarkup(read, name, folders.components);
+          return found && { text: found.text, file: `components/${found.file}` };
         },
         load: async (path) => {
           const clean = path.replace(/^\.\//, '');

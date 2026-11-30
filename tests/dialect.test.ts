@@ -56,10 +56,10 @@ describe('fences', () => {
     expect(group.items[1].line).toBe(5);
   });
 
-  it('of notes and snippets are read relative to their fence as well', async () => {
+  it('of notes and components are read relative to their fence as well', async () => {
     const slide = new MarkupParser().parse('::: slide {#s}\nText\n\n  ::: notes\n    Say *twelve*.\n  :::\n:::').slides[0];
     expect(slide.notes[0].markdown).toBe('  Say *twelve*.');
-    const { source } = await expandImports('  ::: snippet card\n    ::: slide {#{{id}}}\n    Text\n    :::\n  :::\n[[snippet: card id=one]]', { load: async () => '' });
+    const { source } = await expandImports('  ::: component card\n    ::: slide {#{{id}}}\n    Text\n    :::\n  :::\n[[card: id=one]]', { load: async () => '' });
     expect(new MarkupParser().parse(source).slides[0].items[0]).toMatchObject({ kind: 'text' });
   });
 });

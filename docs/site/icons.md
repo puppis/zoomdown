@@ -93,7 +93,7 @@ part rather than around their common box, built from the directive's attributes,
 (a traffic light, a gate, a server rack) is one file per symbol. Exports bundle the modules
 and copy or embed the SVG files; the tour's `examples/tour/artworks/` holds one of each. The
 other folders a deck extends the player with, fonts, effects, camera transitions, chart types,
-languages, code themes, themes, snippets, directives and slide classes, work the same way:
+languages, code themes, themes, components, directives and slide classes, work the same way:
 [Extending a deck](extending.html).
 
 ## From code

@@ -212,7 +212,7 @@ needs no id for that:
 
 It works wherever a reference does: the relative constraints, `at=` (`at=#LAST.bottom-right`),
 the ends of arrows and lines, and the targets of braces, boxes and blobs. The element before is
-the one written before in the source, imports and snippets expanded, whatever its `step`: arrows,
+the one written before in the source, imports and components expanded, whatever its `step`: arrows,
 lines, braces, boxes and blobs, which nothing can reference, and subslides are passed over. In a
 group it is the member before, and the group itself for what follows it; at a slide's top level
 an include counts, as the slide it shows. Each element finds its own, so a list item's or a

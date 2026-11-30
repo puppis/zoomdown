@@ -20,7 +20,7 @@ This page is the short reference, one line per construct. [The markup language, 
 | `[[include: ClassName, placement, step, …]]` | a code-authored child ([Code-authored slides](code-slides.html)) |
 | `[[pdf: file.pdf #id, placement, step, preview, …]]` | a PDF placed in the slide: its pages as children, cut through one after the other ([PDFs, flat decks and forests](documents.html#a-pdf-inside-a-slide)) |
 | `[[import: path.zd]]` | splices a Markdown file in, between slides or inside one |
-| `[[snippet: name key=value …]]`, `::: snippet name … :::` | expands markup defined once, in a block or in `snippets/name.zd`, filling its `{{key}}` placeholders ([Extending a deck](extending.html#snippets)) |
+| `[[name: key=value …]]`, `::: name {…} … :::`, `::: component name {key=default} … :::` | uses a component, markup defined once in a block or in `components/name.zd`, filling its `{{key}}` placeholders, `{{content}}` and slots ([Extending a deck](extending.html#components)) |
 | `::: styles … :::` | style definitions, `name: attributes` per line, at the top of the file |
 | `::: notes {step=N} … :::` | the presenter's notes of a slide, or of one step, shown on the companion tablet only ([Presenter notes](slides.html#presenter-notes)) |
 | `::: element {attrs} … :::` | attributes for a table; a formula takes them after its closing `$$`, a listing on its opening fence, any other block at its end |

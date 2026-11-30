@@ -39,7 +39,7 @@ export const SETTINGS = {
   themes: 'folders',
   slides: 'folders',
   directives: 'folders',
-  snippets: 'folders',
+  components: 'folders',
   transitions: 'folders',
 };
 
@@ -95,6 +95,12 @@ export function parseSettings(yaml, where, options = {}) {
   if (data === null || data === undefined) return {};
   if (!isMap(data)) throw new Error(`${where}: the front matter must map settings to values, as title: My talk`);
   data = engineNames(data, where, '', options.legacy);
+  // Snippets are components now, and their folders components folders.
+  if ('snippets' in data) {
+    if (!options.legacy) throw new Error(`${where}: "snippets:" is now written components:, the folders of the deck's components`);
+    data.components = data.snippets;
+    delete data.snippets;
+  }
   for (const map of ['layout', 'presenter']) {
     if (isMap(data[map])) data[map] = engineNames(data[map], where, ` under ${map}:`, options.legacy);
   }

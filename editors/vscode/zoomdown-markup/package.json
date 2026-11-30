@@ -2,7 +2,7 @@
   "name": "zoomdown-markup",
   "displayName": "ZoomDown markup",
   "description": "Opens ZoomDown decks (.zd) as Markdown and highlights their slide containers, directives and attributes.",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "publisher": "zoomdown",
   "license": "MIT",
   "engines": { "vscode": "^1.80.0" },

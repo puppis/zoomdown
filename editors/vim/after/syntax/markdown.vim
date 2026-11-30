@@ -1,5 +1,5 @@
 " Highlighting of ZoomDown containers, directives and attributes on top of Markdown.
-let s:kinds = 'slide\|styles\|group\|element\|align\|grid\|stack\|columns\|column\|multicol\|graph\|timeline\|notes\|snippet'
+let s:kinds = 'slide\|styles\|group\|element\|align\|grid\|stack\|columns\|column\|multicol\|graph\|timeline\|notes\|component\|slot'
 execute 'syntax match zoomdownContainer /^\s*:\{3,}\s*\%(' . s:kinds . '\)\?/ contains=zoomdownKeyword'
 execute 'syntax match zoomdownKeyword /\<\%(' . s:kinds . '\)\>/ contained'
 syntax match zoomdownDirective /^\s*\[\[[a-z][a-z-]*:/ contains=zoomdownDirectiveName

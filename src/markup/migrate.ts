@@ -130,8 +130,12 @@ export function migrateSettings(yaml: string, counter = new Counter()): Migrated
     const top = /^([A-Za-z][\w-]*)(\s*:)(.*)$/.exec(line);
     if (top) {
       section = top[1];
-      const name = /[A-Z]/.test(top[1]) ? settingName(top[1]) : top[1];
+      let name = /[A-Z]/.test(top[1]) ? settingName(top[1]) : top[1];
       if (name !== top[1]) counter.add('settings with hyphens');
+      if (name === 'snippets') {
+        name = 'components';
+        counter.add('snippets folders are components folders');
+      }
       section = name;
       return `${name}${top[2]}${top[3]}`;
     }
@@ -229,7 +233,74 @@ export function migrateMarkup(text: string, options: MarkupMigration = {}): Migr
       count: (rule) => counter.add(rule),
     });
   }
+  rewritten = snippetsAsComponents(rewritten, counter);
   return { text: front + rewritten.join('\n'), changes: counter.changes };
+}
+
+/**
+ * Snippets as the components that replace them: `::: snippet name` as `::: component name {…}`, the
+ * defaults of its `{{key|default}}` placeholders in the braces (`{{key}}` in the body), and
+ * `[[snippet: name …]]` as `[[name: …]]`. A use's arguments are all the snippet's placeholders, so
+ * none goes on the element: those that fill none, which the snippet left aside, go.
+ */
+function snippetsAsComponents(lines: string[], counter: Counter): string[] {
+  const out = [...lines];
+  const placeholders = new Map<string, Set<string>>();
+  let fence: string | null = null;
+  for (let index = 0; index < out.length; index += 1) {
+    const listing = /^\s*(`{3,}|~{3,})/.exec(out[index]);
+    if (listing) fence = fence === null ? listing[1] : listing[1][0] === fence[0] && listing[1].length >= fence.length ? null : fence;
+    if (fence !== null) continue;
+    const opening = /^(\s*)(:{3,})\s*snippet\s+([A-Za-z_][\w-]*)\s*$/.exec(out[index]);
+    if (!opening) continue;
+    let depth = 1;
+    let end = index + 1;
+    for (; end < out.length; end += 1) {
+      const inner = /^\s*(:{3,})\s*(\S*)/.exec(out[end]);
+      if (!inner) continue;
+      depth += inner[2] ? 1 : -1;
+      if (depth === 0) break;
+    }
+    const defaults = new Map<string, string>();
+    const keys = new Set<string>();
+    for (let k = index + 1; k < end; k += 1) {
+      out[k] = out[k].replace(/\{\{\s*([A-Za-z_][\w-]*)\s*(?:\|([^}]*))?\}\}/g, (_whole, key: string, fallback: string | undefined) => {
+        keys.add(key);
+        if (fallback !== undefined) {
+          const value = fallback.trim();
+          if (defaults.has(key) && defaults.get(key) !== value) counter.add('snippet default differs between its uses: check the component');
+          if (!defaults.has(key)) defaults.set(key, value);
+        }
+        return `{{${key}}}`;
+      });
+    }
+    placeholders.set(opening[3], keys);
+    const list = [...defaults].map(([key, value]) => `${key}=${/^[^\s"]+$/.test(value) ? value : `"${value.replace(/"/g, '\\"')}"`}`).join(' ');
+    out[index] = `${opening[1]}${opening[2]} component ${opening[3]}${list ? ` {${list}}` : ''}`;
+    counter.add('snippet is a component');
+    index = end;
+  }
+  fence = null;
+  for (let index = 0; index < out.length; index += 1) {
+    const listing = /^\s*(`{3,}|~{3,})/.exec(out[index]);
+    if (listing) fence = fence === null ? listing[1] : listing[1][0] === fence[0] && listing[1].length >= fence.length ? null : fence;
+    if (fence !== null) continue;
+    const use = /^(\s*)\[\[snippet:\s*([A-Za-z_][\w-]*)\s*(.*?)\]\]\s*$/.exec(out[index]);
+    if (!use) continue;
+    const [, indent, name, rest] = use;
+    const keys = placeholders.get(name);
+    let args = rest;
+    if (keys) {
+      // Arguments that fill no placeholder were left aside by the snippet; on a component they would go on its element.
+      const tokens = args.match(/[^\s,"=]+=(?:"[^"]*"|[^\s,]*)|[^\s,"]+|"[^"]*"/g) ?? [];
+      const kept = tokens.filter((token) => keys.has(token.replace(/^#/, 'id ').split(/[= ]/)[0]) || (token.startsWith('#') && keys.has('id')));
+      if (kept.length !== tokens.length) counter.add('snippet argument that filled nothing dropped');
+      args = kept.join(' ');
+    }
+    out[index] = `${indent}[[${name}:${args ? ` ${args}` : ''}]]`;
+    counter.add('snippet use is a component use');
+  }
+  return out;
 }
 
 /**
@@ -399,16 +470,15 @@ async function parseDeck(path: string, files: DeckFiles, legacy: boolean, from: 
   const text = await files.read(path);
   const { settings, body } = await resolveSettings(text, path, { read: files.read, join: (base: string, relative: string) => files.join(files.dirname(base), relative), legacy });
   const dir = files.dirname(path);
-  const source = (await expandImports(body, {
-    load: async (relative: string) => files.read(files.join(dir, relative)),
-    snippet: async (name: string) => {
-      try {
-        return { text: await files.read(files.join(dir, `snippets/${name}.zd`)), file: `snippets/${name}.zd` };
-      } catch {
-        return null;
-      }
-    },
-  })).source;
+  const folder = (kind: string) => async (name: string) => {
+    try {
+      return { text: await files.read(files.join(dir, `${kind}/${name}.zd`)), file: `${kind}/${name}.zd` };
+    } catch {
+      return null;
+    }
+  };
+  // Read as written before (its snippets snippets), or as the player reads it now.
+  const source = (await expandImports(body, { load: async (relative: string) => files.read(files.join(dir, relative)), component: folder('components'), snippet: folder('snippets'), legacy })).source;
   const parse = () => {
     setDeckColors((settings.colors ?? {}) as Record<string, string>);
     const styles: StyleSheet = normalizeStyles((settings.styles ?? {}) as Record<string, string>);

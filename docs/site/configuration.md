@@ -60,7 +60,7 @@ read: its settings move into the front matter, without `markup`, and `imports` i
 | `extends` | path | none | a deck's `.zd` (or `.md`) file or a YAML file whose settings this one builds on, below |
 | `paths` | folder or list of folders | none | folders searched, after the Markdown file's own, for the files it names: imported Markdown, images, videos, pages; as in `[../shared, figures]` |
 | `artworks` | folder or list of folders | `artworks/` | folders with artworks of the deck's own, `name.svg` or `name.js`/`.ts`, for `[[artwork: name]]`; an `artworks/` folder next to the Markdown is searched anyway, then the `paths`; see [Icons](icons.html#artworks-of-your-own) |
-| `snippets`, `directives`, `fonts`, `effects`, `transitions`, `charts`, `languages`, `code-themes`, `themes`, `slides` | folder or list of folders | the folder of the same name | folders with snippets, directive modules, fonts, effect modules, camera transitions, chart modules, language profiles, code themes, themes and slide classes of the deck's own; the folder of the same name (`code-themes/` for `code-themes`) next to the Markdown is searched anyway, then the `paths`; see [Extending a deck](extending.html) |
+| `components`, `directives`, `fonts`, `effects`, `transitions`, `charts`, `languages`, `code-themes`, `themes`, `slides` | folder or list of folders | the folder of the same name | folders with components, directive modules, fonts, effect modules, camera transitions, chart modules, language profiles, code themes, themes and slide classes of the deck's own; the folder of the same name (`code-themes/` for `code-themes`) next to the Markdown is searched anyway, then the `paths`; see [Extending a deck](extending.html) |
 
 Paths (`classes`, `extends` and the folders) are relative to the file that names them. An
 unknown setting is an error that lists the allowed ones.
@@ -160,7 +160,7 @@ path is refused, with a message saying to move its settings into the front matte
 commands read the front matter, with the files it extends. `serve` serves the deck's folder, the
 folders its settings name and those of the files it extends, and reloads the preview for what the
 deck loads, not for the folders that hold it: the deck and the whole chain of files it extends,
-every file its pages open or look for (imports, snippets, themes, images, directives, fonts),
+every file its pages open or look for (imports, components, themes, images, directives, fonts),
 anything in its library folders (`artworks/`, `fonts/`, `directives/`, …), and any `--watch`
 path; the list is read anew at each reload. Another deck beside a shared settings file, a README
 or a stray file reloads nothing.

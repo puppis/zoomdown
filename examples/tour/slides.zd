@@ -23,8 +23,8 @@ callout: color=ORANGE font-size=30
 heading: color=BLUE_E
 :::
 
-<!-- The documentation link of every chapter, written once: [[snippet: docs id=NAME page=PAGE]] on a slide expands to the line below with its placeholders filled. -->
-::: snippet docs
+<!-- The documentation link of every chapter, written once: [[docs: id=NAME page=PAGE]] on a slide is the line below with its placeholders filled. -->
+::: component docs
 [Documentation ↗]{#{{id}}-docs x=19.35 y=0.625 anchor=right-baseline font-size=17 color=GRAY href=https://puppis.github.io/zoomdown/{{page}}}
 :::
 
@@ -105,7 +105,7 @@ Everything a slide can hold and everything the player does, one chapter per topi
 ::: slide {#feat-pdf width=20}
 ## 1 · A PDF, as it is
 
-[[snippet: docs id=feat-pdf page=features.html#a-pdf-as-it-is]]
+[[docs: id=feat-pdf page=features.html#a-pdf-as-it-is]]
 
 ZoomDown opens a PDF directly: a paper, a poster, slides typeset elsewhere. Each page is a slide, the pages are visited first to last with a cut between them, the bookmarks of the document name them in the outline, and the text stays sharp at any zoom, since pages are drawn at the density of the screen. {at=left-baseline:(0.65,1.725) width=8.6 font-size=20}
 
@@ -124,7 +124,7 @@ On the right, a PDF of three pages typeset with LaTeX, placed in this slide with
 ::: slide {#feat-plain width=20}
 ## 2 · Plain slides, in a row
 
-[[snippet: docs id=feat-plain page=features.html#plain-slides-in-a-row]]
+[[docs: id=feat-plain page=features.html#plain-slides-in-a-row]]
 
 ```markdown {#feat-plain-source at=left-baseline:(0.65,1.725) width=9.1}
 ::: slide {#one}
@@ -176,7 +176,7 @@ The three children sit at one place, each painting a white sheet first, so a lat
 ::: slide {#feat-tree width=20}
 ## 3 · Slides as a tree
 
-[[snippet: docs id=feat-tree page=features.html#slides-as-a-tree]]
+[[docs: id=feat-tree page=features.html#slides-as-a-tree]]
 
 ```markdown {#feat-tree-source at=left-baseline:(0.65,1.725) width=9.1}
 ::: slide {#talk width=20}
@@ -229,7 +229,7 @@ The last stop; then the camera zooms back out. {at=left-baseline:(0.65,2.05) wid
 ::: slide {#feat-spotlight width=20}
 ## 4 · Spotlight and laser
 
-[[snippet: docs id=feat-spotlight page=features.html#spotlight-and-laser]]
+[[docs: id=feat-spotlight page=features.html#spotlight-and-laser]]
 
 Hold **Shift** while moving the pointer over this slide: a spotlight follows it. **L** switches between the spotlight and a laser dot, and Shift with the mouse wheel (or a two-finger scroll) changes the size; the settings (⚙, or the comma key) offer the same choices. Both work on any deck, a PDF included. {at=left-baseline:(0.65,1.725) width=18.7 font-size=20}
 
@@ -243,7 +243,7 @@ Shift + drag draws a highlight that fades; a plain drag never moves the presenta
 ::: slide {#feat-pen width=20}
 ## 5 · Pen, tablet and whiteboard
 
-[[snippet: docs id=feat-pen page=features.html#pen-tablet-and-whiteboard]]
+[[docs: id=feat-pen page=features.html#pen-tablet-and-whiteboard]]
 
 **D** turns the pen on: a drag draws on the slide in the chosen color, the keys **1** to **4** (or the dots in the footer) pick it, ⌘Z or Ctrl+Z takes a stroke back, and the strokes stay with the slide. Pressure comes through from a pen or an Apple Pencil. {at=left-baseline:(0.65,1.725) width=9 font-size=20}
 
@@ -261,7 +261,7 @@ A tablet or an iPad pairs with the player from the settings (Tablet) and becomes
 ::: slide {#feat-recording width=20}
 ## 6 · Camera, recording and video
 
-[[snippet: docs id=feat-recording page=features.html#camera-recording-and-video]]
+[[docs: id=feat-recording page=features.html#camera-recording-and-video]]
 
 The camera (**C**) shows you next to or over the slides, in a corner or full screen. A recording (**R**) keeps the whole talk on one clock: your voice, the camera and every move on the deck, strokes included; it plays back on the deck itself, where it stays navigable, as the **▶ Talk** button beside Record, and exports as a plain video file. A shared screen (**S**) is a video stream of its own in the talk, beside the camera's: it is filmed by itself from the moment the deck loses the focus, to another application, a tab or a live page, until it has it back; the computer's sound, when the share carries it, is a track of its own too. **P** prints the deck to a PDF; **Export** (**X**) makes a video of a talk, or a web page of the deck. {at=left-baseline:(0.65,1.725) width=11.2 font-size=19}
 
@@ -287,7 +287,7 @@ Try it here: press R, speak, draw, turn the camera on with C, stop, then press �
 ::: slide {#feat-math width=20}
 ## 7 · Formulas, diagrams and motion
 
-[[snippet: docs id=feat-math page=features.html#formulas-diagrams-and-animation]]
+[[docs: id=feat-math page=features.html#formulas-diagrams-and-animation]]
 
 [$\displaystyle \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$]{#feat-gauss at=left-baseline:(1.4,3.025) font-size=36}
 
@@ -499,7 +499,7 @@ Larger decks: the order in which children are visited, splitting the markup into
 ::: slide {#tree width=20}
 ## Slides form a forest
 
-[[snippet: docs id=tree page=slides.html]]
+[[docs: id=tree page=slides.html]]
 
 ```markdown {#tree-source at=left-baseline:(0.65,1.725) width=9.1}
 ::: slide {#tree width=20}
@@ -544,7 +544,7 @@ Returning zooms back out to the parent. {at=left-baseline:(0.65,2.05) width=7 fo
 ::: slide {#prose width=20}
 ## Prose and inline styling
 
-[[snippet: docs id=prose page=text.html]]
+[[docs: id=prose page=text.html]]
 
 ```markdown {#prose-source at=left-baseline:(0.65,1.725) width=9.1}
 Paragraphs wrap to `width`. Use **bold**, *italic*,
@@ -590,7 +590,7 @@ Headings `#` to `######` set the size only; `\\` breaks a line; HTML comments ar
 ::: slide {#math width=20}
 ## Mathematics
 
-[[snippet: docs id=math page=math.html]]
+[[docs: id=math page=math.html]]
 
 ```markdown {#math-source at=left-baseline:(0.65,1.725) width=9.1}
 Inline math shares the baseline: $\int_0^1 x^2\,dx = \tfrac13$.
@@ -624,7 +624,7 @@ A `::: element {…}` container positions, sizes or animates a formula; `\textco
 ::: slide {#images width=20}
 ## Images and animated images
 
-[[snippet: docs id=images page=images.html]]
+[[docs: id=images page=images.html]]
 
 ```markdown {#images-source at=left-baseline:(0.65,1.725) width=18.7}
 ![Vector artwork](assets/slides.svg){#svg at=center:(4,6.725) width=4}
@@ -648,7 +648,7 @@ Raster files may be PNG, JPEG, GIF or WebP. A multi-frame APNG or GIF animates w
 ::: slide {#player width=20}
 ## The player
 
-[[snippet: docs id=player page=player.html]]
+[[docs: id=player page=player.html]]
 
 **Keys.** → or Space next · ← previous (plays the stop backwards) · Home first stop · A replay · F fullscreen · O outline · , settings. {#player-keys at=left-baseline:(0.65,1.725) width=9 font-size=20}
 
@@ -668,7 +668,7 @@ Every key and gesture can be changed in the settings (,), which also hold the pe
 ::: slide {#tablet width=20}
 ## Pen, whiteboard and tablet
 
-[[snippet: docs id=tablet page=player.html#the-pen]]
+[[docs: id=tablet page=player.html#the-pen]]
 
 [Trace the wave and the circle]{#tablet-cap-trace x=0.65 y=1.725 anchor=left-baseline font-size=19 color=GRAY}
 
@@ -708,7 +708,7 @@ Without a tablet the same checks work with a mouse, whose strokes take their wid
 ::: slide {#recording width=20}
 ## Recording a talk
 
-[[snippet: docs id=recording page=player.html#recording-a-talk]]
+[[docs: id=recording page=player.html#recording-a-talk]]
 
 A recording keeps your voice, the camera while you have it on, and every move on the deck on one clock: stops, strokes, the whiteboard, the pointer and the camera switch. The slides are never filmed, so the talk plays back on the deck itself and exports as a video. {at=left-baseline:(0.65,1.725) width=11.2 font-size=19}
 
@@ -740,7 +740,7 @@ Try it on this very slide: record a few seconds, draw, turn the camera on with C
 ::: slide {#shapes width=20}
 ## Shapes and connections
 
-[[snippet: docs id=shapes page=shapes.html]]
+[[docs: id=shapes page=shapes.html]]
 
 ```markdown {#shapes-source at=left-baseline:(0.65,1.725) width=18.7}
 [[rectangle: #box at=center:(3.5,7.125) width=3.4 height=1.8 corner-radius=0.3 color=BLUE_E fill-opacity=0.15]]
@@ -771,7 +771,7 @@ Arrows and lines join element IDs at their facing edges, or literal `(x,y)` poin
 ::: slide {#more-shapes width=20}
 ## More shapes, braces and boxes
 
-[[snippet: docs id=more-shapes page=shapes.html#attachments]]
+[[docs: id=more-shapes page=shapes.html#attachments]]
 
 ```markdown {#more-shapes-source at=left-baseline:(0.65,1.725) width=18.7}
 [[dot: #p at=center:(1.5,7.125) color=GOLD_E]]
@@ -802,7 +802,7 @@ Point-defined shapes (`polygon`, `polyline`, `arc`) keep their coordinates unles
 ::: slide {#sketch width=20}
 ## Hand-drawn shapes
 
-[[snippet: docs id=sketch page=sketch.html]]
+[[docs: id=sketch page=sketch.html]]
 
 ```markdown {#sketch-source at=left-baseline:(0.65,1.725) width=18.7}
 [[rectangle: #hr at=center:(3.5,6.525) width=3.4 height=1.8 color=BLUE_E fill-opacity=0.5 sketch=true]]
@@ -830,7 +830,7 @@ Point-defined shapes (`polygon`, `polyline`, `arc`) keep their coordinates unles
 ::: slide {#icons width=20}
 ## Icons for diagrams
 
-[[snippet: docs id=icons page=icons.html]]
+[[docs: id=icons page=icons.html]]
 
 ```markdown {#icons-source at=left-baseline:(0.65,1.725) width=18.7}
 [[icon: user #alice at=center:(2.4,6.725) size=1.4 color=BLUE_E label="Alice"]]
@@ -867,7 +867,7 @@ People and machines (user, server, database, cloud…), files (document, folder,
 ::: slide {#enclosures width=20}
 ## Boxes and blobs around several elements
 
-[[snippet: docs id=enclosures page=enclosures.html]]
+[[docs: id=enclosures page=enclosures.html]]
 
 ```markdown {#enclosures-source at=left-baseline:(0.65,1.725) width=18.7}
 [[icon: server #web at=center:(6.5,5.925) size=1.1 color=GREEN_E label="web" label-side=right]]
@@ -898,7 +898,7 @@ A `box` or `blob` lists the elements it surrounds before the first comma, then i
 ::: slide {#layout width=20}
 ## Positioning and relative layout
 
-[[snippet: docs id=layout page=positioning.html]]
+[[docs: id=layout page=positioning.html]]
 
 ```markdown {#layout-source at=left-baseline:(0.65,1.725) width=9.1}
 ### A heading {#h at=left-baseline:(10.6,2.325)}
@@ -936,7 +936,7 @@ For text, `x` is the left edge and `y` the first baseline; images, shapes and ch
 ::: slide {#anchors width=20}
 ## Anchors, offsets and timing
 
-[[snippet: docs id=anchors page=positioning.html#anchors]]
+[[docs: id=anchors page=positioning.html#anchors]]
 
 ```markdown {#anchors-source at=left-baseline:(0.65,1.725) width=18.7}
 ![](assets/tiles.png){#img x=0.65 y=5.025 width=4 anchor=top-left}
@@ -967,7 +967,7 @@ For text, `x` is the left edge and `y` the first baseline; images, shapes and ch
 ::: slide {#styles width=20}
 ## Anchor expressions and styles
 
-[[snippet: docs id=styles page=styles.html]]
+[[docs: id=styles page=styles.html]]
 
 ```markdown {#styles-source at=left-baseline:(0.65,1.725) width=18.7}
 [[rectangle: #ref at=center:(3.5,6.525) width=3 height=1.4 color=GRAY]]
@@ -1006,7 +1006,7 @@ Named styles come from `styles` in the front matter or a `::: styles` block: `.c
 ::: slide {#groups width=20}
 ## Groups
 
-[[snippet: docs id=groups page=groups.html]]
+[[docs: id=groups page=groups.html]]
 
 ```markdown {#groups-source at=left-baseline:(0.65,1.725) width=9.1 font-size=17}
 ::: group {#automaton x=12 y=6.125 step=1}
@@ -1041,7 +1041,7 @@ A `::: group {#id}` container lays out its members in their own coordinates and 
 ::: slide {#layouts width=20}
 ## Rows, columns and grids
 
-[[snippet: docs id=layouts page=manual-markup.html#layouts]]
+[[docs: id=layouts page=manual-markup.html#layouts]]
 
 ````markdown {#layouts-source at=left-baseline:(0.65,1.725) width=9.1 font-size=17}
 ::: grid {#pair columns=2 gap=0.8 step=1}
@@ -1091,7 +1091,7 @@ A `::: grid`, a `::: stack`, `::: columns` and a `::: multicol` place what they 
 ::: slide {#config width=20}
 ## Front matter and the command line
 
-[[snippet: docs id=config page=configuration.html]]
+[[docs: id=config page=configuration.html]]
 
 ```yaml {#front-matter at=left-baseline:(0.65,1.725) width=9.1}
 ---
@@ -1124,7 +1124,7 @@ The `zoomdown` command previews a deck with live reload and exports it as a fold
 ::: slide {#fragments width=20}
 ## Fragments and click steps
 
-[[snippet: docs id=fragments page=fragments.html]]
+[[docs: id=fragments page=fragments.html]]
 
 ```markdown {#fragments-source at=left-baseline:(0.65,1.725) width=9.1 font-size=16}
 [Visible on entry, hidden at step 3]{#hint at=left-baseline:(10.6,3.925) hide=3}
@@ -1173,7 +1173,7 @@ The `zoomdown` command previews a deck with live reload and exports it as a fold
 ::: slide {#focus width=20}
 [[rectangle: #paper at=center:(10,5.625) width=20 height=11.25 fill-color="#E2E8F0" fill-opacity=1 stroke-width=0 focus-only=true]]
 
-[[snippet: docs id=focus page=focus.html]]
+[[docs: id=focus page=focus.html]]
 
 ## Decorations visible only in focus
 
@@ -1193,7 +1193,7 @@ Focus-only elements are static (no `step`, `hide` or `play`), are drawn behind t
 ::: slide {#children width=20}
 ## Children, visit order and placeholders
 
-[[snippet: docs id=children page=slides.html#visit-order]]
+[[docs: id=children page=slides.html#visit-order]]
 
 ```markdown {#children-source at=left-baseline:(0.65,1.725) width=9.1}
 [[include: #visited-second at=center:(14.7,6.925) width=6 step=2 skip-return]]
@@ -1236,7 +1236,7 @@ Mark one slide or include with `start-here` to open playback there. While editin
 ::: slide {#imports width=20}
 ## Importing markup from files
 
-[[snippet: docs id=imports page=slides.html#splitting-a-deck-into-files]]
+[[docs: id=imports page=slides.html#splitting-a-deck-into-files]]
 
 ```markdown {#imports-source at=left-baseline:(0.65,1.725) width=9.1}
 <!-- slides.zd -->
@@ -1266,7 +1266,7 @@ Mark one slide or include with `start-here` to open playback there. While editin
 
 [[include: #appendix at=center:(15,7.025) width=5 preview=true]]
 
-`[[import: path.zd]]` splices a file in before parsing: between slides it adds slides and style blocks, inside a slide it adds elements. `[[snippet: name key=value]]` expands markup written once, a `::: snippet` block or `snippets/name.zd`, filling its `{{placeholders}}`. {#imports-key at=left-baseline:(0.65,9.075) width=18.7 font-size=20}
+`[[import: path.zd]]` splices a file in before parsing: between slides it adds slides and style blocks, inside a slide it adds elements. A component, markup written once in a `::: component name {key=default}` block or `components/name.zd`, is used as `[[name: key=value]]` or as a container holding its `{{content}}`, its `{{placeholders}}` filled. {#imports-key at=left-baseline:(0.65,9.075) width=18.7 font-size=20}
 
 Paths are relative to the importing file, a file may import others, and errors name the file and line. {#imports-more at=left-baseline:(0.65,10.275) width=18.7 font-size=16 color=GRAY}
 :::
@@ -1276,7 +1276,7 @@ Paths are relative to the importing file, a file may import others, and errors n
 ::: slide {#tables width=20}
 ## Tables and charts
 
-[[snippet: docs id=tables page=tables-charts.html]]
+[[docs: id=tables page=tables-charts.html]]
 
 ````markdown {#tables-source at=left-baseline:(0.65,1.725) width=9.1 font-size=16}
 ::: element {#sales at=center:(15,4.025) rules=rows stripe-opacity=0.08}
@@ -1314,7 +1314,7 @@ Table: `rules` (all, rows, cols, outer, none), `border-color`, `header-color`, `
 ::: slide {#code-slides width=20}
 ## Code-authored slides
 
-[[snippet: docs id=code-slides page=code-slides.html]]
+[[docs: id=code-slides page=code-slides.html]]
 
 ```markdown {#code-slides-source at=left-baseline:(0.65,1.725) width=9.1}
 [[include: Orbit at=center:(15,6.225) width=8 step=1]]
@@ -1351,7 +1351,7 @@ export class Orbit extends Slide {
 ::: slide {#listings width=20}
 ## Code listings
 
-[[snippet: docs id=listings page=code.html]]
+[[docs: id=listings page=code.html]]
 
 ````markdown {#listings-source at=left-baseline:(0.65,1.725) width=9.1}
 ```python {#py at=left-baseline:(10.6,1.725) width=9 step=1}
@@ -1399,7 +1399,7 @@ Languages: python, the C family (javascript, typescript, java, c, rust, go and m
 ::: slide {#animations width=20}
 ## Animations from markup
 
-[[snippet: docs id=animations page=animations.html]]
+[[docs: id=animations page=animations.html]]
 
 ```markdown {#animations-source at=left-baseline:(0.65,1.725) width=9.1 font-size=15}
 [[dot: #ball at=center:(11.5,4.125) radius=0.3 color=GOLD_E]]
@@ -1458,7 +1458,7 @@ This slide's viewport was slid and tilted by `[[animate: #satellite ...]]` in it
 ::: slide {#media width=20}
 ## Video, live pages and going back
 
-[[snippet: docs id=media page=live-pages.html]]
+[[docs: id=media page=live-pages.html]]
 
 ```markdown {#media-source at=left-baseline:(0.65,1.725) width=18.7}
 ![A silent clip](assets/clip.mp4){#movie at=center:(5,6.225) width=7.5 play=once step=1}

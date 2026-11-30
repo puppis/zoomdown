@@ -73,7 +73,7 @@ export { markupDeck, loadMarkupDeck, resolveFolders, parseTheme, applyTheme, def
 export type { ThemeParts } from './markup/deck';
 export { directiveFromModule } from './directives';
 export type { DirectiveOptions, DirectiveFactory, DirectiveModule } from './directives';
-export { fillSnippet, SNIPPET_DIRECTIVE } from './markup/imports';
+export { useComponent, componentParameters, COMPONENT_DIRECTIVE } from './markup/imports';
 export { pdfDeck, pdfPages, pdfUrl, loadPdfJs, PdfPage, PageImage, PAGE_IMAGES, pagePixels, pageNames, pageSize, BASE_PAGE_PIXELS, MAX_PAGE_PIXELS } from './pdfdeck';
 export type { PdfDeckOptions, PdfSource, PageImageOptions } from './pdfdeck';
 export { slajdomatDeck, slajdomatManifestUrl, isSlajdomatManifest, placeholderBox, SlajdomatSlide, SvgPicture } from './slajdomat';

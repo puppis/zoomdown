@@ -3,7 +3,7 @@
 A deck is a `.zd` file, Markdown made of **slides**, each a `::: slide {#id} … :::` container with
 its own logical canvas. The extension tells the system to open the file with the desktop app and
 tells editors that it is a deck rather than any Markdown; a deck saved as `.md` or `.markdown`,
-the extensions before `.zd`, opens as before, and so do imported files, snippets and themes kept
+the extensions before `.zd`, opens as before, and so do imported files, components and themes kept
 that way. Slides reference each other with `[[include: #id …]]` directives, which form a
 forest, most often a single tree, whose trees the player walks in pre-order while zooming and
 whose roots it visits first to last with cuts between them. The tour deck in `examples/tour/` shows
@@ -368,10 +368,11 @@ hidden implicitly when an endpoint disappears.
 `[[artwork: name #id …]]` draws an artwork of the deck's own, `name.svg` or a `name.js`/`.ts` module
 in its `artworks/` folder (or the folders `artworks` and `paths` name in the front matter), with any
 attributes the module reads; `paths` are also searched for imports, images, videos and pages.
-The folders `snippets/`, `directives/`, `fonts/`, `effects/`, `transitions/`, `charts/`,
+The folders `components/`, `directives/`, `fonts/`, `effects/`, `transitions/`, `charts/`,
 `languages/`, `code-themes/`, `themes/` and `slides/` next to the Markdown extend the player the
-same way, by name: `[[snippet: name …]]` expands markup with `{{placeholders}}`, any other
-`[[name: …]]` the dialect does not know is drawn by `directives/name.ts`, and a font family, an
+same way, by name: `[[name: …]]` uses the component `name` (a `::: component name {…}` block or
+`components/name.zd`, markup with `{{placeholders}}`), any other `[[name: …]]` the dialect does not
+know is drawn by `directives/name.ts`, and a font family, an
 effect or enter/exit name, a `transition`, a chart `type` (or its `src=` data file), a fence
 language, `layout.code-theme`, `theme` (styles, layout, presenter settings, background) and
 `[[include: Name]]` that are not built in are looked up there (docs/site/extending.md).

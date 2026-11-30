@@ -137,7 +137,7 @@ talk/
 ├── assets/          images, videos, pages referenced from slides.zd
 ├── parts/           optional: more markup, spliced in with [[import: path.zd]]
 ├── artworks/        optional: artworks of your own, name.svg or name.ts, for [[artwork: name]]
-├── snippets/, directives/, fonts/, effects/, …  optional: markup used many times, directives, fonts, effects, camera transitions, chart types, languages, code themes, themes, slide classes
+├── components/, directives/, fonts/, effects/, …  optional: markup used many times, directives, fonts, effects, camera transitions, chart types, languages, code themes, themes, slide classes
 ├── code-slides.ts   optional: Slide classes used by [[include: Name]]
 └── recordings/      talks recorded by the player (one zip bundle each), when the deck is served
 ```

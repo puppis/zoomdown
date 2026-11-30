@@ -285,8 +285,8 @@ takes the same placement attributes as an include.
 ```
 
 `[[import: path.zd]]` splices another Markdown file into the document before it is parsed.
-`[[snippet: name key=value …]]` does the same with a snippet, markup defined once with
-`{{placeholders}}` and used many times ([Extending a deck](extending.html#snippets)).
+`[[name: key=value …]]` does the same with a component, markup defined once with
+`{{placeholders}}` and used many times ([Extending a deck](extending.html#components)).
 Between slides the file contributes slides and `::: styles` blocks; inside a slide it contributes
 elements and directives, as if its lines were written there. Paths are relative to the importing
 file (so a file in `parts/` imports its neighbours by bare name), imported files may import

@@ -47,8 +47,8 @@ search box on every page finds any name. `docs/markup.md` is the compact dialect
   labels, open tips, bends, loops, waves and curves through points (crisp, or hand-drawn with `sketch=true` through Rough.js), boxes and blobs around several elements, pipe tables and bar/line/pie charts, a `tremble=` vibration, anchor-based and relative positioning, named styles, groups, `focus-only`, fragments
   (`step`, `hide`, `show:`/`hide:`), animation directives (`animate:`, `effect:`, `transform:`,
   `move-along:`, entrance and exit styles), `next:` and `skip-next:`, `[[pdf: file]]` for the pages of
-  a PDF inside a slide, snippets with `{{key}}` placeholders, `::: notes` for the presenter, charts from
-  `src=data.csv`, and folders next to the Markdown that add snippets, directives, fonts, effects,
+  a PDF inside a slide, components with `{{key}}` placeholders, `::: notes` for the presenter, charts from
+  `src=data.csv`, and folders next to the Markdown that add components, directives, fonts, effects,
   camera transitions, chart types, languages, code themes, themes, artworks and slide classes by
   name. The dialect is documented in [docs/markup.md](docs/markup.md), in full in
   [the manual](https://puppis.github.io/zoomdown/manual-markup.html), and demonstrated live by the tour deck.
@@ -212,7 +212,7 @@ ZoomDown/
 │   ├── slides.ts             Slide, PlaceholderSlide, Visit, walk, pageSequence
 │   ├── runtime.ts            SlideContext, Presenter, clips, snapshots, PresenterConfig
 │   ├── geometry.ts, display.ts, snapshot.ts   transforms, per-slide display groups, state capture
-│   ├── markup/               parser, AST validation, imports and snippets, text layout, code listings, renderer, slides, deck loader
+│   ├── markup/               parser, AST validation, imports and components, text layout, code listings, renderer, slides, deck loader
 │   ├── icons.ts, charts.ts, blob.ts, paths.ts, sketch.ts, svg.ts, animations.ts, directives.ts   drawing
 │   ├── raster.ts, video.ts, pdfdeck.ts        images and movies, video clips, PDFs as decks or children
 │   ├── player/               stage, player, UI, boot, recorder, print, pad protocol, settings

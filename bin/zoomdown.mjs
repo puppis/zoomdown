@@ -44,7 +44,7 @@ function usage(message) {
       --without-notes leaves the presenter's ::: notes out of the export, for a deck handed to the audience
   zoomdown jump <file> <line>          move the running preview to the stop that shows the line
   zoomdown migrate <file>... [--from VERSION] [--no-check]
-      rewrite decks, their parts and snippets and the YAML they extend in the current dialect; each
+      rewrite decks, their parts and components and the YAML they extend in the current dialect; each
       deck is read before and after, and nothing is written unless every deck reads the same.
       --from names the release the decks were written for, so that what changed meaning since is
       rewritten too (coordinates from the top-left corner in 0.8.23); run it once per deck`);
@@ -185,7 +185,7 @@ export const LIBRARY_KINDS = [
   { key: 'themes', folder: 'themes', modules: false },
   { key: 'slides', folder: 'slides', modules: true },
   { key: 'directives', folder: 'directives', modules: true },
-  { key: 'snippets', folder: 'snippets', modules: false },
+  { key: 'components', folder: 'components', modules: false },
   { key: 'transitions', folder: 'transitions', modules: true },
 ];
 
@@ -212,7 +212,7 @@ export async function deckFolders(deckPath) {
 
 /**
  * What a preview reloads for (watch what you load): the files the deck's pages opened, or tried to
- * (a snippet looked for in several folders), since the last reload; the deck's Markdown and the
+ * (a component looked for in several folders), since the last reload; the deck's Markdown and the
  * files it extends, read before any page opens; anything in its library folders (artworks, fonts,
  * effects, directives, …), where a new file may be the one a page looked for; and the paths given
  * with --watch. A file beside the deck that no page opened (another deck beside a shared settings
@@ -670,7 +670,7 @@ runDeck(await loadMarkupDeck({
   themes: ${JSON.stringify(folderKeys.themes)},
   slides: ${JSON.stringify(folderKeys.slides)},
   directives: ${JSON.stringify(folderKeys.directives)},
-  snippets: ${JSON.stringify(folderKeys.snippets)},
+  components: ${JSON.stringify(folderKeys.components)},
   transitions: ${JSON.stringify(folderKeys.transitions)},
   artworkModules: ${moduleMap('artworks')},
   effectModules: ${moduleMap('effects')},

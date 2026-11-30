@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Circle, Group, Rectangle, VGroup } from 'manim-web';
 import { expandImports, fillSnippet } from '../src/markup/imports';
+import { migrateMarkup, migrateSettings } from '../src/markup/migrate';
 import { ASTTransformer, MarkupParser } from '../src/markup/parser';
 import { ElementSpec, IncludeSpec, MarkupError } from '../src/markup/ast';
 import { chartDataFromJson } from '../src/charts';
@@ -14,22 +15,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deckFolders } from '../bin/zoomdown.mjs';
 
-describe('snippets', () => {
+describe('components', () => {
   const load = async () => {
     throw new Error('no imports here');
   };
 
   it('expand a block defined in place, filling placeholders from the use, with origins in the block', async () => {
     const main = [
-      '::: snippet card',
+      '::: component card {note="A note"}',
       '::: slide {#{{id}} width=20}',
       '## {{title}}',
-      '[{{note|A note}}]{#{{id}}-note x=0 y=-2}',
+      '[{{note}}]{#{{id}}-note x=0 y=-2}',
       ':::',
       ':::',
       '',
-      '[[snippet: card id=one title="First card"]]',
-      '[[snippet: card id=two title="Second card" note="Another note"]]',
+      '[[card: id=one title="First card"]]',
+      '[[card: id=two title="Second card" note="Another note"]]',
     ].join('\n');
     const { source, origins } = await expandImports(main, { load });
     const document = new MarkupParser().parse(source);
@@ -44,31 +45,86 @@ describe('snippets', () => {
 
   it('take any argument name as written, style and color included', async () => {
     const main = [
-      '::: snippet edge',
-      '[[line: (0,0) -> (1,0), #{{id}}, .{{style|thin}} color={{color|BLUE}}]]',
+      '::: component edge {style=thin color=BLUE}',
+      '[[line: (0,0) -> (1,0), #{{id}}, .{{style}} color={{color}}]]',
       ':::',
       '',
       '::: slide {#a}',
-      '[[snippet: edge id=e style=heavy-edge color=RED]]',
+      '[[edge: id=e style=heavy-edge color=RED]]',
       ':::',
     ].join('\n');
     const { source } = await expandImports(main, { load });
     expect(source).toContain('[[line: (0,0) -> (1,0), #e, .heavy-edge color=RED]]');
-    // Outside a snippet's arguments, style= is a former spelling of color=.
+    // Outside a component's arguments, style= is a former spelling of color=.
     expect(() => new MarkupParser().parse('::: slide {#a}\n[t]{#t style=heavy-edge}\n:::')).toThrow(/is now written color=/);
   });
 
-  it('come from the snippets folders otherwise, and name what is missing', async () => {
-    const snippet = async (name: string) => (name === 'frame' ? '[[rectangle: #{{id}} x={{x}} y=0 width=4 height=2]]' : null);
-    const { source, origins } = await expandImports('::: slide {#a}\n[[snippet: frame id=f x=3]]\n:::', { load, snippet });
+  it('come from the components folders otherwise, and name what is missing', async () => {
+    const component = async (name: string) => (name === 'frame' ? '[[rectangle: #{{id}} x={{x}} y=0 width=4 height=2]]' : null);
+    const { source, origins } = await expandImports('::: slide {#a}\n[[frame: id=f x=3]]\n:::', { load, component });
     expect(source).toContain('[[rectangle: #f x=3 y=0 width=4 height=2]]');
-    expect(origins[1]).toEqual({ file: 'snippets/frame.zd', line: 1 });
-    // A loader that says which file it read, such as an older deck's frame.md, is named by it.
-    const named = async (name: string) => (name === 'frame' ? { text: '[[dot: #{{id}} x=0 y=0]]', file: 'snippets/frame.md' } : null);
-    expect((await expandImports('::: slide {#a}\n[[snippet: frame id=f]]\n:::', { load, snippet: named })).origins[1]).toEqual({ file: 'snippets/frame.md', line: 1 });
-    await expect(expandImports('[[snippet: frame id=f]]', { load, snippet })).rejects.toThrow(/snippet frame needs x=/);
-    await expect(expandImports('[[snippet: nope id=f]]', { load, snippet })).rejects.toThrow(/unknown snippet nope/);
-    await expect(expandImports('::: snippet loop\n[[snippet: loop]]\n:::\n[[snippet: loop]]', { load })).rejects.toThrow(/uses itself/);
+    expect(origins[1]).toEqual({ file: 'components/frame.zd', line: 1 });
+    // A file may hold the definition, its defaults with it.
+    const defined = async (name: string) => (name === 'frame' ? { text: '::: component frame {x=5}\n[[dot: #{{id}} x={{x}} y=0]]\n:::', file: 'components/frame.md' } : null);
+    const expanded = await expandImports('::: slide {#a}\n[[frame: id=f]]\n:::', { load, component: defined });
+    expect(expanded.source).toContain('[[dot: #f x=5 y=0]]');
+    expect(expanded.origins[1]).toEqual({ file: 'components/frame.md', line: 2 });
+    await expect(expandImports('[[frame: id=f]]', { load, component })).rejects.toThrow(/the component frame needs x=/);
+    await expect(expandImports('::: component loop\n[[loop:]]\n:::\n[[loop:]]', { load })).rejects.toThrow(/uses itself/);
+    await expect(expandImports('::: component line\nx\n:::', { load })).rejects.toThrow(/may not be called line/);
+    // A [[name: …]] no component has is a directive of the deck's own, left to the parser.
+    expect((await expandImports('[[gauge: level=1]]', { load, component })).source).toBe('[[gauge: level=1]]');
+  });
+
+  it('put the attributes of a use that are no parameter on the element of the body', async () => {
+    const main = '::: component tag {text=x}\n[{{text}}]{color=RED}\n:::\n[[tag: #t text=Hi x=2 y=3 step=1 .big]]';
+    const { source } = await expandImports(main, { load });
+    expect(source).toContain('[Hi]{color=RED #t .big x=2 y=3 step=1}');
+    const one = await expandImports('::: component square\n[[rectangle: width=1 height=1]]\n:::\n[[square: #b at=(2,2)]]', { load });
+    expect(one.source).toContain('[[rectangle: width=1 height=1 #b at=(2,2)]]');
+  });
+
+  it('hold several elements in a group, their ids its own', async () => {
+    const main = '::: component pair\nA {#head}\n\nB {below=#head}\n:::\n[[pair: #p x=1 y=1]]\n[[pair: #q x=8 y=1]]';
+    const { source } = await expandImports(main, { load });
+    expect(source).toContain('::: group {#p x=1 y=1}\nA {#p.head}\n\nB {below=#p.head}\n:::');
+    const items = new MarkupParser().parse(`::: slide {#s}\n${source}\n:::`).slides[0].items;
+    expect(items.map((item) => (item as ElementSpec).id)).toEqual(['p', 'q']);
+  });
+
+  it('are used as containers too, what they hold filling content and their slots', async () => {
+    const main = [
+      '::: component theorem {kind=Theorem title=""}',
+      '**{{kind}}** {{title}}',
+      '',
+      '{{content}}',
+      '',
+      '{{caption}}',
+      ':::',
+      '::: theorem {#fermat title="(Fermat)"}',
+      'No three positive integers satisfy it.',
+      '::: slot caption',
+      '*A margin too narrow.*',
+      ':::',
+      ':::',
+    ].join('\n');
+    const { source } = await expandImports(main, { load });
+    expect(source).toContain('::: group {#fermat}\n**Theorem** (Fermat)\n\nNo three positive integers satisfy it.\n\n*A margin too narrow.*\n:::');
+  });
+
+  it('are what the migration makes of snippets, their defaults in the definition', () => {
+    const deck = '::: snippet card\n## {{title|Untitled}}\n[{{note}}]{#{{id}}-note}\n:::\n::: slide {#s}\n[[snippet: card id=one note=Hi extra=1]]\n:::';
+    const { text, changes } = migrateMarkup(deck);
+    expect(text).toBe('::: component card {title=Untitled}\n## {{title}}\n[{{note}}]{#{{id}}-note}\n:::\n::: slide {#s}\n[[card: id=one note=Hi]]\n:::');
+    expect(changes['snippet argument that filled nothing dropped']).toBe(1);
+    expect(migrateSettings('snippets: ../shared/snippets').text).toBe('components: ../shared/snippets');
+  });
+
+  it('were snippets, refused with the new spelling, read only to migrate', async () => {
+    await expect(expandImports('::: snippet card\n## {{title}}\n:::', { load })).rejects.toThrow(/"::: snippet card" is now written ::: component card/);
+    await expect(expandImports('::: component card\n## x\n:::\n[[snippet: card]]', { load })).rejects.toThrow(/"\[\[snippet: card …\]\]" is now written \[\[card: …\]\]/);
+    const legacy = await expandImports('::: snippet card\n## {{title|Untitled}}\n:::\n[[snippet: card]]', { load, legacy: true });
+    expect(legacy.source).toContain('## Untitled');
     expect(fillSnippet('s', 'a {{ x | 1 }} b', {}, 'Line 1')).toBe('a 1 b');
   });
 });
@@ -79,7 +135,7 @@ describe('directives of the deck\'s own', () => {
     const item = document.slides[0].items.find((entry): entry is ElementSpec => entry instanceof ElementSpec && entry.kind === 'custom');
     expect(item?.source).toBe('gauge');
     expect(item?.attributes).toMatchObject({ id: 'g', x: '1', y: '2', level: '0.7', label: 'load' });
-    expect(() => new MarkupParser().parse('::: slide {#a}\n[[snippet: card id=x]]\n:::')).toThrow(/Unknown snippet/);
+    expect(() => new MarkupParser().parse('::: slide {#a}\n[[snippet: card id=x]]\n:::')).toThrow(/is now written \[\[card: …\]\]/);
   });
 
   it('draw what their module returns, several parts grouped', async () => {
@@ -258,14 +314,14 @@ describe('themes', () => {
 });
 
 describe('the command', () => {
-  it('finds the directives, snippets and transitions folders next to the Markdown', async () => {
+  it('finds the directives, components and transitions folders next to the Markdown', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'zoomdown-extending-'));
     try {
-      for (const folder of ['directives', 'snippets', 'transitions']) mkdirSync(join(dir, folder));
+      for (const folder of ['directives', 'components', 'transitions']) mkdirSync(join(dir, folder));
       writeFileSync(join(dir, 'slides.zd'), '::: slide {#a}\nx\n:::\n');
       const folders = await deckFolders(join(dir, 'slides.zd'));
       expect(folders.directives).toEqual([join(dir, 'directives')]);
-      expect(folders.snippets).toEqual([join(dir, 'snippets')]);
+      expect(folders.components).toEqual([join(dir, 'components')]);
       expect(folders.transitions).toEqual([join(dir, 'transitions')]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
