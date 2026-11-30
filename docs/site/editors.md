@@ -188,19 +188,20 @@ Console) prints what the plugin found.
 
 `zoomdown-mode` derives from `markdown-mode` when it is installed (otherwise from `text-mode`),
 highlights the dialect and is chosen automatically for `.zd` files and for files that open with
-`::: slide` or `::: styles`. Its keys: **C-c C-b** serves the deck in a `*zoomdown preview*`
-compilation buffer, **C-c C-j** shows the stop of the current line in the browser, **C-c C-p**
-exports one HTML file (the same three also on **C-M-b**, **C-M-j** and **C-M-p**, that is
-Ctrl+Alt+B, J and P as in the other editors, in deck buffers only; `zoomdown-ctrl-alt-keys` set
-to nil keeps those keys for `backward-sexp` and friends), **C-c C-k** stops the server. E or
-⇧⌘ + click in the browser brings Emacs to the line: the preview is started with an `emacsclient`
-command for this Emacs session (`zoomdown-inverse-search`, on by default, starts the Emacs server
-when it is not running). None of the keys saves the buffer, and the mode does not save it either;
-Emacs's own `auto-save-mode` writes to a `#file#` beside the deck, which the preview does not
-show. `zoomdown-command` and `zoomdown-build-directory` are customizable. The mode finds the
-command by itself: on Emacs's own path, else in the checkout the package was loaded from (its
-`bin/zoomdown.mjs` run with `node`), else on the path of your login shell, which a graphical Emacs
-often does not inherit; `zoomdown-command` overrides all of that, for example with
+`::: slide` or `::: styles`. In a deck it turns on markdown-mode's math (`markdown-enable-math`,
+in that buffer only), so a star in a formula opens no emphasis. Its keys: **C-c C-b** serves the
+deck in a `*zoomdown preview*` compilation buffer, **C-c C-j** shows the stop of the current line
+in the browser, **C-c C-p** exports one HTML file (the same three also on **C-M-b**, **C-M-j** and
+**C-M-p**, that is Ctrl+Alt+B, J and P as in the other editors, in deck buffers only;
+`zoomdown-ctrl-alt-keys` set to nil keeps those keys for `backward-sexp` and friends), **C-c C-k**
+stops the server. E or ⇧⌘ + click in the browser brings Emacs to the line: the preview is started
+with an `emacsclient` command for this Emacs session (`zoomdown-inverse-search`, on by default,
+starts the Emacs server when it is not running). None of the keys saves the buffer, and the mode
+does not save it either; Emacs's own `auto-save-mode` writes to a `#file#` beside the deck, which
+the preview does not show. `zoomdown-command` and `zoomdown-build-directory` are customizable. The
+mode finds the command by itself: on Emacs's own path, else in the checkout the package was loaded
+from (its `bin/zoomdown.mjs` run with `node`), else on the path of your login shell, which a
+graphical Emacs often does not inherit; `zoomdown-command` overrides all of that, for example with
 `"node /path/to/ZoomDown/bin/zoomdown.mjs"`. "command not found" in the compilation buffer
 therefore means an Emacs older than this package: reload `zoomdown.el`.
 
@@ -213,7 +214,8 @@ styles block get the mappings **\<leader\>zb** (`:ZoomDownPreview`, in a termina
 **\<leader\>zj** (`:ZoomDownJump`, the stop of the cursor line in the browser) and
 **\<leader\>zp** (`:ZoomDownBuild`), plus Ctrl+Alt+B, J and P where the terminal or GUI
 delivers them (Neovim in a modern terminal, gvim, MacVim), and highlight the dialect through
-`after/syntax/markdown.vim`. The plugin never writes the buffer: `:w` is what the browser follows.
+`after/syntax/markdown.vim`, which in a `.zd` file also reads `$…$` and `$$…$$` as formulas. The
+plugin never writes the buffer: `:w` is what the browser follows.
 E or ⇧⌘ + click in the browser brings Vim to the line through its server: Neovim always has one,
 Vim needs `+clientserver` and a name (`vim --servername DECK`; gvim and MacVim name themselves),
 and without one the preview starts without inverse search. The plugin finds the command on Vim's
