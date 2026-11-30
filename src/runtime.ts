@@ -16,6 +16,7 @@ import {
   AnimationGroup,
   Mobject,
   Rectangle,
+  Transform as Morph,
   smooth,
   type RateFunction,
 } from 'manim-web';
@@ -256,7 +257,12 @@ export class PlayOp implements Op {
   }
 
   touched(): Mobject[] {
-    return this._all.filter((a) => !(a instanceof AnimationGroup)).map((a) => a.mobject);
+    return [...this._all.filter((a) => !(a instanceof AnimationGroup)).map((a) => a.mobject), ...this.targets()];
+  }
+
+  /** The targets of its transforms, which a transform moves and fades too, often before they are shown. */
+  targets(): Mobject[] {
+    return this._all.filter((a): a is Morph => a instanceof Morph).map((a) => a.target);
   }
 
   begin(): void {
@@ -527,6 +533,11 @@ export class History {
   private readonly _states = new Map<Mobject, Array<[number, MemberState]>>();
   private readonly _latest = new Map<Mobject, MemberState>();
   private readonly _touched = new Set<Mobject>();
+  /**
+   * Transform targets changed while not shown: a stop restores them too, or a backward replay
+   * would leave them where the transform dragged them.
+   */
+  private readonly _offstage = new Set<Mobject>();
 
   constructor(private readonly presenter: Presenter) {}
 
@@ -551,6 +562,17 @@ export class History {
   record(op: Op): void {
     const ctx = this.presenter.contexts.get(op.slide);
     op.membership = ctx ? [...ctx.mobjects] : [];
+    // A transform's target, changed by it before it is shown and so captured by no stop yet, is
+    // captured as it was at the stop before, so going back there restores it.
+    for (const mob of op instanceof PlayOp ? op.targets() : []) {
+      for (const member of mob.getFamily()) {
+        this._offstage.add(member);
+        if (this._states.has(member)) continue;
+        const state = captureMember(member);
+        this._latest.set(member, state);
+        this._states.set(member, [[this.clips.length - 1, state]]);
+      }
+    }
     runInstantly(op);
     this._open.ops.push(op);
     for (const mob of op.touched()) this._touched.add(mob);
@@ -604,6 +626,17 @@ export class History {
         }
       }
     }
+    // What a clip changed without showing it (a transform's target that is still hidden).
+    for (const member of this._offstage) {
+      if (!changed.has(member)) continue;
+      const previous = this._latest.get(member);
+      if (previous && !memberChanged(member, previous)) continue;
+      const state = captureMember(member);
+      this._latest.set(member, state);
+      const list = this._states.get(member) as Array<[number, MemberState]>;
+      if (list[list.length - 1][0] === index) list[list.length - 1] = [index, state];
+      else list.push([index, state]);
+    }
     const camera = this.presenter.camera;
     this._snapshots.set(index, {
       index,
@@ -656,6 +689,11 @@ export class History {
           if (state) restoreMember(member, state);
         }
       }
+    }
+    for (const member of this._offstage) {
+      if (seen.has(member)) continue;
+      const state = this._stateAt(member, index);
+      if (state) restoreMember(member, state);
     }
     presenter.focused = snapshot.focused ? presenter.contexts.get(snapshot.focused) ?? null : null;
     presenter.recomputeTransforms();
