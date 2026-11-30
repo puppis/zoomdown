@@ -57,6 +57,17 @@ your position. The argument is a
 [Slajdomat presentation](documents.html#a-slajdomat-presentation)'s folder. Ctrl+C stops the server; it also stops by itself when the
 program that started it, an editor's build panel say, ends.
 
+A deck written in an earlier spelling of the markup is refused, each former spelling with a
+message that gives the new one ([Former spellings](manual-markup.html#former-spellings)), and the
+command line rewrites it:
+
+```bash
+zoomdown migrate talk/slides.zd talk/parts/*.zd ../course.yaml
+```
+
+It rewrites a deck with its parts and the YAML it extends, reads every deck before and after, and
+writes nothing unless each makes the same document.
+
 ## Present it
 
 The preview, the exports and the app all play a deck with the same player, so what you try here
@@ -124,7 +135,7 @@ talk/
 ├── parts/           optional: more markup, spliced in with [[import: path.zd]]
 ├── artworks/        optional: artworks of your own, name.svg or name.ts, for [[artwork: name]]
 ├── snippets/, directives/, fonts/, effects/, …  optional: markup used many times, directives, fonts, effects, camera transitions, chart types, languages, code themes, themes, slide classes
-├── code-slides.ts   optional: Slide classes used by [[subslide: Name]]
+├── code-slides.ts   optional: Slide classes used by [[include: Name]]
 └── recordings/      talks recorded by the player (one zip bundle each), when the deck is served
 ```
 

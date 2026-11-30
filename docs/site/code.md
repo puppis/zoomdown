@@ -28,10 +28,10 @@ procedure gcd(a, b)
 A fenced block (`` ``` `` or `~~~`) is a verbatim listing. Its info string names the language,
 optionally followed by the usual `{…}` attributes: `#id`, `x`/`y` (left edge and first
 baseline, like prose), `width` (the block shrinks uniformly if a line is wider), `height`,
-`font-size` (default `layout.codeSize`, 80 % of the text size), `color`, `anchor`, `step`/`hide`,
+`font-size` (default `layout.code-size`, 80 % of the text size), `color`, `anchor`, `step`/`hide`,
 `focus-only`, `.class` and the relative constraints, and `math` (see [Formulas in
 pseudocode](#formulas-in-pseudocode)). Lines never wrap and tabs become four spaces.
-A `::: element {…}` container around the fence works as for other blocks.
+Its attributes go on the opening fence, after the language: ```` ```python {#listing x=-7 y=2} ````.
 
 ## Languages
 
@@ -49,8 +49,8 @@ A `::: element {…}` container around the fence works as for other blocks.
 
 Token colors follow the slide's text color: light text on a dark background gets a dark-theme
 palette, dark text on a light background a light-theme one. Listings and inline code use the
-bundled Latin Modern Mono, the LaTeX typewriter face; `layout.codeFont` picks another monospace
-family, from the deck's `fonts/` folder when it has it. `layout.codeTheme` names a color scheme
+bundled Latin Modern Mono, the LaTeX typewriter face; `layout.code-font` picks another monospace
+family, from the deck's `fonts/` folder when it has it. `layout.code-theme` names a color scheme
 of the deck's own, `code-themes/<name>.json`.
 
 ## Pseudocode

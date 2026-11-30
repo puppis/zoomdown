@@ -71,15 +71,15 @@ describe('sketch attributes in markup', () => {
   const first = (body: string) => parse(body).slides[0].items[0] as ElementSpec;
 
   it('accepts sketch and its tuning attributes on shapes, connections and attachments', () => {
-    const rect = first('[[rectangle: #r x=0 y=0 width=2 height=1 sketch=true roughness=2 bowing=0.5 fill_style=zigzag hachure_angle=30 hachure_gap=0.2 fill_weight=1 seed=3]]');
+    const rect = first('[[rectangle: #r x=0 y=0 width=2 height=1 sketch=true roughness=2 bowing=0.5 fill-style=zigzag hachure-angle=30 hachure-gap=0.2 fill-weight=1 seed=3]]');
     expect(rect.attributes.sketch).toBe('true');
     expect(rect.attributes.fill_style).toBe('zigzag');
     expect(parse('[[arrow: (0,0) -> (1,1), #ar, sketch=true, roughness=1.5]]').slides).toHaveLength(1);
-    expect(parse('[[dot: #p x=0 y=0]]\n[[brace: #p, #b, sketch=true]]\n[[box: #p, #bx, sketch=true, fill_style=dots]]').slides).toHaveLength(1);
+    expect(parse('[[dot: #p x=0 y=0]]\n[[brace: #p, #b, sketch=true]]\n[[box: #p, #bx, sketch=true, fill-style=dots]]').slides).toHaveLength(1);
   });
 
   it('accepts font on text and labels only', () => {
-    expect(first('[A note]{#n x=0 y=0 font=Zeyada font_size=36}').attributes.font).toBe('Zeyada');
+    expect(first('[A note]{#n x=0 y=0 font=Zeyada font-size=36}').attributes.font).toBe('Zeyada');
     expect(parse('[[arrow: (0,0) -> (1,1), #ar, label="by hand", font=Zeyada]]').slides).toHaveLength(1);
     expect(parse('[[dot: #p x=0 y=0]]\n[[brace: #p, #b, label="x", font=Zeyada]]').slides).toHaveLength(1);
     expect(() => parse('![i](x.png){#i x=0 y=0 font=Zeyada}')).toThrow(/Unknown attributes: font/);
@@ -87,9 +87,9 @@ describe('sketch attributes in markup', () => {
 
   it('validates the values', () => {
     expect(() => parse('[[circle: #c x=0 y=0 radius=1 sketch=maybe]]')).toThrow(/sketch must be true or false/);
-    expect(() => parse('[[circle: #c x=0 y=0 radius=1 fill_style=plaid]]')).toThrow(/fill-style must be one of/);
+    expect(() => parse('[[circle: #c x=0 y=0 radius=1 fill-style=plaid]]')).toThrow(/fill-style must be one of/);
     expect(() => parse('[[circle: #c x=0 y=0 radius=1 seed=1.5]]')).toThrow(/seed must be an integer/);
-    expect(() => parse('[[circle: #c x=0 y=0 radius=1 hachure_gap=0]]')).toThrow(/hachure-gap must be positive/);
+    expect(() => parse('[[circle: #c x=0 y=0 radius=1 hachure-gap=0]]')).toThrow(/hachure-gap must be positive/);
     expect(() => parse('[[circle: #c x=0 y=0 radius=1 roughness=-1]]')).toThrow(/roughness must be nonnegative/);
     expect(() => parse('[text]{#t x=0 sketch=true}')).toThrow(/Unknown attributes: sketch/);
   });

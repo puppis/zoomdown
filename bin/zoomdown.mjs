@@ -6,6 +6,7 @@
  *   zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--watch PATH]...   (port 8000 or the next free one)
  *   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes]
  *   zoomdown jump <file> <line>        show, in the running preview, the stop of a source line
+ *   zoomdown migrate <file>... [--no-check]   rewrite decks in the current dialect
  *
  * `<deck>` is a Markdown file (its settings in its front matter), a PDF, or a JS/TS module
  * exporting a deck definition (optionally `--scene Name` for a named export).
@@ -41,12 +42,15 @@ function usage(message) {
                emacs, sublime, code, vim or jetbrains, or a command with {file} and {line}
   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--scene Name]
       --without-notes leaves the presenter's ::: notes out of the export, for a deck handed to the audience
-  zoomdown jump <file> <line>          move the running preview to the stop that shows the line`);
+  zoomdown jump <file> <line>          move the running preview to the stop that shows the line
+  zoomdown migrate <file>... [--no-check]
+      rewrite decks, their parts and snippets and the YAML they extend in the current dialect; each
+      deck is read before and after, and nothing is written unless every deck reads the same`);
   process.exit(message ? 2 : 0);
 }
 
 export function parseArgs(argv) {
-  const options = { watch: [], open: true, oneFile: false, showOutline: false, withoutNotes: false, port: null, host: false, output: null, scene: null, editor: process.env.ZOOMDOWN_EDITOR || null, positional: [] };
+  const options = { watch: [], open: true, oneFile: false, showOutline: false, withoutNotes: false, check: true, port: null, host: false, output: null, scene: null, editor: process.env.ZOOMDOWN_EDITOR || null, positional: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--port') options.port = Number(argv[++i]);
@@ -58,6 +62,7 @@ export function parseArgs(argv) {
     else if (arg === '--one-file') options.oneFile = true;
     else if (arg === '--show-outline') options.showOutline = true;
     else if (arg === '--without-notes') options.withoutNotes = true;
+    else if (arg === '--no-check') options.check = false;
     else if (arg === '--scene') options.scene = argv[++i];
     else if (arg === '-h' || arg === '--help') usage();
     else if (arg.startsWith('-')) usage(`unknown option ${arg}`);
@@ -805,6 +810,47 @@ async function jump(options) {
   if (!sent) process.exit(1);
 }
 
+/**
+ * Rewrite decks in the current dialect (`zoomdown migrate`): the migration module of the engine,
+ * loaded through Vite as the player is, rewrites the files and reads every deck among them before
+ * and after; nothing is written unless each reads the same.
+ */
+export async function migrate(options) {
+  const paths = options.positional.map((path) => resolve(path));
+  if (!paths.length) usage('migrate needs the files to rewrite: a deck, its parts, the YAML it extends');
+  const { createServer } = await import('vite');
+  const server = await createServer({
+    configFile: false,
+    root: packageRoot,
+    logLevel: 'error',
+    appType: 'custom',
+    resolve: { alias: optionalStubs },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, hmr: false, watch: null },
+  });
+  try {
+    const { migrateFiles } = await server.ssrLoadModule('/src/markup/migrate.ts');
+    const report = await migrateFiles(paths, {
+      read: (path) => fs.readFile(path, 'utf8'),
+      write: (path, text) => fs.writeFile(path, text),
+      join: (base, path) => resolve(base, path),
+      dirname,
+    }, options.check);
+    for (const file of report.files) {
+      const what = Object.entries(file.changes).map(([rule, count]) => `${count} ${rule}`).join(', ');
+      console.log(`${relative(process.cwd(), file.path) || file.path}: ${file.changed ? what : 'already current'}`);
+    }
+    const failed = report.decks.filter((deck) => deck.error !== null);
+    for (const deck of report.decks) console.log(`${relative(process.cwd(), deck.path)}: ${deck.error === null ? 'reads the same after the migration' : `differs, ${deck.error}`}`);
+    if (failed.length) {
+      console.log('Nothing was written.');
+      process.exitCode = 1;
+    } else if (report.files.some((file) => file.changed)) console.log(options.check ? 'Written.' : 'Written, unchecked.');
+  } finally {
+    await server.close();
+  }
+}
+
 export { EDITOR_PRESETS };
 
 // The command line runs only when this file is the program (also through the `zoomdown` link
@@ -817,6 +863,7 @@ if (invoked && pathToFileURL(invoked).href === import.meta.url) {
   if (command === 'serve') serve(options).catch((error) => { console.error(error); process.exit(1); });
   else if (command === 'build') build(options).catch((error) => { console.error(error); process.exit(1); });
   else if (command === 'jump') jump(options).catch((error) => { console.error(error); process.exit(1); });
+  else if (command === 'migrate') migrate(options).catch((error) => { console.error(error); process.exit(1); });
   else if (command === 'editors') console.log(Object.keys(EDITOR_PRESETS).join('\n'));
   else usage(`unknown command ${command}`);
 }

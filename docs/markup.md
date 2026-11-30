@@ -26,14 +26,18 @@ every construct of this page live, each next to the listing that produced it; op
 
 - IDs start with a letter or underscore and continue with letters, digits, `_`, `.` or `-`; they
   are unique in the document.
-- Attribute names are written with hyphens (`font-size`, `fill-color`, `only-this`, `right-of`); the
-  same name with underscores reads the same (`font_size`), and messages write names with hyphens. Definition order and heading levels never determine nesting.
+- Names are written with hyphens: attributes (`font-size`, `fill-color`, `only-this`, `right-of`),
+  directives (`move-along`), values (`ease-in-out`) and settings (`font-size:` under `layout:`); every
+  attribute is `key=value` (`below=#a`), and targets are `#id`s. Former spellings (`font_size`,
+  `below:#a`, `[[subslide: …]]`) are refused with a message giving the new one, and `zoomdown migrate`
+  rewrites a deck. Containers open with fences of three colons or more and close with as many.
+  Definition order and heading levels never determine nesting.
 - A deck is a forest: the slides that nothing includes are its roots, visited first to last with
   cuts between them, and every other slide belongs to the tree of one root. Most decks are a
   single tree; a deck whose slides include none of the others is a flat document, as a PDF opened
   in the player is. Unknown references, cycles and including the same slide twice are errors. To
   repeat a component, define it again under a fresh ID.
-- `width` / `height` on a **slide** set its canvas (default 16 × 9, or `layout.defaultSlideSize`).
+- `width` / `height` on a **slide** set its canvas (default 16 × 9, or `layout.default-slide-size`).
   One dimension infers the other from the default proportions; two choose a different aspect.
 - `flow-top` / `flow-left` on a **slide** set where its flow starts: the distance from the top edge
   to the top of the first flowing block, and from the left edge to the flow's left edge (both
@@ -41,7 +45,7 @@ every construct of this page live, each next to the listing that produced it; op
   wrap between `flow-left` and the right margin; the slide's coordinates do not change.
 - On an **include** or **subslide**, `x`, `y` place the viewport's center, `width` / `height` size it
   (one dimension keeps the child's aspect, two letterbox it), `angle` rotates it in radians.
-  Without `width` and `height` the viewport is at most six units wide. `[[subslide: #id]]` is the
+  Without `width` and `height` the viewport is at most six units wide. `[[include: #id]]` is the
   same as `[[include: #id]]`; with a class name it places a code-authored child.
 - An include written after another include, with nothing that flows between them (a label placed
   by a point does not count, a paragraph without a position does), without a position, goes right of it,
@@ -61,7 +65,7 @@ every construct of this page live, each next to the listing that produced it; op
   after it even when a sibling follows at once; `skip-return` leaves it straight for the next stop
   even when the parent plays first or it is the last one. They are written bare and cannot both be
   given; `=false` changes nothing (`skip-return=false` leaves the default, it does not force the
-  way back). They say how the parent is left, so `::: slide` refuses them; `return-to-parent` is
+  way back). They say how the parent is left, so `::: slide` refuses them; `force-return` is
   the former name of `force-return`.
 - `preview=true` on a slide, include or subslide shows its content before its first visit instead of
   fading it in on entry.
@@ -105,10 +109,10 @@ Exports embed the imported files.
 ## Code-authored children
 
 ```markdown
-[[subslide: Orbit x=0 y=-3 width=4 angle=0 step=5]]
+[[include: Orbit x=0 y=-3 width=4 angle=0 step=5]]
 ```
 
-`subslide` with a class name instantiates a `Slide` subclass exported by the module named by
+`[[include: Name]]`, a class name without `#`, instantiates a `Slide` subclass exported by the module named by
 `classes` in the front matter (or passed as `classes` to `markupDeck`). The class must be
 constructible without arguments and return a fresh slide; put object creation in `build(ctx)` and animations in
 `construct(ctx)`. Qualified names (`helpers.Orbit`) traverse namespaces. Each occurrence creates
@@ -119,7 +123,7 @@ its own instance, with the same placement and relative-positioning attributes as
 ```markdown
 Normal text with **bold**, *italic*, ***both***, `inline code` and [blue **emphasis**]{color=BLUE}.
 
-[CSS colors too]{style="color:#ff0000"} and inline math $E=mc^2$; a literal dollar: \$5.
+[CSS colors too]{color=#ff0000} and inline math $E=mc^2$; a literal dollar: \$5.
 
 ~~read-after-write consistency~~, [Erlang]{underline=true}, WWW,&nbsp;&nbsp;Wikipedia&emsp;Google
 
@@ -140,7 +144,7 @@ Upon receiving m: \\
 Paragraphs, headings (`#` to `######`), bold, italic, nested emphasis, code spans and bullet or
 numbered lists are supported; headings only change the size. Lists nest by indentation: each item
 is one element whose marker (`•`, `–`, `◦` by depth, or the item's own number) sits in a column
-of `layout.listIndent` and whose prose wraps with a hanging indent; nested items shift one column
+of `layout.list-indent` and whose prose wraps with a hanging indent; nested items shift one column
 per level, also under an explicit `x`. A block indented under an item after a blank line (a
 paragraph, `$$…$$`, a listing, an image or a table) continues the item and starts where its text
 starts, past the marker. Blank lines separate elements. HTML comments are
@@ -181,7 +185,7 @@ or ends with (`$\qquad\Downarrow$`), the space TeX puts next to an empty group t
 its first word. A character MathJax's fonts lack, such as `$☞$`, is drawn in the prose face.
 
 The interline, the distance between the baselines of two lines of a paragraph, is the font's reach
-above and below the baseline plus `layout.lineGap` (0.12). `layout.lineHeight` replaces it with a
+above and below the baseline plus `layout.line-gap` (0.12). `layout.line-height` replaces it with a
 distance in ems of the text's size, as CSS's `line-height` (`1.15` sets lines closer than most
 fonts' own interline), and `line-height=` sets it for one text, a heading or a list item. Paragraph
 spacing is counted in that interline, and a line's reach is its share of it, so text placed by
@@ -189,7 +193,7 @@ lines stays evenly spaced. Listings keep their own spacing.
 
 Colors are palette names (`BLUE`, `RED`, `TEAL`, `ORANGE`, `YELLOW`, `GRAY`, …), CSS names, hex
 values or `rgb(…)`, or names the deck gives under `colors:` in its front matter (`ok: '#1e7d32'`),
-which formulas may name too (`\textcolor{ok}{…}`), written as `color=…` or `style="color:…"` (not both). Nested emphasis and
+which formulas may name too (`\textcolor{ok}{…}`), written as `color=…` or `color=…` (not both). Nested emphasis and
 math inherit the span's color.
 
 ## Math
@@ -201,16 +205,16 @@ $$
 \sum_{k=0}^{n} \binom{n}{k} = 2^n
 $$
 
-::: element {#formula x=0 y=-2 width=12 font-size=34 step=2}
-$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
-:::
+
+$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$ {#formula x=0 y=-2 width=12 font-size=34 step=2}
+
 ```
 
 Single dollars give inline math, `$$` on its own lines (or `$$…$$` on one line) a display formula.
 LaTeX renders through MathJax with the ams, newcommand and configmacros packages; `macros` in
 the front matter defines extra commands, with arguments as in MathJax
 (`pair: ['\langle #1, #2 \rangle', 2]`). `\textcolor{…}{…}` and `{\color{…} …}` accept
-dvipsnames and CSS colors. Wrap a formula in `::: element {…}` to give it attributes.
+dvipsnames and CSS colors. A formula takes its attributes after its closing `$$`: `$$ x^2 $$ {#f x=1}`.
 
 ## Images, animated images and videos
 
@@ -240,7 +244,7 @@ exports embed videos as data URIs, which grows the file quickly.
 
 ```markdown
 [[iframe: https://example.org/demo, #demo, x=4 y=-1, width=8, height=4.5, step=2, title="Demo"]]
-[[iframe: assets/embedded.html, #local, below:#heading, width=10, height=6]]
+[[iframe: assets/embedded.html, #local, below=#heading, width=10, height=6]]
 ```
 
 An `[[iframe: url, #id, …]]` embeds a web page. On the canvas it is a placeholder: the
@@ -257,7 +261,7 @@ exported screenshots.
 
 ```markdown
 [[rectangle: #box x=-3 y=0 width=4 height=2 corner-radius=0.2 fill-color=BLUE fill-opacity=0.1 step=1]]
-[[circle: #state right-of:#box buff=1 radius=0.5 step=1]]
+[[circle: #state right-of=#box buff=1 radius=0.5 step=1]]
 [[dot: #p x=1 y=2 color=YELLOW]]
 [[ellipse: #e x=4 y=0 width=3 height=1.5]]
 [[polygon: #tri points="(0,0) (2,0) (1,1.5)" fill-color=ORANGE fill-opacity=0.3]]
@@ -353,8 +357,8 @@ hidden implicitly when an endpoint disappears.
 
 ```markdown
 [[icon: user #alice x=-6 y=0 size=1.4 color=BLUE_E fill-color=BLUE_E fill-opacity=0.2 label="Alice"]]
-[[icon: server #api right-of:#alice buff=2 size=1.4 label="api" label-side=above]]
-[[icon: database #db right-of:#api buff=2 size=1.4 color=GOLD_E sketch=true]]
+[[icon: server #api right-of=#alice buff=2 size=1.4 label="api" label-side=above]]
+[[icon: database #db right-of=#api buff=2 size=1.4 color=GOLD_E sketch=true]]
 [[arrow: #alice -> #api, #req, label="HTTPS"]]
 ```
 
@@ -366,8 +370,8 @@ The folders `snippets/`, `directives/`, `fonts/`, `effects/`, `transitions/`, `c
 same way, by name: `[[snippet: name …]]` expands markup with `{{placeholders}}`, any other
 `[[name: …]]` the dialect does not know is drawn by `directives/name.ts`, and a font family, an
 effect or enter/exit name, a `transition`, a chart `type` (or its `src=` data file), a fence
-language, `layout.codeTheme`, `theme` (styles, layout, presenter settings, background) and
-`[[subslide: Name]]` that are not built in are looked up there (docs/site/extending.md).
+language, `layout.code-theme`, `theme` (styles, layout, presenter settings, background) and
+`[[include: Name]]` that are not built in are looked up there (docs/site/extending.md).
 `[[icon: name #id …]]` draws one of thirty-nine symbols built from geometry: people and machines
 (`user`, `users`, `client`, `desktop`, `phone`, `server`, `database`, `cloud`, `globe`), files
 (`document`, `folder`, `message`, `calendar`, `chart`), marks and places (`check`, `cross`,
@@ -384,7 +388,7 @@ the positioning attributes, `step`, `hide`, `opacity`, `enter`/`exit`, `sketch=t
 
 ```markdown
 [[rectangle: #hr x=-6 y=0 width=3.4 height=1.8 corner-radius=0.3 fill-color=BLUE fill-opacity=0.5 sketch=true]]
-[[circle: #hc right-of:#hr buff=1 radius=0.9 fill-color=GREEN fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
+[[circle: #hc right-of=#hr buff=1 radius=0.9 fill-color=GREEN fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
 [[polygon: #hp points="(0,-2) (1.5,0) (3,-2)" fill-color=ORANGE fill-opacity=1 fill-style=solid roughness=2 sketch=true]]
 [[arrow: #hr -> #hc, #ha, sketch=true]]
 [[brace: #hc, #hb, side=bottom, label="by hand", sketch=true]]
@@ -398,13 +402,13 @@ chooses `hachure` (default; dots default to `solid`), `solid`, `zigzag`, `cross-
 default derived from the element's ID and line, so the drawing is stable across reloads) tune it.
 `fill-opacity` becomes the opacity of the hatching and survives fades; a filled arc is drawn as a
 pie slice; braces become a single stroke on their side; icons are sketched part by part; a
-hand-drawn `move_along` path moves the follower along the exact geometry. A `shape: sketch=true` style (also `connection`, `attachment`)
+hand-drawn `move-along` path moves the follower along the exact geometry. A `shape: sketch=true` style (also `connection`, `attachment`)
 sketches a whole deck, and `sketch=false` opts an element out. Paragraphs, headings and labels
 take `font=Zeyada` for the bundled handwriting face (or any loaded font family).
 
 ## Tables and charts
 
-```markdown
+````markdown
 ::: element {#sales x=0 y=1 rules=rows border-color=BLUE_E header-opacity=0.25 stripe-opacity=0.08}
 | Region | 2023 | 2024 |
 | :--- | ---: | ---: |
@@ -417,7 +421,7 @@ Region, 2023, 2024
 North, 3.2, 5.0
 South, 2.1, 3.1
 ```
-```
+````
 
 A pipe table (header, delimiter row with `:---`/`:---:`/`---:` alignments, body rows) becomes a
 grid of cells holding inline markup; a `::: element {…}` container positions it and takes
@@ -453,9 +457,9 @@ def visit(slide):
 A fenced block (`` ``` `` or `~~~`, or an indented block) is a verbatim listing. The info string
 names the language, optionally followed by the usual `{…}` attributes: `#id`, `x`/`y` (left edge
 and first baseline, like prose), `width` (the block shrinks uniformly if a line is wider),
-`height`, `font-size` (default `layout.codeSize`, 80 % of the text size), `color`, `anchor`,
+`height`, `font-size` (default `layout.code-size`, 80 % of the text size), `color`, `anchor`,
 `step`/`hide`, `focus-only` and relative placement. Lines never wrap, tabs become four spaces, and
-a `::: element {…}` container around the fence works as for other blocks.
+its attributes go on the opening fence (```` ```python {#listing x=-7} ````).
 
 A listing's `$…$` are formulas when its language profile has `"math": true` (pseudocode) or the
 fence has `math=true`; `math=false` keeps them code. A formula is typeset at the listing's size on
@@ -469,7 +473,7 @@ Tokens are colored for `python`, `javascript`/`typescript`/`jsx`/`tsx`, C-like l
 `html`/`xml`/`svg` and `markdown` (this dialect: containers, directives, attributes, math, code
 spans). Other names, or no name, give plain text. The palette depends on the slide's text color, so
 light text on a dark background and dark text on a light background both stay readable;
-`layout.codeFont` picks the monospace family.
+`layout.code-font` picks the monospace family.
 
 ## Positioning and layout
 
@@ -478,20 +482,21 @@ light text on a dark background and dark text on a light background both stay re
 
 A complete paragraph can also carry attributes. {#paragraph x=0 y=2 width=12}
 
-::: element {#formula x=0 y=-2 step=3}
-$$ E=mc^2 $$
-:::
+
+$$ E=mc^2 $$ {#formula x=0 y=-2 step=3}
+
 ```
 
-Attributes at the end of a block describe that block; brackets around the whole block are optional,
-and an `::: element` container wraps exactly one paragraph, heading, image, listing or display formula.
+Attributes at the end of a block describe that block; brackets around the whole block are optional.
+A `[text]{…}` inside text is an inline span, which takes `color` and `underline` only, and an
+`::: element` container gives a table its attributes.
 IDs are unique within their slide; omitted IDs become `element-N`.
 
 `x`, `y` position the element's **anchor**: for prose, headings, math and listings the default is
 `left-baseline` (the left edge and the first baseline), for images, shapes and child viewports it
 is `center`, for groups their `origin`. `anchor=` chooses another point: `center`, `top`, `bottom`,
 `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, or `left-baseline` /
-`right-baseline` for text-like elements (`layout.textAnchor` changes the text default). Blocks
+`right-baseline` for text-like elements (`layout.text-anchor` changes the text default). Blocks
 without coordinates flow downward from the top-left margin (or from `flow-top` and `flow-left` on
 the slide), each after the block written before it wherever that one is placed: under it, at its
 left edge (text, formulas, listings, tables, charts and groups; pictures, drawings, a block placed
@@ -531,14 +536,14 @@ arrows or lines).
 ```markdown
 # A heading {#heading x=0 y=3}
 
-[An explanation]{#explanation below:#heading left-aligned:#heading buff=0.4 width=8}
+[An explanation]{#explanation below=#heading left-aligned=#heading buff=0.4 width=8}
 
-[A side note]{#note right-of:#explanation top-aligned:#explanation buff=0.5 width=3}
+[A side note]{#note right-of=#explanation top-aligned=#explanation buff=0.5 width=3}
 
 [Large label]{#label x=-6 y=2 font-size=48}
-[Small explanation]{x=1 baseline-aligned:#label font-size=24}
+[Small explanation]{x=1 baseline-aligned=#label font-size=24}
 
-[[include: #diagram below:#heading left-aligned:#heading width=6 step=1]]
+[[include: #diagram below=#heading left-aligned=#heading width=6 step=1]]
 ```
 
 `below`, `above`, `left-of` and `right-of` place an element beyond the reference's bounding edge,
@@ -564,7 +569,7 @@ reference them.
 passed over; it is resolved for each element, so a list's or a style's `#LAST` names the element
 before each one, and with nothing before it, it is an error. `#id.text` names a list item's text
 without its marker (any other element itself), before an optional anchor:
-`[Note]{below:#LAST left-aligned:#LAST.text}`, `at=top-left:#item.text.bottom-left`.
+`[Note]{below=#LAST left-aligned=#LAST.text}`, `at=top-left:#item.text.bottom-left`.
 
 ## Styles
 
@@ -581,7 +586,7 @@ styles:
 callout: color=ORANGE font-size=30
 :::
 
-[A side remark]{.footnote below:#body}
+[A side remark]{.footnote below=#body}
 [Look here]{#c .callout x=0 y=-2}
 ```
 
@@ -627,11 +632,13 @@ brace or box target. `font-size`, `font`, `color` and `line-height` on a group p
 items in one size needs no style on every item, and a shape takes the color only.
 
 ```markdown
-::: group {#models below:#in-practice font-size=22.5 step=2}
+::: group {#models below=#in-practice font-size=22.5 step=2}
 - Client-server
 - Peer-to-peer
 :::
-``` Members cannot carry `step`, `hide`, `focus-only` or `play`, and `show`/`hide`
+```
+
+Members cannot carry `step`, `hide`, `focus-only` or `play`, and `show`/`hide`
 cannot target them. Member IDs without an explicit `#id` are prefixed with the group ID.
 
 ## Fragments and click steps
@@ -646,14 +653,14 @@ cannot target them. Member IDs without an explicit `#id` are prefixed with the g
 
 [[show: #hint step=4]]
 [[hide: #hint step=5]]
-[[skip_next: step=5]]
+[[skip-next: step=5]]
 ```
 
 An omitted `step` (or `step=0`) makes an element part of the initial content; `step=N` fades it in
 at click N and `hide=M` fades it out later. `[[show: #id step=N]]` and `[[hide: #id step=N]]`
 repeat changes; showing a visible element or hiding a hidden one is an error. All changes sharing a
 number play together, followed by a pause. A fade in ends at the element's own opacity, from
-`opacity=` or its style, each part of a group at its own. Each fade lasts `layout.animationTime` unless the element
+`opacity=` or its style, each part of a group at its own. Each fade lasts `layout.animation-time` unless the element
 sets `run-time=S`; `lag=S` delays its start inside the step, so one click can stagger several
 elements. A `show`/`hide` directive may carry its own `run-time` and `lag`. Numbers are local to the slide
 and need not be consecutive. Only the root is visible at the start; each descendant fades in on its
@@ -667,26 +674,26 @@ element before it. Captions (`step=-1`) and `focus-only` decorations without a s
 of the count; group members take no step. `+` is refused without sequential steps.
 
 `[[next: step=N]]` advances automatically once step N (and the child visits it triggers) has
-finished. `[[skip_next: step=N]]` omits exactly one following event: a fragment step, a child visit
+finished. `[[skip-next: step=N]]` omits exactly one following event: a fragment step, a child visit
 (with its whole subtree) or the return to the parent, even across numeric gaps. `step=0` applies
 either directive to the slide's entry.
 
 ## Animations
 
 ```markdown
-[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease_in_out]]
+[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease-in-out]]
 [[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
 [[animate: #label, step=2, at=top-left:#card.bottom-left, dy=-0.2]]
 [[effect: indicate #title, step=3, color=YELLOW, scale=1.2]]
 [[transform: #before -> #after, step=4]]
-[[move_along: #ball, step=5, path=#orbit, run-time=2, rate=linear, rotate=true]]
+[[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear, rotate=true]]
 [[animate: #diagram, step=6, x=3, angle=0.2]]
 [A formula]{#f step=7 enter=write exit=shrink}
 ```
 
 Animation directives play at a numbered step, together with the fades of that step, and share the
-timing attributes `run-time`, `lag` and `rate` (`smooth`, `linear`, `rush_into`, `rush_from`,
-`there_and_back`, `ease_in`, `ease_out`, `ease_in_out`). Targets must be visible at that step; a
+timing attributes `run-time`, `lag` and `rate` (`smooth`, `linear`, `rush-into`, `rush-from`,
+`there-and-back`, `ease-in`, `ease-out`, `ease-in-out`). Targets must be visible at that step; a
 target may be changed only once per step.
 
 - **`animate`** interpolates toward a target state: `x`, `y` or `at=` move the element's anchor
@@ -703,7 +710,7 @@ target may be changed only once per step.
   between formulas and shapes. With `copy=true` a copy of the element moves into the target and the
   element stays where it is, shown (as manim's `TransformFromCopy`); a copy does not change the
   element, so the same step may also transform it, copy it again or hide it.
-- **`move_along`** moves an element along a shape (`circle`, `arc`, `polyline`, `polygon`, …);
+- **`move-along`** moves an element along a shape (`circle`, `arc`, `polyline`, `polygon`, …);
   `rotate=true` turns it along the path.
 - **`enter=`** and **`exit=`** on an element (or on `show`/`hide` directives) replace the default
   fades: `enter` takes `fade`, `grow`, `write`, `create` or `draw`; `exit` takes `fade`, `shrink`
@@ -741,8 +748,8 @@ classes: code-slides.ts
 root: overview
 background: '#0F172A'
 viewport: 16x9
-layout: { color: '#F1F5F9', fontSize: 26, headingSize: 40, codeSize: 19, font: Georgia }
-presenter: { transitionTime: 0.8, padding: 1, showSlideBorders: false, showSlideGrid: false }
+layout: { color: '#F1F5F9', font-size: 26, heading-size: 40, code-size: 19, font: Georgia }
+presenter: { transition-time: 0.8, padding: 1, show-slide-borders: false, show-slide-grid: false }
 macros: { N: '\mathbb{N}' }
 ---
 ```
@@ -758,15 +765,15 @@ Paths are relative to the file that names them; an unknown setting is an error. 
 
 A deck is black text on a white canvas unless `background` and `layout.color` say otherwise.
 Prose is set in the bundled Latin Modern Roman and code in Latin Modern Mono (the LaTeX text and
-typewriter faces) unless `layout.font` or `layout.codeFont` name other families, and formula sizes
-are calibrated so that a `font-size` means the same em for text, code and math. `layout` takes `fontSize`, `headingSize`, `codeSize`, `color`, `font`, `codeFont`, `margin`,
-`gap`, `lineGap`, `lineHeight` (unset; see [Text](#text)), `paragraphSpacing`, `listIndent`, `animationTime`, `defaultSlideSize`, `textAnchor` and `steps` (`explicit`, or `sequential`: see [Fragments and click steps](#fragments-and-click-steps)). `presenter` takes
-`transitionTime`, `transition` (`zoom` or `cut`), `padding`, `pauseOnEntry`, `pauseOnReturn`, `showSlideBorders`,
-`slideBorderColor`, `slideBorderWidth`, `showSlideGrid`, `revealOnEntry` (default true: children fade in
-when first entered; false shows them from the start) and `reversePlayback` (default true: the
+typewriter faces) unless `layout.font` or `layout.code-font` name other families, and formula sizes
+are calibrated so that a `font-size` means the same em for text, code and math. `layout` takes `font-size`, `heading-size`, `code-size`, `color`, `font`, `code-font`, `margin`,
+`gap`, `line-gap`, `line-height` (unset; see [Text](#text)), `paragraph-spacing`, `list-indent`, `animation-time`, `default-slide-size`, `text-anchor` and `steps` (`explicit`, or `sequential`: see [Fragments and click steps](#fragments-and-click-steps)). `presenter` takes
+`transition-time`, `transition` (`zoom` or `cut`), `padding`, `pause-on-entry`, `pause-on-return`, `show-slide-borders`,
+`slide-border-color`, `slide-border-width`, `show-slide-grid`, `reveal-on-entry` (default true: children fade in
+when first entered; false shows them from the start) and `reverse-playback` (default true: the
 left key plays the current stop backwards, camera moves included; ops that cannot run backwards,
 such as videos and updater-driven waits, are passed over; `false` restores instant jumps). `viewport` sets the proportions the
-camera fits; `root` names the root slide explicitly; `showOutline` opens the outline at start.
+camera fits; `root` names the root slide explicitly; `show-outline` opens the outline at start.
 
 ## Errors
 

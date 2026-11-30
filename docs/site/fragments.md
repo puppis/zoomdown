@@ -17,7 +17,7 @@ description: Reveal and hide elements on clicks, time the fades, advance automat
 
 [[show: #hint step=4]]
 [[hide: #one step=4]]
-[[skip_next: step=4]]
+[[skip-next: step=4]]
 
 [Never shown: step 5 is skipped]{#five x=0.6 y=-1.5 step=5}
 
@@ -120,7 +120,7 @@ after them counts from the one before them. A group takes a step as a whole, and
 A child without `step` is visited at the click after the element before it (`step=+`), so the
 children written one after the other are visited at successive clicks, and the element written
 after a child counts from its visit. Directives follow the same rule: `[[show]]`, `[[hide]]`,
-`[[animate]]`, `[[effect]]`, `[[transform]]`, `[[move_along]]`, `[[next]]` and `[[skip_next]]`
+`[[animate]]`, `[[effect]]`, `[[transform]]`, `[[move-along]]`, `[[next]]` and `[[skip-next]]`
 without `step` take the step of the element before them, and `step=+` the click after it. Without
 `steps: sequential`, `+` has nothing to count from and is refused.
 
@@ -155,13 +155,13 @@ A, B, the arrow and x appear at click 1 and go at click 2, whichever line is wri
 
 <a class="try" href="tour.html#slide=anchors">Open in the tour ↗</a>
 
-Each fade lasts `layout.animationTime` unless the element sets `run-time=S`; `lag=S` delays its
+Each fade lasts `layout.animation-time` unless the element sets `run-time=S`; `lag=S` delays its
 start inside the step, so one click can stagger several elements. A `show`/`hide` directive may
 carry its own `run-time`, `lag` and `enter` or `exit`.
 
 ```markdown
 [Fades in over 1.5 s]{#slow x=-3.5 y=-0.4 step=1 run-time=1.5}
-[Starts 0.5 s later]{#later below:#slow left-aligned:#slow step=1 lag=0.5}
+[Starts 0.5 s later]{#later below=#slow left-aligned=#slow step=1 lag=0.5}
 ```
 
 ## Entrance and exit styles
@@ -185,7 +185,7 @@ clicks; backward and outline jumps show the recorded states without starting pla
 
 ## Skipping the next event
 
-`[[skip_next: step=N]]` omits exactly one following event: a fragment step, a child visit (with
+`[[skip-next: step=N]]` omits exactly one following event: a fragment step, a child visit (with
 its whole subtree) or the return to the parent, even across numeric gaps. On a child's last step
 it suppresses the zoom back to the parent, which is also what `skip-return` on the include
 does more declaratively.

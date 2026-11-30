@@ -16,7 +16,7 @@ description: Several elements laid out in their own coordinates and handled as o
 
 [[box: #automaton, #gbox, buff=0.3, color=GREEN, step=2]]
 
-::: group {#legend below:#automaton left-aligned:#automaton buff=0.9}
+::: group {#legend below=#automaton left-aligned=#automaton buff=0.9}
 [[dot: #k1 x=0 y=0 color=BLUE]]
 [a state]{at=#k1.right anchor=left-baseline dx=0.2}
 :::
@@ -50,7 +50,7 @@ included, that take them and do not set their own, as CSS inherits them; a shape
 only. A list in one size needs no style on every item:
 
 ```markdown
-::: group {#models below:#in-practice font-size=22.5 step=2}
+::: group {#models below=#in-practice font-size=22.5 step=2}
 - Client-server
 - Peer-to-peer
 :::

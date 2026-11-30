@@ -7,6 +7,7 @@ import {
 } from '../src/markup/ast';
 import { LayoutConfig } from '../src/markup/renderer';
 import { PresenterConfig } from '../src/runtime';
+import { settingName } from '../src/markup/frontmatter.mjs';
 
 const manual = readFileSync(join(__dirname, '..', 'docs', 'site', 'manual-markup.md'), 'utf8');
 /** Every name written in backticks anywhere in the manual. */
@@ -31,7 +32,7 @@ describe('the markup manual', () => {
     expectAll(ANIMATE_PROPS, 'animate properties');
     expectAll(POSITION_REFERENCES, 'position references');
     expectAll(BARE_FLAGS, 'bare flags');
-    expectAll(['size', 'label', 'label_side', 'side', 'smoothness', 'corner_radius', 'radius', 'points', 'start_angle', 'angle', 'play', 'muted', 'lang', 'url', 'title', 'poster', 'path', 'rotate', 'to', 'from', 'name', 'scale', 'rate', 'target', 'only_this', 'transition', 'title', 'label_width', 'line_height', 'fill_gradient', 'gradient_direction', 'underline', 'flow_top', 'flow_left'], 'other attributes');
+    expectAll(['size', 'label', 'label_side', 'side', 'smoothness', 'corner_radius', 'radius', 'points', 'start_angle', 'angle', 'play', 'muted', 'lang', 'url', 'title', 'poster', 'path', 'rotate', 'to', 'from', 'name', 'scale', 'rate', 'target', 'only-this', 'transition', 'title', 'label_width', 'line_height', 'fill_gradient', 'gradient_direction', 'underline', 'flow_top', 'flow_left'], 'other attributes');
   });
 
   it('names every value the parser recognizes', () => {
@@ -41,7 +42,7 @@ describe('the markup manual', () => {
     expectAll(EFFECT_NAMES, 'effects', (name) => name);
     expectAll(ENTER_STYLES, 'enter styles', (name) => name);
     expectAll(EXIT_STYLES, 'exit styles', (name) => name);
-    expectAll(RATE_NAMES, 'rates', (name) => name);
+    expectAll(RATE_NAMES, 'rates', (name) => name.replace(/_/g, '-'));
     expectAll(FILL_STYLE_NAMES, 'fill styles', (name) => name);
     expectAll(TABLE_RULE_NAMES, 'table rules', (name) => name);
     expectAll(CHART_TYPE_NAMES, 'chart types', (name) => name);
@@ -51,7 +52,7 @@ describe('the markup manual', () => {
   });
 
   it('names every directive and container', () => {
-    for (const kind of ['include', 'subslide', 'import', 'pdf', 'arrow', 'line', 'icon', 'artwork', 'brace', 'box', 'blob', 'iframe', 'show', 'hide', 'animate', 'effect', 'transform', 'move_along', 'next', 'skip_next', 'snippet']) {
+    for (const kind of ['include', 'import', 'pdf', 'arrow', 'line', 'icon', 'artwork', 'brace', 'box', 'blob', 'iframe', 'show', 'hide', 'animate', 'effect', 'transform', 'move-along', 'next', 'skip-next', 'snippet']) {
       expect(manual, `[[${kind}]]`).toMatch(new RegExp(`\\[\\[${kind}[:\\]]`));
     }
     for (const container of ['::: slide', '::: styles', '::: snippet', '::: notes', '::: element', '::: group']) expect(manual).toContain(container);
@@ -59,9 +60,9 @@ describe('the markup manual', () => {
 
   it('names every layout and presenter key', () => {
     const layoutKeys = Object.keys(new LayoutConfig({})).filter((key) => !key.startsWith('_') && key !== 'codeFontFamily' && key !== 'fontFamily');
-    expectAll(layoutKeys, 'layout keys');
+    expectAll(layoutKeys, 'layout keys', settingName);
     const presenterKeys = Object.keys(new PresenterConfig({})).filter((key) => key !== 'transitions');
-    expectAll(presenterKeys, 'presenter keys');
+    expectAll(presenterKeys, 'presenter keys', settingName);
   });
 
   it('is organized for the index: one ### entry per construct', () => {

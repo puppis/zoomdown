@@ -20,7 +20,7 @@ describe('styles fill in only what fits (rule A)', () => {
   });
 
   it('give each kind only what it takes, from classes as from roles', () => {
-    const styles = 'big: radius=0.3 width=0.4 height=0.4 font_size=30';
+    const styles = 'big: radius=0.3 width=0.4 height=0.4 font-size=30';
     const items = parse(styles, '::: graph {#g}\np (0,0) big\nq (2,0) rectangle big\np -> q\n:::\n\n[[dot: #d x=4 y=0 .big]]\n\nText {#t .big}').slides[0].items;
     expect(byId(items, 'g.p').attributes).toMatchObject({ radius: '0.3' });
     expect(byId(items, 'g.p').attributes).not.toHaveProperty('width');
@@ -38,7 +38,7 @@ describe('styles fill in only what fits (rule A)', () => {
     const items = parse('placed: x=3 y=2\nhung: at=center:#LAST\nshifted: dy=-0.1\nbody: y=-4', [
       'Head {#h x=0 y=0}',
       '',
-      '[a]{#a .placed below:#h}',
+      '[a]{#a .placed below=#h}',
       '',
       '[b]{#b .hung x=1}',
       '',
@@ -61,7 +61,7 @@ describe('styles fill in only what fits (rule A)', () => {
 
   it('keep the conflicts written on the element itself an error', () => {
     expect(() => parse('v: color=green', '[x]{.v at=(0,0) buff=0.1}')).toThrow(/at= cannot be combined with buff: buff is the distance that a direction \(below, .* use dx and dy$/);
-    expect(() => parse('v: color=green', 'A {#a}\n\n[x]{y=1 below:#a}')).toThrow(/below and y cannot be combined: each sets the vertical position\. Keep one of them$/);
+    expect(() => parse('v: color=green', 'A {#a}\n\n[x]{y=1 below=#a}')).toThrow(/below and y cannot be combined: each sets the vertical position\. Keep one of them$/);
   });
 
   it('fit includes as elements', () => {

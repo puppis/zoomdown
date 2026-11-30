@@ -63,7 +63,7 @@ describe('file imports', () => {
 
 describe('subslide keyword', () => {
   it('places markup children by #id and code-authored children by class name', () => {
-    const document = new MarkupParser().parse('::: slide {#a}\n[[subslide: #b x=1]]\n[[subslide: Orbit x=2 step=1]]\n[[include: #c]]\n:::');
+    const document = new MarkupParser().parse('::: slide {#a}\n[[include: #b x=1]]\n[[include: Orbit x=2 step=1]]\n[[include: #c]]\n:::');
     const [markup, code, included] = document.slides[0].items;
     expect(markup).toBeInstanceOf(IncludeSpec);
     expect((markup as IncludeSpec).target).toBe('b');

@@ -548,7 +548,7 @@ Going back plays the stop's animations in reverse: fades, property animations, e
 camera moves retrace their path, including zooming back into a child you just left. Videos, loops
 and updater-driven waits cannot run backwards and are passed over. Pressing `←` again during a
 reverse settles it and steps back once more, so quick presses step through stops.
-`presenter: { reversePlayback: false }` in the front matter restores instant jumps.
+`presenter: { reverse-playback: false }` in the front matter restores instant jumps.
 
 ## Cuts
 

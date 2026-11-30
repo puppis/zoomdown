@@ -5,28 +5,7 @@ import { preprocessLatex } from '../src/markup/latex';
 import { Transform } from '../src/geometry';
 import { Slide, walk, startingSlide } from '../src/slides';
 
-const AUTOMATA = `
-::: slide {#overview}
-# Finite automata
-
-A **DFA** has states and transitions. Its transition function is $\\delta$.
-
-[[include: #diagram x=0 y=-1 width=8]]
-:::
-
-::: slide {#diagram}
-## A transition {x=0 y=3}
-
-[State $q_0$]{#q0 x=-3 y=0 step=1}
-
-[State $q_1$]{#q1 x=3 y=0 step=2}
-
-[[arrow: #q0 -> #q1, #edge, label="$a$", step=3]]
-[[hide: #q0 step=4]]
-[[next: step=2]]
-[[skip_next: step=4]]
-:::
-`;
+const AUTOMATA = `\n::: slide {#overview}\n# Finite automata\n\nA **DFA** has states and transitions. Its transition function is $\\delta$.\n\n[[include: #diagram x=0 y=-1 width=8]]\n:::\n\n::: slide {#diagram}\n## A transition {x=0 y=3}\n\n[State $q_0$]{#q0 x=-3 y=0 step=1}\n\n[State $q_1$]{#q1 x=3 y=0 step=2}\n\n[[arrow: #q0 -> #q1, #edge, label="$a$", step=3]]\n[[hide: #q0 step=4]]\n[[next: step=2]]\n[[skip-next: step=4]]\n:::\n`;
 
 describe('MarkupParser', () => {
   it('parses slides, includes, spans and directives', () => {
@@ -107,21 +86,23 @@ describe('MarkupParser', () => {
   it('rejects unknown references and inconsistent visibility', () => {
     expect(() => new MarkupParser().parse('::: slide {#a}\n[[include: #b]]\n[[include: #b]]\n:::')).toThrow(MarkupError);
     expect(() => new MarkupParser().parse('::: slide {#a}\n[x]{#x step=1}\n[[show: #x step=2]]\n:::')).toThrow(/Inconsistent/);
-    expect(() => new MarkupParser().parse('::: slide {#a}\n[x]{#x below:#y}\n:::')).toThrow(/Unknown positioning/);
+    expect(() => new MarkupParser().parse('::: slide {#a}\n[x]{#x below=#y}\n:::')).toThrow(/Unknown positioning/);
   });
 
-  it('parses code-authored subslides and CSS color spans', () => {
-    const document = new MarkupParser().parse('::: slide {#a}\n[[subslide: Run x=1 step=2]]\n\n[red]{style="color:red"} words\n:::');
+  it('parses code-authored children and color spans; subslide and style= are former spellings', () => {
+    const document = new MarkupParser().parse('::: slide {#a}\n[[include: Run x=1 step=2]]\n\n[red]{color=red} words\n:::');
     const item = document.slides[0].items[0] as CodeSlideSpec;
     expect(item.className).toBe('Run');
     const prose = document.slides[0].items[1] as ElementSpec;
-    expect(prose.spans[0].color).toBe('#FF0000');
+    expect(prose.spans[0].color).toBe('red');
+    expect(() => new MarkupParser().parse('::: slide {#a}\n[[subslide: Run x=1]]\n:::')).toThrow(/"\[\[subslide: Run …\]\]" is now written \[\[include: Run …\]\]/);
+    expect(() => new MarkupParser().parse('::: slide {#a}\n[red]{style="color: red"} words\n:::')).toThrow(/is now written color=red/);
   });
 });
 
 describe('attributes and colors', () => {
   it('tokenizes quoted attribute values and shorthands', () => {
-    expect(parseAttributes('{#id x=1 label="a, b" below:#h}', 1)).toEqual({ id: 'id', x: '1', label: 'a, b', below: '#h' });
+    expect(parseAttributes('{#id x=1 label="a, b" below=#h}', 1)).toEqual({ id: 'id', x: '1', label: 'a, b', below: '#h' });
     expect(parseAttributes('#edge, color=blue, step=3', 1, { commas: true })).toEqual({ id: 'edge', color: 'blue', step: '3' });
     expect(() => parseAttributes('oops', 1)).toThrow(MarkupError);
   });
@@ -180,11 +161,11 @@ describe('phase 1 markup features', () => {
   it('parses the new shapes and attachments', () => {
     const document = parse([
       '[[dot: #p x=1 y=2]]',
-      '[[ellipse: #e x=0 y=0 width=3 height=1 fill_color=TEAL fill_opacity=0.2]]',
+      '[[ellipse: #e x=0 y=0 width=3 height=1 fill-color=TEAL fill-opacity=0.2]]',
       '[[polygon: #tri points="(0,0) (1,0) (0,1)"]]',
       '[[arc: #arc x=2 y=2 radius=1 angle=1.5]]',
       '[[brace: #e, #b, side=bottom, label="an *ellipse*"]]',
-      '[[box: #tri, #box, buff=0.2, corner_radius=0.1]]',
+      '[[box: #tri, #box, buff=0.2, corner-radius=0.1]]',
     ].join('\n'));
     const kinds = document.slides[0].items.map((item) => (item as ElementSpec).kind);
     expect(kinds).toEqual(['dot', 'ellipse', 'polygon', 'arc', 'brace', 'box']);
@@ -203,19 +184,19 @@ describe('phase 1 markup features', () => {
     expect(() => parse('[t]{#t x=0 anchor=middle}')).toThrow(/Unknown anchor/);
     expect(() => parse('[t]{#t dx=1}')).toThrow(/dx and dy require/);
     expect(() => parse('[t]{#t x=0 opacity=1.5}')).toThrow(/opacity must be/);
-    const tree = new MarkupParser().parse('::: slide {#r}\n[[include: #c anchor=right x=1 skip_return=true]]\n:::\n::: slide {#c}\nx\n:::');
+    const tree = new MarkupParser().parse('::: slide {#r}\n[[include: #c anchor=right x=1 skip-return=true]]\n:::\n::: slide {#c}\nx\n:::');
     expect((tree.slides[0].items[0] as { attributes: Record<string, string> }).attributes.skip_return).toBe('true');
-    expect(() => new MarkupParser().parse('::: slide {#r}\n[[include: #c skip_return=maybe]]\n:::\n::: slide {#c}\nx\n:::')).toThrow(/skip-return must be/);
+    expect(() => new MarkupParser().parse('::: slide {#r}\n[[include: #c skip-return=maybe]]\n:::\n::: slide {#c}\nx\n:::')).toThrow(/skip-return must be/);
     expect(() => parse('[[include: #c anchor=left-baseline]]')).toThrow(/Baseline anchors/);
   });
 
   it('compiles fade timing from elements and directives', () => {
-    const document = parse('[slow]{#s step=1 run_time=2 lag=0.5}\n[[hide: #s step=2 run_time=1]]\n[[show: #s step=3]]');
+    const document = parse('[slow]{#s step=1 run-time=2 lag=0.5}\n[[hide: #s step=2 run-time=1]]\n[[show: #s step=3]]');
     const steps = new ASTTransformer().plan(document.slides[0]);
     expect(steps[0].changes).toEqual([{ action: 'show', target: 's', runTime: 2, lag: 0.5 }]);
     expect(steps[1].changes).toEqual([{ action: 'hide', target: 's', runTime: 1, lag: 0.5 }]);
     expect(steps[2].changes).toEqual([{ action: 'show', target: 's', runTime: 2, lag: 0.5 }]);
-    expect(() => parse('[x]{#x step=1 run_time=0}')).toThrow(/run-time must be positive/);
+    expect(() => parse('[x]{#x step=1 run-time=0}')).toThrow(/run-time must be positive/);
     expect(() => parse('[x]{#x step=1}\n[[show: #x step=2 color=red]]')).toThrow(/take step=N/);
   });
 
@@ -245,8 +226,8 @@ describe('phase 2 markup features', () => {
     const document = parse('[[dot: #ref x=0 y=0]]\n[t]{#t at=top-left:#ref.bottom-right dx=0.2}');
     expect(positionTargets(document.slides[0].items[1] as ElementSpec)).toEqual(new Set(['ref']));
     expect(() => parse('[[dot: #ref x=0 y=0]]\n[t]{#t at=#ref x=1}')).toThrow(/at= cannot be combined with x: at= places the element by itself\. Keep one of them; dx and dy move/);
-    expect(() => parse('[[dot: #ref x=0 y=0]]\n[t]{#t at=#ref below:#ref buff=1}')).toThrow(/at= cannot be combined with below and buff: .*\(buff goes with a direction\)/);
-    expect(() => parse('[[dot: #ref x=0 y=0]]\n[t]{#t below:#ref right-of:#ref}')).toThrow(/below and right-of cannot be combined: an element stands in one direction/);
+    expect(() => parse('[[dot: #ref x=0 y=0]]\n[t]{#t at=#ref below=#ref buff=1}')).toThrow(/at= cannot be combined with below and buff: .*\(buff goes with a direction\)/);
+    expect(() => parse('[[dot: #ref x=0 y=0]]\n[t]{#t below=#ref right-of=#ref}')).toThrow(/below and right-of cannot be combined: an element stands in one direction/);
     expect(() => parse('[t]{#t at=#nope}')).toThrow(/Unknown at= reference/);
     expect(() => parse('[[dot: #ref x=0 y=0]]\n[t]{#t at=origin:#ref}')).toThrow(/origin is an anchor of groups/);
     expect(() => parse('[[dot: #ref x=0 y=0]]\n[t]{#t at=#ref.left-baseline}')).toThrow(/Baseline anchors/);
@@ -254,8 +235,8 @@ describe('phase 2 markup features', () => {
   });
 
   it('applies role and class styles below element attributes', () => {
-    const source = '::: styles\nfootnote: font_size=18 color=GRAY\nheading: color=TEAL\n:::\n::: slide {#a}\n# Title {#h}\n[note]{#n .footnote color=RED}\n:::';
-    const document = new MarkupParser().parse(source, { styles: normalizeStyles({ footnote: 'font_size=40', body: { opacity: 0.5 } }) });
+    const source = '::: styles\nfootnote: font-size=18 color=GRAY\nheading: color=TEAL\n:::\n::: slide {#a}\n# Title {#h}\n[note]{#n .footnote color=RED}\n:::';
+    const document = new MarkupParser().parse(source, { styles: normalizeStyles({ footnote: 'font-size=40', body: { opacity: 0.5 } }) });
     const [heading, note] = document.slides[0].items as ElementSpec[];
     expect(heading.attributes.color).toBe('TEAL');
     expect(note.attributes).toEqual({ id: 'n', color: 'RED', font_size: '18', opacity: '0.5' });
@@ -272,8 +253,8 @@ describe('phase 2 markup features', () => {
     expect(new ASTTransformer().plan(document.slides[0])[0].changes).toEqual([{ action: 'show', target: 'g' }]);
     expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5 step=1]]\n:::')).toThrow(/Group members cannot use step/);
     // An element may reference a member of a group inside its scope, not one of a neighbouring group.
-    expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n[t]{#t below:#c}')).not.toThrow();
-    expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n::: group {#h}\n[t]{#t below:#c}\n:::')).toThrow(/different group/);
+    expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n[t]{#t below=#c}')).not.toThrow();
+    expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n::: group {#h}\n[t]{#t below=#c}\n:::')).toThrow(/different group/);
     expect(() => parse('::: group {#g}\n[[circle: #c x=0 y=0 radius=0.5]]\n:::\n[[hide: #c step=1]]')).toThrow(/group member/);
     expect(() => parse('::: group {#g}\n[[include: #x]]\n:::')).toThrow(/nested groups only/);
     expect(() => parse('[t]{#t x=0 anchor=origin}')).toThrow(/origin is an anchor of groups/);
@@ -292,9 +273,9 @@ describe('phase 3 animation directives', () => {
       '[A]{#a1 x=0 y=1}',
       '',
       '[B]{#b1 x=0 y=2 step=3}',
-      '[[animate: #d, step=1, x=3, angle=1.57, scale=2, opacity=0.5, color=RED, run_time=2, rate=linear, lag=0.5]]',
+      '[[animate: #d, step=1, x=3, angle=1.57, scale=2, opacity=0.5, color=RED, run-time=2, rate=linear, lag=0.5]]',
       '[[effect: indicate #a1, step=1, color=YELLOW, scale=1.3]]',
-      '[[move_along: #d, step=2, path=#path, rotate=true]]',
+      '[[move-along: #d, step=2, path=#path, rotate=true]]',
       '[[transform: #a1 -> #b1, step=3]]',
     ].join('\n'));
     expect(steps.map((s) => s.number)).toEqual([1, 2, 3]);
@@ -320,7 +301,7 @@ describe('phase 3 animation directives', () => {
     expect(() => parse('::: group {#g}\n[[dot: #d x=0 y=0]]\n:::\n[[animate: #d, step=1, dx=1]]')).toThrow(/group member/);
     expect(() => parse('[a]{#a1 x=0}\n\n[b]{#b1 x=0}\n[[transform: #a1 -> #b1, step=1]]')).toThrow(/must be hidden before/);
     expect(() => parse('[a]{#a1 x=0 step=5}\n\n[b]{#b1 x=0 step=6}\n[[transform: #a1 -> #b1, step=3]]')).toThrow(/must be visible/);
-    expect(() => parse('[[dot: #d x=0 y=0]]\n[t]{#t x=0}\n[[move_along: #d, step=1, path=#t]]')).toThrow(/paths must be shapes/);
+    expect(() => parse('[[dot: #d x=0 y=0]]\n[t]{#t x=0}\n[[move-along: #d, step=1, path=#t]]')).toThrow(/paths must be shapes/);
     expect(() => parse('[[dot: #d x=0 y=0]]\n[[animate: #d, step=1, dx=1]]\n[[effect: flash #d, step=1]]')).toThrow(/changed twice/);
   });
 
@@ -357,8 +338,8 @@ describe('phase 4 markup features', () => {
     expect(() => parse('[[iframe: javascript:alert(1), #p, width=4 height=3]]')).toThrow(/must be http/);
     expect(() => parse('[[iframe: https://example.org, #p, width=4 height=3 opacity=0.5]]')).toThrow(/Unknown attributes/);
     // No border unless stroke_width asks for one.
-    expect(() => parse('[[iframe: https://example.org, #p, width=4 height=3 stroke_width=2 color=BLUE]]')).not.toThrow();
-    expect(() => parse('[[iframe: https://example.org, #p, width=4 height=3 stroke_width=-1]]')).toThrow(/stroke-width/);
+    expect(() => parse('[[iframe: https://example.org, #p, width=4 height=3 stroke-width=2 color=BLUE]]')).not.toThrow();
+    expect(() => parse('[[iframe: https://example.org, #p, width=4 height=3 stroke-width=-1]]')).toThrow(/stroke-width/);
   });
 
   it('accepts video attributes only on video sources', () => {

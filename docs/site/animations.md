@@ -6,11 +6,11 @@ description: Move, rotate, scale, recolor and fade elements, play named effects,
 <a class="try" href="tour.html#slide=animations">Open in the tour ↗</a>
 
 ```markdown
-[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease_in_out]]
+[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease-in-out]]
 [[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
 [[effect: indicate #before, step=3, color=GOLD_E]]
 [[transform: #before -> #after, step=4, run-time=1]]
-[[move_along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
+[[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
 [[animate: #satellite, step=6, x=7.5, y=-3.6, angle=-0.3, run-time=1.5]]
 [[include: #satellite x=5.5 y=-3.6 width=4 step=7 preview=true]]
 ```
@@ -60,9 +60,9 @@ may also transform it elsewhere, copy it again or hide it:
 [[transform: #runs -> #runs-case1, step=2, copy=true]]
 ```
 
-## move_along
+## move-along
 
-`[[move_along: #id, step=N, path=#shape]]` moves an element along a shape, a circle, an arc, a
+`[[move-along: #id, step=N, path=#shape]]` moves an element along a shape, a circle, an arc, a
 polyline, a polygon, a rectangle or an ellipse; `rotate=true` turns it along the path.
 
 ## tremble
@@ -94,8 +94,8 @@ over such loops instead of playing them backwards.
 
 ## Rates
 
-`rate=` takes `smooth` (default), `linear`, `rush_into`, `rush_from`, `there_and_back`,
-`ease_in`, `ease_out`, `ease_in_out`.
+`rate=` takes `smooth` (default), `linear`, `rush-into`, `rush-from`, `there-and-back`,
+`ease-in`, `ease-out`, `ease-in-out`.
 
 ## Sequencing
 

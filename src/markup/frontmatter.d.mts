@@ -40,10 +40,13 @@ export interface DeckSettings {
 export interface SettingsIO {
   read(location: string): Promise<string>;
   join(location: string, path: string): string;
+  /** Read former spellings (camelCase settings) instead of refusing them, to migrate a deck. */
+  legacy?: boolean;
 }
 
 export declare function splitFrontMatter(text: string): { yaml: string | null; body: string; lines: number };
-export declare function parseSettings(yaml: string, where: string): DeckSettings & { extends?: string };
+export declare function parseSettings(yaml: string, where: string, options?: { legacy?: boolean }): DeckSettings & { extends?: string };
+export declare function settingName(key: string): string;
 export declare function parseViewport(value: unknown, where: string): { width: number; height: number };
 export declare function mergeSettings(base: DeckSettings, own: DeckSettings): DeckSettings;
 export declare function resolveSettings(

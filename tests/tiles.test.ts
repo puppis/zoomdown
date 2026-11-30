@@ -32,7 +32,7 @@ describe('a row of tiles', () => {
   });
 
   it('starts no row after text, nor for an include placed by itself', () => {
-    const list = items('[[include: #a x=-6 y=2 width=3]]\n\nbetween\n\n[[include: #b]]\n\n[[include: #c y=-2]]\n\n[[include: #d below:#b]]');
+    const list = items('[[include: #a x=-6 y=2 width=3]]\n\nbetween\n\n[[include: #b]]\n\n[[include: #c y=-2]]\n\n[[include: #d below=#b]]');
     expect(placement(include(list, 'b'))).toEqual({});
     expect(placement(include(list, 'c'))).toEqual({ y: '-2' });
     expect(placement(include(list, 'd'))).toEqual({ below: '#b' });
@@ -86,7 +86,7 @@ describe('a column of tiles', () => {
     const steps = tops.slice(1).map((top, i) => tops[i] - top);
     for (const step of steps) expect(step).toBeCloseTo(steps[0], 9);
     // The rule itself: a tile's top is buff under the text's line box (last baseline less descent).
-    const placed = await built(`::: slide {#r}\n[money]{#t x=-4 y=3}\n\n[[include: #a below:#t buff=0.3 width=4]]\n:::\n${children(['a'])}`);
+    const placed = await built(`::: slide {#r}\n[money]{#t x=-4 y=3}\n\n[[include: #a below=#t buff=0.3 width=4]]\n:::\n${children(['a'])}`);
     const lines = textLines(element(placed, 't'))!;
     const tile = ((placed.components.values().next().value as MarkupSlide).viewport as Mobject);
     expect(tile.getTop()[1]).toBeCloseTo(lines.last - lines.descent - 0.3, 9);
@@ -116,7 +116,7 @@ describe('the verdict of a tile', () => {
   });
 
   it('stands outside the count of sequential steps and of #LAST', () => {
-    const list = items('[[include: #a x=-4 y=0 width=3 verdict="x"]]\n\n[[include: #b verdict="y"]]\n\n[after]{#after step=+ below:#LAST}', { steps: 'sequential' });
+    const list = items('[[include: #a x=-4 y=0 width=3 verdict="x"]]\n\n[[include: #b verdict="y"]]\n\n[after]{#after step=+ below=#LAST}', { steps: 'sequential' });
     expect([include(list, 'a').attributes.step, include(list, 'b').attributes.step]).toEqual(['1', '2']);
     expect([verdict(list, 'a').attributes.step, verdict(list, 'b').attributes.step]).toEqual(['2', '3']);
     const after = list.find((item): item is ElementSpec => item instanceof ElementSpec && item.id === 'after')!;
@@ -125,14 +125,14 @@ describe('the verdict of a tile', () => {
   });
 
   it('takes the verdict style, which may place it', () => {
-    const styled = items('[[include: #a x=0 y=0 width=3 verdict="x"]]', { styles: 'verdict: color=#1e7d32 font_size=20' });
+    const styled = items('[[include: #a x=0 y=0 width=3 verdict="x"]]', { styles: 'verdict: color=#1e7d32 font-size=20' });
     expect(verdict(styled, 'a').attributes).toEqual({ below: '#a', color: '#1e7d32', font_size: '20', step: '2' });
     const placed = items('[[include: #a x=0 y=0 width=3 verdict="x"]]', { styles: 'verdict: at=top:#LAST.bottom dy=-0.2' });
     expect(verdict(placed, 'a').attributes).toEqual({ at: 'top:#a.bottom', dy: '-0.2', step: '2' });
   });
 
   it('is for includes only', () => {
-    expect(() => parse('[[subslide: Orbit verdict="x"]]')).toThrow(/verdict/);
+    expect(() => parse('[[include: Orbit verdict="x"]]')).toThrow(/verdict/);
   });
 
   it('wraps at the tile\'s width, centered under it', async () => {
@@ -171,8 +171,8 @@ describe('the size of a caption', () => {
   });
 
   it('takes its own font_size or a class, as at any other step; captionSize is refused', async () => {
-    const own = await built(deck('# Caption {#ID-cap step=-1 font_size=50}'));
-    const later = await built(deck('# Caption {#ID-cap step=1 font_size=50}'));
+    const own = await built(deck('# Caption {#ID-cap step=-1 font-size=50}'));
+    const later = await built(deck('# Caption {#ID-cap step=1 font-size=50}'));
     expect(height(own, 'a-cap')).toBeCloseTo(height(later, 'a-cap'), 9);
     expect(() => new LayoutConfig({ captionSize: 26 } as never)).toThrow(/captionSize is no longer a layout setting: a caption of a tile \(step=-1\) has the size of the same text at any other step/);
   });

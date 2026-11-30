@@ -33,7 +33,7 @@ description: Slide containers, canvas sizes, includes, visit order, start and pr
 ## Canvas size
 
 `width` and `height` on a slide set its canvas. The default is 16 × 9 (or
-`layout.defaultSlideSize`); one dimension infers the other from the default proportions, two
+`layout.default-slide-size`); one dimension infers the other from the default proportions, two
 choose a different aspect ratio.
 
 ```markdown
@@ -54,7 +54,7 @@ top of the first flowing block, and from the left edge to the flow's left edge. 
 
 ```markdown
 [[include: #diagram x=4.5 y=-2 width=9 angle=0.08]]
-[[subslide: #notes below:#heading left-aligned:#heading width=6 step=1]]
+[[include: #notes below=#heading left-aligned=#heading width=6 step=1]]
 ```
 
 An include places the referenced slide's viewport in the current canvas. `x`, `y` are the center
@@ -62,8 +62,8 @@ of the viewport (or the point named by `anchor=`), `width`/`height` its size (on
 the child's aspect ratio, two letterbox it), `angle` rotates it in radians. Without `width` and
 `height` the viewport is at most six units wide. Includes accept the relative constraints, `at=`,
 `dx`/`dy` and `.class` styles of [Positioning](positioning.html), and are references themselves,
-by the id of the slide they include: `[[include: #b below:#a]]` puts one under another. `[[subslide: #id …]]` is the
-same thing; `subslide` also places [code-authored children](#code-authored-children).
+by the id of the slide they include: `[[include: #b below=#a]]` puts one under another. Written
+with a class name instead of a `#id`, an include places a [code-authored child](#code-authored-children).
 
 An include referring to an **undefined** slide draws a red placeholder rather than failing, and
 the placeholder is never a stop, so a deck keeps running while a slide is still unwritten.
@@ -176,7 +176,7 @@ choice is the parent's, so `::: slide` refuses both:
 Written bare, as they are meant to be, they force their choice; `=false` changes nothing and
 leaves the default: `skip-return=false` does not make the camera zoom back, nor does
 `force-return=false` keep it in the child. Both written bare contradict each other and
-are refused. `return-to-parent`, the former name of `force-return`, is refused with a message
+are refused. `force-return`, the former name of `force-return`, is refused with a message
 that names the new one.
 
 ## Designing a slide
@@ -261,11 +261,11 @@ exported with `--without-notes`, which leaves them out ([Exporting a deck](expor
 ## Code-authored children
 
 ```markdown
-[[subslide: Orbit x=0 y=-3 width=4 step=5]]
+[[include: Orbit x=0 y=-3 width=4 step=5]]
 ```
 
-`subslide` with a class name instead of a `#id` instantiates a `Slide` subclass exported by the
-module named by `classes` in the front matter; see [Code-authored slides](code-slides.html). It
+`[[include: Name]]`, a class name instead of a `#id`, instantiates a `Slide` subclass exported by
+the module named by `classes` in the front matter; see [Code-authored slides](code-slides.html). It
 takes the same placement attributes as an include.
 
 ## Splitting a deck into files

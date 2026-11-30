@@ -11,7 +11,7 @@ Press the right arrow. {color=GRAY}
 
 [Pages can still have steps]{#a step=1}
 
-[And reveal them one at a time]{#b below:#a left-aligned:#a step=2}
+[And reveal them one at a time]{#b below=#a left-aligned=#a step=2}
 
 A page may also include children of its own, as the next one does: inside a page the deck zooms as usual. {y=-3 font-size=20 color=GRAY}
 :::

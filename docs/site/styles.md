@@ -18,7 +18,7 @@ styles:
 callout: color=ORANGE font-size=30
 :::
 
-[A side remark]{.footnote below:#body left-aligned:#body}
+[A side remark]{.footnote below=#body left-aligned=#body}
 [Look here]{#c .callout x=0 y=-2}
 ```
 
@@ -90,7 +90,7 @@ A style may set any attribute (`anchor`, `width`, `opacity`, `stroke-width`, `en
 Only attributes written on the element itself can conflict: `[x]{at=(0,0) buff=0.1}` is an
 error, naming the element's line, and so is an attribute its kind does not take.
 
-> **Tip** Put common typography in `layout` (`fontSize`, `headingSize`, `codeSize`, `font`,
+> **Tip** Put common typography in `layout` (`font-size`, `heading-size`, `code-size`, `font`,
 > `color`) and use styles for the few recurring variations: footnotes, callouts, captions.
 > A `shape: sketch=true` style (with `connection` and `attachment`) makes a whole deck
 > [hand-drawn](sketch.html).

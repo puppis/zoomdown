@@ -71,7 +71,7 @@ describe('the edges of the slide', () => {
   });
 
   it('place a text, an include and elements placed after it', async () => {
-    const s = await slide('width=16 height=9', '[A footer]{#f above=#BOTTOM}\n\n[Next to it]{#n right-of:#f}\n\n[[include: #c below=#TOP width=4]]');
+    const s = await slide('width=16 height=9', '[A footer]{#f above=#BOTTOM}\n\n[Next to it]{#n right-of=#f}\n\n[[include: #c below=#TOP width=4]]');
     expect(element(s, 'f').getBottom()[1]).toBeCloseTo(-4.5 + margin, 6);
     expect(element(s, 'n').getLeft()[0]).toBeGreaterThan(element(s, 'f').getRight()[0]);
   });
@@ -86,7 +86,7 @@ describe('the edges of the slide', () => {
     expect(parse('::: group {#g}\n[x]{above=#BOTTOM}\n:::')).toThrow(/#BOTTOM names the slide's bottom edge, which an element inside a group cannot reference: place the group instead/);
     expect(parse('::: group {#g}\n[x]{at=#TOPLEFT}\n:::')).toThrow(/#TOPLEFT names the slide's top-left corner, which an element inside a group/);
     expect(parse('::: group {#g above=#BOTTOM}\nx\n:::')).not.toThrow();
-    expect(parse('[x]{baseline-aligned:#TOP}')).toThrow(/baseline-aligned must reference text, math or code, not the slide's top edge/);
+    expect(parse('[x]{baseline-aligned=#TOP}')).toThrow(/baseline-aligned must reference text, math or code, not the slide's top edge/);
     expect(parse('[x]{at=left-baseline:#TOP.baseline}')).toThrow(/#TOP takes a box anchor/);
     expect(parse('[x]{at=#TOP.left above=#BOTTOM}')).toThrow(/at= cannot be combined with above/);
   });

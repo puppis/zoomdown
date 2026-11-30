@@ -21,7 +21,7 @@ ones without letting the sources or the syntax grow clumsy. Status legend: **don
 | 11 | Reverse playback on the left key | **done** | The left key plays the current stop backwards (fades, property animations, effects, camera moves); videos, loops and updater-driven waits are passed over; `reversePlayback: false` restores jumps. | — |
 | 13 | Hand-drawn shapes | **done** | `sketch=true` on shapes, connections and attachments, with `fill-style`, `roughness`, `bowing`, `hachure_*`, `fill-weight`, `seed`; Rough.js geometry converted to engine paths (`src/sketch.ts`); deck-wide through style roles; `sketch` helper for code slides (added 2026-11-11). | — |
 | 14 | Diagram icons, enclosures, tremble | **done** | `[[icon: name …]]` (thirty-nine symbols built from paths in `src/icons.ts`, with fill, outline, label, sketching, style roles `icon`/`icon-<name>`); `box` around several elements and `[[blob: …]]` (distance-field contour in `src/blob.ts`, `buff`, `smoothness`); `tremble=true|N|N-M` vibration of vector geometry recorded as looping clips (`Tremble` in `animations.ts`) (added 2026-11-11). | — |
-| 15 | Importing markup files | **done** | `[[import: path.zd]]` splices files before parsing (`src/markup/imports.ts`), with per-line origins for error messages, nested imports and cycle detection; exports embed the files. The code-authored child keyword became `[[subslide: ClassName]]` and the `deck.json` key `classes` (added 2026-11-11). | — |
+| 15 | Importing markup files | **done** | `[[import: path.zd]]` splices files before parsing (`src/markup/imports.ts`), with per-line origins for error messages, nested imports and cycle detection; exports embed the files. The code-authored child keyword became `[[include: ClassName]]` and the `deck.json` key `classes` (added 2026-11-11). | — |
 | 16 | Tables and charts | **done** | Pipe tables (`TableSpec`, `src/markup/table.ts`: natural, fixed (`col-width`) or shrunken columns, rows as tall as the font's letters (a strut) or a taller formula, padding per direction, rules, header/stripe/table shading) and `chart` fences (`src/charts.ts`: bar, line, pie with axes, grid, legend, value labels, CSV parsing with header detection), both sketchable (added 2026-11-11). | Stacked bars, scatter plots and axis titles if a need appears. |
 | 12 | Design mode: drag objects in the browser | **missing** | Elements know their source line (`ElementSpec.line`) and the player exposes `navigation()`; nothing interactive. | Hit-testing, dragging in logical coordinates, writing attributes back into the file. |
 
@@ -61,7 +61,7 @@ Low risk, mostly additive validation and rendering. Implemented; see the tour ch
    subtree, the documented way to "move to the next subslide without zooming out".
 4. **Timing attributes** on fragments: `run-time=0.6` and `lag=0.3` (delay inside the step), so
    several elements of one click can appear staggered without extra steps.
-5. **`dx` / `dy` offsets** usable with any relative constraint (`below:#h dy=-0.2`).
+5. **`dx` / `dy` offsets** usable with any relative constraint (`below=#h dy=-0.2`).
 6. **`anchor=` for images, shapes, listings and viewports**, with the full anchor vocabulary of
    phase 2 item 1, so `x`/`y` can address a corner or an edge midpoint of anything.
 7. **Clickable links** rendered as text with an underline and a DOM hit area (`[text](url)`): the
@@ -117,7 +117,7 @@ All compile to engine animations inside `construct`, recorded like fades.
    `create`, `grow`, `shrink`, `uncreate`, `focus`. Unknown names are validated against a fixed list
    with their parameters (`color`, `run-time`, `scale`).
 3. **Morphing**: `[[transform: #a -> #b step=4]]` (replacement transform; `#b` must be hidden until
-   then) and `[[move_along: #dot path=#curve step=5]]`.
+   then) and `[[move-along: #dot path=#curve step=5]]`.
 4. **Animated viewports**: `animate` applies to includes and imports too (`x`, `y`, `width`,
    `angle`), so a subslide can slide or grow while presenting; descendants follow through the
    existing `reposition` path.

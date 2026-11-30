@@ -33,10 +33,10 @@ describe('a timeline\'s names, tips, parts, events and lengths (10–14)', () =>
   });
 
   it('ends its lifelines in a tip with lifeline_tip', () => {
-    const list = items('::: timeline {#t processes="p" length=4 lifeline_tip=true}\n:::');
+    const list = items('::: timeline {#t processes="p" length=4 lifeline-tip=true}\n:::');
     expect(byId(list, 't.p')).toMatchObject({ kind: 'arrow' });
     expect(byId(list, 't.p').attributes).toMatchObject({ buff: '0' });
-    expect(byId(items('::: timeline {#t processes="p" length=4 lifeline_tip=open}\n:::'), 't.p').attributes.tip).toBe('open');
+    expect(byId(items('::: timeline {#t processes="p" length=4 lifeline-tip=open}\n:::'), 't.p').attributes.tip).toBe('open');
   });
 
   it('draws a part of a lifeline its own way, the lifeline in pieces', () => {
@@ -57,8 +57,8 @@ describe('a timeline\'s names, tips, parts, events and lengths (10–14)', () =>
   it('writes an event without its dot, its label wrapping at sublabel_width', async () => {
     const list = items('::: timeline {#t processes="p" length=4}\np@1 "a statement" {#e dot=false}\n:::');
     expect(byId(list, 't.e').attributes).toMatchObject({ fill_opacity: '0', stroke_width: '0' });
-    expect(byId(items('::: timeline {#t processes="p" length=4 event_dot=false}\np@1 {#e}\n:::'), 't.e').attributes.stroke_width).toBe('0');
-    const built = await slide('', '[[dot: #d x=0 y=0 sublabel="a statement long enough to wrap" sublabel_width=2]]');
+    expect(byId(items('::: timeline {#t processes="p" length=4 event-dot=false}\np@1 {#e}\n:::'), 't.e').attributes.stroke_width).toBe('0');
+    const built = await slide('', '[[dot: #d x=0 y=0 sublabel="a statement long enough to wrap" sublabel-width=2]]');
     const label = (element(built, 'd') as unknown as { markupParts: unknown[] }).markupParts[1];
     expect(textLines(label as never)!.first).toBeGreaterThan(textLines(label as never)!.last);
   });
@@ -91,17 +91,17 @@ describe('the revision round\'s fixes', () => {
   });
 
   it('sizes a lifeline\'s tip from the whole lifeline, with a line\'s width (bugs 3, 4)', async () => {
-    const list = items('::: timeline {#t processes="p" direction=down width=6.3 lifeline_tip=true}\np@1 .. p@6.2 {dashed=true}\n:::');
+    const list = items('::: timeline {#t processes="p" direction=down width=6.3 lifeline-tip=true}\np@1 .. p@6.2 {dashed=true}\n:::');
     const last = byId(list, 't.p-3');
     expect([last.kind, last.lifeline]).toEqual(['arrow', 6.3]);
-    const built = await slide('', '::: timeline {#t processes="p" direction=down width=6.3 lifeline_tip=true}\np@1 .. p@6.2 {dashed=true}\n:::\n\n::: timeline {#u processes="p" x=3 direction=down width=6.3 lifeline_tip=true}\n:::');
+    const built = await slide('', '::: timeline {#t processes="p" direction=down width=6.3 lifeline-tip=true}\np@1 .. p@6.2 {dashed=true}\n:::\n\n::: timeline {#u processes="p" x=3 direction=down width=6.3 lifeline-tip=true}\n:::');
     // The stub's tip is a whole lifeline's, longer than the 0.1 stub, not a quarter of it.
     expect(element(built, 't.p-3').getHeight()).toBeGreaterThan(0.15);
     expect(element(built, 'u.p').getHeight()).toBeCloseTo(6.3, 6);
   });
 
   it('gives a timeline and a graph the deck\'s timeline and graph styles and the classes they name', () => {
-    const list = items('::: timeline {#t processes="p" length=4 .waits}\np@1 {#e}\n:::\n\n::: graph {#g}\nA (0,0)\n:::', { styles: { waits: 'event_dot=false lifeline_tip=true', graph: 'node_radius=0.5' } });
+    const list = items('::: timeline {#t processes="p" length=4 .waits}\np@1 {#e}\n:::\n\n::: graph {#g}\nA (0,0)\n:::', { styles: { waits: 'event-dot=false lifeline-tip=true', graph: 'node-radius=0.5' } });
     expect(byId(list, 't.p').kind).toBe('arrow');
     expect(byId(list, 't.e').attributes.stroke_width).toBe('0');
     expect(byId(list, 'g.A').attributes.radius).toBe('0.5');

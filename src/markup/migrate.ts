@@ -1,0 +1,317 @@
+/**
+ * Migrating decks to the current dialect. The former spellings are rewritten in the text: the colon
+ * form of the relative placements (`below:#a`), attribute names with underscores (`font_size=`),
+ * `return-to-parent`, `[[move_along: …]]` and `[[skip_next: …]]`, rates with underscores,
+ * `style="color: …"`, `[[subslide: …]]`, targets written without `#`, a span inside text carrying a
+ * block's attributes, `::: element` around anything but a table, and settings written in camelCase.
+ * Each deck is then read before (its former spellings read in legacy mode) and after (strictly):
+ * both readings must make the same document, or nothing is written.
+ */
+import { MarkupParser } from './parser';
+import { expandImports } from './imports';
+import { normalizeStyles, readLegacy, setDeckColors, type StyleSheet } from './ast';
+import { resolveSettings, settingName } from './frontmatter.mjs';
+
+/** A file's text after the migration, and how many of each former spelling it rewrote. */
+export interface Migrated {
+  text: string;
+  changes: Record<string, number>;
+}
+
+const RELATIVE = '(?:(?:above|below)(?:[-_](?:left|right)[-_]of)?|(?:left|right)[-_]of|(?:left|right|top|bottom|baseline)[-_]aligned)';
+const RATES = ['rush_into', 'rush_from', 'there_and_back', 'ease_in_out', 'ease_in', 'ease_out'];
+const FLAGS = ['start_here', 'only_this', 'skip_return', 'focus_only', 'force_return'];
+
+class Counter {
+  readonly changes: Record<string, number> = {};
+  add(rule: string, count = 1): void {
+    if (count) this.changes[rule] = (this.changes[rule] ?? 0) + count;
+  }
+}
+
+/** Replace with `pattern` and count the replacements under `rule`. */
+function rewrite(text: string, pattern: RegExp, replace: (...groups: string[]) => string, rule: string, counter: Counter): string {
+  return text.replace(pattern, (...match: string[]) => {
+    const result = replace(...match);
+    if (result !== match[0]) counter.add(rule);
+    return result;
+  });
+}
+
+/**
+ * The attribute spellings of a piece of text that is no code, formula or quoted value: relative
+ * placements with `=`, names with hyphens, flags, rates, `style=`.
+ */
+function attributeSpellings(text: string, counter: Counter): string {
+  let out = text;
+  out = rewrite(out, new RegExp(`(?<![\\w#.-])(${RELATIVE}):(?=#)`, 'g'), (_, name) => `${name.replace(/_/g, '-')}=`, 'below:#a is below=#a', counter);
+  out = rewrite(out, /(?<![\w#./\\$-])return[-_]to[-_]parent=false(?![\w-])/g, () => 'skip-return', 'return-to-parent is force-return', counter);
+  out = rewrite(out, /(?<![\w#./\\$-])return[-_]to[-_]parent(?:=true)?(?![\w-])/g, () => 'force-return', 'return-to-parent is force-return', counter);
+  out = rewrite(out, new RegExp(`(?<=[\\s{,]|^)(${FLAGS.join('|')})(?=[\\s},\\]]|$)`, 'g'), (name) => name.replace(/_/g, '-'), 'names with hyphens', counter);
+  out = rewrite(out, /(?<![\w#./\\$-])([a-z]+(?:_[a-z]+)+)(?==)/g, (name) => name.replace(/_/g, '-'), 'names with hyphens', counter);
+  out = rewrite(out, new RegExp(`(?<=rate=)(${RATES.join('|')})(?![\\w-])`, 'g'), (rate) => rate.replace(/_/g, '-'), 'rates with hyphens', counter);
+  return out;
+}
+
+/** Apply `change` to the parts of a line that are not inline code, inline formulas or quoted values. */
+function outsideLiterals(line: string, change: (text: string) => string): string {
+  return line
+    .split(/(`[^`]*`|\$[^$]*\$|"(?:[^"\\]|\\.)*")/)
+    .map((part, index) => (index % 2 ? part : change(part)))
+    .join('');
+}
+
+/** The tokens of an attribute list, `#id .class key=value`, quotes kept whole. */
+function tokens(list: string): string[] {
+  return list.match(/[^\s"']+(?:"[^"]*"|'[^']*')?[^\s"']*|"[^"]*"|'[^']*'/g) ?? [];
+}
+
+/** The keys of tokens, `id` for `#id` and `class` for `.class`. */
+function keyOf(token: string): string {
+  if (token.startsWith('#')) return 'id';
+  if (token.startsWith('.')) return `.${token.slice(1)}`;
+  return token.split('=', 1)[0].replace(/_/g, '-');
+}
+
+/** Two attribute lists as one, those of `over` winning. */
+function mergeLists(under: string, over: string): string {
+  const keep = tokens(over);
+  const taken = new Set(keep.map(keyOf));
+  return [...tokens(under).filter((token) => !taken.has(keyOf(token))), ...keep].join(' ');
+}
+
+/** The rewrites of one line of a slide's body (or a style line): directives, targets, attributes, a span inside text. */
+function markupLine(line: string, counter: Counter): string {
+  let out = line;
+  out = rewrite(out, /\[\[(move|skip)_(along|next):/g, (_, a, b) => `[[${a}-${b}:`, 'directives with hyphens', counter);
+  out = rewrite(out, /\[\[subslide:(\s*)/g, (_, space) => `[[include:${space}`, 'subslide is include', counter);
+  // Targets with #: an include without one was a slide; show, hide, animate, move-along, effect, transform name elements.
+  out = rewrite(out, /\[\[(include|show|hide|animate|move-along):(\s*)([a-z_][\w.-]*)(?=[\s,\]])/g, (_, kind, space, id) => `[[${kind}:${space}#${id}`, 'targets with #', counter);
+  out = rewrite(out, /\[\[effect:(\s*)([\w-]+)(\s+)([A-Za-z_][\w.-]*)(?=[\s,\]])/g, (_, space, name, gap, id) => `[[effect:${space}${name}${gap}#${id}`, 'targets with #', counter);
+  out = rewrite(out, /\[\[transform:(\s*)#?([\w.-]+)(\s*->\s*)#?([\w.-]+)/g, (_, space, from, arrow, to) => `[[transform:${space}#${from}${arrow}#${to}`, 'targets with #', counter);
+  out = outsideLiterals(out, (text) => attributeSpellings(text, counter));
+  out = rewrite(out, /style="\s*color\s*:\s*([^";]+?)\s*;?\s*"/g, (_, color) => `color=${color.replace(/\s+/g, '')}`, 'style= is color=', counter);
+  // A span inside text that carried the block's attributes: they go at the end, after a space.
+  const tail = /\]\{([^{}]*)\}\s*$/.exec(out);
+  if (tail) {
+    const close = tail.index;
+    let depth = 0;
+    let open = -1;
+    for (let i = close; i >= 0; i -= 1) {
+      if (out[i] === ']') depth += 1;
+      else if (out[i] === '[') {
+        depth -= 1;
+        if (depth === 0) {
+          open = i;
+          break;
+        }
+      }
+    }
+    const inline = tokens(tail[1]).every((token) => ['color', 'underline'].includes(keyOf(token)));
+    if (open > out.search(/\S/) && !inline && out[open - 1] !== '!') {
+      out = `${out.slice(0, close + 1)} ${out.slice(close + 1)}`;
+      counter.add('block attributes after a space');
+    }
+  }
+  return out;
+}
+
+/** The settings of a YAML text (a front matter or a YAML file): keys with hyphens, style strings rewritten. */
+export function migrateSettings(yaml: string, counter = new Counter()): Migrated {
+  let section: string | null = null;
+  const lines = yaml.split('\n').map((line) => {
+    const top = /^([A-Za-z][\w-]*)(\s*:)(.*)$/.exec(line);
+    if (top) {
+      section = top[1];
+      const name = /[A-Z]/.test(top[1]) ? settingName(top[1]) : top[1];
+      if (name !== top[1]) counter.add('settings with hyphens');
+      section = name;
+      return `${name}${top[2]}${top[3]}`;
+    }
+    const nested = /^(\s+)([A-Za-z][\w-]*)(\s*:)(.*)$/.exec(line);
+    if (!nested) return line;
+    if (section === 'layout' || section === 'presenter') {
+      const name = /[A-Z]/.test(nested[2]) ? settingName(nested[2]) : nested[2];
+      if (name !== nested[2]) counter.add('settings with hyphens');
+      return `${nested[1]}${name}${nested[3]}${nested[4]}`;
+    }
+    if (section === 'styles') return `${nested[1]}${nested[2]}${nested[3]}${attributeSpellings(nested[4], counter)}`;
+    return line;
+  });
+  return { text: lines.join('\n'), changes: counter.changes };
+}
+
+/** A ZoomDown file (a deck, an imported part, a theme): its front matter and its markup rewritten. */
+export function migrateMarkup(text: string): Migrated {
+  const counter = new Counter();
+  let body = text;
+  let front = '';
+  const matter = /^---\n([\s\S]*?)\n---\n/.exec(text);
+  if (matter) {
+    front = `---\n${migrateSettings(matter[1], counter).text}\n---\n`;
+    body = text.slice(matter[0].length);
+  }
+  const lines = body.split('\n');
+  const out: string[] = [];
+  let fence: string | null = null;
+  let math = false;
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const trimmed = line.trim();
+    const code = /^(`{3,}|~{3,})(.*)$/.exec(trimmed);
+    if (code) {
+      if (fence === null) {
+        fence = code[1];
+        // The info line of a listing carries attributes.
+        out.push(line.replace(/\{[^{}]*\}\s*$/, (list) => outsideLiterals(list, (part) => attributeSpellings(part, counter))));
+        continue;
+      }
+      if (code[1][0] === fence[0] && code[1].length >= fence.length) fence = null;
+      out.push(line);
+      continue;
+    }
+    if (fence !== null) {
+      out.push(line);
+      continue;
+    }
+    if (math) {
+      if (/^\$\$/.test(trimmed)) {
+        math = false;
+        out.push(line.replace(/\{[^{}]*\}\s*$/, (list) => attributeSpellings(list, counter)));
+      } else out.push(line);
+      continue;
+    }
+    if (/^\$\$/.test(trimmed) && !/^\$\$.*\$\$/.test(trimmed)) {
+      math = true;
+      out.push(line);
+      continue;
+    }
+    // A theme's settings lines: layout:, presenter:, deck: with camelCase names.
+    if (/^\s*(?:layout|presenter|deck)\s*:/.test(line)) {
+      out.push(rewrite(line, /(?<=[\s:])([a-z]+[A-Z][A-Za-z]*)(?==)/g, (name) => settingName(name), 'settings with hyphens', counter));
+      continue;
+    }
+    out.push(markupLine(line, counter));
+  }
+  return { text: front + elementBlocks(out, counter).join('\n'), changes: counter.changes };
+}
+
+/** `::: element` around anything but a table: the block takes the wrapper's attributes itself. */
+function elementBlocks(lines: string[], counter: Counter): string[] {
+  const out = [...lines];
+  for (let index = 0; index < out.length; index += 1) {
+    const opening = /^(\s*)(:{3,})\s*element(?:\s*\{([^{}]*)\})?\s*$/.exec(out[index]);
+    if (!opening) continue;
+    let end = index + 1;
+    while (end < out.length && !new RegExp(`^\\s*${opening[2]}\\s*$`).test(out[end])) end += 1;
+    if (end >= out.length) continue;
+    const inner = out.slice(index + 1, end);
+    const first = inner.findIndex((line) => line.trim());
+    const last = inner.length - 1 - [...inner].reverse().findIndex((line) => line.trim());
+    if (first < 0 || inner[first].trim().startsWith('|')) continue;
+    const list = opening[3] ?? '';
+    const block = [...inner];
+    const end0 = block[last];
+    const head = block[first].trim();
+    if (/^(`{3,}|~{3,})/.test(head)) {
+      // A listing: on its opening fence.
+      const fenceLine = block[first];
+      const own = /\{([^{}]*)\}\s*$/.exec(fenceLine);
+      block[first] = own ? `${fenceLine.slice(0, own.index)}{${mergeLists(own[1], list)}}` : `${fenceLine.trimEnd()} {${list}}`;
+    } else if (/^\$\$/.test(head)) {
+      // A formula: after its closing $$.
+      block[last] = `${end0.trimEnd()} {${list}}`;
+    } else {
+      // A paragraph, a heading, an image: at its end.
+      const own = /\{([^{}]*)\}\s*$/.exec(end0);
+      block[last] = own && !/\]\{[^{}]*\}\s*$/.test(end0) ? `${end0.slice(0, own.index).trimEnd()} {${mergeLists(own[1], list)}}` : `${end0.trimEnd()} {${list}}`;
+    }
+    // The wrapper's fences become blank lines: the lines after keep their numbers, and so the ids made
+    // from them (graph-120, align-88-1), which the deck may reference.
+    out.splice(index, end - index + 1, '', ...(list ? block : inner), '');
+    counter.add('element only around tables');
+  }
+  return out;
+}
+
+/** What reading a deck needs: its files' texts by path, and how paths join. */
+export interface DeckFiles {
+  read(path: string): Promise<string>;
+  join(base: string, path: string): string;
+  dirname(path: string): string;
+}
+
+/** A deck read as the player reads it: its settings and its document, as JSON. */
+async function readDeck(path: string, files: DeckFiles, legacy: boolean): Promise<string> {
+  const text = await files.read(path);
+  const { settings, body } = await resolveSettings(text, path, { read: files.read, join: (base: string, relative: string) => files.join(files.dirname(base), relative), legacy });
+  const dir = files.dirname(path);
+  const source = (await expandImports(body, {
+    load: async (relative: string) => files.read(files.join(dir, relative)),
+    snippet: async (name: string) => {
+      try {
+        return { text: await files.read(files.join(dir, `snippets/${name}.zd`)), file: `snippets/${name}.zd` };
+      } catch {
+        return null;
+      }
+    },
+  })).source;
+  const parse = () => {
+    setDeckColors((settings.colors ?? {}) as Record<string, string>);
+    const styles: StyleSheet = normalizeStyles((settings.styles ?? {}) as Record<string, string>);
+    const layout = (settings.layout ?? {}) as { steps?: 'explicit' | 'sequential' };
+    // Source lines aside: a migration may move them (an element wrapper's two lines go).
+    // The styles count as the document applies them: their spelling in the settings may change.
+    return JSON.stringify({ settings: { ...settings, styles: undefined }, document: new MarkupParser().parse(source, { styles, steps: layout.steps }) }, (key, value) => (key === 'line' ? undefined : value));
+  };
+  return legacy ? readLegacy(parse) : parse();
+}
+
+/** Where two readings first differ, with some context, or null when they are the same. */
+function difference(before: string, after: string): string | null {
+  if (before === after) return null;
+  let at = 0;
+  while (before[at] === after[at]) at += 1;
+  return `…${before.slice(Math.max(0, at - 60), at + 60)}… became …${after.slice(Math.max(0, at - 60), at + 60)}…`;
+}
+
+/** The outcome of migrating a set of files: what changed in each, and whether each deck reads the same. */
+export interface MigrationReport {
+  files: Array<{ path: string; changes: Record<string, number>; changed: boolean }>;
+  decks: Array<{ path: string; error: string | null }>;
+}
+
+/**
+ * Migrate `paths` together (a deck with its parts, its snippets and the YAML it extends): each file
+ * is rewritten, each deck among them is read before and after, and the files are written only when
+ * every deck reads the same (or `check` is false).
+ */
+export async function migrateFiles(paths: string[], files: DeckFiles & { write(path: string, text: string): Promise<void> }, check = true): Promise<MigrationReport> {
+  const before = new Map<string, string>();
+  const after = new Map<string, string>();
+  const report: MigrationReport = { files: [], decks: [] };
+  for (const path of paths) {
+    const text = await files.read(path);
+    const migrated = /\.ya?ml$/i.test(path) ? migrateSettings(text) : migrateMarkup(text);
+    before.set(path, text);
+    after.set(path, migrated.text);
+    report.files.push({ path, changes: migrated.changes, changed: migrated.text !== text });
+  }
+  const reading = (texts: Map<string, string>): DeckFiles => ({ ...files, read: async (path) => texts.get(path) ?? files.read(path) });
+  if (check) {
+    for (const path of paths) {
+      if (/\.ya?ml$/i.test(path) || !/^\s*:{3,}\s*slide\s/m.test(after.get(path) as string)) continue;
+      let error: string | null;
+      try {
+        error = difference(await readDeck(path, reading(before), true), await readDeck(path, reading(after), false));
+      } catch (problem) {
+        error = (problem as Error).message;
+      }
+      report.decks.push({ path, error });
+    }
+  }
+  if (report.decks.every((deck) => deck.error === null)) {
+    for (const entry of report.files) if (entry.changed) await files.write(entry.path, after.get(entry.path) as string);
+  }
+  return report;
+}

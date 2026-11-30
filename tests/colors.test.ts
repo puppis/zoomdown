@@ -19,7 +19,7 @@ describe('named colors', () => {
     expect(parseColor('ink')).toBe(parseColor('BLUE_E'));
     expect(parseColor('faded')).toBe('#1E7D32');
     expect(gradientColor('ok').color).toBe('#1E7D32');
-    const document = new MarkupParser().parse('::: slide {#s}\n[x]{#x color=ok}\n\nsome [y]{color=bad} {#t}\n\n[[circle: #c x=0 y=0 radius=1 fill_color=faded label="[z]{color=ok}"]]\n:::');
+    const document = new MarkupParser().parse('::: slide {#s}\n[x]{#x color=ok}\n\nsome [y]{color=bad} {#t}\n\n[[circle: #c x=0 y=0 radius=1 fill-color=faded label="[z]{color=ok}"]]\n:::');
     const text = document.slides[0].items.find((item) => item instanceof ElementSpec && item.id === 't') as ElementSpec;
     expect(text.spans.find((span) => span.content === 'y')?.color).toBe('bad');
   });

@@ -266,19 +266,19 @@ describe('curved arrows and lines', () => {
     // Spaces that leave nothing of the path are an error; the parser takes them on arrows and lines.
     await expect(connection('line', { to: '(1,0)', buff: '0.5' })).rejects.toThrow(/leave nothing of the line/);
     const parse = (body: string) => new MarkupParser().parse(`::: slide {#s}\n[[circle: #a x=-2 y=0 radius=0.3]]\n\n[[circle: #b x=2 y=0 radius=0.3]]\n\n${body}\n:::`);
-    expect(() => parse('[[line: #a -> #b, buff=0.1, buff_start=0, buff_end=0.2]]')).not.toThrow();
-    expect(() => parse('[[arrow: #a -> #b, buff_end=-1]]')).toThrow(/buff-end must be nonnegative/);
+    expect(() => parse('[[line: #a -> #b, buff=0.1, buff-start=0, buff-end=0.2]]')).not.toThrow();
+    expect(() => parse('[[arrow: #a -> #b, buff-end=-1]]')).toThrow(/buff-end must be nonnegative/);
   });
 
   it('are named on arrows and lines, one way at a time, with tips on arrows only', () => {
     const parse = (body: string) => new MarkupParser().parse(`::: slide {#s}\n[[circle: #a x=-2 y=0 radius=0.3]]\n\n[[circle: #b x=2 y=0 radius=0.3]]\n\n${body}\n:::`);
     for (const ok of [
-      '[[arrow: #a -> #b, tip=open, tip_length=0.2, tip_width=0.1]]', '[[arrow: #a -> #b, bend=20, looseness=1.5]]', '[[arrow: #a -> #a, loop=above]]',
+      '[[arrow: #a -> #b, tip=open, tip-length=0.2, tip-width=0.1]]', '[[arrow: #a -> #b, bend=20, looseness=1.5]]', '[[arrow: #a -> #a, loop=above]]',
       '[[line: #a -> #a, loop=45]]', '[[arrow: #a -> #b, wavy=2.5, amplitude=0.3, dashed=true]]', '[[arrow: #a -> #b, via="+(0.4,-0.3) ++(0.1,-0.9) (1,1)"]]',
     ]) expect(() => parse(ok)).not.toThrow();
     expect(() => parse('[[line: #a -> #b, tip=open]]')).toThrow(/tip applies to arrows only/);
     expect(() => parse('[[arrow: #a -> #b, tip=arrowhead]]')).toThrow(/tip must be triangle, open or none/);
-    expect(() => parse('[[arrow: #a -> #b, tip_length=0]]')).toThrow(/tip-length must be positive/);
+    expect(() => parse('[[arrow: #a -> #b, tip-length=0]]')).toThrow(/tip-length must be positive/);
     expect(() => parse('[[arrow: #a -> #b, bend=20, wavy=2]]')).toThrow(/bend and wavy cannot be combined/);
     expect(() => parse('[[arrow: #a -> #b, loop=above]]')).toThrow(/same element at both ends/);
     expect(() => parse('[[arrow: #a -> #a, loop=sideways]]')).toThrow(/loop must be above/);

@@ -67,7 +67,25 @@ const isMap = (value) => value !== null && typeof value === 'object' && !Array.i
  * Parse and check front matter YAML (or a YAML file of settings): a map of known settings of the
  * right kinds. `where` names the file in errors.
  */
-export function parseSettings(yaml, where) {
+/** A setting's name as decks write it, with hyphens (`fontSize` is `font-size`). */
+export function settingName(key) {
+  return key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+/**
+ * The settings of a map with their names as the engine reads them, in camelCase (`font-size` is
+ * `fontSize`); a name written in camelCase is a former spelling, refused unless `legacy`.
+ */
+function engineNames(map, where, under, legacy) {
+  const result = {};
+  for (const [key, value] of Object.entries(map)) {
+    if (/[A-Z]/.test(key) && !legacy) throw new Error(`${where}: "${key}"${under} is now written ${settingName(key)}`);
+    result[key.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = value;
+  }
+  return result;
+}
+
+export function parseSettings(yaml, where, options = {}) {
   let data;
   try {
     data = parseYaml(yaml, { prettyErrors: true });
@@ -76,11 +94,15 @@ export function parseSettings(yaml, where) {
   }
   if (data === null || data === undefined) return {};
   if (!isMap(data)) throw new Error(`${where}: the front matter must map settings to values, as title: My talk`);
-  const known = Object.keys(SETTINGS);
+  data = engineNames(data, where, '', options.legacy);
+  for (const map of ['layout', 'presenter']) {
+    if (isMap(data[map])) data[map] = engineNames(data[map], where, ` under ${map}:`, options.legacy);
+  }
+  const known = Object.keys(SETTINGS).map(settingName);
   for (const [key, value] of Object.entries(data)) {
     const kind = SETTINGS[key];
     if (!kind) {
-      throw new Error(`${where}: unknown setting ${JSON.stringify(key)}; the settings are ${known.join(', ')}`);
+      throw new Error(`${where}: unknown setting ${JSON.stringify(settingName(key))}; the settings are ${known.join(', ')}`);
     }
     if (kind === 'map' && !isMap(value)) throw new Error(`${where}: ${key} maps names to values`);
     if (kind === 'path' && typeof value !== 'string') throw new Error(`${where}: ${key} is a path`);
@@ -88,7 +110,7 @@ export function parseSettings(yaml, where) {
       throw new Error(`${where}: ${key} is a folder or a list of folders`);
     }
     if (['title', 'root', 'background'].includes(key) && typeof value !== 'string') throw new Error(`${where}: ${key} is text`);
-    if (key === 'showOutline' && typeof value !== 'boolean') throw new Error(`${where}: showOutline is true or false`);
+    if (key === 'showOutline' && typeof value !== 'boolean') throw new Error(`${where}: show-outline is true or false`);
     if (key === 'colors' && !Object.values(value).every((color) => typeof color === 'string')) throw new Error(`${where}: colors maps names to colors, as ok: '#1e7d32'`);
     if (key === 'theme' && !(typeof value === 'string' || (Array.isArray(value) && value.every((item) => typeof item === 'string')))) {
       throw new Error(`${where}: theme is a theme's name or a list of names`);
@@ -132,7 +154,7 @@ export async function resolveSettings(text, location, io, seen = []) {
   if (seen.includes(location)) throw new Error(`${location}: extends itself, through ${seen.join(' → ')}`);
   const yamlFile = /\.ya?ml$/i.test(location);
   const { yaml, body } = yamlFile ? { yaml: text, body: '' } : splitFrontMatter(text);
-  const own = yaml === null ? {} : parseSettings(yaml, location);
+  const own = yaml === null ? {} : parseSettings(yaml, location, { legacy: io.legacy });
   for (const [key, kind] of Object.entries(SETTINGS)) {
     if (!(key in own)) continue;
     if (kind === 'path') own[key] = io.join(location, own[key]);

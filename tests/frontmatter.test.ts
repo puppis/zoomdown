@@ -29,20 +29,20 @@ describe('front matter', () => {
   });
 
   it('holds known settings of the right kinds', () => {
-    expect(parseSettings('title: A\nviewport: 16x12\nlayout: { fontSize: 24 }', 'x')).toEqual({ title: 'A', viewport: { width: 16, height: 12 }, layout: { fontSize: 24 } });
+    expect(parseSettings('title: A\nviewport: 16x12\nlayout: { font-size: 24 }', 'x')).toEqual({ title: 'A', viewport: { width: 16, height: 12 }, layout: { fontSize: 24 } });
     expect(parseSettings("macros:\n  N: '\\mathbb{N}'\n  pair: ['\\langle #1, #2 \\rangle', 2]", 'x').macros).toEqual({ N: '\\mathbb{N}', pair: ['\\langle #1, #2 \\rangle', 2] });
     expect(parseSettings('', 'x')).toEqual({});
     expect(() => parseSettings('markup: slides.md', 'deck.md')).toThrow(/deck.md: unknown setting "markup"/);
     expect(() => parseSettings('layout: big', 'x')).toThrow(/layout maps names to values/);
     expect(() => parseSettings('viewport: wide', 'x')).toThrow(/16x9/);
-    expect(() => parseSettings('showOutline: yes please', 'x')).toThrow(/true or false/);
+    expect(() => parseSettings('show-outline: yes please', 'x')).toThrow(/true or false/);
     expect(() => parseSettings('title: [unclosed', 'x')).toThrow(/not valid YAML/);
   });
 
   it('builds on the files it extends: maps merge, folders add up, the rest is replaced, paths resolve where they are written', async () => {
     const files = {
-      'https://x.org/course/shared.yaml': "title: Course\nlayout: { fontSize: 24, headingSize: 40 }\nmacros: { N: '\\mathbb{N}' }\nartworks: art\nclasses: classes.ts\n",
-      'https://x.org/course/talk/base.md': '---\nextends: ../shared.yaml\nlayout: { fontSize: 26 }\n---\n',
+      'https://x.org/course/shared.yaml': "title: Course\nlayout: { font-size: 24, heading-size: 40 }\nmacros: { N: '\\mathbb{N}' }\nartworks: art\nclasses: classes.ts\n",
+      'https://x.org/course/talk/base.md': '---\nextends: ../shared.yaml\nlayout: { font-size: 26 }\n---\n',
     };
     const deck = '---\nextends: base.md\ntitle: Talk one\nmacros: { R: \'\\mathbb{R}\' }\nartworks: [mine]\n---\n::: slide {#a}\n:::';
     const { settings, body, extended } = await resolveSettings(deck, 'https://x.org/course/talk/slides.zd', memory(files));
@@ -67,7 +67,7 @@ describe('a deck and its front matter', () => {
   });
 
   it('applies to a deck written as text, under the options given in code', () => {
-    const source = '---\ntitle: From the front matter\nviewport: 4x3\npresenter: { transitionTime: 1.5 }\n---\n::: slide {#a}\nx\n:::';
+    const source = '---\ntitle: From the front matter\nviewport: 4x3\npresenter: { transition-time: 1.5 }\n---\n::: slide {#a}\nx\n:::';
     const deck = markupDeck({ source });
     expect(deck.title).toBe('From the front matter');
     expect(deck.viewport).toEqual({ width: 4, height: 3 });
@@ -111,7 +111,7 @@ describe('the command and front matter', () => {
     try {
       mkdirSync(join(dir, 'course', 'fonts'), { recursive: true });
       mkdirSync(join(dir, 'course', 'talk'), { recursive: true });
-      writeFileSync(join(dir, 'course', 'shared.yaml'), 'fonts: fonts\nlayout: { fontSize: 22 }\n');
+      writeFileSync(join(dir, 'course', 'shared.yaml'), 'fonts: fonts\nlayout: { font-size: 22 }\n');
       writeFileSync(join(dir, 'course', 'talk', 'slides.zd'), '---\nextends: ../shared.yaml\ntitle: Talk\n---\n::: slide {#a}\nx\n:::\n');
       const deck = join(dir, 'course', 'talk', 'slides.zd');
       const { settings } = await deckSettings(deck);

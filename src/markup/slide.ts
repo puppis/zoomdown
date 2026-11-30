@@ -31,7 +31,7 @@ import {
   LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, atAnchor, elementAnchor, looseOutlines, placeRelative, referenced, turnElement, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges,
 } from './renderer';
 
-/** Slide classes by name, as `[[subslide: Name]]` finds them. */
+/** Slide classes by name, as `[[include: Name]]` finds them. */
 export type SlideNamespace = Record<string, unknown>;
 
 /** Build what the item on `line` draws: an error in one of its formulas names that line. */

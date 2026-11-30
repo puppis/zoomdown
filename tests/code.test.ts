@@ -11,7 +11,7 @@ const classes = (line: { text: string; cls: string }[]) => line.filter((t) => t.
 
 describe('code fences in markup', () => {
   it('parses the language and attributes of a fence', () => {
-    const source = '::: slide {#a}\n```python {#listing x=-7 y=3 step=2 font_size=20}\ndef f(x):\n    return x  # done\n```\n:::';
+    const source = '::: slide {#a}\n```python {#listing x=-7 y=3 step=2 font-size=20}\ndef f(x):\n    return x  # done\n```\n:::';
     const document = new MarkupParser().parse(source);
     const element = document.slides[0].items[0] as ElementSpec;
     expect(element.kind).toBe('code');
@@ -30,7 +30,7 @@ describe('code fences in markup', () => {
   });
 
   it('accepts code inside element containers and rejects stray fence info', () => {
-    const wrapped = '::: slide {#a}\n::: element {#w step=1}\n```json\n{"a": 1}\n```\n:::\n:::';
+    const wrapped = '::: slide {#a}\n\n```json {#w step=1}\n{"a": 1}\n```\n\n:::';
     const element = new MarkupParser().parse(wrapped).slides[0].items[0] as ElementSpec;
     expect(element.kind).toBe('code');
     expect(element.attributes).toEqual({ lang: 'json', id: 'w', step: '1' });

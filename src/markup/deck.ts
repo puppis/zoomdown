@@ -2,7 +2,7 @@
 import { defineDeck, type DeckDefinition, type ResolvedDeck, type ViewportSize } from '../deck';
 import { PresenterConfig, type PresenterConfigOptions } from '../runtime';
 import { MarkupParser } from './parser';
-import { MarkupError, normalizeStyles, setDeckColors } from './ast';
+import { MarkupError, formerSpelling, normalizeStyles, setDeckColors } from './ast';
 import type { MacroDefinition } from './latex';
 import { describeOrigin, expandImports } from './imports';
 import { LayoutConfig, type LayoutConfigOptions } from './renderer';
@@ -18,7 +18,7 @@ import type { DirectiveModule } from '../directives';
 import { transitionFromModule, type TransitionModule } from '../runtime';
 import { pdfPages } from '../pdfdeck';
 import type { Slide } from '../slides';
-import { FOLDER_SETTINGS, parseSettings, resolveSettings, splitFrontMatter, type DeckSettings } from './frontmatter.mjs';
+import { FOLDER_SETTINGS, parseSettings, resolveSettings, settingName, splitFrontMatter, type DeckSettings } from './frontmatter.mjs';
 
 /**
  * What a Markdown deck is made with: the source or URL, preloaded files and assets, and the
@@ -254,7 +254,9 @@ export function parseTheme(text: string): ThemeParts {
       (parts.styles as Record<string, Record<string, unknown>>)[name] = attributes;
       continue;
     }
-    const values = Object.fromEntries(Object.entries(attributes).map(([key, value]) => [key, themeValue(String(value))]));
+    for (const key of Object.keys(attributes)) if (/[A-Z]/.test(key)) formerSpelling(`${name}: "${key}" is now written ${settingName(key)}`);
+    // The engine reads the settings in camelCase: font-size (font_size once parsed) is fontSize.
+    const values = Object.fromEntries(Object.entries(attributes).map(([key, value]) => [key.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase()), themeValue(String(value))]));
     if (name === 'colors') parts.colors = Object.fromEntries(Object.entries(attributes).map(([key, value]) => [key, String(value)]));
     else if (name === 'layout') parts.layout = values as LayoutConfigOptions;
     else if (name === 'presenter') parts.presenter = values as PresenterConfigOptions;

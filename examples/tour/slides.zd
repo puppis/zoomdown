@@ -3,12 +3,12 @@ title: ZoomDown tour
 classes: code-slides.ts
 viewport: 16x9
 layout:
-  fontSize: 26
-  headingSize: 40
-  codeSize: 19
+  font-size: 26
+  heading-size: 40
+  code-size: 19
 presenter:
-  transitionTime: 0.8
-  showSlideBorders: false
+  transition-time: 0.8
+  show-slide-borders: false
 macros:
   N: '\mathbb{N}'
   R: '\mathbb{R}'
@@ -305,7 +305,7 @@ Try it here: press R, speak, draw, turn the camera on with C, stop, then press �
 
 [[rectangle: #feat-hr x=5.4 y=2.4 width=2.4 height=1.4 color=BLUE_E fill-opacity=0.5 sketch=true]]
 
-[[circle: #feat-hc right-of:#feat-hr buff=1.1 radius=0.7 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
+[[circle: #feat-hc right-of=#feat-hr buff=1.1 radius=0.7 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
 
 [[arrow: #feat-hr -> #feat-hc, #feat-ha, sketch=true]]
 
@@ -564,7 +564,7 @@ longer && *italic*  && `&&` aligns columns
 ::: group {#prose-column x=0.6 y=4.2}
 Paragraphs wrap to `width`. Use **bold**, *italic*, `inline code` and math $e^{i\pi}+1=0$. {width=9 font-size=24}
 
-[Colored spans]{color=ORANGE} take palette names, [CSS colors]{style="color:#15803D"} or hex values and [nest **emphasis** and $\sqrt{2}$]{color=GOLD_E}. {width=9 font-size=24}
+[Colored spans]{color=ORANGE} take palette names, [CSS colors]{color=#15803D} or hex values and [nest **emphasis** and $\sqrt{2}$]{color=GOLD_E}. {width=9 font-size=24}
 
 - Bullet items are prose with a marker {width=9 font-size=24}
   - Nested items indent {width=8.4 font-size=24}
@@ -595,24 +595,20 @@ $$
 \sum_{k=0}^{n} \binom{n}{k} = 2^n
 $$
 
-::: element {#pythagoras x=0.6 y=-0.4 font-size=34}
-$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
-:::
+$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$ {#pythagoras x=0.6 y=-0.4 font-size=34}
 
 Macros from the front matter: $\N \subset \R$, $\pair{x}{y} \in \R^2$.
 ```
 
 Inline math shares the baseline: $\int_0^1 x^2\,dx = \tfrac13$. {x=0.6 width=9}
 
-::: element {x=0.6 width=9}
+
 $$
 \sum_{k=0}^{n} \binom{n}{k} = 2^n
-$$
-:::
+$$ {x=0.6 width=9}
 
-::: element {#pythagoras x=0.6 y=-0.4 font-size=34}
-$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
-:::
+
+$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$ {#pythagoras x=0.6 y=-0.4 font-size=34}
 
 Macros from the front matter: $\N \subset \R$, $\pair{x}{y} \in \R^2$. {x=0.6 y=-1.8 width=9}
 
@@ -638,7 +634,7 @@ A `::: element {…}` container positions, sizes or animates a formula; `\textco
 
 ![Plays once when revealed](assets/orbit.png){#once x=0 y=-1.1 width=3 play=once step=1}
 
-![Loops until the next click](assets/orbit.png){#loop right-of:#once buff=1.5 width=3 play=loop step=2 hide=3}
+![Loops until the next click](assets/orbit.png){#loop right-of=#once buff=1.5 width=3 play=loop step=2 hide=3}
 
 Images are centered on `x`, `y` and sized by `width`; SVG files keep their nested transforms and styles. {#images-key x=-9.35 y=-3.5 width=18.7 font-size=22}
 
@@ -652,15 +648,15 @@ Raster files may be PNG, JPEG, GIF or WebP. A multi-frame APNG or GIF animates w
 
 **Keys.** → or Space next · ← previous (plays the stop backwards) · Home first stop · A replay · F fullscreen · O outline · , settings. {#player-keys x=-9.35 y=3.9 width=9 font-size=20}
 
-**Tools.** L spotlight or laser (hold Shift to show it) · W whiteboard · C camera · S screen · R record · P print · X export. {#player-tools below:#player-keys left-aligned:#player-keys buff=0.5 width=9 font-size=20}
+**Tools.** L spotlight or laser (hold Shift to show it) · W whiteboard · C camera · S screen · R record · P print · X export. {#player-tools below=#player-keys left-aligned=#player-keys buff=0.5 width=9 font-size=20}
 
-**Pointer.** D turns drawing on (so does the whiteboard): a drag then draws with the pen (with pressure on a pencil or stylus), the pointer is a pencil in its color, and links are inert; Shift + drag highlights. The colors in the footer, and the keys 1 to 4, toggle drawing: a color turns it on in that color, and the color in use turns it off again. A click never changes the stop unless the settings bind a modifier to it. {#player-pointer below:#player-tools left-aligned:#player-tools buff=0.5 width=9 font-size=20}
+**Pointer.** D turns drawing on (so does the whiteboard): a drag then draws with the pen (with pressure on a pencil or stylus), the pointer is a pencil in its color, and links are inert; Shift + drag highlights. The colors in the footer, and the keys 1 to 4, toggle drawing: a color turns it on in that color, and the color in use turns it off again. A click never changes the stop unless the settings bind a modifier to it. {#player-pointer below=#player-tools left-aligned=#player-tools buff=0.5 width=9 font-size=20}
 
 **Links.** `#step=N` or `#slide=id` opens a stop directly, also as `href=` on any element, followed with a click (the front page is built that way; a drag over it still draws); the outline lists every slide. {#player-links x=0.6 y=3.9 width=9 font-size=20}
 
-**Tablet.** A tablet on the same network pairs from the settings and draws on the deck. {#player-tablet below:#player-links left-aligned:#player-links buff=0.5 width=9 font-size=20}
+**Tablet.** A tablet on the same network pairs from the settings and draws on the deck. {#player-tablet below=#player-links left-aligned=#player-links buff=0.5 width=9 font-size=20}
 
-**Export** (X) writes the deck as a single HTML file with the player, fonts and assets embedded (this tour is such a file) or as a static folder, where `zoomdown serve` or the app shows it; `zoomdown build` does the same. Print writes a PDF, a page per stop or per slide. {#player-export below:#player-tablet left-aligned:#player-tablet buff=0.5 width=9 font-size=20}
+**Export** (X) writes the deck as a single HTML file with the player, fonts and assets embedded (this tour is such a file) or as a static folder, where `zoomdown serve` or the app shows it; `zoomdown build` does the same. Print writes a PDF, a page per stop or per slide. {#player-export below=#player-tablet left-aligned=#player-tablet buff=0.5 width=9 font-size=20}
 
 Every key and gesture can be changed in the settings (,), which also hold the pen, the recording devices and the tablet pairing. {#player-more x=-9.35 y=-4.6 width=18.7 font-size=16 color=GRAY}
 :::
@@ -753,7 +749,7 @@ Try it on this very slide: record a few seconds, draw, turn the camera on with C
 
 [[rectangle: #box x=-6.5 y=-1.5 width=3.4 height=1.8 corner-radius=0.3 color=BLUE_E fill-opacity=0.15]]
 
-[[circle: #disk right-of:#box buff=2.5 radius=0.9 color=GREEN_E href=https://puppis.github.io/zoomdown/]]
+[[circle: #disk right-of=#box buff=2.5 radius=0.9 color=GREEN_E href=https://puppis.github.io/zoomdown/]]
 
 [[polyline: #zigzag points="(3,-2.4) (5,-0.6) (7,-2.2) (9,-0.4)" color=ORANGE]]
 
@@ -814,7 +810,7 @@ Point-defined shapes (`polygon`, `polyline`, `arc`) keep their coordinates unles
 
 [[rectangle: #hr x=-6.5 y=-0.9 width=3.4 height=1.8 color=BLUE_E fill-opacity=0.5 sketch=true]]
 
-[[circle: #hc right-of:#hr buff=1.5 radius=0.9 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
+[[circle: #hc right-of=#hr buff=1.5 radius=0.9 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
 
 [[polygon: #hp points="(1,-1.8) (2.5,0.1) (4,-1.8)" color=ORANGE fill-opacity=1 fill-style=solid roughness=2 sketch=true]]
 
@@ -845,19 +841,19 @@ Point-defined shapes (`polygon`, `polyline`, `arc`) keep their coordinates unles
 
 [[icon: user #alice x=-7.6 y=-1.1 size=1.4 color=BLUE_E label="Alice"]]
 
-[[icon: server #api right-of:#alice buff=2.6 size=1.4 color=GREEN_E fill-opacity=0.25 label="api" label-side=above]]
+[[icon: server #api right-of=#alice buff=2.6 size=1.4 color=GREEN_E fill-opacity=0.25 label="api" label-side=above]]
 
-[[icon: database #db right-of:#api buff=2.6 size=1.4 color=GOLD_E fill-opacity=0.3 label="orders"]]
+[[icon: database #db right-of=#api buff=2.6 size=1.4 color=GOLD_E fill-opacity=0.3 label="orders"]]
 
-[[icon: cloud #cdn right-of:#db buff=1.8 size=1.4 color=TEAL_E label="cdn" sketch=true]]
+[[icon: cloud #cdn right-of=#db buff=1.8 size=1.4 color=TEAL_E label="cdn" sketch=true]]
 
 [[arrow: #alice -> #api, #req, label="HTTPS"]]
 
 [[arrow: #api -> #db, #sql, label="SQL", step=1]]
 
-[[artwork: traffic-light #light right-of:#cdn buff=1.0 size=1.4 lit=red label="a module"]]
+[[artwork: traffic-light #light right-of=#cdn buff=1.0 size=1.4 lit=red label="a module"]]
 
-[[artwork: rocket #rocket right-of:#light buff=0.8 size=1.4 color=BLUE_E label="an SVG"]]
+[[artwork: rocket #rocket right-of=#light buff=0.8 size=1.4 color=BLUE_E label="an SVG"]]
 
 `[[icon: name #id …]]` draws one of 39 built-in symbols; `size` sets its height, `label` and `label-side` caption it. `[[artwork: name …]]` draws one of the deck's own: an SVG, or a module drawing with the engine, in its `artworks/` folder. {#icons-key x=-9.35 y=-3.5 width=18.7 font-size=22}
 
@@ -916,13 +912,13 @@ A `box` or `blob` lists the elements it surrounds before the first comma, then i
 
 ### A heading {#h x=0.6 y=3.3}
 
-[Below it, left-aligned]{#p below:#h left-aligned:#h buff=0.3}
+[Below it, left-aligned]{#p below=#h left-aligned=#h buff=0.3}
 
-[A side note]{#note right-of:#p buff=0.5}
+[A side note]{#note right-of=#p buff=0.5}
 
 [Big]{#big x=0.6 y=0.3 font-size=48 color=TEAL_E}
 
-[shares the baseline]{x=2.3 baseline-aligned:#big}
+[shares the baseline]{x=2.3 baseline-aligned=#big}
 
 [Centered on a point]{x=5 y=-1.6 anchor=center color=ORANGE}
 
@@ -951,13 +947,13 @@ For text, `x` is the left edge and `y` the first baseline; images, shapes and ch
 
 [[dot: #corner x=-9.35 y=0.6 radius=0.1 color=RED]]
 
-[Nudged with dx and dy]{#nudge below:#img left-aligned:#img dx=0.4 dy=-0.2}
+[Nudged with dx and dy]{#nudge below=#img left-aligned=#img dx=0.4 dy=-0.2}
 
 [Ends at x = 9.35]{#rb x=9.35 y=-0.6 anchor=right-baseline color=ORANGE}
 
 [Fades in over 1.5 s]{#slow x=-3.5 y=-0.6 step=1 run-time=1.5}
 
-[Starts 0.5 s later]{#later below:#slow left-aligned:#slow step=1 lag=0.5 color=GREEN_E}
+[Starts 0.5 s later]{#later below=#slow left-aligned=#slow step=1 lag=0.5 color=GREEN_E}
 
 `anchor` names the point that `x`, `y` position: `center`, `top`, `bottom`, `left`, `right`, the four corners, and `left-baseline` or `right-baseline` for text (the red dot marks the image's anchor). {#anchors-key x=-9.35 y=-3.5 width=18.7 font-size=22}
 
@@ -1109,7 +1105,7 @@ The `zoomdown` command previews a deck with live reload and exports it as a fold
 
 [[hide: #one step=4]]
 
-[[skip_next: step=4]]
+[[skip-next: step=4]]
 
 [Never shown: step 5 is skipped]{#five x=0.6 y=-1.5 step=5}
 
@@ -1117,7 +1113,7 @@ The `zoomdown` command previews a deck with live reload and exports it as a fold
 
 `step=N` fades an element in and `hide=M` fades it out; `[[show: #id step=N]]` and `[[hide: #id step=N]]` change an element again at a later step. All changes sharing a number play together, then the deck pauses. {#fragments-key x=-9.35 y=-3.5 width=18.7 font-size=22}
 
-`[[next: step=N]]` advances automatically after N; `[[skip_next: step=N]]` drops the following event, be it a step, a child visit or the return to the parent. {#fragments-more x=-9.35 y=-4.85 width=18.7 font-size=18 color=GRAY}
+`[[next: step=N]]` advances automatically after N; `[[skip-next: step=N]]` drops the following event, be it a step, a child visit or the return to the parent. {#fragments-more x=-9.35 y=-4.85 width=18.7 font-size=18 color=GRAY}
 :::
 
 ::: slide {#focus width=20}
@@ -1291,9 +1287,9 @@ export class Orbit extends Slide {
 }
 ```
 
-[[subslide: Orbit x=5 y=-0.6 width=8 step=1]]
+[[include: Orbit x=5 y=-0.6 width=8 step=1]]
 
-`[[subslide: Name …]]` instantiates a `Slide` subclass exported by the module the front matter names (`classes: code-slides.ts`), with the placement attributes of an include. {#code-slides-key x=-9.35 y=-3.5 width=18.7 font-size=22}
+`[[include: Name …]]` instantiates a `Slide` subclass exported by the module the front matter names (`classes: code-slides.ts`), with the placement attributes of an include. {#code-slides-key x=-9.35 y=-3.5 width=18.7 font-size=22}
 
 `build` runs once to create objects; `construct` plays animations and stops like any other slide, with the whole engine at hand. {#code-slides-more x=-9.35 y=-4.85 width=18.7 font-size=18 color=GRAY}
 :::
@@ -1378,7 +1374,7 @@ Languages: python, the C family (javascript, typescript, java, c, rust, go and m
 
 [$x^2 + y^2 = r^2$]{#after at=center:(2,-2.6) font-size=34 step=4}
 
-[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease_in_out]]
+[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease-in-out]]
 
 [[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
 
@@ -1388,7 +1384,7 @@ Languages: python, the C family (javascript, typescript, java, c, rust, go and m
 
 [[transform: #before -> #after, step=4, run-time=1]]
 
-[[move_along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
+[[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
 
 [[animate: #satellite, step=6, x=7.5, y=-3.6, angle=-0.3, run-time=1.5]]
 

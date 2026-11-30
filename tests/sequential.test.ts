@@ -36,7 +36,7 @@ describe('sequential steps', () => {
   });
 
   it('leaves captions and static elements out of the count', () => {
-    expect(steps('[a]{#a step=+}\n\n# Title {#cap step=-1}\n\n[b]{#b}\n\n[pinned]{#pinned focus_only=true}\n\n[c]{#c step=+}'))
+    expect(steps('[a]{#a step=+}\n\n# Title {#cap step=-1}\n\n[b]{#b}\n\n[pinned]{#pinned focus-only=true}\n\n[c]{#c step=+}'))
       .toEqual({ a: '1/', cap: '-1/', b: '1/', pinned: '/', c: '2/' });
     // hide=+ on a caption: gone at the first click.
     expect(steps('# Title {#cap step=-1 hide=+}')).toEqual({ cap: '-1/1' });

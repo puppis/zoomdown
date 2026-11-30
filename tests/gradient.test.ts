@@ -63,7 +63,7 @@ describe('a gradient fill', () => {
   });
 
   it('fills a shape written with fill_gradient', async () => {
-    const s = await slide('', '[[rectangle: #fade x=0 y=0 width=4 height=2 stroke_width=0 fill_gradient="#ffffff00 #ffffff" gradient_direction=down]]');
+    const s = await slide('', '[[rectangle: #fade x=0 y=0 width=4 height=2 stroke-width=0 fill-gradient="#ffffff00 #ffffff" gradient-direction=down]]');
     const shape = element(s, 'fade') as VMobject;
     expect(shape.getFillGradient()?.stops.map((stop) => stop.color)).toEqual(['#FFFFFF', '#FFFFFF']);
     expect(shape.fillOpacity).toBe(1);
@@ -77,12 +77,12 @@ describe('a gradient fill', () => {
     expect(gradientColor('#0008').alpha).toBeCloseTo(136 / 255, 9);
     expect(gradientColor('rgba(255,0,0,0.25)')).toEqual({ color: '#FF0000', alpha: 0.25 });
     expect(gradientColor('BLUE').alpha).toBe(1);
-    expect(() => rect('fill_gradient="WHITE #ffffff80 #000000" gradient_direction=up')).not.toThrow();
-    expect(() => rect('fill_gradient=WHITE')).toThrow(/fill-gradient needs two colors or more/);
-    expect(() => rect('fill_gradient="WHITE nocolor"')).toThrow(/Invalid color "nocolor" in fill-gradient/);
-    expect(() => rect('fill_gradient="WHITE BLACK" gradient_direction=sideways')).toThrow(/gradient-direction must be up, down, left or right/);
-    expect(() => rect('gradient_direction=up')).toThrow(/gradient-direction requires fill-gradient/);
-    expect(() => rect('fill_gradient="WHITE BLACK" sketch=true')).toThrow(/A hand-drawn shape cannot have fill-gradient/);
-    expect(() => parse('[[polyline: #p points="(0,0) (1,1)" fill_gradient="WHITE BLACK"]]')).toThrow(/Unknown attributes: fill-gradient/);
+    expect(() => rect('fill-gradient="WHITE #ffffff80 #000000" gradient-direction=up')).not.toThrow();
+    expect(() => rect('fill-gradient=WHITE')).toThrow(/fill-gradient needs two colors or more/);
+    expect(() => rect('fill-gradient="WHITE nocolor"')).toThrow(/Invalid color "nocolor" in fill-gradient/);
+    expect(() => rect('fill-gradient="WHITE BLACK" gradient-direction=sideways')).toThrow(/gradient-direction must be up, down, left or right/);
+    expect(() => rect('gradient-direction=up')).toThrow(/gradient-direction requires fill-gradient/);
+    expect(() => rect('fill-gradient="WHITE BLACK" sketch=true')).toThrow(/A hand-drawn shape cannot have fill-gradient/);
+    expect(() => parse('[[polyline: #p points="(0,0) (1,1)" fill-gradient="WHITE BLACK"]]')).toThrow(/Unknown attributes: fill-gradient/);
   });
 });

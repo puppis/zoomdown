@@ -44,7 +44,7 @@ describe('an align block', () => {
   });
 
   it('keeps rows of several lines, and each row its own size and color', async () => {
-    const s = await slide('', align('a && = && first \\\\\n&& && and more {#one}\n\nlong name && = && second {#two font_size=14 color=RED}'));
+    const s = await slide('', align('a && = && first \\\\\n&& && and more {#one}\n\nlong name && = && second {#two font-size=14 color=RED}'));
     const [one, two] = [element(s, 'one'), element(s, 'two')];
     expect(at(one, 'and more')).toBeCloseTo(at(one, 'first'), 6);
     expect(at(two, 'second')).toBeCloseTo(at(one, 'first'), 6);
@@ -113,7 +113,7 @@ describe('an align block', () => {
     const column = await slide('', `Before {#before}\n\n${align('a && b {#a}\n\nc && d {#c}', '{x=2}')}`);
     expect(element(column, 'c').getLeft()[0]).toBeCloseTo(element(column, 'a').getLeft()[0], 6);
     expect(baselineY(element(column, 'c'))).toBeLessThan(baselineY(element(column, 'a')));
-    const under = await slide('', `[Before]{#before x=1 y=2}\n\n${align('a && b {#a}\n\nc && d {#c}', '{below:#before left-aligned:#before}')}`);
+    const under = await slide('', `[Before]{#before x=1 y=2}\n\n${align('a && b {#a}\n\nc && d {#c}', '{below=#before left-aligned=#before}')}`);
     expect(element(under, 'a').getLeft()[0]).toBeCloseTo(element(under, 'before').getLeft()[0], 6);
     expect(element(under, 'c').getLeft()[0]).toBeCloseTo(element(under, 'before').getLeft()[0], 6);
   });

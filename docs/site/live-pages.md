@@ -7,7 +7,7 @@ description: Embedded web pages shown while their slide is focused, with a poste
 
 ```markdown
 [[iframe: assets/embedded.html, #page, x=5 y=-1.2, width=8, height=4.5, step=2, poster=assets/page.png]]
-[[iframe: https://example.org/demo, #demo, below:#heading, width=10, height=6, title="Demo"]]
+[[iframe: https://example.org/demo, #demo, below=#heading, width=10, height=6, title="Demo"]]
 ```
 
 An `[[iframe: url, #id, …]]` embeds a web page. On the canvas it is a **placeholder**: the

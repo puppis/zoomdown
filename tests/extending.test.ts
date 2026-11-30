@@ -54,8 +54,8 @@ describe('snippets', () => {
     ].join('\n');
     const { source } = await expandImports(main, { load });
     expect(source).toContain('[[line: (0,0) -> (1,0), #e, .heavy-edge color=RED]]');
-    // Outside a snippet's arguments, style= is still CSS.
-    expect(() => new MarkupParser().parse('::: slide {#a}\n[t]{#t style=heavy-edge}\n:::')).toThrow(/CSS declaration/);
+    // Outside a snippet's arguments, style= is a former spelling of color=.
+    expect(() => new MarkupParser().parse('::: slide {#a}\n[t]{#t style=heavy-edge}\n:::')).toThrow(/is now written color=/);
   });
 
   it('come from the snippets folders otherwise, and name what is missing', async () => {
@@ -211,7 +211,7 @@ describe('chart data from files', () => {
 
 describe('themes', () => {
   it('carry styles and, under reserved names, the layout, presenter settings, background and viewport', () => {
-    const theme = parseTheme('::: styles\nheading: color=BLUE_E\nlayout: fontSize=30 headingSize=44\npresenter: transitionTime=1.2 pauseOnReturn=false\ndeck: background=#0F172A viewport=4x3\n:::');
+    const theme = parseTheme('::: styles\nheading: color=BLUE_E\nlayout: font-size=30 heading-size=44\npresenter: transition-time=1.2 pause-on-return=false\ndeck: background=#0F172A viewport=4x3\n:::');
     expect(theme.styles).toMatchObject({ heading: { color: 'BLUE_E' } });
     expect(theme.layout).toEqual({ fontSize: 30, headingSize: 44 });
     expect(theme.presenter).toEqual({ transitionTime: 1.2, pauseOnReturn: false });
@@ -222,9 +222,9 @@ describe('themes', () => {
 
   it('sit under the deck\'s own settings', () => {
     const merged = applyTheme({ source: 'x', styles: { heading: 'color=RED' }, layout: { fontSize: 26 }, background: '#fff' }, {
-      styles: { heading: 'color=BLUE', body: 'font_size=30' }, layout: { fontSize: 30, headingSize: 44 }, presenter: { transitionTime: 1 }, background: '#000', viewport: { width: 4, height: 3 },
+      styles: { heading: 'color=BLUE', body: 'font-size=30' }, layout: { fontSize: 30, headingSize: 44 }, presenter: { transitionTime: 1 }, background: '#000', viewport: { width: 4, height: 3 },
     });
-    expect(merged.styles).toEqual({ heading: 'color=RED', body: 'font_size=30' });
+    expect(merged.styles).toEqual({ heading: 'color=RED', body: 'font-size=30' });
     expect(merged.layout).toEqual({ fontSize: 26, headingSize: 44 });
     expect(merged.presenter).toEqual({ transitionTime: 1 });
     expect(merged.background).toBe('#fff');
@@ -240,8 +240,8 @@ describe('themes', () => {
   it('are loaded before the player starts, from the bundle or the themes folders', async () => {
     const bundled = await loadMarkupDeck({
       source: '::: slide {#a}\nx\n:::', basePath: 'x', theme: ['lecture', 'dark'], themes: ['themes/0/'],
-      files: { 'themes/0/lecture.md': 'layout: fontSize=30\npresenter: transitionTime=1.5' },
-      assets: { 'themes/0/dark.md': `data:text/markdown;base64,${Buffer.from('deck: background=#000\npresenter: transitionTime=2').toString('base64')}` },
+      files: { 'themes/0/lecture.md': 'layout: font-size=30\npresenter: transition-time=1.5' },
+      assets: { 'themes/0/dark.md': `data:text/markdown;base64,${Buffer.from('deck: background=#000\npresenter: transition-time=2').toString('base64')}` },
     });
     expect(bundled.background).toBe('#000');
     expect(bundled.presenter.transitionTime).toBe(2);

@@ -10,7 +10,7 @@ description: SVG and raster images, animated PNG and GIF, and video files played
 
 ![Plays once when revealed](assets/orbit.png){#once x=0 y=-2.6 width=3 play=once step=1}
 
-![Loops until the next click](assets/orbit.png){#loop right-of:#once buff=1.5 width=3 play=loop step=2 hide=3}
+![Loops until the next click](assets/orbit.png){#loop right-of=#once buff=1.5 width=3 play=loop step=2 hide=3}
 
 ![A recording](assets/clip.mp4){#movie width=7.5 play=once step=4}
 ```

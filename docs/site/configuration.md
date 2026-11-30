@@ -16,12 +16,12 @@ title: ZoomDown tour
 classes: code-slides.ts
 viewport: 16x9
 layout:
-  fontSize: 26
-  headingSize: 40
-  codeSize: 19
+  font-size: 26
+  heading-size: 40
+  code-size: 19
 presenter:
-  transitionTime: 0.8
-  showSlideBorders: false
+  transition-time: 0.8
+  show-slide-borders: false
 macros:
   N: '\mathbb{N}'
   R: '\mathbb{R}'
@@ -49,18 +49,18 @@ read: its settings move into the front matter, without `markup`, and `imports` i
 | `root` | text | none | the root slide ID, when you want it checked explicitly; an error on a forest |
 | `background` | text | white | canvas background color |
 | `viewport` | `16x9` (also `16:9`) or `{ width: 16, height: 9 }` | 16 × 9 | proportions the camera fits (the stage reveals surrounding canvas when it has room) |
-| `showOutline` | true or false | false | open the outline at start |
+| `show-outline` | true or false | false | open the outline at start |
 | `theme` | a name or a list of names | none | themes under the deck's own `styles`, `layout`, `presenter`, `background` and `viewport`: `themes/<name>.zd`, see [Extending a deck](extending.html#themes) |
 | `layout` | map | below | typography and spacing, below |
 | `presenter` | map | below | timing and camera policy, below |
 | `colors` | map | none | named colors (`ok: '#1e7d32'`, `ink: BLUE_E`) that every color attribute, style, inline span and formula (`\textcolor{ok}{…}`) of the deck may name |
 | `macros` | map | none | LaTeX macros for every formula, in MathJax's form: an expansion, or `[expansion, number of arguments]`, or `[expansion, number of arguments, default of an optional first argument]` (see [Mathematics](math.html)) |
 | `styles` | map | none | named styles applied by `.class` tokens and roles, a name to an attribute string or a map, see [Styles](styles.html) |
-| `classes` | path | none | module exporting `Slide` classes for `[[subslide: Name]]`, relative to the file |
+| `classes` | path | none | module exporting `Slide` classes for `[[include: Name]]`, relative to the file |
 | `extends` | path | none | a deck's `.zd` (or `.md`) file or a YAML file whose settings this one builds on, below |
 | `paths` | folder or list of folders | none | folders searched, after the Markdown file's own, for the files it names: imported Markdown, images, videos, pages; as in `[../shared, figures]` |
 | `artworks` | folder or list of folders | `artworks/` | folders with artworks of the deck's own, `name.svg` or `name.js`/`.ts`, for `[[artwork: name]]`; an `artworks/` folder next to the Markdown is searched anyway, then the `paths`; see [Icons](icons.html#artworks-of-your-own) |
-| `snippets`, `directives`, `fonts`, `effects`, `transitions`, `charts`, `languages`, `codeThemes`, `themes`, `slides` | folder or list of folders | the folder of the same name | folders with snippets, directive modules, fonts, effect modules, camera transitions, chart modules, language profiles, code themes, themes and slide classes of the deck's own; the folder of the same name (`code-themes/` for `codeThemes`) next to the Markdown is searched anyway, then the `paths`; see [Extending a deck](extending.html) |
+| `snippets`, `directives`, `fonts`, `effects`, `transitions`, `charts`, `languages`, `code-themes`, `themes`, `slides` | folder or list of folders | the folder of the same name | folders with snippets, directive modules, fonts, effect modules, camera transitions, chart modules, language profiles, code themes, themes and slide classes of the deck's own; the folder of the same name (`code-themes/` for `code-themes`) next to the Markdown is searched anyway, then the `paths`; see [Extending a deck](extending.html) |
 
 Paths (`classes`, `extends` and the folders) are relative to the file that names them. An
 unknown setting is an error that lists the allowed ones.
@@ -76,7 +76,7 @@ theme: lecture
 themes: themes
 paths: shared
 layout:
-  fontSize: 26
+  font-size: 26
   font: Inter
 macros:
   N: '\mathbb{N}'
@@ -87,14 +87,14 @@ macros:
 extends: ../course.yaml
 title: Week 3
 layout:
-  fontSize: 24
+  font-size: 24
 macros:
   R: '\mathbb{R}'
 ---
 ```
 
 - `layout`, `presenter`, `macros` and `styles` merge entry by entry, and the file's own entries
-  win: week 3 has `fontSize: 24`, `font: Inter` and both macros.
+  win: week 3 has `font-size: 24`, `font: Inter` and both macros.
 - Folder settings add up, the file's own folders first.
 - Every other setting is replaced by the file's own.
 - Paths resolve against the file that names them: `themes` and `shared` above are folders next
@@ -112,39 +112,39 @@ and the options' folders come before the front matter's.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `fontSize` | 28 | body text size |
-| `headingSize` | 42 | level-1 heading size; deeper levels shrink slightly |
-| `codeSize` | 80 % of `fontSize` | listing size |
+| `font-size` | 28 | body text size |
+| `heading-size` | 42 | level-1 heading size; deeper levels shrink slightly |
+| `code-size` | 80 % of `font-size` | listing size |
 | `color` | `#000000` | text and default stroke color (black on the default white canvas) |
 | `font` | Latin Modern Roman (bundled) | prose font family; the LaTeX text face by default, so prose and formulas share one design; a family in the deck's `fonts/` folder is loaded from there |
-| `codeFont` | Latin Modern Mono (bundled) | inline code and listings; the LaTeX typewriter face, sized to pair with the text face |
-| `codeTheme` | the deck's text color decides | token colors of listings, `code-themes/<name>.json`, see [Extending a deck](extending.html#languages-and-code-themes) |
+| `code-font` | Latin Modern Mono (bundled) | inline code and listings; the LaTeX typewriter face, sized to pair with the text face |
+| `code-theme` | the deck's text color decides | token colors of listings, `code-themes/<name>.json`, see [Extending a deck](extending.html#languages-and-code-themes) |
 | `margin` | 0.65 | distance of the flow from the canvas edges; a slide's `flow-top` and `flow-left` move its start |
 | `gap` | 0.35 | distance between flowing blocks that are not text, and default `buff` |
-| `lineGap` | 0.12 | extra space between wrapped lines |
-| `lineHeight` | unset | the distance between the baselines of two lines of prose in ems, replacing the font's reach plus `lineGap` |
-| `paragraphSpacing` | 1.5 | the distance between the baselines of two paragraphs, in interlines |
-| `listIndent` | 0.6 | marker column of list items and indentation per nesting level |
-| `haloBridgeTolerance` | 0.2 | arrows and lines whose ends lie closer than this never bridge one another (`halo-bridge`) |
-| `animationTime` | 0.35 | duration of fades |
-| `defaultSlideSize` | `[16, 9]` | canvas of slides without `width`/`height` |
-| `textAnchor` | `left-baseline` | default anchor of text, formulas and listings placed by a point: any anchor; `top-left` places them by their top-left corner, as the flow and `flow-top` measure |
+| `line-gap` | 0.12 | extra space between wrapped lines |
+| `line-height` | unset | the distance between the baselines of two lines of prose in ems, replacing the font's reach plus `line-gap` |
+| `paragraph-spacing` | 1.5 | the distance between the baselines of two paragraphs, in interlines |
+| `list-indent` | 0.6 | marker column of list items and indentation per nesting level |
+| `halo-bridge-tolerance` | 0.2 | arrows and lines whose ends lie closer than this never bridge one another (`halo-bridge`) |
+| `animation-time` | 0.35 | duration of fades |
+| `default-slide-size` | `[16, 9]` | canvas of slides without `width`/`height` |
+| `text-anchor` | `left-baseline` | default anchor of text, formulas and listings placed by a point: any anchor; `top-left` places them by their top-left corner, as the flow and `flow-top` measure |
 | `steps` | `explicit` | `sequential`: steps follow the source, an element without `step` taking the step of the element before it and `step=+` the click after, see [Steps that follow the source](fragments.html#steps-that-follow-the-source) |
 
 ## presenter
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `transitionTime` | 0.7 | seconds of each camera move; 0 jumps |
+| `transition-time` | 0.7 | seconds of each camera move; 0 jumps |
 | `transition` | `zoom` | `cut` replaces the view at once between slides, like turning PDF pages; the name of a module in the deck's `transitions/` folder moves the camera its own way; a slide's own `transition=` overrides it for the moves into that slide |
 | `padding` | 1 | camera width multiplier around a focused slide |
-| `pauseOnEntry` | true | stop after entering a slide, before its first step |
-| `pauseOnReturn` | true | stop after returning to a parent |
-| `showSlideBorders` | false | draw every slide's canvas border (design aid) |
-| `slideBorderColor`, `slideBorderWidth` | `#FC6255`, 3 | border style |
-| `showSlideGrid` | false | draw a coordinate grid, with numbers, on the focused slide, exports included; the [`debug`](slides.html#designing-a-slide) flag draws lighter dots, and never in an export |
-| `reversePlayback` | true | play stops backwards on the left key |
-| `revealOnEntry` | true | children start invisible and fade in when first entered; `false` shows every slide's content from the start; `preview=true` on an include does it for one child |
+| `pause-on-entry` | true | stop after entering a slide, before its first step |
+| `pause-on-return` | true | stop after returning to a parent |
+| `show-slide-borders` | false | draw every slide's canvas border (design aid) |
+| `slide-border-color`, `slide-border-width` | `#FC6255`, 3 | border style |
+| `show-slide-grid` | false | draw a coordinate grid, with numbers, on the focused slide, exports included; the [`debug`](slides.html#designing-a-slide) flag draws lighter dots, and never in an export |
+| `reverse-playback` | true | play stops backwards on the left key |
+| `reveal-on-entry` | true | children start invisible and fade in when first entered; `false` shows every slide's content from the start; `preview=true` on an include does it for one child |
 
 ## Command line
 

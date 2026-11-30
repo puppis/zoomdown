@@ -7,7 +7,7 @@ description: sketch=true renders shapes, icons, arrows, lines, braces, boxes and
 
 ```markdown
 [[rectangle: #hr x=-6.5 y=-3 width=3.4 height=1.8 color=BLUE_E fill-opacity=0.5 sketch=true]]
-[[circle: #hc right-of:#hr buff=1.5 radius=0.9 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
+[[circle: #hc right-of=#hr buff=1.5 radius=0.9 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
 [[polygon: #hp points="(0.5,-3.9) (2,-2) (3.5,-3.9)" color=ORANGE fill-opacity=1 fill-style=solid roughness=2 sketch=true]]
 [[arrow: #hr -> #hc, #ha, sketch=true]]
 [[brace: #hp, #hb, side=bottom, label="by hand", sketch=true]]
@@ -47,7 +47,7 @@ define the look once and elements opt in.
 - **Icons** are sketched part by part: the silhouette gets the hatching, the details stay strokes.
 - `tremble=` suits hand-drawn elements particularly well: the wobbly outline then quivers like a
   line in an animated sketch (see [Animations](animations.html#tremble)).
-- A hand-drawn shape used as a `move_along` path moves the follower along the exact geometry,
+- A hand-drawn shape used as a `move-along` path moves the follower along the exact geometry,
   not along the wobble.
 - The wobble is defined in the slide's logical units, so it scales with the slide when the camera
   zooms, like a drawing would.

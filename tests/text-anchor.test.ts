@@ -14,7 +14,7 @@ const near = (point: number[], x: number, y: number) => {
 
 describe('layout.textAnchor: top-left', () => {
   it('places text, formulas and listings by their top-left corner', async () => {
-    const built = await slide('', 'A paragraph {#t x=-3 y=2}\n\n$$x^2$$\n\n```js {#c x=1 y=-1}\nlet a = 1;\n```\n\n::: element {#m x=-6 y=-2}\n$$y^2$$\n:::', TOP);
+    const built = await slide('', 'A paragraph {#t x=-3 y=2}\n\n$$x^2$$\n\n```js {#c x=1 y=-1}\nlet a = 1;\n```\n\n\n$$y^2$$ {#m x=-6 y=-2}\n', TOP);
     near(anchorPoint(element(built, 't'), 'top-left'), -3, 2);
     near(anchorPoint(element(built, 'c'), 'top-left'), 1, -1);
     near(anchorPoint(element(built, 'm'), 'top-left'), -6, -2);
@@ -53,7 +53,7 @@ describe('layout.textAnchor: top-left', () => {
   });
 
   it('comes from the front matter', async () => {
-    const deck = markupDeck({ source: '---\nlayout: { textAnchor: top-left }\n---\n::: slide {#a}\n[x]{#x x=1 y=1}\n:::' });
+    const deck = markupDeck({ source: '---\nlayout: { text-anchor: top-left }\n---\n::: slide {#a}\n[x]{#x x=1 y=1}\n:::' });
     expect(deck).toBeTruthy();
     expect(() => new LayoutConfig({ textAnchor: 'middle' as 'center' })).toThrow(/textAnchor must be an anchor/);
     expect(new LayoutConfig({ textAnchor: 'bottom-left' as 'center' }).textAnchor).toBe('bottom-left');

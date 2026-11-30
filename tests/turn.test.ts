@@ -78,7 +78,7 @@ describe('angle on an element', () => {
   });
 
   it('shows elements placed against it the element as drawn', async () => {
-    const s = await slide('', `[[rectangle: #r x=0 y=0 width=4 height=1 angle=${QUARTER}]]\n\n[[rectangle: #d below:#r width=1 height=1 buff=0.5]]`);
+    const s = await slide('', `[[rectangle: #r x=0 y=0 width=4 height=1 angle=${QUARTER}]]\n\n[[rectangle: #d below=#r width=1 height=1 buff=0.5]]`);
     // Upright, a quarter turn makes it 4 tall: its bottom is at -2.
     expect(element(s, 'd').getTop()[1]).toBeCloseTo(-2.5, 6);
   });
@@ -119,7 +119,7 @@ describe('the exact outline of a sketchy shape', () => {
   };
 
   it('follows the shape where the layout places it, which move_along follows', async () => {
-    const s = await slide('', '[[rectangle: #r x=4 y=-1 width=3 height=1.5 sketch=true]]\n\n[[rectangle: #q below:#r width=1 height=1 dx=0.5 sketch=true]]');
+    const s = await slide('', '[[rectangle: #r x=4 y=-1 width=3 height=1.5 sketch=true]]\n\n[[rectangle: #q below=#r width=1 height=1 dx=0.5 sketch=true]]');
     near(outlineMiddle(element(s, 'r')), [4, -1]);
     near(outlineMiddle(element(s, 'q')), element(s, 'q').getCenter());
   });

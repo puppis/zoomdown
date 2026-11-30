@@ -15,7 +15,7 @@ import {
   LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
-  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, RENAMED_ATTRIBUTES, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
+  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, RENAMED_ATTRIBUTES, formerSpelling, readingLegacy, fenceLength, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
   type CellAlignment,
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
@@ -134,7 +134,8 @@ function coloredSpan(state: StateInline, silent: boolean): boolean {
   if (close < 0) throw new MarkupError('Unclosed span attributes', line);
   const attrs = parseAttributes(state.src.slice(end + 1, close + 1), line);
   if (Object.keys(attrs).some((key) => key !== 'color' && key !== 'underline')) {
-    throw new MarkupError('A [text]{…} with attributes other than color and underline must be a block of its own: put a blank line between it and the lines around it (lines with no blank line between them form one paragraph, where a span takes color and underline only)', line);
+    const block = Object.keys(attrs).filter((key) => key !== 'color' && key !== 'underline').map((key) => (key === 'id' ? '#id' : key === 'class' ? '.class' : `${key}=`));
+    throw new MarkupError(`A span inside text takes color and underline only, not ${block.join(', ')}: a block's attributes go at its end, after a space (Some text {#id x=1}), or on a span that is the whole paragraph ([Some text]{#id x=1}); lines with no blank line between them are one paragraph`, line);
   }
   if ('underline' in attrs && !['true', 'false'].includes(attrs.underline)) throw new MarkupError('underline must be true or false', line);
   if (!silent) {
@@ -383,8 +384,13 @@ export class MarkupParser {
     return result;
   }
 
+  /**
+   * The line of the fence that closes the container opened on line `start`. Fences have three
+   * colons or more, and a container closes with a fence as long as the one that opens it, so a
+   * longer outer fence reads as nesting (`::::` around `:::`) and a mismatch is reported.
+   */
   private static _containerEnd(lines: string[], start: number): number {
-    let depth = 1;
+    const open = [start];
     let fence: string | null = null;
     for (let index = start + 1; index < lines.length; index++) {
       const stripped = lines[index].replace(/^\s+/, '');
@@ -397,11 +403,17 @@ export class MarkupParser {
       }
       if (fence !== null) continue;
       const match = CONTAINER.exec(lines[index]);
-      if (match) {
-        if (match[1].startsWith('slide ')) throw new MarkupError('Define slides separately; nest them using [[include: #id]]', index + 1);
-        depth += match[1] ? 1 : -1;
-        if (depth === 0) return index;
+      if (!match) continue;
+      if (match[1].startsWith('slide ')) throw new MarkupError('Define slides separately; nest them using [[include: #id]]', index + 1);
+      if (match[1]) {
+        open.push(index);
+        continue;
       }
+      const opening = open.pop() as number;
+      if (fenceLength(lines[index]) !== fenceLength(lines[opening])) {
+        throw new MarkupError(`This fence of ${fenceLength(lines[index])} colons closes the container opened on line ${opening + 1} with ${fenceLength(lines[opening])}: a container closes with a fence as long as the one that opens it`, index + 1);
+      }
+      if (!open.length) return index;
     }
     throw new MarkupError('Unclosed ::: container', start + 1);
   }
@@ -667,7 +679,7 @@ export class MarkupParser {
         while (index < lines.length && !(lines[index].trim().startsWith(fence[1]) && /^[`~]+$/.test(lines[index].trim()))) index += 1;
         continue;
       }
-      if (CONTAINER.test(lines[index]) && text.replace(/^:::/, '').trim()) {
+      if (CONTAINER.test(lines[index]) && text.replace(/^:+/, '').trim()) {
         index = MarkupParser._containerEnd(lines, index);
         continue;
       }
@@ -1064,7 +1076,10 @@ export class MarkupParser {
       const line = firstLine + index;
       const directive = DIRECTIVE.exec(lines[index]);
       if (directive) {
-        const [, kind, value] = directive;
+        const value = directive[2];
+        // The directives of two words are written with a hyphen; the engine names them with an underscore.
+        if (directive[1].includes('_')) formerSpelling(`"[[${directive[1]}: …]]" is now written [[${directive[1].replace('_', '-')}: …]]`, line);
+        const kind = directive[1].replace('-', '_');
         if (kind === 'next' || kind === 'skip_next') {
           const attrs = parseAttributes(value, line, { commas: true });
           const only = `${kind} directives require only step=N`;
@@ -1104,14 +1119,17 @@ export class MarkupParser {
           this._include(items, id, { ...placement, src: match[1] }, line);
         } else if (kind === 'import') {
           throw new MarkupError('File imports are resolved before parsing: load the document through markupDeck or expandImports', line);
-        } else if (kind === 'subslide' && !value.trim().startsWith('#')) {
-          // A child slide written in code: [[subslide: ClassName ...]].
+        } else if ((kind === 'include' || kind === 'subslide') && !value.trim().startsWith('#') && (kind === 'subslide' || !readingLegacy())) {
+          // A child slide written in code: [[include: ClassName ...]] (an include without # was a slide once).
+          if (kind === 'subslide') formerSpelling(`"[[subslide: ${value.trim().split(/[\s,]/)[0]} …]]" is now written [[include: ${value.trim().split(/[\s,]/)[0]} …]]`, line);
           const match = /^([^\s,]+)(.*)$/s.exec(value.trim());
-          if (!match) throw new MarkupError('Expected [[subslide: #id ...]] or [[subslide: ClassName ...]]', line);
+          if (!match) throw new MarkupError('Expected [[include: #id ...]] or [[include: ClassName ...]]', line);
           items.push(new CodeSlideSpec(match[1], parseAttributes(match[2], line, { commas: true }), line));
         } else if (['include', 'subslide', 'show', 'hide'].includes(kind)) {
           const match = /^#?([\w.-]+)(.*)$/s.exec(value);
           if (!match) throw new MarkupError('Expected a referenced #id', line);
+          if (kind === 'subslide') formerSpelling(`"[[subslide: #${match[1]} …]]" is now written [[include: #${match[1]} …]]`, line);
+          else if (kind !== 'include') targetWithHash(kind, value, line);
           const attrs = parseAttributes(match[2], line, { commas: true });
           if (kind === 'include' || kind === 'subslide') this._include(items, match[1], attrs, line);
           else {
@@ -1129,11 +1147,13 @@ export class MarkupParser {
         } else if (kind === 'animate' || kind === 'move_along') {
           const match = /^#?([\w.-]+)(.*)$/s.exec(value);
           if (!match) throw new MarkupError('Expected a referenced #id', line);
+          targetWithHash(kind, value, line);
           const attrs = parseAttributes(match[2], line, { commas: true });
           items.push(new ActionSpec(kind, match[1], this._directiveStep(attrs, line, `${kind} requires step=N`), attrs, line));
         } else if (kind === 'effect') {
           const match = /^([\w-]+)\s+#?([\w.-]+)(.*)$/s.exec(value);
           if (!match) throw new MarkupError('Expected [[effect: name #id, step=N ...]]', line);
+          targetWithHash(`effect: ${match[1]}`, value.trim().slice(match[1].length), line);
           const attrs = parseAttributes(match[3], line, { commas: true });
           const step = this._directiveStep(attrs, line, 'effect requires step=N');
           attrs.name = match[1];
@@ -1141,6 +1161,8 @@ export class MarkupParser {
         } else if (kind === 'transform') {
           const match = /^#?([\w.-]+)\s*->\s*#?([\w.-]+)(.*)$/s.exec(value);
           if (!match) throw new MarkupError('Expected [[transform: #from -> #to, step=N ...]]', line);
+          targetWithHash('transform', value, line);
+          if (!/->\s*#/.test(value)) formerSpelling(`"[[transform: … -> ${match[2]} …]]" is now written [[transform: … -> #${match[2]} …]]`, line);
           const attrs = parseAttributes(match[3].replace(/^[ ,]+/, ''), line, { commas: true });
           const step = this._directiveStep(attrs, line, 'transform requires step=N');
           attrs.to = match[2];
@@ -1223,6 +1245,14 @@ export class MarkupParser {
           throw new MarkupError('An element container (::: element) must contain exactly one text/image/math/code block', line);
         }
         const element = nested[0];
+        // A wrapper for what cannot end in {…}: a table. Anything else takes its attributes itself.
+        if (!(element instanceof TableSpec)) {
+          const how = element.kind === 'math' ? 'a formula takes them after its closing $$: $$ … $$ {…}'
+            : element.kind === 'code' ? 'a listing takes them on its opening fence: ```lang {…}'
+            : element.kind === 'image' ? 'an image takes them after it: ![…](…){…}'
+            : 'a block takes them at its end, after a space: … {…}';
+          formerSpelling(`"::: element" around anything but a table is no longer written: ${how}`, line);
+        }
         const merged = { ...element.attributes, ...attrs };
         const identifier = merged.id ?? `${prefix}element-${items.length + 1}`;
         items.push(element instanceof TableSpec
@@ -1232,24 +1262,30 @@ export class MarkupParser {
         continue;
       }
       if (lines[index].trim().startsWith('$$')) {
+        // The formula's attributes follow its closing $$: `$$ x^2 $$ {#id x=1}`, or on the closing line.
         const openingMath = lines[index].trim().slice(2);
+        const closing = /^(.*)\$\$\s*(\{[^{}]*\})?\s*$/s;
         let latex: string;
-        if (openingMath.endsWith('$$')) {
-          latex = openingMath.slice(0, -2);
+        let written = '';
+        const single = closing.exec(openingMath);
+        if (single) {
+          [latex, written] = [single[1], single[2] ?? ''];
           index += 1;
         } else {
           const parts = [openingMath];
           index += 1;
-          while (index < lines.length && lines[index].trim() !== '$$') {
+          while (index < lines.length && !/^\$\$\s*(\{[^{}]*\})?$/.test(lines[index].trim())) {
             parts.push(lines[index]);
             index += 1;
           }
           if (index === lines.length) throw new MarkupError('Unclosed display math delimiter', line);
+          written = lines[index].trim().slice(2).trim();
           latex = parts.join('\n').trim();
           index += 1;
         }
         if (!latex.trim()) throw new MarkupError('Display math must not be empty', line);
-        items.push(new ElementSpec(`${prefix}element-${items.length + 1}`, 'math', [], {}, latex, line));
+        const mathAttrs = written ? parseAttributes(written, line) : {};
+        items.push(new ElementSpec(mathAttrs.id ?? `${prefix}element-${items.length + 1}`, 'math', [], mathAttrs, latex, line));
         continue;
       }
       const start = index;
@@ -1400,18 +1436,29 @@ export class MarkupParser {
     if (!match || !(/(?:#|\.|[\w_]+=)/.test(match[1]) || references.some((key) => new RegExp(`(?:^|\\s)${key}:`).test(match[1])))) {
       return [content, {}];
     }
+    const before = content.slice(0, match.index);
+    let body = before.replace(/\s+$/, '');
+    // Braces right after a ] belong to the span it closes; anywhere else at the end, to the block.
+    // A span that is the whole block is the block, its attributes the block's; a span inside text is
+    // inline, and takes inline attributes only (coloredSpan says so).
+    const attached = before.endsWith(']');
+    const whole = attached && body.startsWith('[') && bracketEnd(body) === body.length - 1;
     const attrs = parseAttributes(match[0], line);
-    let body = content.slice(0, match.index).replace(/\s+$/, '');
-    // A color-only span remains an inline span. Layout/ID/fragment attributes
-    // on the complete block instead describe an independently placed object.
-    const keys = Object.keys(attrs);
-    if (keys.every((key) => key === 'color') && body.endsWith(']')) return [content, {}];
-    if (body.startsWith('[') && bracketEnd(body) === body.length - 1) body = body.slice(1, -1);
+    const inline = Object.keys(attrs).every((key) => key === 'color' || key === 'underline');
+    if (attached && inline) return [content, {}];
+    if (attached && !whole && !readingLegacy()) return [content, {}];
+    if (whole) body = body.slice(1, -1);
     return [body, attrs];
   }
 }
 
 const RESERVED_LAST = 'LAST is reserved: #LAST names the element written just before';
+
+/** An action names its target as every reference does, by #id: without the # it is a former spelling. */
+function targetWithHash(kind: string, value: string, line: number): void {
+  const target = value.trim().split(/[\s,]/)[0];
+  if (target && !target.startsWith('#')) formerSpelling(`"[[${kind.replace('_', '-')}: ${target} …]]" is now written [[${kind.replace('_', '-')}: #${target} …]]`, line);
+}
 
 /** The flags that say how the camera leaves a child for its parent: they go on the include or subslide that places it. */
 const RETURN_FLAGS = new Set(['skip_return', 'force_return']);
@@ -1557,6 +1604,9 @@ export class ASTTransformer {
           } else if (item instanceof IncludeSpec || item instanceof CodeSlideSpec) {
             // The slide style reaches a code-authored child as well, which has no definition here to take it.
             if (item instanceof CodeSlideSpec && styles.slide?.debug === 'true') item.debug = true;
+            if (item instanceof CodeSlideSpec && slides.has(item.className)) {
+              throw new MarkupError(`[[include: ${item.className}]] names a class written in code: to include the slide ${item.className}, write [[include: #${item.className}]]`, item.line);
+            }
             if (scope) throw new MarkupError('Groups cannot contain includes or subslides', item.line);
             applyStyles(item, styles);
             resolveLast(item, last, where);

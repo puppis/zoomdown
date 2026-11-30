@@ -29,7 +29,7 @@ describe('the label of a connection', () => {
   const GET = 'label="GET wiki/Distributed_computing"';
 
   it('wraps at label_width', async () => {
-    const s = await slide('', `[[arrow: (0.45,-2.32) -> (1.2,-2.32), #a, ${GET}, slanted=true, label_width=6]]\n\n[[arrow: (0.45,-1) -> (1.2,-1), #b, ${GET}, label_width=1.5]]`);
+    const s = await slide('', `[[arrow: (0.45,-2.32) -> (1.2,-2.32), #a, ${GET}, slanted=true, label-width=6]]\n\n[[arrow: (0.45,-1) -> (1.2,-1), #b, ${GET}, label-width=1.5]]`);
     expect(lineCount(labelOf(element(s, 'a')))).toBe(1);
     // GET, and the address, an unbreakable word shrunk to the width.
     expect(lineCount(labelOf(element(s, 'b')))).toBe(2);
@@ -44,8 +44,8 @@ describe('the label of a connection', () => {
   });
 
   it('takes label_width only with a label, and positive', () => {
-    expect(() => parse('[[arrow: (0,0) -> (1,1), #a, label_width=3]]')).toThrow(/label-width requires a label/);
-    expect(() => parse('[[arrow: (0,0) -> (1,1), #a, label=x, label_width=0]]')).toThrow(/label-width must be positive/);
+    expect(() => parse('[[arrow: (0,0) -> (1,1), #a, label-width=3]]')).toThrow(/label-width requires a label/);
+    expect(() => parse('[[arrow: (0,0) -> (1,1), #a, label=x, label-width=0]]')).toThrow(/label-width must be positive/);
   });
 });
 
@@ -70,19 +70,19 @@ describe('the line height', () => {
   });
 
   it('is line_height ems for one text, over the layout\'s', async () => {
-    const s = await slide('', 'one two three four five six {#p width=2 line_height=1.25}', new LayoutConfig({ lineHeight: 0.9 }));
+    const s = await slide('', 'one two three four five six {#p width=2 line-height=1.25}', new LayoutConfig({ lineHeight: 0.9 }));
     expect((textLines(element(s, 'p')) as NonNullable<ReturnType<typeof textLines>>).interline).toBeCloseTo(1.25 * em(28), 9);
   });
 
   it('is positive, and set on text', () => {
     expect(() => new LayoutConfig({ lineHeight: 0 })).toThrow(/lineHeight must be finite and positive/);
-    expect(() => parse('Text {line_height=-1}')).toThrow(/line-height must be positive/);
-    expect(() => parse('[[rectangle: #r x=0 y=0 width=1 height=1 line_height=1]]')).toThrow(/Unknown attributes: line-height/);
+    expect(() => parse('Text {line-height=-1}')).toThrow(/line-height must be positive/);
+    expect(() => parse('[[rectangle: #r x=0 y=0 width=1 height=1 line-height=1]]')).toThrow(/Unknown attributes: line-height/);
   });
 });
 
 describe('a group\'s font_size, font, color and line_height', () => {
-  const GROUP = '::: group {#g font_size=22.5 font=Mono color=RED line_height=1.1}\nPlain {#a}\n\nOwn {#b font_size=30}\n\n[[rectangle: #r x=0 y=-1 width=1 height=1]]\n\n::: group {#inner}\nDeep {#c}\n:::\n:::';
+  const GROUP = '::: group {#g font-size=22.5 font=Mono color=RED line-height=1.1}\nPlain {#a}\n\nOwn {#b font-size=30}\n\n[[rectangle: #r x=0 y=-1 width=1 height=1]]\n\n::: group {#inner}\nDeep {#c}\n:::\n:::';
 
   it('pass to the members that take them and do not set their own', () => {
     const group = items(GROUP)[0] as GroupSpec;
@@ -118,10 +118,10 @@ describe('font sizes in a table', () => {
 
   it('are positive, one for all columns or one each', () => {
     const table = '| a | b |\n| --- | --- |\n| c | d |';
-    expect(() => parse(`::: element {#t header_font_size=20 col_font_size="18 auto"}\n${table}\n:::`)).not.toThrow();
-    expect(() => parse(`::: element {#t col_font_size="18 14 14"}\n${table}\n:::`)).toThrow(/col-font-size gives 3 sizes for 2 columns/);
-    expect(() => parse(`::: element {#t col_font_size=0}\n${table}\n:::`)).toThrow(/col-font-size must be positive sizes or auto/);
-    expect(() => parse(`::: element {#t header_font_size=-2}\n${table}\n:::`)).toThrow(/header-font-size must be positive/);
+    expect(() => parse(`::: element {#t header-font-size=20 col-font-size="18 auto"}\n${table}\n:::`)).not.toThrow();
+    expect(() => parse(`::: element {#t col-font-size="18 14 14"}\n${table}\n:::`)).toThrow(/col-font-size gives 3 sizes for 2 columns/);
+    expect(() => parse(`::: element {#t col-font-size=0}\n${table}\n:::`)).toThrow(/col-font-size must be positive sizes or auto/);
+    expect(() => parse(`::: element {#t header-font-size=-2}\n${table}\n:::`)).toThrow(/header-font-size must be positive/);
   });
 });
 
@@ -161,7 +161,7 @@ describe('struck and underlined text', () => {
 
   it('takes underline as true or false, and other attributes only on a block of its own', () => {
     expect(() => parse('uses [this]{underline=maybe} today')).toThrow(/underline must be true or false/);
-    expect(() => parse('uses [this]{underline=true step=2} today')).toThrow(/other than color and underline must be a block of its own/);
+    expect(() => parse('uses [this]{underline=true step=2} today')).toThrow(/A span inside text takes color and underline only, not step=/);
   });
 });
 
@@ -332,7 +332,7 @@ describe('space that keeps its width at the start of a list item or a paragraph'
 
   it('indent a list item by its width, &nbsp;, em and en spaces and a formula of space alone, and not plain spaces after the marker', async () => {
     const s = await slide('', [
-      '::: group {#algorithm x=-7.5 y=3 anchor=top-left width=15 font_size=24}',
+      '::: group {#algorithm x=-7.5 y=3 anchor=top-left width=15 font-size=24}',
       '1. **if** ($a < b$) {',
       '2. &nbsp;&nbsp;&nbsp;&nbsp;forward $M$ to $L_i$',
       '3. } **else** {',
@@ -352,9 +352,9 @@ describe('space that keeps its width at the start of a list item or a paragraph'
 
   it('keep their width at the start of a paragraph placed by its left, a formula of space alone too', async () => {
     const s = await slide('', [
-      'Upon receiving {#plain x=0 y=2 anchor=left font_size=28}',
-      '&nbsp;&nbsp;&nbsp;&nbsp;Upon receiving {#kept x=0 y=1 anchor=left font_size=28}',
-      '$\\quad$Upon receiving {#quad x=0 y=0 anchor=left font_size=28}',
+      'Upon receiving {#plain x=0 y=2 anchor=left font-size=28}',
+      '&nbsp;&nbsp;&nbsp;&nbsp;Upon receiving {#kept x=0 y=1 anchor=left font-size=28}',
+      '$\\quad$Upon receiving {#quad x=0 y=0 anchor=left font-size=28}',
     ].join('\n\n'));
     const start = inkLeft(element(s, 'plain'));
     expect(inkLeft(element(s, 'kept')) - start).toBeCloseTo(4 * (emOf(28) / 2), 6);
@@ -364,7 +364,7 @@ describe('space that keeps its width at the start of a list item or a paragraph'
   });
 
   it('leave a block whose first line starts with ink where it was, its other lines indented as before', async () => {
-    const s = await slide('', 'Upon m: \\\\\n&nbsp;&nbsp;if new: \\\\\n$\\quad$forward {#p x=0 y=0 anchor=left font_size=28}');
+    const s = await slide('', 'Upon m: \\\\\n&nbsp;&nbsp;if new: \\\\\n$\\quad$forward {#p x=0 y=0 anchor=left font-size=28}');
     const [first, second, third] = ((element(s, 'p') as Group).children as Mobject[]).map(inkLeft);
     expect(element(s, 'p').getLeft()[0]).toBeCloseTo(first, 9);
     expect(second - first).toBeCloseTo(2 * (emOf(28) / 2), 6);
@@ -372,7 +372,7 @@ describe('space that keeps its width at the start of a list item or a paragraph'
   });
 
   it('count a plain space after them, so that a phantom under what it hides lines the next word up', async () => {
-    const s = await slide('', '$\\Rightarrow$ either \\\\\n$\\phantom{\\Rightarrow}$ or {#p x=0 y=0 anchor=left font_size=28}');
+    const s = await slide('', '$\\Rightarrow$ either \\\\\n$\\phantom{\\Rightarrow}$ or {#p x=0 y=0 anchor=left font-size=28}');
     /** Where the words of a line start: its first line of text with ink. */
     const words = (line: Mobject) => Math.min(...line.getFamily().filter((part) => part instanceof StyledLine && part.runs.some((run) => run.text.trim())).map((part) => part.getBounds().min.x));
     const [either, or] = ((element(s, 'p') as Group).children as Mobject[]).map(words);
@@ -425,7 +425,7 @@ describe('space at the edges of a formula that draws', () => {
   });
 
   it('indents a line it starts, and spaces the next word after it', async () => {
-    const s = await slide('', 'A \\\\\n$\\qquad\\Downarrow$ \\\\\nB {#p x=0 y=0 anchor=left font_size=28}\n\n$x\\quad$ y {#q x=0 y=-2 anchor=left font_size=28}\n\n$x$ y {#r x=0 y=-3 anchor=left font_size=28}');
+    const s = await slide('', 'A \\\\\n$\\qquad\\Downarrow$ \\\\\nB {#p x=0 y=0 anchor=left font-size=28}\n\n$x\\quad$ y {#q x=0 y=-2 anchor=left font-size=28}\n\n$x$ y {#r x=0 y=-3 anchor=left font-size=28}');
     const arrow = ((element(s, 'p') as Group).children[1] as Mobject).getFamily().find((part) => part instanceof VMobject && part.hasOwnPoints()) as Mobject;
     expect(arrow.getBounds().min.x - element(s, 'p').getLeft()[0]).toBeCloseTo(2 * emOf(28), 6);
     const word = (id: string) => Math.min(...element(s, id).getFamily().filter((part) => part instanceof StyledLine).map((part) => part.getBounds().min.x));
@@ -459,7 +459,7 @@ describe('space at the edges of a formula that draws', () => {
   });
 
   it('spaces the next word after a relation that ends with an empty group', async () => {
-    const s = await slide('', '$m \\in {}$ y {#a x=0 y=0 anchor=left font_size=28}\n\n$m \\in$ y {#b x=0 y=-2 anchor=left font_size=28}');
+    const s = await slide('', '$m \\in {}$ y {#a x=0 y=0 anchor=left font-size=28}\n\n$m \\in$ y {#b x=0 y=-2 anchor=left font-size=28}');
     const word = (id: string) => Math.min(...element(s, id).getFamily().filter((part) => part instanceof StyledLine).map((part) => part.getBounds().min.x));
     expect(word('a') - word('b')).toBeCloseTo((5 / 18) * emOf(28), 4);
   });
@@ -473,8 +473,8 @@ describe('a line that starts with space and wraps', () => {
   it('continues under its first word, in a list item as in a paragraph', async () => {
     const long = 'forward the message to every other neighbour of the node that sent it';
     const s = await slide('', [
-      `&emsp;&emsp;${long} {#p x=0 y=2 anchor=top-left width=4 font_size=24}`,
-      `::: group {#list x=0 y=-1 anchor=top-left width=5 font_size=24}\n1. first\n2. &emsp;&emsp;${long}\n:::`,
+      `&emsp;&emsp;${long} {#p x=0 y=2 anchor=top-left width=4 font-size=24}`,
+      `::: group {#list x=0 y=-1 anchor=top-left width=5 font-size=24}\n1. first\n2. &emsp;&emsp;${long}\n:::`,
     ].join('\n\n'));
     const paragraph = starts(element(s, 'p'));
     expect(paragraph.length).toBeGreaterThan(2);
@@ -523,7 +523,7 @@ describe('a character MathJax has no glyph for', () => {
   });
 
   it('lines a phantom of it up with it in prose', async () => {
-    const s = await slide('', '☞ configurations \\\\\n$\\phantom{☞}$ transitions {#p x=0 y=0 anchor=left font_size=28}');
+    const s = await slide('', '☞ configurations \\\\\n$\\phantom{☞}$ transitions {#p x=0 y=0 anchor=left font-size=28}');
     const words = ((element(s, 'p') as Group).children as Mobject[]).map((line) => Math.max(...line.getFamily().filter((part) => part instanceof StyledLine && part.runs.some((run) => /[a-z]/.test(run.text))).map((part) => part.getBounds().min.x)));
     // The first line's words are one line of text with the hand: its right part is where they start.
     const first = (element(s, 'p') as Group).children[0] as Mobject;

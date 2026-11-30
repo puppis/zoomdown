@@ -10,8 +10,8 @@ description: Anchors, flow, explicit coordinates, relative constraints, at= expr
 `x`, `y` position an element's **anchor**. The default anchor is `left-baseline` for prose,
 headings, math and listings (the left edge and the first baseline), `origin` for groups (their
 local `(0,0)`) and `center` for images, shapes, icons, tables, charts and child viewports.
-`layout.textAnchor` changes the default of prose, headings, math and listings for the whole deck:
-with `textAnchor: top-left` they stand by their top-left corner, measured as the flow and
+`layout.text-anchor` changes the default of prose, headings, math and listings for the whole deck:
+with `text-anchor: top-left` they stand by their top-left corner, measured as the flow and
 `flow-top` measure a block, and `anchor=top-left` need not be written on each.
 `anchor=` chooses another point:
 
@@ -27,13 +27,13 @@ with `textAnchor: top-left` they stand by their top-left corner, measured as the
 [Ends at x = 9.35]{#rb x=9.35 y=-0.4 anchor=right-baseline}
 ```
 
-`layout.textAnchor` changes the default for text.
+`layout.text-anchor` changes the default for text.
 
 ## Flow
 
 Blocks without coordinates flow downward from the top-left margin of the canvas. Text is spaced
 by its lines, as in LaTeX: two paragraphs (separated by a blank line) have their baselines
-`layout.paragraphSpacing` interlines apart (1.5 by default), a little more than two lines of one
+`layout.paragraph-spacing` interlines apart (1.5 by default), a little more than two lines of one
 paragraph; the items of a list written without blank lines are one interline apart; a text and
 any other block (a table, a shape, an image) keep the space two paragraphs have between their
 lines. Two blocks that are not text are `layout.gap` apart. A center-anchored element with one
@@ -43,7 +43,7 @@ missing coordinate defaults that axis to zero.
 
 A block without a position goes on after the block written before it, wherever that one is
 placed: under it, at its left edge, with the spacing above. So a column needs a position only at
-its top, and everything written after it follows, without `below:#LAST left-aligned:#LAST`:
+its top, and everything written after it follows, without `below=#LAST left-aligned=#LAST`:
 
 ```zoomdown {height=4}
 ::: slide {#after-placed width=16 height=4}
@@ -70,14 +70,14 @@ and goes on under it, at its left edge, with no position of its own.
   were written, and what is written replaces either. `x` alone puts the block in a column of its
   own, which the flow fills from where it stands, as before, not under the block before (unless
   it starts a column beside that block, below); a
-  horizontal alignment (`left-aligned:#q`, `left-aligned:#LAST.text`) keeps it under the block
+  horizontal alignment (`left-aligned=#q`, `left-aligned=#LAST.text`) keeps it under the block
   before, aligned with `#q`, and the blocks after it go on at that edge. A `y` or a vertical
-  alignment sets its height, and its left edge stays the flow's. A direction (`below:#x`,
-  `right-of:#x`) or `at=` places it entirely, as before: `below:#x` alone still centers it under
-  `#x`; add `left-aligned:#LAST` to keep the left edge.
+  alignment sets its height, and its left edge stays the flow's. A direction (`below=#x`,
+  `right-of=#x`) or `at=` places it entirely, as before: `below=#x` alone still centers it under
+  `#x`; add `left-aligned=#LAST` to keep the left edge.
 - **Columns side by side**: a text, formula or listing with `x` alone, written right after a block
   placed by a point (`y`, or `at=` a point, by its left edge) and standing right of that block's
-  right edge, starts a column beside it: its top at that block's top, as `top-aligned:#LAST`
+  right edge, starts a column beside it: its top at that block's top, as `top-aligned=#LAST`
   would put it, and the blocks written after it without a position go on under it, in its
   column. A column so started heads the next one, so a row of columns needs a position only on
   the first: `{y=0.75 anchor=top-left width=3.6}`, then `{x=-3.65 width=3.6}`,
@@ -85,11 +85,11 @@ and goes on under it, at its left edge, with no position of its own.
   against another element (a picture's caption), a block placed by its right end or its middle,
   a caption of the parent's view and an `x` left of the block before keep the flow as above.
 - **Spacing**: `buff=` alone sets the space after the block before, as `below:` measures it, so
-  `{buff=0.45}` places a block where `{below:#LAST left-aligned:#LAST buff=0.45}` did whenever
+  `{buff=0.45}` places a block where `{below=#LAST left-aligned=#LAST buff=0.45}` did whenever
   the block before is the one `#LAST` names (not a picture or an include, which the flow passes
   over). At the start of the flow it does nothing.
 - **Lists stay lists**: the items line up under one another, nested items indent, and the blocks
-  that continue an item go under its text. `left-aligned:#LAST.text` puts the next block under the
+  that continue an item go under its text. `left-aligned=#LAST.text` puts the next block under the
   text of the item before instead.
 - **Wrapping**: a column is as wide as the block that starts it says: the paragraphs that flow in
   it without a `width` of their own wrap at the `width` of the block placed at its top, or at the
@@ -123,22 +123,22 @@ Round with pivot *r* … {step=1}
 ```markdown
 ### A heading {#h x=0.6 y=1.6}
 
-[Below it, left-aligned]{#p below:#h left-aligned:#h buff=0.3}
+[Below it, left-aligned]{#p below=#h left-aligned=#h buff=0.3}
 
-[A side note]{#note right-of:#p buff=0.5 font-size=18 color=GRAY}
+[A side note]{#note right-of=#p buff=0.5 font-size=18 color=GRAY}
 
 [Big]{#big x=0.6 y=-1.4 font-size=48}
-[shares the baseline]{x=2.3 baseline-aligned:#big}
+[shares the baseline]{x=2.3 baseline-aligned=#big}
 ```
 
 - `below`, `above`, `left-of` and `right-of` place the element beyond the reference's bounding
   edge, centered on the other axis, at distance `buff` (default `layout.gap`); a negative `buff`
-  makes it overlap the reference by that much (`above:#box buff=-0.5`, over its top). Two texts line up
+  makes it overlap the reference by that much (`above=#box buff=-0.5`, over its top). Two texts line up
   as lines of type: side by side on one baseline, and one below the other a line apart, `buff`
   plus the line gap between the bottom of one's last line and the top of the other's first, as
   their font measures them.
 - `above-left-of`, `above-right-of`, `below-left-of` and `below-right-of` place the element
-  diagonally, beyond that corner of the reference: `above-right-of:#box` puts the element's
+  diagonally, beyond that corner of the reference: `above-right-of=#box` puts the element's
   bottom-left corner `buff` to the right of and `buff` above the box's top-right one (with `buff=0`
   the corners touch; negative, the two overlap). A diagonal sets both coordinates: it takes no
   alignment, `x` or `y`, and `dx`/`dy` move the element from there.
@@ -146,7 +146,7 @@ Round with pivot *r* … {step=1}
   the other axis.
 - `baseline-aligned` matches the typographic baseline of text, math or listings.
 - One direction and at most one constraint per axis are allowed; an explicit coordinate may set
-  the free axis (`below:#h x=0`).
+  the free axis (`below=#h x=0`).
 
 References target elements of the same slide, of the same [group](groups.html) or of a group
 inside it at any depth (an element outside a group may reference its members, which stand where
@@ -157,9 +157,9 @@ includes stack without coordinates of their own and captions follow them:
 
 ```markdown
 [[include: #first x=-4 y=2 width=4]]
-[[include: #second below:#first buff=0.3 width=4]]
-[[include: #third right-of:#second width=3]]
-[The second step]{#caption below:#second}
+[[include: #second below=#first buff=0.3 width=4]]
+[[include: #third right-of=#second width=3]]
+[The second step]{#caption below=#second}
 ```
  Sizes are measured once
 during preparation; dependency cycles are reported with their line.
@@ -207,7 +207,7 @@ needs no id for that:
 
 ```markdown
 ![](assets/ring.png){#ring x=-5 y=1 width=4}
-[The ring after one round]{below:#LAST left-aligned:#LAST}
+[The ring after one round]{below=#LAST left-aligned=#LAST}
 [[arrow: #LAST -> (3,0)]]
 ```
 
@@ -218,7 +218,7 @@ lines, braces, boxes and blobs, which nothing can reference, and subslides are p
 group it is the member before, and the group itself for what follows it; at a slide's top level
 an include counts, as the slide it shows. Each element finds its own, so a list item's or a
 style's `#LAST` names the element before that item or that styled element:
-`caption: below:#LAST left-aligned:#LAST` in `::: styles` makes `{.caption}` hang a caption
+`caption: below=#LAST left-aligned=#LAST` in `::: styles` makes `{.caption}` hang a caption
 under whatever precedes it. A `#LAST` with nothing before it in its slide or group is an error,
 and `LAST` is no id.
 
@@ -230,9 +230,9 @@ item, so a block can line up under either:
 
 10. Each node sends its identifier to both neighbors {#send x=-7 y=1.2}
 
-[Under its text]{below:#LAST left-aligned:#LAST.text color=BLUE}
+[Under its text]{below=#LAST left-aligned=#LAST.text color=BLUE}
 
-[Under its number]{below:#LAST left-aligned:#send color=RED}
+[Under its number]{below=#LAST left-aligned=#send color=RED}
 
 [[box: #send.text, #bx, buff=0.1, color=GREEN]]
 

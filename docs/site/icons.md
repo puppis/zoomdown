@@ -7,9 +7,9 @@ description: Thirty-nine diagram symbols built from geometry (people, machines, 
 
 ```markdown
 [[icon: user #alice x=-7 y=-2.4 size=1.4 color=BLUE_E label="Alice"]]
-[[icon: server #api right-of:#alice buff=3 size=1.4 color=GREEN_E fill-opacity=0.25 label="api" label-side=above]]
-[[icon: database #db right-of:#api buff=3 size=1.4 color=GOLD_E fill-opacity=0.3 label="orders"]]
-[[icon: cloud #cdn right-of:#db buff=2 size=1.4 color=TEAL_E label="cdn" sketch=true]]
+[[icon: server #api right-of=#alice buff=3 size=1.4 color=GREEN_E fill-opacity=0.25 label="api" label-side=above]]
+[[icon: database #db right-of=#api buff=3 size=1.4 color=GOLD_E fill-opacity=0.3 label="orders"]]
+[[icon: cloud #cdn right-of=#db buff=2 size=1.4 color=TEAL_E label="cdn" sketch=true]]
 [[arrow: #alice -> #api, #req, label="HTTPS"]]
 [[arrow: #api -> #db, #sql, label="SQL", step=1]]
 ```
@@ -69,7 +69,7 @@ shape: sketch=true
 
 ```markdown
 [[artwork: rocket #r x=2 y=0 size=1.6 color=BLUE_E label="an SVG"]]
-[[artwork: traffic-light #t right-of:#r buff=1 size=1.6 lit=red label="a module"]]
+[[artwork: traffic-light #t right-of=#r buff=1 size=1.6 lit=red label="a module"]]
 ```
 
 The built-in names are not the end of it. An `artworks/` folder next to the Markdown file (and

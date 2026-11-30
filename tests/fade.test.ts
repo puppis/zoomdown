@@ -7,7 +7,7 @@ import { element, installFakeCanvas } from './helpers/slides';
 
 beforeAll(installFakeCanvas);
 
-const STYLES = '::: styles\nband: stroke_width=12 color=#c0392b opacity=0.2\n:::\n\n';
+const STYLES = '::: styles\nband: stroke-width=12 color=#c0392b opacity=0.2\n:::\n\n';
 
 /** A deck of one slide with this body, recorded to its last step. */
 async function recorded(body: string): Promise<{ s: MarkupSlide; presenter: Presenter }> {
@@ -23,8 +23,8 @@ const drawn = (obj: Mobject) => obj.getFamily().map((member) => [(member as unkn
 /** Elements whose parts have opacities of their own, written once with `#id` and once with `#id` plus a suffix. */
 const PARTS = (suffix: string, extra: string) => [
   `::: group {#group${suffix} ${extra}}\n[[line: (-4,2) -> (4,2), #member${suffix} opacity=0.2]]\n[[circle: #round${suffix} x=0 y=2 radius=0.3]]\n:::`,
-  `[[rectangle: #hatched${suffix} x=-3 y=-2 width=2 height=1 sketch=true fill_color=BLUE fill_opacity=0.6 ${extra}]]`,
-  `[[rectangle: #filled${suffix} x=3 y=-2 width=2 height=1 fill_color=BLUE fill_opacity=0.5 opacity=0.4 ${extra}]]`,
+  `[[rectangle: #hatched${suffix} x=-3 y=-2 width=2 height=1 sketch=true fill-color=BLUE fill-opacity=0.6 ${extra}]]`,
+  `[[rectangle: #filled${suffix} x=3 y=-2 width=2 height=1 fill-color=BLUE fill-opacity=0.5 opacity=0.4 ${extra}]]`,
   `[[arrow: (-4,-3) -> (4,-3), #labeled${suffix} label="x" opacity=0.3 ${extra}]]`,
   `[Some text]{#text${suffix} x=0 y=0 opacity=0.5 ${extra}}`,
 ].join('\n\n');

@@ -27,6 +27,38 @@ export class MarkupError extends Error {
   }
 }
 
+/**
+ * The former spellings of the dialect (`below:#a`, `font_size=`, `[[move_along: …]]`, …) are
+ * refused, each with a message giving what replaced it, except while a document is read to be
+ * migrated: in legacy mode each is read as what replaced it, so that the document before and after
+ * the migration can be compared.
+ */
+let legacy = false;
+
+/** Run `read` in legacy mode: former spellings are read as their replacements. */
+export function readLegacy<T>(read: () => T): T {
+  const before = legacy;
+  legacy = true;
+  try {
+    return read();
+  } finally {
+    legacy = before;
+  }
+}
+
+/** Whether former spellings are being read (only while migrating). */
+export function readingLegacy(): boolean {
+  return legacy;
+}
+
+/**
+ * A former spelling: refused with `message`, which quotes the former spelling ("…") and gives the
+ * current one, or read on in legacy mode.
+ */
+export function formerSpelling(message: string, line: number | null = null): void {
+  if (!legacy) throw new MarkupError(message, line);
+}
+
 /** A text, code or native math run with accumulated inline styling. */
 export interface InlineSpan {
   content: string;
@@ -144,7 +176,7 @@ export class IncludeSpec {
   constructor(readonly target: string, readonly attributes: Attributes = {}, readonly line = 1) {}
 }
 
-/** A code-authored child (`[[subslide: ClassName ...]]`) with parent-local placement attributes. */
+/** A code-authored child (`[[include: ClassName ...]]`) with parent-local placement attributes. */
 export class CodeSlideSpec {
   /** Whether the deck's `slide` style draws it for its design, unless its class or its directive says otherwise. */
   debug = false;
@@ -301,7 +333,7 @@ export function shownName(name: string): string {
  * so does what the message quotes ("…") or what is an id, a class, a macro or a path.
  */
 export function hyphenatedNames(message: string): string {
-  const kept = new Set([...RATE_NAMES, 'move_along', 'skip_next']);
+  const kept = new Set<string>();
   return message
     .split(/("[^"]*")/)
     .map((part, index) => (index % 2 ? part : part.replace(/(?<![\w#./\\{-])[a-z]+(?:_[a-z]+)+(?![\w-]|\.\w)/g, (word) => (kept.has(word) ? word : word.replace(/_/g, '-')))))
@@ -309,8 +341,14 @@ export function hyphenatedNames(message: string): string {
 }
 
 export const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
-export const CONTAINER = /^\s*:::\s*(.*?)\s*$/;
-export const DIRECTIVE = /^\s*\[\[(include|subslide|import|pdf|arrow|line|rectangle|circle|polyline|dot|ellipse|polygon|arc|icon|artwork|brace|box|blob|iframe|show|hide|animate|effect|transform|move_along|next|skip_next):\s*(.*?)\]\]\s*$/;
+/** A container's fence: three colons or more, then what the container is (nothing on a closing fence). */
+export const CONTAINER = /^\s*:{3,}\s*(.*?)\s*$/;
+
+/** How many colons a fence has. */
+export function fenceLength(line: string): number {
+  return /^\s*(:*)/.exec(line)?.[1].length ?? 0;
+}
+export const DIRECTIVE = /^\s*\[\[(include|subslide|import|pdf|arrow|line|rectangle|circle|polyline|dot|ellipse|polygon|arc|icon|artwork|brace|box|blob|iframe|show|hide|animate|effect|transform|move-along|move_along|next|skip-next|skip_next):\s*(.*?)\]\]\s*$/;
 /** A directive of the deck's own, `[[name: …]]` with any other name: drawn by `directives/name.ts`. */
 export const CUSTOM_DIRECTIVE = /^\s*\[\[([A-Za-z_][\w-]*):\s*(.*?)\]\]\s*$/;
 /** The name of an enter or exit style, an effect or a camera transition of the deck's own. */
@@ -531,7 +569,10 @@ export function normalizeStyles(styles: Record<string, string | Record<string, u
       } catch (error) {
         throw new MarkupError(`Style ${name}: ${String((error as Error).message).replace(/^Line \d+: /, '')}`);
       }
-    } else result[name] = Object.fromEntries(Object.entries(value).map(([key, item]) => [flagName(key), String(item)]));
+    } else {
+      for (const key of Object.keys(value)) if (key.includes('_')) formerSpelling(`Style ${name}: "${key}" is now written ${key.replace(/_/g, '-')}`);
+      result[name] = Object.fromEntries(Object.entries(value).map(([key, item]) => [flagName(key), String(item)]));
+    }
   }
   return result;
 }
@@ -718,17 +759,30 @@ export function parseAttributes(source: string, line: number, options: { commas?
     else if (token.includes('=')) {
       const index = token.indexOf('=');
       [key, value] = [token.slice(0, index), token.slice(index + 1)];
-    } else if (token.includes(':') && POSITION_REFERENCES.has(token.split(':', 1)[0])) {
+    } else if (token.includes(':') && POSITION_REFERENCES.has(flagName(token.split(':', 1)[0]))) {
       const index = token.indexOf(':');
       [key, value] = [token.slice(0, index), token.slice(index + 1)];
+      formerSpelling(`"${token}" is now written ${key.replace(/_/g, '-')}=${value}`, line);
     } else if (BARE_FLAGS.has(flagName(token)) || flagName(token) in RENAMED_ATTRIBUTES) [key, value] = [token, 'true'];
     else throw new MarkupError(`Expected an attribute such as x=2; found ${JSON.stringify(token)}`, line);
     // A snippet's arguments are named by its placeholders, whatever their names.
-    if (options.css !== false) key = flagName(key);
+    if (options.css !== false) {
+      const renamed = RENAMED_ATTRIBUTES[flagName(key)];
+      if (renamed) formerSpelling(`"${key}" is now called ${shownName(renamed)}, written bare as in [[include: #id ${shownName(renamed)}]]`, line);
+      else if (key.includes('_')) formerSpelling(`"${key}" is now written ${key.replace(/_/g, '-')}`, line);
+      key = flagName(key);
+      if (key in RENAMED_ATTRIBUTES && readingLegacy()) {
+        // return-to-parent=false was skip-return, as the flags were before force-return.
+        [key, value] = [value === 'false' ? 'skip_return' : RENAMED_ATTRIBUTES[key], 'true'];
+      }
+      if (key === 'rate' && value.includes('_')) formerSpelling(`"rate=${value}" is now written rate=${value.replace(/_/g, '-')}`, line);
+      if (key === 'rate') value = value.replace(/-/g, '_');
+    }
     if (key in result) throw new MarkupError(`Duplicate attribute ${JSON.stringify(shownName(key))}`, line);
     result[key] = value;
   }
   if ('style' in result && options.css !== false) {
+    formerSpelling(`"style=${JSON.stringify(result.style)}" is now written color=${cssColorName(result.style)}`, line);
     if ('color' in result) throw new MarkupError('Use either color= or style= for color, not both', line);
     result.color = cssColor(result.style, line);
     delete result.style;
@@ -738,6 +792,12 @@ export function parseAttributes(source: string, line: number, options: { commas?
     result.class = classes.join(' ');
   }
   return result;
+}
+
+/** What a `style="color: …"` names, as written, for the message that replaces it. */
+function cssColorName(style: string): string {
+  const found = /color\s*:\s*([^;]+)/i.exec(style);
+  return found ? found[1].trim().replace(/\s+/g, '') : '…';
 }
 
 const CSS_NAMED: Record<string, string> = {

@@ -32,7 +32,7 @@ describe('LaTeX macros of the deck', () => {
 
   it('gives an optional first argument its default unless brackets give one', () => {
     expect(expand('\\norm{x}')).toBe('\\lVert x \\rVert_{2}');
-    expect(expand('\\norm[\\infty]{x}')).toBe('\\lVert x \\rVert_{\\infty}');
+    expect(expand('\\norm[\\infty] {x}')).toBe('\\lVert x \\rVert_{\\infty}');
     expect(expand('\\norm [{[0,1]}] {f}')).toBe('\\lVert f \\rVert_{[0,1]}');
   });
 

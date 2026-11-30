@@ -7,7 +7,7 @@ description: Rectangles, circles, dots, ellipses, polygons, arcs and polylines; 
 
 ```markdown
 [[rectangle: #box x=-6 y=-2.4 width=3.4 height=1.8 corner-radius=0.3 color=BLUE fill-color=BLUE fill-opacity=0.15]]
-[[circle: #disk right-of:#box buff=2.2 radius=0.9 color=GREEN stroke-width=4]]
+[[circle: #disk right-of=#box buff=2.2 radius=0.9 color=GREEN stroke-width=4]]
 [[dot: #p x=-8.5 y=-2.4 color=YELLOW]]
 [[ellipse: #e x=-5.5 y=-2.4 width=3.4 height=1.6 color=TEAL fill-color=TEAL fill-opacity=0.2]]
 [[polygon: #tri points="(-2.5,-3.2) (-0.5,-1.2) (0.5,-3.2)" color=ORANGE fill-color=ORANGE fill-opacity=0.3]]
@@ -55,7 +55,7 @@ letter and the name under it, without a text of their own placed against the sha
 | `label-side`, `sublabel-side` | `center`, `below` | where each goes: `center`, `above`, `below`, `left` or `right` |
 | `label-buff`, `sublabel-buff` | 0.1 | the space between the shape and a text beside it |
 | `label-width`, `sublabel-width` | none | the width the text wraps at; it does not wrap by default |
-| `font-size`, `sublabel-font-size` | `layout.fontSize` | their sizes (the sublabel's is the label's unless set) |
+| `font-size`, `sublabel-font-size` | `layout.font-size` | their sizes (the sublabel's is the label's unless set) |
 | `label-color`, `sublabel-color` | the shape's `color` | their colors |
 | `font` | the prose font | their face |
 
@@ -178,7 +178,7 @@ their angles, and a curve through points is cut where it first leaves the elemen
 from and where it last enters the other. The tip of any curve but a wave points along the curve's
 last stretch, its base on the curve. Labels sit beside the curve at `label-pos` of its length, by its
 direction there; dashes, hand-drawn strokes and `halo-bridge` follow it, and a curved connection
-is a path that [`[[move_along]]`](animations.html#move_along) follows. One of `bend`, `loop`, `wavy` and
+is a path that [`[[move-along]]`](animations.html#move-along) follows. One of `bend`, `loop`, `wavy` and
 `via` at a time.
 
 ### Halo bridges
@@ -200,7 +200,7 @@ on a colored shape. A style bridges every arrow at once: `arrow: halo-bridge=tru
 
 Only proper crossings are bridged. Two paths that leave or reach the same element, at the same
 anchor or at two, never break one another, nor do two paths whose ends lie closer than
-`layout.haloBridgeTolerance` (0.2). A path that ends on another (a T), paths that cross at a
+`layout.halo-bridge-tolerance` (0.2). A path that ends on another (a T), paths that cross at a
 narrow angle (under about 12 degrees, where the gap would grow long) and crossings so near an end
 that the gap would reach it are left alone too, so that an arrow's tip is never notched. A
 hand-drawn path is bridged where its strokes cross, a curve along its curve, and an arrow along

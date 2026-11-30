@@ -38,7 +38,7 @@ describe('leaving a child', () => {
       expect(await clips(markup(steps)), steps).toEqual(back);
     }
     // The same through a subslide, and with a cut into the child.
-    expect(await clips(markup('[[subslide: #a step=3 force-return]]\n[[include: #b step=4]]'))).toEqual(back);
+    expect(await clips(markup('[[include: #a step=3 force-return]]\n[[include: #b step=4]]'))).toEqual(back);
     expect(await clips(markup('[[include: #a step=3 transition=cut force-return]]\n[[include: #b step=4]]'))).toEqual(back);
     // force-return=false changes nothing: straight on to the sibling, as by default.
     expect(await clips(markup('[[include: #a step=3 force-return=false]]\n[[include: #b step=4]]'))).toEqual(['p:entry:', 'a:entry:FocusOp', 'a:program:PlayOp', 'b:entry:FocusOp', 'p:return:FocusOp']);

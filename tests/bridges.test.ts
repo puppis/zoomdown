@@ -144,11 +144,11 @@ describe('arrows and lines with halo bridges', () => {
 
   it('are named on arrows and lines, as true, false or a color, with a tolerance in the layout', () => {
     const parse = (body: string) => new MarkupParser().parse(`::: slide {#s}\n[[rectangle: #a x=-3 y=0 width=1 height=1]]\n\n[[rectangle: #b x=3 y=2 width=1 height=1]]\n\n${body}\n:::`);
-    expect(() => parse('[[arrow: #a -> #b, #e, halo_bridge=true, halo_width=20]]')).not.toThrow();
-    expect(() => parse('[[line: #a -> #b, #e, halo_bridge=WHITE]]')).not.toThrow();
-    expect(() => parse('[[line: #a -> #b, #e, halo_bridge=nocolor]]')).toThrow(/Invalid color/);
-    expect(() => parse('[[line: #a -> #b, #e, halo_width=20]]')).toThrow(/halo-width requires halo-bridge/);
-    expect(() => parse('[[line: #a -> #b, #e, halo_bridge=true, halo_width=-1]]')).toThrow(/halo-width must be nonnegative/);
+    expect(() => parse('[[arrow: #a -> #b, #e, halo-bridge=true, halo-width=20]]')).not.toThrow();
+    expect(() => parse('[[line: #a -> #b, #e, halo-bridge=WHITE]]')).not.toThrow();
+    expect(() => parse('[[line: #a -> #b, #e, halo-bridge=nocolor]]')).toThrow(/Invalid color/);
+    expect(() => parse('[[line: #a -> #b, #e, halo-width=20]]')).toThrow(/halo-width requires halo-bridge/);
+    expect(() => parse('[[line: #a -> #b, #e, halo-bridge=true, halo-width=-1]]')).toThrow(/halo-width must be nonnegative/);
     expect(() => parse('[[line: #a -> #b, #e, halo=true]]')).toThrow(/halo/);
     expect(new LayoutConfig().haloBridgeTolerance).toBe(0.2);
     expect(() => new LayoutConfig({ haloBridgeTolerance: -1 })).toThrow(/haloBridgeTolerance/);

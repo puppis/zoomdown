@@ -43,7 +43,7 @@ describe('a slide drawn for its design (debug)', () => {
     class Code extends Slide {
       override declare(): void { this.addChild(new Inner('Inner'), { width: 2 }); }
     }
-    const source = '::: slide {#a}\n# A\n\n[[subslide: Code x=0 y=0 width=4]]\n\n[[include: #missing x=4 y=0 width=2]]\n:::';
+    const source = '::: slide {#a}\n# A\n\n[[include: Code x=0 y=0 width=4]]\n\n[[include: #missing x=4 y=0 width=2]]\n:::';
     expect((await prepared(STYLE + source, { namespace: { Code } })).guided).toEqual(['A', 'Code', 'Inner']);
     expect((await prepared(source.replace('{#a}', '{#a debug}'), { namespace: { Code } })).guided).toEqual(['A']);
     expect((await prepared(STYLE + source.replace('width=4', 'width=4 debug=false'), { namespace: { Code } })).guided).toEqual(['A']);
@@ -141,6 +141,6 @@ describe('the slide style', () => {
   });
 
   it('leaves out what does not fit a slide', async () => {
-    expect(await size('font_size=20 step=3 color=red')).toEqual([16, 9, false, null]);
+    expect(await size('font-size=20 step=3 color=red')).toEqual([16, 9, false, null]);
   });
 });

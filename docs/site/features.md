@@ -201,7 +201,7 @@ below has three slides: a formula, a diagram, and five steps of motion.
 
 [[rectangle: #hr x=-6.5 y=-2.2 width=3.4 height=1.8 color=BLUE_E fill-opacity=0.5 sketch=true]]
 
-[[circle: #hc right-of:#hr buff=1.5 radius=0.9 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
+[[circle: #hc right-of=#hr buff=1.5 radius=0.9 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
 
 [[arrow: #hr -> #hc, #ha, sketch=true]]
 

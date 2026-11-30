@@ -1,6 +1,6 @@
 # ZoomDown markup 2: design
 
-Status: proposal, 2026-11-29. Nothing here is implemented yet. It answers the five proposed
+Status: proposal, 2026-11-29. Phase A (§5) is implemented; the rest is not yet. It answers the five proposed
 improvements (containers, layouts, syntax, components, unifying abstractions) with a concrete
 model, concrete syntax, a migration path and a list of decisions to take before any code is
 written. Numbers of uses come from the thirteen Distributed Systems decks and the tour.
@@ -182,7 +182,7 @@ Rules, each with what replaces the special forms of §1:
 
    | Form | Proposal |
    | --- | --- |
-   | `step=-1` | `step=before`: "shown before the visit", no negative number (D6) |
+   | `step=-1` | stays: decided (D6), as more suggestive than `step=before` |
    | `[[subslide: #id]]` | goes; `[[include: #id]]` for slides, `[[include: Orbit]]` for a code class (D7) |
    | `::: element` | stays as the wrapper for blocks that cannot end in `{…}` (tables); display math takes `$$ … $$ {#id}` and fences take ```` ```lang {#id} ```` as now (D8) |
    | `style="color: …"` | goes; `color=` (D9) |
@@ -253,7 +253,7 @@ other element.
 
 | Phase | Content | Size | Risk | Check |
 | --- | --- | --- | --- | --- |
-| A | Syntax (§5): `key=value` only, hyphenated directives, values and settings, fences, inline/block rule, `step=before`, `include` for code classes; `zoomdown migrate` | medium | low | parse equivalence on every deck; refusals tested |
+| A (done) | Syntax (§5): `key=value` only, hyphenated directives, values and settings, fences, inline/block rule, `include` for code classes, `::: element` for tables; `zoomdown migrate` | medium | low | parse equivalence on every deck; refusals tested |
 | B | Containers (§2, §3): one container model in parser and layout; lexical scope; member steps; includes and actions inside containers; `scale` | large | high (layout, camera into moving frames) | layout dumps before/after on every deck; render speed A/B of the tour |
 | C | Layouts (§4): `stack`, `grid`, `columns`, `multicol`, `%` and `fr`; `tiles` and `align` on top | large | medium | new tests per layout; decks unchanged |
 | D | Components (§6), snippets migrated | medium | medium | migration by parse equivalence |
@@ -275,7 +275,7 @@ Each comes with a recommendation.
 - **D5 Components.** `::: component name {params}` with `{{param}}`, `{{content}}` and
   `::: slot`, used as `::: name {…}` or `[[name: …]]` (recommended); replace snippets entirely
   (recommended).
-- **D6 Captions.** `step=before` (recommended), or keep `step=-1`.
+- **D6 Captions.** Decided: `step=-1` stays.
 - **D7 subslide.** Drop it for `[[include: Name]]` (recommended), or keep both names.
 - **D8 element.** Keep `::: element` for tables only (recommended), or let tables take a trailing
   attribute line.

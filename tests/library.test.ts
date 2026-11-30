@@ -45,7 +45,7 @@ describe('modules of a deck\'s library', () => {
 
 describe('themes', () => {
   it('are the ::: styles blocks of a theme file, or every line of a file without blocks', () => {
-    const blocks = MarkupParser.parseStyles('<!-- a theme -->\n\n::: styles\nheading: color=BLUE_E\n:::\n\nProse between blocks is ignored.\n\n::: styles\nbody: font_size=30\n:::\n');
+    const blocks = MarkupParser.parseStyles('<!-- a theme -->\n\n::: styles\nheading: color=BLUE_E\n:::\n\nProse between blocks is ignored.\n\n::: styles\nbody: font-size=30\n:::\n');
     expect(Object.keys(blocks).sort()).toEqual(['body', 'heading']);
     expect(blocks.heading).toMatchObject({ color: 'BLUE_E' });
     const bare = MarkupParser.parseStyles('heading: color=RED\n');

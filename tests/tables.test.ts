@@ -247,15 +247,15 @@ describe('tables', () => {
 describe('markup for tables and charts', () => {
   it('accepts header column rules, their color and width, and draws them', async () => {
     const table = '| a | b |\n| :- | :- |\n| 1 | 2 |';
-    expect(() => parse(`::: element {#t header_col_rules=true header_col_rule_color=RED header_col_rule_width=3}\n${table}\n:::`)).not.toThrow();
-    expect(() => parse(`::: element {#t header_col_rules=yes}\n${table}\n:::`)).toThrow(/header-col-rules must be true or false/);
-    expect(() => parse(`::: element {#t header_col_rule_width=-1}\n${table}\n:::`)).toThrow(/header-col-rule-width must be nonnegative/);
-    expect(() => parse(`::: element {#t header_col_rule_color=nope}\n${table}\n:::`)).toThrow(/Invalid color/);
+    expect(() => parse(`::: element {#t header-col-rules=true header-col-rule-color=RED header-col-rule-width=3}\n${table}\n:::`)).not.toThrow();
+    expect(() => parse(`::: element {#t header-col-rules=yes}\n${table}\n:::`)).toThrow(/header-col-rules must be true or false/);
+    expect(() => parse(`::: element {#t header-col-rule-width=-1}\n${table}\n:::`)).toThrow(/header-col-rule-width must be nonnegative/);
+    expect(() => parse(`::: element {#t header-col-rule-color=nope}\n${table}\n:::`)).toThrow(/Invalid color/);
     installFakeCanvas();
     const s = await slide('', [
       `::: element {#plain x=0 y=2}\n${table}\n:::`,
-      `::: element {#through x=0 y=0 header_col_rules=true}\n${table}\n:::`,
-      `::: element {#styled x=0 y=-2 header_col_rules=true header_col_rule_color=RED header_col_rule_width=3}\n${table}\n:::`,
+      `::: element {#through x=0 y=0 header-col-rules=true}\n${table}\n:::`,
+      `::: element {#styled x=0 y=-2 header-col-rules=true header-col-rule-color=RED header-col-rule-width=3}\n${table}\n:::`,
     ].join('\n\n'));
     const uprights = (id: string) => ((rendered(s, id) as Group).getFamily().filter((c) => c instanceof Line) as Line[])
       .filter((line) => Math.abs(line.getStart()[0] - line.getEnd()[0]) < 1e-9);
@@ -270,21 +270,21 @@ describe('markup for tables and charts', () => {
 
   it('accepts row and column rule colors and widths on tables', () => {
     const table = '| a | b |\n| :- | :- |\n| 1 | 2 |';
-    expect(() => parse(`::: element {#t row_rule_color=BLUE row_rule_width=3 col_rule_color=RED col_rule_width=0}\n${table}\n:::`)).not.toThrow();
-    expect(() => parse(`::: element {#t row_rule_width=-1}\n${table}\n:::`)).toThrow(/row-rule-width must be nonnegative/);
-    expect(() => parse(`::: element {#t col_rule_color=nope}\n${table}\n:::`)).toThrow(/Invalid color/);
+    expect(() => parse(`::: element {#t row-rule-color=BLUE row-rule-width=3 col-rule-color=RED col-rule-width=0}\n${table}\n:::`)).not.toThrow();
+    expect(() => parse(`::: element {#t row-rule-width=-1}\n${table}\n:::`)).toThrow(/row-rule-width must be nonnegative/);
+    expect(() => parse(`::: element {#t col-rule-color=nope}\n${table}\n:::`)).toThrow(/Invalid color/);
     expect(() => parse(`::: element {#t valign=top}\n${table}\n:::`)).not.toThrow();
     expect(() => parse(`::: element {#t valign=middle}\n${table}\n:::`)).toThrow(/valign must be baseline, center, top or bottom/);
   });
 
   it('takes padding as one value or two, vertical first, and column widths as one or one per column', () => {
     const table = '| a | b |\n| :- | :- |\n| 1 | 2 |';
-    expect(() => parse(`::: element {#t padding="0.02 0.07" padding_x=0.1 col_width="0.4 auto"}\n${table}\n:::`)).not.toThrow();
+    expect(() => parse(`::: element {#t padding="0.02 0.07" padding-x=0.1 col-width="0.4 auto"}\n${table}\n:::`)).not.toThrow();
     expect(() => parse(`::: element {#t padding="0.1 0.2 0.3"}\n${table}\n:::`)).toThrow(/padding must be one or two nonnegative numbers/);
     expect(() => parse(`::: element {#t padding=-1}\n${table}\n:::`)).toThrow(/padding must be one or two/);
-    expect(() => parse(`::: element {#t padding_y=-1}\n${table}\n:::`)).toThrow(/padding-y must be nonnegative/);
-    expect(() => parse(`::: element {#t col_width=0}\n${table}\n:::`)).toThrow(/col-width must be positive/);
-    expect(() => parse(`::: element {#t col_width="1 2 3"}\n${table}\n:::`)).toThrow(/col-width gives 3 widths for 2 columns/);
+    expect(() => parse(`::: element {#t padding-y=-1}\n${table}\n:::`)).toThrow(/padding-y must be nonnegative/);
+    expect(() => parse(`::: element {#t col-width=0}\n${table}\n:::`)).toThrow(/col-width must be positive/);
+    expect(() => parse(`::: element {#t col-width="1 2 3"}\n${table}\n:::`)).toThrow(/col-width gives 3 widths for 2 columns/);
     expect(tablePadding({ padding: '0.02 0.07' })).toEqual({ paddingY: 0.02, paddingX: 0.07 });
     expect(tablePadding({ padding: '0.1', padding_y: '0' })).toEqual({ paddingY: 0, paddingX: 0.1 });
     expect(tablePadding({})).toEqual({});
@@ -299,7 +299,7 @@ describe('markup for tables and charts', () => {
     expect(table.rows).toHaveLength(3);
     expect(table.rows[1][0].map((s) => [s.content, s.bold, s.kind])).toEqual([['Bold', true, 'text'], [' ', false, 'text'], ['x', false, 'math']]);
     expect(table.rows[2][0][0].color).toBe('RED');
-    const styled = element('::: element {#t x=1 y=2 rules=rows header_opacity=0.3 stripe_opacity=0.1 sketch=true}\n| A | B |\n| --- | --- |\n| 1 | 2 |\n:::', 't') as TableSpec;
+    const styled = element('::: element {#t x=1 y=2 rules=rows header-opacity=0.3 stripe-opacity=0.1 sketch=true}\n| A | B |\n| --- | --- |\n| 1 | 2 |\n:::', 't') as TableSpec;
     expect(styled).toBeInstanceOf(TableSpec);
     expect(styled.attributes.rules).toBe('rows');
     expect(styled.rows).toHaveLength(2);

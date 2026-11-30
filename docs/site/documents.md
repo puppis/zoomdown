@@ -96,7 +96,7 @@ Three slides that include none of the others: the player cuts from each to the n
 
 [Slides keep their steps]{#a step=1}
 
-[And reveal them one at a time]{#b below:#a left-aligned:#a step=2}
+[And reveal them one at a time]{#b below=#a left-aligned=#a step=2}
 :::
 
 ::: slide {#third width=20}

@@ -24,15 +24,15 @@ talk/
 ├── transitions/     swoop.ts            transition=swoop
 ├── charts/          donut.ts            ```chart {type=donut src=data.csv}
 ├── languages/       zig.json            ```zig
-├── code-themes/     sepia.json          layout: { codeTheme: sepia }
+├── code-themes/     sepia.json          layout: { code-theme: sepia }
 ├── themes/          lecture.zd          theme: lecture
 ├── artworks/        rocket.svg, gate.ts [[artwork: rocket]], [[artwork: gate]]
-└── slides/          Orbit.ts            [[subslide: Orbit]]
+└── slides/          Orbit.ts            [[include: Orbit]]
 ```
 
 The standard folders are found on their own. The front matter names further ones under the same
 keys (`snippets`, `directives`, `fonts`, `effects`, `transitions`, `charts`, `languages`,
-`codeThemes`, `themes`, `artworks`, `slides`), relative to the file that names them, so a library
+`code-themes`, `themes`, `artworks`, `slides`), relative to the file that names them, so a library
 shared between talks lives once: `effects: ../shared/effects`, or the same line in a file the
 talks extend ([Configuration](configuration.html#shared-settings)). The `paths` folders are
 searched last for every kind. Modules may import `manim-web` and `zoomdown` as
@@ -88,7 +88,7 @@ export default async function gauge({ attributes, color, text }: DirectiveOption
 
 A directive of the deck's own is any `[[name: …]]` the dialect does not know: it is drawn by
 `directives/name.ts`, a module exporting a function (`default`, or `directive`) that receives the
-directive's attributes, their names with underscores (`fill-color=RED` is `attributes.fill_color`), its `name` (so one module may serve several), the deck's typography (`fontSize`, `width`, `color`, `foreground`, `layout`,
+directive's attributes, their names with underscores (`fill-color=RED` is `attributes.fill_color`), its `name` (so one module may serve several), the deck's typography (`font-size`, `width`, `color`, `foreground`, `layout`,
 the hand-drawn options under `sketch`) and three helpers, `text` for inline markup in the deck's
 font (a string: anything else, an attribute the directive was not given say, is reported with the
 directive's line), `icon` for a built-in icon and `artwork` for one of the deck's own, and returns a
@@ -100,7 +100,7 @@ diagram vocabulary that needs data: a gauge, a timeline, a gate with its inputs.
 
 ## Fonts
 
-`layout.font`, `layout.codeFont` and `font=` on an element name a family. A family that is not
+`layout.font`, `layout.code-font` and `font=` on an element name a family. A family that is not
 bundled is looked for in the fonts folders as `Family.woff2` (or `.woff`, `.ttf`, `.otf`), with
 the variants `Family-Bold`, `Family-Italic` and `Family-BoldItalic` when the folder has them, and
 loaded before any text is laid out, so the layout measures the right face. A family no folder has
@@ -152,7 +152,7 @@ for the whole deck, take `zoom`, `cut`, or the name of a module in `transitions/
 camera's start and target (center and width) and how far the move is, 0 to 1 linear in time, and
 returns where the camera is; it eases as it likes. A slide's transition governs every move into
 that slide, from wherever the camera comes; the move out of it belongs to the next destination.
-The move keeps `transitionTime`. Transitions load when the deck is built.
+The move keeps `transition-time`. Transitions load when the deck is built.
 
 ## Chart types
 
@@ -200,7 +200,7 @@ is looked for as `languages/<name>.json`, once per deck.
 ```
 
 A code theme maps token classes (`keyword`, `type`, `string`, `comment`, `number`, `directive`,
-`attribute`, and `plain` for everything else) to colors; `layout: { codeTheme: sepia }` in the
+`attribute`, and `plain` for everything else) to colors; `layout: { code-theme: sepia }` in the
 front matter applies `code-themes/sepia.json` to every listing. Classes the theme leaves out keep
 the color the deck's text color gives them.
 
@@ -212,8 +212,8 @@ the color the deck's text color gives them.
 heading: color=BLUE_E
 body: font-size=30
 footnote: font-size=18 color=GRAY
-layout: fontSize=30 headingSize=44 font="Inter"
-presenter: transitionTime=1 pauseOnReturn=false
+layout: font-size=30 heading-size=44 font="Inter"
+presenter: transition-time=1 pause-on-return=false
 deck: background=#0F172A viewport=16x9
 :::
 ```
@@ -235,7 +235,7 @@ Themes are read before the player starts, so a page of your own that names one u
 ## Artworks and slide classes
 
 [Artworks](icons.html#artworks-of-your-own) of the deck's own, `name.svg` or a module, live in
-`artworks/` and are placed with `[[artwork: name …]]`. Slide classes for `[[subslide: Name]]` are
+`artworks/` and are placed with `[[artwork: name …]]`. Slide classes for `[[include: Name]]` are
 usually gathered in the module `classes` names; a `slides/` folder is the alternative, one
 `Name.ts` per class, exporting it by name or as the default: a class the module does not have is
 looked for there. The two mix freely, and an export bundles both.

@@ -18,7 +18,7 @@ describe('the diagonal directions', () => {
     expect([aboveRight.left, aboveRight.bottom]).toEqual([expect.closeTo(2.5, 6), expect.closeTo(1.5, 6)]);
     const aboveLeft = await placed('above-left-of=#a buff=0.5');
     expect([aboveLeft.right, aboveLeft.bottom]).toEqual([expect.closeTo(-2.5, 6), expect.closeTo(1.5, 6)]);
-    const belowRight = await placed('below-right-of:#a');
+    const belowRight = await placed('below-right-of=#a');
     expect([belowRight.left, belowRight.top]).toEqual([expect.closeTo(2 + gap, 6), expect.closeTo(-1 - gap, 6)]);
     const belowLeft = await placed('below-left-of=#a buff=0');
     expect([belowLeft.right, belowLeft.top]).toEqual([expect.closeTo(-2, 6), expect.closeTo(-1, 6)]);

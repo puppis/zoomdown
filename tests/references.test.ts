@@ -9,20 +9,20 @@ const CHILDREN = '::: slide {#a}\nA\n:::\n::: slide {#b}\nB\n:::\n::: slide {#c}
 
 describe('includes as positioning references', () => {
   it('places an include, or an element, relative to another include', () => {
-    expect(() => parse('[[include: #a x=-4 y=2 width=4]]\n\n[[include: #b below:#a width=4]]\n\n[[include: #c at=top-left:#b.bottom-right width=2]]', CHILDREN)).not.toThrow();
-    expect(() => parse('[[include: #a width=4]]\n\n[caption]{#cap below:#a}', CHILDREN)).not.toThrow();
+    expect(() => parse('[[include: #a x=-4 y=2 width=4]]\n\n[[include: #b below=#a width=4]]\n\n[[include: #c at=top-left:#b.bottom-right width=2]]', CHILDREN)).not.toThrow();
+    expect(() => parse('[[include: #a width=4]]\n\n[caption]{#cap below=#a}', CHILDREN)).not.toThrow();
   });
 
   it('names a missing reference and a cycle, and takes an element first when an include shares its id', () => {
-    expect(() => parse('[[include: #a below:#z]]', CHILDREN)).toThrow(/Unknown positioning reference #z/);
-    expect(() => parse('[[include: #a below:#b]]\n\n[[include: #b below:#a]]', CHILDREN)).toThrow(/cycle/);
+    expect(() => parse('[[include: #a below=#z]]', CHILDREN)).toThrow(/Unknown positioning reference #z/);
+    expect(() => parse('[[include: #a below=#b]]\n\n[[include: #b below=#a]]', CHILDREN)).toThrow(/cycle/);
     // #a is the text, so the include of slide #a may be placed against it: no cycle.
-    expect(() => parse('[A]{#a x=0 y=3}\n\n[[include: #a below:#a]]\n\n[[include: #b below:#a]]', CHILDREN)).not.toThrow();
-    expect(() => parse('[[include: #a]]\n\n[t]{#t baseline-aligned:#a}', CHILDREN)).toThrow(/must reference text/);
+    expect(() => parse('[A]{#a x=0 y=3}\n\n[[include: #a below=#a]]\n\n[[include: #b below=#a]]', CHILDREN)).not.toThrow();
+    expect(() => parse('[[include: #a]]\n\n[t]{#t baseline-aligned=#a}', CHILDREN)).toThrow(/must reference text/);
   });
 
   it('keeps includes out of groups', () => {
-    expect(() => parse('[[include: #a]]\n\n::: group {#g}\n[t]{#t below:#a}\n:::', CHILDREN)).toThrow(/different group/);
+    expect(() => parse('[[include: #a]]\n\n::: group {#g}\n[t]{#t below=#a}\n:::', CHILDREN)).toThrow(/different group/);
   });
 });
 
@@ -117,13 +117,13 @@ describe('quoted attribute values', () => {
   });
 
   it('say how to make a styled span a block of its own', () => {
-    expect(() => new MarkupParser().parse('::: slide {#s}\n[one]{#a x=1}\n[two]{#b x=2}\n:::')).toThrow(/put a blank line between it and the lines around it/);
+    expect(() => new MarkupParser().parse('::: slide {#s}\n[one]{#a x=1}\n[two]{#b x=2}\n:::')).toThrow(/A span inside text takes color and underline only, not #id, x=: a block's attributes go at its end/);
   });
 });
 
 describe('#LAST, the element written just before', () => {
   it('names it in relative constraints, at=, the ends of arrows and the targets of attachments', () => {
-    const items = parse('First {#a x=0 y=3}\n\nSecond {below:#LAST left-aligned:#LAST}\n\n[[dot: #d at=#LAST.bottom-right]]\n\n[[arrow: #LAST -> #a]]\n\n[[box: #LAST #a, #bx]]')
+    const items = parse('First {#a x=0 y=3}\n\nSecond {below=#LAST left-aligned=#LAST}\n\n[[dot: #d at=#LAST.bottom-right]]\n\n[[arrow: #LAST -> #a]]\n\n[[box: #LAST #a, #bx]]')
       .slides[0].items as ElementSpec[];
     const [, second, dot, arrow, box] = items;
     expect(second.attributes.below).toBe('#a');
@@ -135,10 +135,10 @@ describe('#LAST, the element written just before', () => {
   });
 
   it('keeps .text after it, and names the one before each element when a list or a style repeats it', () => {
-    const list = parse('- one {#one}\n- two {#two left-aligned:#LAST.text}\n- three {#three left-aligned:#LAST.text}').slides[0].items as ElementSpec[];
+    const list = parse('- one {#one}\n- two {#two left-aligned=#LAST.text}\n- three {#three left-aligned=#LAST.text}').slides[0].items as ElementSpec[];
     expect(list[1].attributes['left-aligned']).toBe('#one.text');
     expect(list[2].attributes['left-aligned']).toBe('#two.text');
-    const styled = new MarkupParser().parse('::: styles\nnote: below:#LAST left-aligned:#LAST.text\n:::\n::: slide {#r}\n- one {#one}\n\nA note {#n .note}\n\nAnother {.note}\n:::');
+    const styled = new MarkupParser().parse('::: styles\nnote: below=#LAST left-aligned=#LAST.text\n:::\n::: slide {#r}\n- one {#one}\n\nA note {#n .note}\n\nAnother {.note}\n:::');
     const [, note, another] = styled.slides[0].items as ElementSpec[];
     expect(note.attributes.below).toBe('#one');
     expect(note.attributes['left-aligned']).toBe('#one.text');
@@ -146,24 +146,24 @@ describe('#LAST, the element written just before', () => {
   });
 
   it('is the previous member inside a group, the group after it, and an include by the slide it shows', () => {
-    const items = parse('::: group {#g x=0 y=0}\nA {#ga}\n\nB {#gb below:#LAST}\n:::\n\nC {#c below:#LAST}').slides[0].items;
+    const items = parse('::: group {#g x=0 y=0}\nA {#ga}\n\nB {#gb below=#LAST}\n:::\n\nC {#c below=#LAST}').slides[0].items;
     const group = items[0] as GroupSpec;
     expect((group.items[1] as ElementSpec).attributes.below).toBe('#ga');
     expect((items[1] as ElementSpec).attributes.below).toBe('#g');
-    const after = parse('[[include: #a width=4]]\n\n[caption]{#cap below:#LAST}', CHILDREN).slides[0].items;
+    const after = parse('[[include: #a width=4]]\n\n[caption]{#cap below=#LAST}', CHILDREN).slides[0].items;
     expect((after[1] as ElementSpec).attributes.below).toBe('#a');
   });
 
   it('needs an element before it, and LAST is no id', () => {
-    expect(() => parse('A {#x below:#LAST}')).toThrow(/none comes before this one on its slide/);
-    expect(() => parse('::: group {#g x=0 y=0}\nA {#ga below:#LAST}\n:::')).toThrow(/none comes before this one in its group/);
+    expect(() => parse('A {#x below=#LAST}')).toThrow(/none comes before this one on its slide/);
+    expect(() => parse('::: group {#g x=0 y=0}\nA {#ga below=#LAST}\n:::')).toThrow(/none comes before this one in its group/);
     expect(() => parse('A {#LAST}')).toThrow(/LAST is reserved/);
   });
 });
 
 describe('shapes without an id', () => {
   it('are allowed, with an id of their own, and can be named by #LAST', () => {
-    const items = parse('[[rectangle: x=0 y=0 width=2 height=1]]\n\n[[dot: x=1 y=1]]\n\n[Under the dot]{#t below:#LAST}').slides[0].items as ElementSpec[];
+    const items = parse('[[rectangle: x=0 y=0 width=2 height=1]]\n\n[[dot: x=1 y=1]]\n\n[Under the dot]{#t below=#LAST}').slides[0].items as ElementSpec[];
     const [box, dot, label] = items;
     expect(box.kind).toBe('rectangle');
     expect(box.id).toMatch(/^element-\d+$/);

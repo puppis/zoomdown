@@ -59,7 +59,7 @@ describe('a timeline', () => {
   });
 
   it('takes the deck\'s styles of its parts', () => {
-    const list = items(TIMELINE, { styles: 'snap: color=#c0392b\nlifeline: stroke_width=1 color=#9a9a9a\nmessage: tip_length=0.16\nprocess: font_size=20' });
+    const list = items(TIMELINE, { styles: 'snap: color=#c0392b\nlifeline: stroke-width=1 color=#9a9a9a\nmessage: tip-length=0.16\nprocess: font-size=20' });
     expect(byId(list, 't.p').attributes).toMatchObject({ stroke_width: '1', color: '#9a9a9a' });
     expect(list.find((item) => item.role === 'message' && item.kind === 'arrow')!.attributes.tip_length).toBe('0.16');
     expect(byId(list, 't.q-name').attributes.font_size).toBe('20');
@@ -182,7 +182,7 @@ describe('a graph', () => {
   });
 
   it('labels its nodes by their names with labels=true, and takes the node and edge styles', () => {
-    const list = items('::: graph {#g labels=true}\nA (0,0)\nB (1,0) ""\nA -> B\n:::', { styles: 'node: radius=0.4 fill_color=WHITE\nedge: stroke_width=3' });
+    const list = items('::: graph {#g labels=true}\nA (0,0)\nB (1,0) ""\nA -> B\n:::', { styles: 'node: radius=0.4 fill-color=WHITE\nedge: stroke-width=3' });
     expect(byId(list, 'g.A').attributes).toMatchObject({ label: 'A', radius: '0.4', fill_color: 'WHITE' });
     expect('label' in byId(list, 'g.B').attributes).toBe(false);
     expect(list.find((item) => item.role === 'edge')!.attributes.stroke_width).toBe('3');
@@ -209,7 +209,7 @@ describe('names local to their blocks (rule D)', () => {
   });
 
   it('are written #block.name from outside, or bare when one block alone has the name', () => {
-    const list = items(`${TWO}\n\n[a]{#a at=center:#g2.A}\n\n::: graph {#g3 x=8}\nC (0,0)\n:::\n\n[c]{#c below:#C}\n\n[[blob: #C, #ring]]\n\n[[effect: flash #C step=2]]`, { steps: 'explicit' });
+    const list = items(`${TWO}\n\n[a]{#a at=center:#g2.A}\n\n::: graph {#g3 x=8}\nC (0,0)\n:::\n\n[c]{#c below=#C}\n\n[[blob: #C, #ring]]\n\n[[effect: flash #C step=2]]`, { steps: 'explicit' });
     expect(byId(list, 'a').attributes.at).toBe('center:#g2.A');
     expect(byId(list, 'c').attributes.below).toBe('#g3.C');
     expect(byId(list, 'ring').attributes.target).toBe('g3.C');
@@ -256,7 +256,7 @@ describe('a timeline\'s direction and spacing', () => {
 
 describe('a graph\'s nodes of any kind, and its parallel edges', () => {
   it('draws a node with any directive, centered on its point, an edge reaching it', async () => {
-    const list = items('::: graph {#g node_color=RED}\nA (0,0) [[icon: server size=1]] "api"\nB (3,0) [[process: value=1]] big\nC (6,0) [[circle: radius=0.5]]\nA -> B\nB -> C\n:::', { styles: 'big: size=2' });
+    const list = items('::: graph {#g node-color=RED}\nA (0,0) [[icon: server size=1]] "api"\nB (3,0) [[process: value=1]] big\nC (6,0) [[circle: radius=0.5]]\nA -> B\nB -> C\n:::', { styles: 'big: size=2' });
     expect(byId(list, 'g.A')).toMatchObject({ kind: 'icon', source: 'server', localName: 'A', part: 'node' });
     expect(byId(list, 'g.A').attributes).toMatchObject({ at: '(0,0)', size: '1', label: 'api', color: 'RED' });
     expect(byId(list, 'g.B')).toMatchObject({ kind: 'custom', source: 'process' });

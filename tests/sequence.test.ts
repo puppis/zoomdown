@@ -50,7 +50,7 @@ describe('the return choice', () => {
     expect(build('').children[0].returnToParent).toBeNull();
     expect(build('skip-return').children[0].returnToParent).toBe(false);
     expect(build('force-return').children[0].returnToParent).toBe(true);
-    expect(build('skip_return').children[0].returnToParent).toBe(false);
+    expect(build('skip-return').children[0].returnToParent).toBe(false);
     // False decides nothing: the child is left as the default says.
     expect(build('skip-return=false').children[0].returnToParent).toBeNull();
     expect(build('force-return=false').children[0].returnToParent).toBeNull();
@@ -58,8 +58,9 @@ describe('the return choice', () => {
     expect(() => build('skip-return force-return')).toThrow(/Use skip-return or force-return, not both/);
     expect(() => build('force-return=maybe')).toThrow(/force-return must be true or false/);
     // The former name says what it is called now.
-    expect(() => build('return-to-parent')).toThrow(/return-to-parent is now called force-return, written bare as in \[\[include: #id force-return\]\]/);
-    expect(() => build('return_to_parent=false')).toThrow(/is now called force-return/);
+    expect(() => build('return-to-parent')).toThrow(/"return-to-parent" is now called force-return, written bare as in \[\[include: #id force-return\]\]/);
+    expect(() => build('return_to_parent=false')).toThrow(/"return_to_parent" is now called force-return/);
+    expect(() => build('skip_return')).toThrow(/"skip_return" is now written skip-return/);
     // On the slide itself it is refused: the include says how its child is left.
     expect(() => new MarkupParser().parse('::: slide {#r}\n[[include: #a]]\n:::\n::: slide {#a force-return}\nx\n:::')).toThrow(/goes on the include that places this slide/);
   });

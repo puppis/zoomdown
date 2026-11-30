@@ -9,7 +9,7 @@ description: Paragraphs, headings, emphasis, colors, code spans, line breaks, li
 Paragraphs wrap to `width`. Use **bold**, *italic*, ***both***, `inline code`
 and inline math $e^{i\pi}+1=0$.
 
-[Colored spans]{color=ORANGE} take palette names, [CSS colors]{style="color:#4ADE80"}
+[Colored spans]{color=ORANGE} take palette names, [CSS colors]{color=#4ADE80}
 or hex values, and [nest **emphasis** and $\sqrt{2}$]{color=YELLOW}.
 
 First line.\\
@@ -33,7 +33,7 @@ listing is one element with its own attributes. Headings only change the typogra
 comes from includes.
 
 As in LaTeX, a blank line between two texts makes a paragraph break, with a little more space
-than between two lines: their baselines are `layout.paragraphSpacing` interlines apart (1.5 by
+than between two lines: their baselines are `layout.paragraph-spacing` interlines apart (1.5 by
 default), where the interline is the distance between two lines of one paragraph. A text and
 another block (a table, an image, a shape) keep the same space between them.
 
@@ -41,7 +41,7 @@ another block (a table, an image, a shape) keep the same space between them.
 
 Items start with `-`, `*` or `+`, or with a number and `.` or `)`; indenting an item by two or
 more spaces nests it under the previous one, to any depth. Each item is one element: its marker
-sits in a column of `layout.listIndent` (0.6 units, wider when a number needs it), its prose
+sits in a column of `layout.list-indent` (0.6 units, wider when a number needs it), its prose
 wraps to the rest of the width with a hanging indent, and nested items are shifted by one column
 per level. Markers are `•`, `–` and `◦` by depth; numbered items show their own number with
 its delimiter, so a list may start at any value. Items written line after line follow one
@@ -184,7 +184,7 @@ The flow goes on below. {step=4}
 - What the block writes is its rows' unless they write it: `::: align {step=+}` reveals them one by
   one (with [sequential steps](fragments.html#sequential-steps)), `color`, `font-size`, `font`,
   `width`, `opacity`, `enter` and the other attributes of text go to each, `buff` to each after the
-  first, and a position (`x`, `y`, `at`, `below:#id`, …) to the first, under which the others flow;
+  first, and a position (`x`, `y`, `at`, `below=#id`, …) to the first, under which the others flow;
   an `x` alone is every row's. Classes fill in the same attributes.
 - A slide may hold several, each with columns of its own, and so may a [group](groups.html).
 
@@ -194,7 +194,7 @@ Bold, italic, nested emphasis, code spans and inline math (`$…$`) can be combi
 paragraph with inline math stays one element: prose and formulas share one baseline, and the
 paragraph wraps to its width as a whole.
 
-Colors are written as `[text]{color=…}` or `[text]{style="color:…"}` (not both). A color is a
+Colors are written as `[text]{color=…}` or `[text]{color=…}` (not both). A color is a
 palette name (`BLUE`, `RED`, `TEAL`, `ORANGE`, `YELLOW`, `GOLD`, `GRAY`, `GREEN`, `PURPLE`, each with
 `_A` to `_E` variants, listed in [the manual](manual-markup.html#color-names)), a CSS name, a hex value or `rgb(…)`. Nested emphasis and math inherit the span's
 color. A color-only span stays inline; any other attribute makes the bracketed text a positioned
@@ -255,10 +255,10 @@ OpenType versions of the Computer Modern family LaTeX uses, both bundled with th
 use MathJax's TeX fonts, and a `font-size` means the same em for all three, so a paragraph with
 code and formulas inside it looks like one LaTeX paragraph without any tuning. A character those
 fonts lack, such as `$☞$`, is drawn in the prose face, where TeX would set it, a script's smaller. `layout.font` and
-`layout.codeFont` replace the faces (`"Georgia"`, `"Fira Code"`, …) while keeping the size
+`layout.code-font` replace the faces (`"Georgia"`, `"Fira Code"`, …) while keeping the size
 calibration.
 
-Body text uses `layout.fontSize` (28 by default) and headings `layout.headingSize` (42),
+Body text uses `layout.font-size` (28 by default) and headings `layout.heading-size` (42),
 shrinking slightly per level. Any element can override its size with
 `font-size=` and its color with `color=`, or through a [style](styles.html). A paragraph, heading,
 arrow label or brace label can also pick its own face with `font=`: any font the page has, or the
@@ -266,7 +266,7 @@ bundled handwriting face **Zeyada**, which pairs with [hand-drawn shapes](sketch
 (`[A note]{font=Zeyada font-size=36}`).
 
 Lines of a paragraph are as far apart as the font reaches above and below its baseline, plus
-`layout.lineGap`. `layout.lineHeight` sets that distance in ems instead, as CSS's `line-height`,
+`layout.line-gap`. `layout.line-height` sets that distance in ems instead, as CSS's `line-height`,
 and `line-height=` sets it for one text: a face with a tall natural interline, such as EB
-Garamond's, can so be set as tightly as a design asks (`layout: lineHeight: 1.15`). Paragraphs
-stay `layout.paragraphSpacing` interlines apart.
+Garamond's, can so be set as tightly as a design asks (`layout: line-height: 1.15`). Paragraphs
+stay `layout.paragraph-spacing` interlines apart.

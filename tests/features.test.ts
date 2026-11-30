@@ -107,12 +107,12 @@ describe('Tremble', () => {
 
 describe('markup for icons, enclosures and tremble', () => {
   it('parses icons with their name, label and style roles', () => {
-    const icon = element('[[icon: database #db x=1 y=2 size=1.5 label="orders" label_side=right fill_opacity=0.3 sketch=true]]', 'db');
+    const icon = element('[[icon: database #db x=1 y=2 size=1.5 label="orders" label-side=right fill-opacity=0.3 sketch=true]]', 'db');
     expect(icon.kind).toBe('icon');
     expect(icon.source).toBe('database');
     expect(icon.attributes.label_side).toBe('right');
     expect(styleRoles(icon)).toEqual(['shape', 'icon', 'icon-database']);
-    const styled = element('[[icon: user #u x=0 y=0]]', 'u', '::: styles\nicon: fill_opacity=0.2\nicon-user: color=RED\n:::');
+    const styled = element('[[icon: user #u x=0 y=0]]', 'u', '::: styles\nicon: fill-opacity=0.2\nicon-user: color=RED\n:::');
     expect(styled.attributes.fill_opacity).toBe('0.2');
     expect(styled.attributes.color).toBe('RED');
     // A name that is not built in is an artwork of the deck's own, looked up when the slide is built.
@@ -124,14 +124,14 @@ describe('markup for icons, enclosures and tremble', () => {
     // An id only to be referenced, as a shape: the slide names it otherwise.
     expect((parse('[[artwork: rocket x=0]]').slides[0].items[0] as ElementSpec).id).toBe('element-1');
     expect((parse('[[icon: user]]').slides[0].items[0] as ElementSpec).source).toBe('user');
-    expect(() => parse('[[icon: user #u label="a" label_side=inside]]')).toThrow(/label-side must be/);
-    expect(() => parse('[[icon: user #u label_side=above]]')).toThrow(/requires a label/);
+    expect(() => parse('[[icon: user #u label="a" label-side=inside]]')).toThrow(/label-side must be/);
+    expect(() => parse('[[icon: user #u label-side=above]]')).toThrow(/requires a label/);
     expect(() => parse('[[icon: user #u width=2]]')).toThrow(/Unknown attributes: width/);
   });
 
   it('lets boxes and blobs enclose several elements', () => {
     const body = '[[dot: #a x=0 y=0]]\n[[dot: #b x=2 y=0]]\n[[dot: #c x=1 y=1]]\n'
-      + '[[box: #a #b, #pair, buff=0.3]]\n[[blob: #a #b #c, #all, buff=0.4, smoothness=0.8, fill_opacity=0.1]]\n[[box: #c, #single, buff=0.1]]';
+      + '[[box: #a #b, #pair, buff=0.3]]\n[[blob: #a #b #c, #all, buff=0.4, smoothness=0.8, fill-opacity=0.1]]\n[[box: #c, #single, buff=0.1]]';
     const doc = parse(body);
     const items = doc.slides[0].items as ElementSpec[];
     expect(attachmentTargets(items.find((i) => i.id === 'pair') as ElementSpec)).toEqual(['a', 'b']);
@@ -145,7 +145,7 @@ describe('markup for icons, enclosures and tremble', () => {
     // A brace may span several elements too.
     expect(() => parse('[[dot: #a x=0 y=0]]\n[[dot: #b x=1 y=0]]\n[[brace: #a #b, #q]]')).not.toThrow();
     expect(() => parse('[[dot: #a x=0 y=0]]\n[[blob: #a, #q, smoothness=3]]')).toThrow(/smoothness must be between/);
-    expect(() => parse('[[dot: #a x=0 y=0]]\n[[blob: #a, #q, corner_radius=1]]')).toThrow(/Unknown attributes: corner-radius/);
+    expect(() => parse('[[dot: #a x=0 y=0]]\n[[blob: #a, #q, corner-radius=1]]')).toThrow(/Unknown attributes: corner-radius/);
   });
 
   it('validates tremble ranges and the kinds that take them', () => {
@@ -155,13 +155,13 @@ describe('markup for icons, enclosures and tremble', () => {
     expect(parseTremble('1-4', 0, 1)).toEqual({ start: 1, end: 4 });
     expect(() => parseTremble('4-1', 0, 1)).toThrow(/end after they start/);
     expect(() => parseTremble('soon', 0, 1)).toThrow(/tremble must be/);
-    const shape = element('[[circle: #c x=0 y=0 radius=1 tremble=1-3 tremble_amplitude=0.08 tremble_rate=6]]', 'c');
+    const shape = element('[[circle: #c x=0 y=0 radius=1 tremble=1-3 tremble-amplitude=0.08 tremble-rate=6]]', 'c');
     expect(shape.attributes.tremble).toBe('1-3');
     expect(element('[[icon: user #u x=0 y=0 tremble=true]]', 'u').attributes.tremble).toBe('true');
     expect(element('[[dot: #a x=0 y=0]]\n[[blob: #a, #q, tremble=2, step=1]]', 'q').attributes.tremble).toBe('2');
     expect(() => parse('[Hello]{#t x=0 y=0 tremble=true}')).toThrow(/Unknown attributes: tremble/);
-    expect(() => parse('[[circle: #c x=0 y=0 radius=1 tremble_rate=3]]')).toThrow(/requires tremble=/);
+    expect(() => parse('[[circle: #c x=0 y=0 radius=1 tremble-rate=3]]')).toThrow(/requires tremble=/);
     expect(() => parse('[[circle: #c x=0 y=0 radius=1 step=1 hide=3 tremble=3]]')).toThrow(/before the element is hidden/);
-    expect(() => parse('[[circle: #c x=0 y=0 radius=1 tremble_rate=0 tremble=true]]')).toThrow(/tremble-rate must be positive/);
+    expect(() => parse('[[circle: #c x=0 y=0 radius=1 tremble-rate=0 tremble=true]]')).toThrow(/tremble-rate must be positive/);
   });
 });

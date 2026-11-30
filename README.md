@@ -46,7 +46,7 @@ search box on every page finds any name. `docs/markup.md` is the compact dialect
   and videos with `play=once|loop`), live pages (`iframe:`), syntax-highlighted code listings, vector shapes, diagram icons (`icon:`), arrows and lines with
   labels, open tips, bends, loops, waves and curves through points (crisp, or hand-drawn with `sketch=true` through Rough.js), boxes and blobs around several elements, pipe tables and bar/line/pie charts, a `tremble=` vibration, anchor-based and relative positioning, named styles, groups, `focus-only`, fragments
   (`step`, `hide`, `show:`/`hide:`), animation directives (`animate:`, `effect:`, `transform:`,
-  `move_along:`, entrance and exit styles), `next:` and `skip_next:`, `[[pdf: file]]` for the pages of
+  `move-along:`, entrance and exit styles), `next:` and `skip-next:`, `[[pdf: file]]` for the pages of
   a PDF inside a slide, snippets with `{{key}}` placeholders, `::: notes` for the presenter, charts from
   `src=data.csv`, and folders next to the Markdown that add snippets, directives, fonts, effects,
   camera transitions, chart types, languages, code themes, themes, artworks and slide classes by
@@ -168,22 +168,22 @@ a deck saved as `.md` before `.zd` was introduced still opens everywhere.
 title: IntroductionToLogic
 background: '#FFFFFF'
 viewport: 1024x768
-layout: { defaultSlideSize: [16, 12], font: Times New Roman, color: BLACK, fontSize: 36, headingSize: 80, codeSize: 24 }
-presenter: { transitionTime: 1.5 }
+layout: { default-slide-size: [16, 12], font: Times New Roman, color: BLACK, font-size: 36, heading-size: 80, code-size: 24 }
+presenter: { transition-time: 1.5 }
 classes: code-slides.ts
 macros: { N: '\mathbb{N}' }
 ---
 ```
 
-`layout` takes the `LayoutConfig` fields (`fontSize`, `headingSize`, `codeSize`, `color`, `font`,
-`codeFont`, `codeTheme`, `margin`, `gap`, `lineGap`, `listIndent`, `animationTime`, `defaultSlideSize`, `textAnchor`); `presenter` takes the
-`PresenterConfig` fields; `viewport` sets the presentation proportions the camera fits (the
+`layout` takes the `LayoutConfig` fields with hyphens (`font-size`, `heading-size`, `code-size`, `color`, `font`,
+`code-font`, `code-theme`, `margin`, `gap`, `line-gap`, `list-indent`, `animation-time`, `default-slide-size`, `text-anchor`); `presenter` takes the
+`PresenterConfig` fields, with hyphens too (`transition-time`); the TypeScript API names them in camelCase; `viewport` sets the presentation proportions the camera fits (the
 browser reveals the surrounding canvas when its stage has extra room); `classes` names a module
-exporting the `Slide` classes used by `[[subslide: Name ...]]`; `extends: course.yaml` builds on
+exporting the `Slide` classes used by `[[include: Name ...]]`; `extends: course.yaml` builds on
 settings shared by several talks.
 
 A deck is black text on a white canvas by default (`background` and `layout.color` change
-that). Prose uses the bundled Latin Modern Roman face and code the bundled Latin Modern Mono (LaTeX's Computer Modern family) unless `layout.font` or `layout.codeFont`
+that). Prose uses the bundled Latin Modern Roman face and code the bundled Latin Modern Mono (LaTeX's Computer Modern family) unless `layout.font` or `layout.code-font`
 replace them; `font=` on a paragraph, heading or label picks another face (the handwriting face
 Zeyada is bundled too, and a family in a `fonts/` folder is loaded by name). Formula sizes are
 calibrated to prose sizes, so text and math look like one LaTeX document by default. LaTeX renders
@@ -200,7 +200,7 @@ paths.
 
 Decks are written in Markdown. For the rare slide that needs the full animation engine, a
 `Slide` subclass in a TypeScript file can be placed in a Markdown deck with
-`[[subslide: Name]]`; [Code-authored slides](https://puppis.github.io/zoomdown/code-slides.html)
+`[[include: Name]]`; [Code-authored slides](https://puppis.github.io/zoomdown/code-slides.html)
 explains how, and `examples/tree-deck.ts` shows an entire deck written that way.
 
 ## Project layout

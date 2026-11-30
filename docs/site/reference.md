@@ -17,13 +17,13 @@ This page is the short reference, one line per construct. [The markup language, 
 | --- | --- |
 | `::: slide {#id attrs} … :::` | a slide; attrs: `title`, `width`, `height`, `flow-top`, `flow-left`, `start-here`, `only-this`, `transition`, `preview`, `debug` |
 | `[[include: #slide, placement, step, verdict, start-here, only-this, force-return, skip-return, transition, preview, debug]]` | a child slide placed in this one; `subslide: #id` is the same; without a position, right after another include, it goes on its row; `verdict="…"` writes a line under the tile ([Rows and grids of tiles](slides.html#rows-and-grids-of-tiles)) |
-| `[[subslide: ClassName, placement, step, …]]` | a code-authored child ([Code-authored slides](code-slides.html)) |
+| `[[include: ClassName, placement, step, …]]` | a code-authored child ([Code-authored slides](code-slides.html)) |
 | `[[pdf: file.pdf #id, placement, step, preview, …]]` | a PDF placed in the slide: its pages as children, cut through one after the other ([PDFs, flat decks and forests](documents.html#a-pdf-inside-a-slide)) |
 | `[[import: path.zd]]` | splices a Markdown file in, between slides or inside one |
 | `[[snippet: name key=value …]]`, `::: snippet name … :::` | expands markup defined once, in a block or in `snippets/name.zd`, filling its `{{key}}` placeholders ([Extending a deck](extending.html#snippets)) |
 | `::: styles … :::` | style definitions, `name: attributes` per line, at the top of the file |
 | `::: notes {step=N} … :::` | the presenter's notes of a slide, or of one step, shown on the companion tablet only ([Presenter notes](slides.html#presenter-notes)) |
-| `::: element {attrs} … :::` | attributes for one paragraph, heading, image, formula, table or listing |
+| `::: element {attrs} … :::` | attributes for a table; a formula takes them after its closing `$$`, a listing on its opening fence, any other block at its end |
 | `::: group {#id attrs} … :::` | a group of elements in local coordinates |
 | `::: align {gap, buff, step, hide, placement, text attributes} … :::` | texts with `&&` that share their columns, each an element with attributes of its own ([Rows of their own](text.html#rows-of-their-own-align)) |
 | `::: tiles {cols, buff, width, height, placement} … :::` | includes laid out as a grid of tiles ([Rows and grids of tiles](slides.html#rows-and-grids-of-tiles)) |
@@ -127,8 +127,8 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `animate` | `[[animate: #id, step=N, x y at dx dy anchor angle scale opacity color, run-time lag rate]]` |
 | `effect` | `[[effect: name #id, step=N, color, scale, run-time, lag, rate]]`; a name that is not built in is `effects/name.ts` |
 | `transform` | `[[transform: #a -> #b, step=N, copy, run-time, lag, rate]]` |
-| `move_along` | `[[move_along: #id, step=N, path=#shape, rotate, run-time, lag, rate]]` |
-| `next`, `skip_next` | `[[next: step=N]]`, `[[skip_next: step=N]]` |
+| `move-along` | `[[move-along: #id, step=N, path=#shape, rotate, run-time, lag, rate]]` |
+| `next`, `skip-next` | `[[next: step=N]]`, `[[skip-next: step=N]]` |
 
 | Attribute | On | Meaning |
 | --- | --- | --- |
@@ -149,8 +149,8 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
   formulas (`\textcolor{ok}{…}`).
 - **Effects**: `indicate`, `wiggle`, `circumscribe`, `flash`, `focus`, `grow`, `shrink`, `write`,
   `create`, `uncreate`, `draw`, `wave`.
-- **Rates**: `smooth`, `linear`, `rush_into`, `rush_from`, `there_and_back`, `ease_in`,
-  `ease_out`, `ease_in_out`.
+- **Rates**: `smooth`, `linear`, `rush-into`, `rush-from`, `there-and-back`, `ease-in`,
+  `ease-out`, `ease-in-out`.
 - **Fill styles** (hand-drawn shapes): `hachure`, `solid`, `zigzag`, `cross-hatch`, `dots`,
   `dashed`, `zigzag-line`.
 - **Icons**: `user`, `users`, `client`, `desktop`, `phone`, `server`, `database`, `cloud`, `globe`, `document`, `folder`, `message`, `calendar`, `chart`, `check`, `cross`, `question`, `exclamation`, `info`, `warning`, `star`, `flag`, `pin`, `home`, `download`, `upload`, `search`, `arrival`, `departure`, `recycle`, `trash`, `key`, `lock`, `shield`, `bolt`, `gear`, `gears`, `puzzle`, `clock`.

@@ -20,9 +20,9 @@ describe('labels on shapes', () => {
       '',
       '[A]{#letter at=center:#LAST color=#1f3d7a}',
       '',
-      '[Alice]{#who at=top:#A.bottom dy=-0.08 font_size=20}',
+      '[Alice]{#who at=top:#A.bottom dy=-0.08 font-size=20}',
     ].join('\n'));
-    const after = await slide('', '[[circle: #N x=1 y=0.5 radius=0.34 color=#1f3d7a label="A" sublabel="Alice" sublabel_buff=0.08 sublabel_font_size=20 sublabel_color=#000000]]');
+    const after = await slide('', '[[circle: #N x=1 y=0.5 radius=0.34 color=#1f3d7a label="A" sublabel="Alice" sublabel-buff=0.08 sublabel-font-size=20 sublabel-color=#000000]]');
     const [circle, letter, who] = parts(element(after, 'N'));
     near(circle.getCenter(), element(before, 'A').getCenter());
     near(letter.getCenter(), element(before, 'letter').getCenter());
@@ -41,7 +41,7 @@ describe('labels on shapes', () => {
 
   it('put labels on any side, and arrows still reach the shape', async () => {
     const built = await slide('', [
-      '[[circle: #P x=-3 y=0 radius=0.5 label="p" label_side=left label_buff=0.2 sublabel="q" sublabel_side=above]]',
+      '[[circle: #P x=-3 y=0 radius=0.5 label="p" label-side=left label-buff=0.2 sublabel="q" sublabel-side=above]]',
       '',
       '[[circle: #Q x=3 y=0 radius=0.5]]',
       '',
@@ -56,10 +56,10 @@ describe('labels on shapes', () => {
 
   it('take their look from the shape\'s style, and are checked', () => {
     // A class may set how sublabels look for shapes that have none.
-    expect(() => parse('[[circle: .node x=0 y=0 label="A"]]', 'node: radius=0.34 label_color=#1f3d7a sublabel_font_size=20')).not.toThrow();
-    expect(() => parse('[[circle: x=0 y=0 radius=1 label="A" label_side=inside]]')).toThrow(/label-side must be center, below, above, left or right/);
-    expect(() => parse('[[circle: x=0 y=0 radius=1 sublabel_color=#ff0000]]')).toThrow(/sublabel-color requires a sublabel/);
-    expect(() => parse('[[circle: x=0 y=0 radius=1 label="A" sublabel_buff=-1 sublabel="B"]]')).toThrow(/sublabel-buff must be nonnegative/);
+    expect(() => parse('[[circle: .node x=0 y=0 label="A"]]', 'node: radius=0.34 label-color=#1f3d7a sublabel-font-size=20')).not.toThrow();
+    expect(() => parse('[[circle: x=0 y=0 radius=1 label="A" label-side=inside]]')).toThrow(/label-side must be center, below, above, left or right/);
+    expect(() => parse('[[circle: x=0 y=0 radius=1 sublabel-color=#ff0000]]')).toThrow(/sublabel-color requires a sublabel/);
+    expect(() => parse('[[circle: x=0 y=0 radius=1 label="A" sublabel-buff=-1 sublabel="B"]]')).toThrow(/sublabel-buff must be nonnegative/);
     expect(() => parse('[[circle: x=0 y=0 radius=1 label="[x]{color=nocolor}"]]')).toThrow(/color/);
   });
 });
