@@ -1071,7 +1071,8 @@ hyphens). `color` and `scale` tune the effects that take them; `step`, `run-time
 Morphs a visible element into a hidden one, which is the visible element afterwards; later
 `show` and `hide` directives address the new element. Give the target `step=N` for the
 transform's own step: the morph reveals it instead of a fade. Neither may be `focus-only`, and
-the two must differ. Attributes: `step`, `run-time`, `lag`, `rate`.
+the two must differ. With `copy=true` a copy of the element morphs into the target and the element
+stays shown where it is. Attributes: `step`, `copy`, `run-time`, `lag`, `rate`.
 
 ### [[move_along]]
 

@@ -2197,7 +2197,7 @@ export class ASTTransformer {
     let allowed: Set<string>;
     if (item.action === 'animate') allowed = new Set(['step', ...ANIMATE_PROPS, ...TIMING_ATTRS, 'rate']);
     else if (item.action === 'effect') allowed = new Set(['step', 'name', 'color', 'scale', ...TIMING_ATTRS, 'rate']);
-    else if (item.action === 'transform') allowed = new Set(['step', 'to', ...TIMING_ATTRS, 'rate']);
+    else if (item.action === 'transform') allowed = new Set(['step', 'to', 'copy', ...TIMING_ATTRS, 'rate']);
     else allowed = new Set(['step', 'path', 'rotate', ...TIMING_ATTRS, 'rate']);
     this._checkAttrs(attrs, allowed, item.line);
     if (item.step === 0) throw new MarkupError(`${item.action} steps must be at least one`, item.line);
@@ -2229,6 +2229,7 @@ export class ASTTransformer {
     } else if (item.action === 'transform') {
       const to = resolve(attrs.to, 'transform target') as ElementSpec;
       if (to === target) throw new MarkupError('transform needs two different elements', item.line);
+      if ('copy' in attrs && !['true', 'false'].includes(attrs.copy)) throw new MarkupError('copy must be true or false', item.line);
       if ((target as ElementSpec).attributes.focus_only === 'true' || to.attributes.focus_only === 'true') {
         throw new MarkupError('focus-only elements cannot be transformed', item.line);
       }
@@ -2419,7 +2420,10 @@ export class ASTTransformer {
     } else if (action === 'effect') {
       change.name = attrs.name;
       change.options = Object.fromEntries(Object.entries(attrs).filter(([key]) => key === 'color' || key === 'scale'));
-    } else if (action === 'transform') change.to = attrs.to;
+    } else if (action === 'transform') {
+      change.to = attrs.to;
+      if (attrs.copy === 'true') change.copy = true;
+    }
     else if (action === 'move_along') {
       change.path = attrs.path.slice(1);
       change.rotate = attrs.rotate === 'true';
@@ -2524,7 +2528,8 @@ export class ASTTransformer {
           if (states.get(attrs.to) !== false) throw new MarkupError(`#${attrs.to} must be hidden before the transform at step ${number}`, line);
           touch(target, line, action);
           touch(attrs.to, line, action);
-          states.set(target, false);
+          // A copy of the element moves into the target: the element itself stays where it is.
+          if (attrs.copy !== 'true') states.set(target, false);
           states.set(attrs.to, true);
         } else {
           // Elements must be visible to be animated; included viewports always are.

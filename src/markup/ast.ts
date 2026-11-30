@@ -203,6 +203,8 @@ export interface StepChange {
   options?: Attributes;
   /** `transform`: the element that replaces the target. */
   to?: string;
+  /** `transform`: morph a copy of the target, which stays shown (`copy=true`). */
+  copy?: boolean;
   /** `move_along`: the shape to follow and whether to rotate along it. */
   path?: string;
   rotate?: boolean;

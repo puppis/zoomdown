@@ -698,7 +698,8 @@ target may be changed only once per step.
 - **`transform`** morphs a visible element into a hidden one, which becomes the visible element
   afterwards (so later `hide`/`show` directives address the new element). Give the target element
   `step=N` for the transform's own step: the morph then reveals it instead of a fade. It works best
-  between formulas and shapes.
+  between formulas and shapes. With `copy=true` a copy of the element moves into the target and the
+  element stays where it is, shown (as manim's `TransformFromCopy`).
 - **`move_along`** moves an element along a shape (`circle`, `arc`, `polyline`, `polygon`, …);
   `rotate=true` turns it along the path.
 - **`enter=`** and **`exit=`** on an element (or on `show`/`hide` directives) replace the default

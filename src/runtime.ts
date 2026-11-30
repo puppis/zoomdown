@@ -241,6 +241,9 @@ export class DelayedAnimation extends BaseAnimation {
 }
 
 /** Play ordinary engine animations against one slide's local objects. */
+/** The copies `copy=true` transforms move, in place of their elements, which stay shown. */
+export const TRANSFORM_COPIES = new WeakSet<Mobject>();
+
 export class PlayOp implements Op {
   readonly kind = 'play';
   readonly duration: number;
@@ -257,12 +260,21 @@ export class PlayOp implements Op {
   }
 
   touched(): Mobject[] {
-    return [...this._all.filter((a) => !(a instanceof AnimationGroup)).map((a) => a.mobject), ...this.targets()];
+    return [...this._all.filter((a) => !(a instanceof AnimationGroup)).map((a) => a.mobject), ...this.offstage()];
   }
 
-  /** The targets of its transforms, which a transform moves and fades too, often before they are shown. */
-  targets(): Mobject[] {
-    return this._all.filter((a): a is Morph => a instanceof Morph).map((a) => a.target);
+  /**
+   * What its transforms change besides what is shown: their targets, which a transform moves and
+   * fades in before they are shown, and the copies a `copy=true` transform moves in their place.
+   */
+  offstage(): Mobject[] {
+    const result: Mobject[] = [];
+    for (const animation of this._all) {
+      if (!(animation instanceof Morph)) continue;
+      if (TRANSFORM_COPIES.has(animation.mobject)) result.push(animation.mobject);
+      result.push(animation.target);
+    }
+    return result;
   }
 
   begin(): void {
@@ -274,7 +286,7 @@ export class PlayOp implements Op {
     const family = new Set(this.ctx.getMobjectFamilyMembers());
     // A transform's target is shown from the start too, as the transform fades it in while the
     // source fades out: shown only at the end, it would pop in after the source has vanished.
-    for (const mob of [...this._all.filter((a) => !(a instanceof AnimationGroup)).map((a) => a.mobject), ...this.targets()]) {
+    for (const mob of [...this._all.filter((a) => !(a instanceof AnimationGroup)).map((a) => a.mobject), ...this.offstage()]) {
       if (!family.has(mob)) {
         this.ctx.add(mob);
         for (const member of mob.getFamily()) family.add(member);
@@ -535,8 +547,8 @@ export class History {
   private readonly _latest = new Map<Mobject, MemberState>();
   private readonly _touched = new Set<Mobject>();
   /**
-   * Transform targets changed while not shown: a stop restores them too, or a backward replay
-   * would leave them where the transform dragged them.
+   * Transform targets and copies changed while not shown: a stop restores them too, or a backward
+   * replay would leave them where the transform dragged them.
    */
   private readonly _offstage = new Set<Mobject>();
 
@@ -563,9 +575,9 @@ export class History {
   record(op: Op): void {
     const ctx = this.presenter.contexts.get(op.slide);
     op.membership = ctx ? [...ctx.mobjects] : [];
-    // A transform's target, changed by it before it is shown and so captured by no stop yet, is
-    // captured as it was at the stop before, so going back there restores it.
-    for (const mob of op instanceof PlayOp ? op.targets() : []) {
+    // A transform's target or copy, changed by it before it is shown and so captured by no stop
+    // yet, is captured as it was at the stop before, so going back there restores it.
+    for (const mob of op instanceof PlayOp ? op.offstage() : []) {
       for (const member of mob.getFamily()) {
         this._offstage.add(member);
         if (this._states.has(member)) continue;

@@ -14,7 +14,7 @@ import { LINKED_OBJECTS, SOURCE_OBJECTS } from '../links';
 import { RasterImage, RasterMovie } from '../raster';
 import { VideoClip, VideoPlay } from '../video';
 import { IframeHost } from './iframe';
-import { DelayedAnimation, type SlideContext } from '../runtime';
+import { DelayedAnimation, TRANSFORM_COPIES, type SlideContext } from '../runtime';
 import { markEarly, setSourceRank } from '../display';
 import { BRIDGE_PATHS, findBridges, withBridges, type BridgePath } from '../bridges';
 import {
@@ -639,7 +639,14 @@ export class MarkupSlide extends Slide {
       };
       return this.renderer.customEffect(change.name as string, obj, effectOptions) ?? makeEffect(change.name as string, obj, effectOptions);
     }
-    if (change.action === 'transform') return new ReplacementTransform(obj, this.elements.get(change.to as string) as Mobject, options);
+    if (change.action === 'transform') {
+      const target = this.elements.get(change.to as string) as Mobject;
+      if (!change.copy) return new ReplacementTransform(obj, target, options);
+      // A copy of the element, as it is now, moves into the target; the element stays where it is.
+      const copy = obj.copy();
+      TRANSFORM_COPIES.add(copy);
+      return new ReplacementTransform(copy, target, options);
+    }
     const path = this.elements.get(change.path as string) as OutlineMobject;
     // Sketchy shapes move along the exact geometry they approximate.
     return new MoveAlongPath(obj, { ...options, path: path.markupOutline ?? path, rotateAlongPath: change.rotate });

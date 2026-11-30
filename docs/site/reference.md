@@ -126,7 +126,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `show`, `hide` | `[[show: #id step=N run-time lag enter]]`, `[[hide: #id step=N run-time lag exit]]` |
 | `animate` | `[[animate: #id, step=N, x y at dx dy anchor angle scale opacity color, run-time lag rate]]` |
 | `effect` | `[[effect: name #id, step=N, color, scale, run-time, lag, rate]]`; a name that is not built in is `effects/name.ts` |
-| `transform` | `[[transform: #a -> #b, step=N, run-time, lag, rate]]` |
+| `transform` | `[[transform: #a -> #b, step=N, copy, run-time, lag, rate]]` |
 | `move_along` | `[[move_along: #id, step=N, path=#shape, rotate, run-time, lag, rate]]` |
 | `next`, `skip_next` | `[[next: step=N]]`, `[[skip_next: step=N]]` |
 

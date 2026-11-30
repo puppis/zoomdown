@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { Mobject } from 'manim-web';
 import { MarkupParser } from '../src/markup/parser';
 import { SlideBuilder, type MarkupSlide } from '../src/markup/slide';
 import { PlayOp, Presenter, PresenterConfig } from '../src/runtime';
@@ -80,5 +81,59 @@ describe('a transform into an element not shown yet', () => {
     op.interpolate(0.5);
     expect(ctx?.mobjects.includes(source)).toBe(true);
     expect(ctx?.mobjects.includes(target)).toBe(true);
+  });
+});
+
+describe('a transform with copy=true', () => {
+  const COPY_DECK = DECK.replace('[[transform: #runs -> #runs-case1, step=2]]', '[[transform: #runs -> #runs-case1, step=2, copy=true]]');
+
+  async function played() {
+    const s = new SlideBuilder().build(new MarkupParser().parse(COPY_DECK)) as MarkupSlide;
+    const presenter = new Presenter({ config: new PresenterConfig({}) });
+    await presenter.play(s);
+    const source = element(s, 'runs');
+    const target = element(s, 'runs-case1');
+    const index = presenter.history.clips.findIndex((clip) => clip.ops.some((op) => op instanceof PlayOp && op.offstage().includes(target)));
+    const op = presenter.history.clips[index].ops.find((candidate) => candidate instanceof PlayOp && candidate.offstage().includes(target)) as PlayOp;
+    const copy = op.offstage().find((mob) => mob !== target) as Mobject;
+    return { s, presenter, source, target, index, op, copy, ctx: presenter.contexts.get(s) };
+  }
+
+  it('leaves the element shown where it was, and shows the target', async () => {
+    const { presenter, source, target, index, copy, ctx } = await played();
+    presenter.history.restore(index - 1);
+    const before = source.getCenter()[0];
+    presenter.history.restore(index);
+    expect(ctx?.mobjects.includes(source)).toBe(true);
+    expect(ctx?.mobjects.includes(target)).toBe(true);
+    expect(ctx?.mobjects.includes(copy)).toBe(false);
+    expect(source.getCenter()[0]).toBeCloseTo(before, 6);
+  });
+
+  it('moves the copy, not the element, the same way after a backward replay', async () => {
+    const { presenter, source, index, op, copy } = await played();
+    const halfway = (): [number, number] => {
+      presenter.history.restore(index - 1);
+      op.reset();
+      op.begin();
+      op.interpolate(0.5);
+      return [copy.position.x, source.position.x];
+    };
+    const [first, sourceFirst] = halfway();
+    presenter.history.restore(index - 1);
+    op.reset();
+    op.begin();
+    op.interpolate(1);
+    op.interpolate(0);
+    presenter.history.restore(index - 1);
+    const [again, sourceAgain] = halfway();
+    expect(again).toBeCloseTo(first, 6);
+    expect(sourceAgain).toBeCloseTo(sourceFirst, 6);
+    presenter.history.restore(index - 1);
+    expect(Math.abs(first - source.position.x)).toBeGreaterThan(1);
+  });
+
+  it('takes only true or false', () => {
+    expect(() => new SlideBuilder().build(new MarkupParser().parse(COPY_DECK.replace('copy=true', 'copy=yes')))).toThrow(/copy must be true or false/);
   });
 });
