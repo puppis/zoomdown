@@ -270,7 +270,8 @@ default, `left`, `down` or `up`, the lifelines following one another across it a
 start of its lifeline), `names=false` (no process names), `lifeline-tip=true` (lifelines ending in a tip; `open` for an
 open one; the tip as large as the whole lifeline allows, the piece it ends a lifeline still, a
 line's width and color unless the `lifeline` style says otherwise), classes (`::: timeline {.waits}`,
-under the deck's `timeline` style: settings several timelines share), `x`, `y` (the start of the first lifeline, time 0), `#id`, and `step` and `hide`, which step it
+under the deck's `timeline` style: settings several timelines share), `#id`, a position (`x`, `y`
+for the start of the first lifeline, time 0: see [the frame of a diagram](#the-frame-of-a-diagram)), and `step` and `hide`, which step it
 [as a whole, line by line](fragments.html#blocks-step-as-a-whole). Its parts are elements of the slide
 whose names are [local to the block](#names-local-to-a-block): the lifelines `#id.p`, the names
 `#id.p-name`, an event or a line with an `#e` of its own `#id.e`, and the line `k` of the block
@@ -302,7 +303,7 @@ p2 -> p1 "back" {bend=-40}
 
 | Line | Draws |
 | --- | --- |
-| `A (x,y)` | a node `A`, a circle at `x`, `y` (scaled by `scale` from the block's `x`, `y`); `rectangle`, `ellipse` or `dot` after the coordinates changes its shape |
+| `A (x,y)` | a node `A`, a circle at the point `x`, `y` of the graph's [frame](#the-frame-of-a-diagram) (from its origin, `scale` to a unit); `rectangle`, `ellipse` or `dot` after the coordinates changes its shape |
 | `(x,y)` | a node without a name, a lattice point say, that no line refers to |
 | `A (x,y) "label"` | the same, its [label](#labels) inside |
 | `A (x,y) [[icon: server]]` | a node drawn by any directive (an icon, an artwork, a shape, a directive of the deck's own such as `[[process: value=1]]`), centered on its point unless the directive places it; the directive sees the node's name as its `id` (a default label) |
@@ -323,6 +324,35 @@ takes, unless the block names their classes (`::: graph {node=place edge=arc}`, 
 roles' styles), and the block passes `node_<attribute>` and `edge_<attribute>` to them as an
 anonymous class, under what a line writes: `node-radius=0.3 node-width=0.5 node-height=0.5` gives
 the circles their radius and the rectangles their width and height. The block's `step` and `hide` step it [as a whole, line by line](fragments.html#blocks-step-as-a-whole).
+
+## The frame of a diagram
+
+A timeline and a graph are containers, as a [group](groups.html) is: what their lines make stands
+in their frame, and the block is placed as any element is. The frame's origin is a timeline's
+start of the first lifeline, at time 0, and a graph's point `(0,0)`; every point a line writes is
+measured from there, y downward as on the slide: a node's, an event's, `p@t`, and those of any
+element written in the block (`at=center:(2,1)`, `[[line: (0,1) -> (4,1)]]`, an edge's `via`). A
+graph's `scale` is its frame's unit: `scale=1.5` spaces the nodes and those points one and a half
+times wider, and leaves the sizes alone (a node's radius, a text's size, `dx` and `dy`).
+
+The block stands by its origin: at `x`, `y`; at a point with `at=` (`at=center:(8,5)` centers the
+diagram there instead); against another element (`below=#title`, `right-of=#table`); or, when it
+gives no position, in the [flow](positioning.html), its box's top-left corner where the next
+block would start, the flow going on under it. Placed by a point, it stands beside the flow, as a
+picture does. Its box holds what its lines draw (its elements and the points its lines join, not
+their labels), and other elements are placed against it (`below=#run`, `#LAST` written right after
+the block); it is not drawn itself, so a directive names its parts, and its `step` and `hide`
+reach them all.
+
+```markdown
+A run of two processes, under this paragraph:
+
+::: timeline {#run processes="p q" length=4 width=6}
+p@1 -> q@3 "m"
+:::
+
+[the message $m$ is received at time 3]{below=#run}
+```
 
 ## Names local to a block
 

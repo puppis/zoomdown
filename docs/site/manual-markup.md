@@ -886,7 +886,7 @@ A -> B "3" {bend=20}
 ```
 
 A timeline draws a lifeline per process (`processes`, names of letters, digits and `_`), time
-flowing from `x`, `y` (the start of the first lifeline) over `width` units for `length` units of
+flowing from its origin (the start of the first lifeline) over `width` units for `length` units of
 time (either alone gives both), `right` by default or as `direction` says (`left`, `down`, `up`),
 the lifelines `spacing` apart (1, or a list of the gaps between each two), the next below (or right
 of) the one before, each name at the start
@@ -898,13 +898,18 @@ lifeline in pieces (`#id.p`, `#id.p-2`, …); an event with `dot=false` (or the 
 line), events `q@2` (a dot, its label the dot's sublabel), and any element, where `p@t` is the
 point of `p` at time `t`, or, where an event stands, that event (`p@t.top` one of its anchors):
 messages and arrows then end at its border. A graph's lines draw nodes `A (x,y)` (a circle, or the `rectangle`,
-`ellipse` or `dot` written after, by its center; at the block's `x`, `y` plus `scale` times its own,
-`y` downward as the slide's; `radius`
+`ellipse` or `dot` written after, by its center, at its point of the block's frame, `scale` to a
+unit, `y` downward as the slide's; `radius`
 0.3, 0.6 squares and 0.8 by 0.5 ellipses unless styled; labeled by `"…"`, or by its name with
 `labels=true`; or drawn by any directive after the point, `A (0,0) [[icon: server]]`), edges
 `A -> B` (`--` a line; two arrows one each way bend apart, 20 degrees each to its own right, when
 they are on screen together and neither curves or shifts by itself), and
-any element. A line ends with an optional
+any element. Both blocks are containers: what their lines make stands in their frame, whose origin
+is the start of a timeline's first lifeline and a graph's `(0,0)`, every point a line writes
+measured from it (a graph's `scale` its unit, which spaces points, not sizes); the block stands by
+that origin at `x`, `y`, or is placed as any element (`at=`, `below=#title`), in the flow without a
+position. Its box (its elements and the points its lines join) takes references (`below=#run`,
+`#LAST` right after it); it is not drawn itself. A line ends with an optional
 `"label"`, bare style names and `{attributes}`. Both blocks take `#id`, `step` and `hide`, and are
 stepped as a whole, line by line, every line alike (a node, a message, an event or a plain
 element): with sequential steps the block's `step` is where its first line starts, unless that

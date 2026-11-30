@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Mobject } from 'manim-web';
 import { MarkupParser } from '../src/markup/parser';
-import { ElementSpec, GroupSpec, IncludeSpec, type SlideItem } from '../src/markup/ast';
+import { ElementSpec, GroupSpec, IncludeSpec, LayoutSpec, type SlideItem } from '../src/markup/ast';
 import { built, element, installFakeCanvas, slide } from './helpers/slides';
 import type { MarkupSlide } from '../src/markup/slide';
 
@@ -9,7 +9,8 @@ beforeAll(installFakeCanvas);
 
 const parse = (body: string, options: { steps?: 'explicit' | 'sequential'; styles?: string } = {}) =>
   new MarkupParser().parse(`${options.styles ? `::: styles\n${options.styles}\n:::\n` : ''}::: slide {#s}\n${body}\n:::`, { steps: options.steps });
-const items = (body: string, options?: Parameters<typeof parse>[1]) => parse(body, options).slides[0].items.filter((item): item is ElementSpec => item instanceof ElementSpec);
+// The parts a block makes and the slide's elements, the containers aside.
+const items = (body: string, options?: Parameters<typeof parse>[1]) => parse(body, options).slides[0].items.filter((item): item is ElementSpec => item instanceof ElementSpec && !(item instanceof LayoutSpec));
 const byId = (list: SlideItem[], id: string) => list.find((item): item is ElementSpec => item instanceof ElementSpec && item.id === id)!;
 // A node's attributes, its name (the id its directive sees) aside.
 const own = (item: ElementSpec) => {
@@ -30,14 +31,14 @@ const TIMELINE = [
 ].join('\n');
 
 describe('a timeline', () => {
-  it('draws a lifeline for each process, its name at its left', () => {
+  it('draws a lifeline for each process, its name at its left, in its frame', () => {
     const list = items(TIMELINE, { styles: 'snap: color=#c0392b' });
-    expect(own(byId(list, 't.p'))).toEqual({ from: '(-5,1)', to: '(5,1)' });
-    expect(own(byId(list, 't.q'))).toEqual({ from: '(-5,3)', to: '(5,3)' });
+    expect(own(byId(list, 't.p'))).toEqual({ from: '(0,0)', to: '(10,0)' });
+    expect(own(byId(list, 't.q'))).toEqual({ from: '(0,2)', to: '(10,2)' });
     expect(byId(list, 't.p-name').spans.map((s) => s.content)).toEqual(['p']);
     expect(byId(list, 't.p-name').spans[0].kind).toBe('math');
     expect(byId(list, 't.q-name').spans.map((s) => s.content)).toEqual(['server']);
-    expect(own(byId(list, 't.q-name'))).toEqual({ at: 'right:(-5.2,3)' });
+    expect(own(byId(list, 't.q-name'))).toEqual({ at: 'right:(-0.2,2)' });
     expect([byId(list, 't.p').role, byId(list, 't.p-name').role]).toEqual(['lifeline', 'process']);
   });
 
@@ -45,18 +46,18 @@ describe('a timeline', () => {
     const list = items(TIMELINE, { styles: 'snap: color=#c0392b' });
     // Line 3 of the block's source: the message.
     const sent = list.find((item) => item.role === 'message' && item.kind === 'arrow')!;
-    expect(own(sent)).toEqual({ from: '(-3,1)', to: '(1,3)', label: 'm1' });
+    expect(own(sent)).toEqual({ from: '(2,0)', to: '(6,2)', label: 'm1' });
     const line = list.find((item) => item.role === 'message' && item.kind === 'line')!;
-    expect(own(line)).toEqual({ from: '(3,1)', to: '(4,3)', color: 'RED' });
+    expect(own(line)).toEqual({ from: '(8,0)', to: '(9,2)', color: 'RED' });
     const dot = list.find((item) => item.role === 'event')!;
     // A dot stands by its center on its point.
-    expect(own(dot)).toEqual({ anchor: 'center', x: '-1', y: '3', sublabel: '(0,1)', color: '#c0392b' });
+    expect(own(dot)).toEqual({ anchor: 'center', x: '4', y: '2', sublabel: '(0,1)', color: '#c0392b' });
   });
 
   it('lets any element name the point of a process at a time', () => {
     const list = items(TIMELINE, { styles: 'snap: color=#c0392b' });
-    expect(byId(list, 't.cross').attributes.at).toBe('center:(-1,1)');
-    expect(own(byId(list, 't.past'))).toMatchObject({ from: '(-5,1)', to: '(-1,1)' });
+    expect(byId(list, 't.cross').attributes.at).toBe('center:(4,0)');
+    expect(own(byId(list, 't.past'))).toMatchObject({ from: '(0,0)', to: '(4,0)' });
   });
 
   it('takes the deck\'s styles of its parts', () => {
@@ -96,7 +97,7 @@ describe('a timeline', () => {
 
   it('may stand in a group, its parts the group\'s members', () => {
     const group = parse('::: group {#g x=1 y=1 step=2}\n::: timeline {#t processes="p" length=3}\np@1\n:::\n:::').slides[0].items[0] as GroupSpec;
-    expect((group.items as ElementSpec[]).map((member) => member.id)).toEqual(['g.t.p', 'g.t.p-name', 'g.t.1']);
+    expect((group.items as ElementSpec[]).map((member) => member.id)).toEqual(['g.t.p', 'g.t.p-name', 'g.t.1', 'g.t']);
   });
 });
 
@@ -171,10 +172,10 @@ describe('a graph', () => {
 
   it('places nodes, sized as their style says or by default, and joins them by edges', () => {
     const list = items(GRAPH, { styles: 'big: radius=0.5' });
-    // Each by its center on its point, the graph's y downward as the slide's.
-    expect([byId(list, 'n.A').kind, own(byId(list, 'n.A'))]).toEqual(['circle', { anchor: 'center', x: '1', y: '-1', radius: '0.3' }]);
-    expect(own(byId(list, 'n.B'))).toEqual({ anchor: 'center', x: '3', y: '0', label: 'Bob', radius: '0.5' });
-    expect([byId(list, 'n.t').kind, own(byId(list, 'n.t'))]).toEqual(['rectangle', { anchor: 'center', x: '5', y: '-1', width: '0.2', height: '0.8' }]);
+    // Each by its center on its point, in the graph's frame, y downward as the slide's.
+    expect([byId(list, 'n.A').kind, own(byId(list, 'n.A'))]).toEqual(['circle', { anchor: 'center', x: '0', y: '0', radius: '0.3' }]);
+    expect(own(byId(list, 'n.B'))).toEqual({ anchor: 'center', x: '1', y: '0.5', label: 'Bob', radius: '0.5' });
+    expect([byId(list, 'n.t').kind, own(byId(list, 'n.t'))]).toEqual(['rectangle', { anchor: 'center', x: '2', y: '0', width: '0.2', height: '0.8' }]);
     const edges = list.filter((item) => item.role === 'edge');
     expect(edges.map((item) => [item.kind, own(item)])).toEqual([
       ['arrow', { from: '#n.A', to: '#n.B', label: '3', bend: '20' }],
@@ -190,7 +191,7 @@ describe('a graph', () => {
     expect(list.find((item) => item.role === 'edge')!.attributes.stroke_width).toBe('3');
     // A node style made for circles gives a rectangle what it takes, and no radius.
     const mixed = items('::: graph {#g x=8 y=4.5}\nA (0,0)\nt (1,0) rectangle\n:::', { styles: 'node: radius=0.4 color=#111111' });
-    expect(byId(mixed, 'g.t').attributes).toEqual({ id: 't', anchor: 'center', x: '9', y: '4.5', color: '#111111', width: '0.6', height: '0.6' });
+    expect(byId(mixed, 'g.t').attributes).toEqual({ id: 't', anchor: 'center', x: '1', y: '0', color: '#111111', width: '0.6', height: '0.6' });
     expect(byId(mixed, 'g.A').attributes.radius).toBe('0.4');
   });
 
@@ -239,10 +240,10 @@ describe('a timeline\'s direction and spacing', () => {
   const at = (body: string, id: string) => byId(items(body), id).attributes;
 
   it('lets time flow down, left or up, the names at the start of each lifeline', () => {
-    expect(at('::: timeline {#t processes="p q" length=4 direction=down x=-2 y=3 spacing=2}\n:::', 't.q')).toMatchObject({ from: '(0,3)', to: '(0,7)' });
-    expect(at('::: timeline {#t processes="p q" length=4 direction=down x=-2 y=3}\n:::', 't.p-name').at).toBe('bottom:(-2,2.8)');
-    expect(at('::: timeline {#t processes="p" length=4 direction=left x=2 y=0}\n:::', 't.p')).toMatchObject({ from: '(2,0)', to: '(-2,0)' });
-    expect(at('::: timeline {#t processes="p" length=4 direction=left x=2 y=0}\n:::', 't.p-name').at).toBe('left:(2.2,0)');
+    expect(at('::: timeline {#t processes="p q" length=4 direction=down x=-2 y=3 spacing=2}\n:::', 't.q')).toMatchObject({ from: '(2,0)', to: '(2,4)' });
+    expect(at('::: timeline {#t processes="p q" length=4 direction=down x=-2 y=3}\n:::', 't.p-name').at).toBe('bottom:(0,-0.2)');
+    expect(at('::: timeline {#t processes="p" length=4 direction=left x=2 y=0}\n:::', 't.p')).toMatchObject({ from: '(0,0)', to: '(-4,0)' });
+    expect(at('::: timeline {#t processes="p" length=4 direction=left x=2 y=0}\n:::', 't.p-name').at).toBe('left:(0.2,0)');
     expect(at('::: timeline {#t processes="p" length=4 direction=up}\n:::', 't.p-name').at).toBe('top:(0,0.2)');
     // Events and messages follow the direction.
     expect(at('::: timeline {#t processes="p q" length=4 direction=down}\np@1 {#e}\n:::', 't.e')).toMatchObject({ x: '0', y: '1' });

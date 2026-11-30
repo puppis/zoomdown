@@ -329,10 +329,10 @@ export function waveCubics(start: Vec, end: Vec, waves: number, amplitude: numbe
  * an offset from `start` (the curve moves with the element it leaves), `++(x,y)` an offset from the
  * point before. A point is `origin` plus (x, y), with y times `up`: -1 where y grows downward.
  */
-export function viaPoints(value: string, start: Vec, origin: Vec = [0, 0], up: 1 | -1 = 1): Vec[] {
+export function viaPoints(value: string, start: Vec, origin: Vec = [0, 0], up: 1 | -1 = 1, unit = 1): Vec[] {
   const points: Vec[] = [];
   for (const match of value.matchAll(/(\+{0,2})\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)/g)) {
-    const [x, y] = [Number(match[2]), up * Number(match[3])];
+    const [x, y] = [unit * Number(match[2]), unit * up * Number(match[3])];
     const from = match[1] === '++' ? points[points.length - 1] ?? start : match[1] === '+' ? start : origin;
     points.push([from[0] + x, from[1] + y]);
   }

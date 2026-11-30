@@ -22,7 +22,7 @@ import {
   ActionSpec, type AlignSpec, AnimationStep, ElementSpec, placedChildren, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
   SkipNextSpec, SlideItem, SlideSpec, StepChange, SLIDE_EDGES, attachmentTargets, childKey, connectionEnd, numberValue, parseAt, parseColor, parseTremble, positionTargets,
   elementStep, roleStyledKeys, trackList, trackSize, trackWidths, type TrackSize,
-  stepValue,
+  stepValue, holdsFrame,
 } from './ast';
 import { LatexError, type MacroDefinition } from './latex';
 import { StyledLine, textLines, type SharedColumns, type TextLines } from './text';
@@ -254,6 +254,8 @@ export class MarkupSlide extends Slide {
   private readonly _members = new Map<string, boolean>();
   /** Whether each member is shown, as the slide's steps play. */
   private _shown = new Map<string, boolean>();
+  /** The lines a graph or a timeline made, each with its container's box and unit: they are drawn in its frame. */
+  private readonly _framed = new Map<ElementSpec, { box: Mobject; unit: number }>();
 
   constructor(spec: SlideSpec, options: { renderer: MarkupRenderer; locate?: (line: number) => SourceLocation }) {
     const heading = spec.items.find((item): item is ElementSpec => item instanceof ElementSpec && item.level > 0);
@@ -526,7 +528,11 @@ export class MarkupSlide extends Slide {
         if (member instanceof GroupSpec) collect(member.items, holder);
       }
     };
-    for (const node of nodes) if (node.item instanceof GroupSpec) collect(node.item.items, node);
+    for (const node of nodes) {
+      if (node.item instanceof GroupSpec) collect(node.item.items, node);
+      // What a layout container holds it places: a reference to it waits for the container too.
+      else if (node.item instanceof LayoutSpec) collect(node.item.contents(), node);
+    }
     // What is outside the scope, placed already, its elements may reference too.
     const reach = new Reach(scope.local, (id) => (inside.has(id) ? this.elements.get(id) : scope.outer?.get(id)));
     const references = (node: FlowNode) => [...positionTargets(node.item), ...(node.outward ?? [])].map((id) => named.get(id) ?? inside.get(id)).filter((target): target is FlowNode => target !== undefined && target !== node);
@@ -721,7 +727,7 @@ export class MarkupSlide extends Slide {
     const drawn: [ElementSpec, Mobject][] = [];
     for (const item of items) {
       if (item instanceof ElementSpec && CONNECTIONS.has(item.kind)) {
-        const obj = await located(item.line, () => this.renderer.connection(item, reach, frame));
+        const obj = await located(item.line, () => this.renderer.connection(item, reach, this._frameOf(item) ?? frame));
         drawn.push([item, obj]);
         this.elements.set(item.id, obj);
         scope.local.set(item.id, obj);
@@ -811,6 +817,7 @@ export class MarkupSlide extends Slide {
     // Where a cell's content starts horizontally (its origin, or its box when aligned otherwise), and vertically.
     const along = (cell: Cell, extent: number, how: string | undefined, start: number, size: number) =>
       how === 'center' ? start + (extent - size) / 2 : how === 'end' ? start + extent - size : null;
+    if (holdsFrame(spec)) return this._frame(spec, scope, viewport);
     if (spec.kind === 'grid') {
       const columnWidth = numberValue(attrs, 'column_width', line, null);
       const tracks: TrackSize[] = trackList(attrs.columns ?? '1', line).map((track) => (columnWidth === null ? track : { unit: 'units', value: columnWidth }));
@@ -997,6 +1004,54 @@ export class MarkupSlide extends Slide {
     }
     const used = units.length ? Math.max(...columnOf) + 1 : 1;
     return { box: layoutBox(0, 0, Math.max(width, used * columnWidth + (used - 1) * gap), deepest), objects };
+  }
+
+  /**
+   * Lay out what a graph or a timeline made in its frame: the container's origin at the canvas's
+   * origin, `scale` to a unit. Its box holds its elements and the points its lines join, and knows
+   * where the origin is, by which the container is placed; its lines are drawn with the others of
+   * the slide (or the group), once it is placed, in its frame.
+   */
+  private async _frame(
+    spec: LayoutSpec, scope: { width: number; local: Map<string, Mobject> },
+    viewport: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null,
+  ): Promise<Arranged> {
+    const unit = numberValue(spec.attributes, 'scale', spec.line, 1) as number;
+    const frame: Frame = { x: 0, y: 0, unit };
+    const content = spec.members.filter((member) => !(member instanceof ElementSpec && (CONNECTIONS.has(member.kind) || ATTACHMENTS.has(member.kind))));
+    const own = new Map<string, Mobject>();
+    await this._layout(content, { left: 0, top: 0, width: scope.width, local: own, edges: false, frame }, viewport);
+    for (const [id, obj] of own) scope.local.set(id, obj);
+    const objects = [...new Set(own.values())];
+    const rects = objects.map((obj) => {
+      const [x, y] = obj.getCenter();
+      return { left: x - obj.getWidth() / 2, right: x + obj.getWidth() / 2, top: y + obj.getHeight() / 2, bottom: y - obj.getHeight() / 2 };
+    });
+    for (const member of spec.members) {
+      if (!(member instanceof ElementSpec && CONNECTIONS.has(member.kind))) continue;
+      for (const key of ['from', 'to']) {
+        const end = connectionEnd(member.attributes[key], member.line);
+        if (!Array.isArray(end)) continue;
+        const [x, y] = onCanvas(frame, end);
+        rects.push({ left: x, right: x, top: y, bottom: y });
+      }
+    }
+    const [left, right, top, bottom] = rects.length
+      ? [Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right)), Math.max(...rects.map((r) => r.top)), Math.min(...rects.map((r) => r.bottom))]
+      : [0, 0, 0, 0];
+    const box = layoutBox(left, top, right - left, top - bottom) as OriginMobject;
+    const center = box.getCenter();
+    box.markupOrigin = [-center[0], -center[1]];
+    for (const member of spec.members) if (member instanceof ElementSpec && CONNECTIONS.has(member.kind)) this._framed.set(member, { box, unit });
+    return { box, objects };
+  }
+
+  /** The frame a line of a graph or a timeline is drawn in, where its container stands now, or null for any other. */
+  private _frameOf(item: ElementSpec): Frame | null {
+    const held = this._framed.get(item);
+    if (!held) return null;
+    const [x, y] = anchorPoint(held.box, 'origin');
+    return { x, y, unit: held.unit };
   }
 
   /** The point a pinned group's origin stands at, on the canvas: its x and y, or what at= names, moved by dx and dy. */

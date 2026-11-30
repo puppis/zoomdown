@@ -30,8 +30,8 @@ This page is the short reference, one line per construct. [The markup language, 
 | `::: stack {direction, gap, align, wrap, placement} … :::` | one after another, down, right, up or left |
 | `::: columns {gap, align} ::: column {width} … ::: … :::` | columns side by side, each a flow of its own, `width` in units, `%` or `fr` |
 | `::: multicol {columns, gap, height, balance} … :::` | one flow cut into balanced columns |
-| `::: timeline {processes, length, width, spacing, x, y} … :::` | a space-time diagram: `p@1 -> q@3 "m"`, `q@2 "e"`, `p: name`, and elements naming points `p@t` ([Space-time diagrams](shapes.html#space-time-diagrams)) |
-| `::: graph {x, y, scale, labels} … :::` | nodes `A (x,y) [shape] ["label"]` and edges `A -> B "3"` ([Graphs](shapes.html#graphs)) |
+| `::: timeline {processes, length, width, spacing, a position} … :::` | a space-time diagram: `p@1 -> q@3 "m"`, `q@2 "e"`, `p: name`, and elements naming points `p@t` ([Space-time diagrams](shapes.html#space-time-diagrams)) |
+| `::: graph {a position, scale, labels} … :::` | nodes `A (x,y) [shape] ["label"]` and edges `A -> B "3"`, in the graph's frame ([Graphs](shapes.html#graphs), [the frame of a diagram](shapes.html#the-frame-of-a-diagram)) |
 | `<!-- … -->` | discarded |
 
 Attributes are space- or comma-separated `key=value` pairs; quoted values may contain spaces and

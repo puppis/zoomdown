@@ -291,7 +291,7 @@ the shape's color unless `label-color`/`sublabel-color` say otherwise; the shape
 whole and is what connections reach.
 
 `::: timeline {processes="p q" length=10}` draws a space-time diagram: a lifeline per process from
-`x`, `y` over `width` units, time flowing right or as `direction=left|down|up` says, `spacing`
+its origin over `width` units, time flowing right or as `direction=left|down|up` says, `spacing`
 apart (one gap or a list), names at their start (`$p$`, or a line
 `p: name`, none with `p:` or the block's `names=false`, `{length=9}` ending that lifeline);
 `lifeline-tip=true` ends the lifelines in a tip (sized from the whole lifeline, a line's width),
@@ -306,7 +306,11 @@ point (`A (0,0) [[icon: server]]`, a deck's own `[[process: value=1]]`, which se
 its `id`), and two arrows between the
 same nodes, one each way, bend apart when they are on screen together and neither curves by itself. `offset=` shifts any straight arrow or line sideways. The names a block's lines write are local to it:
 `#A` inside the block, `#block.A` outside (or a bare `#A` when one block alone on the slide has an
-`A`), so two graphs of a slide may share names. Lines end
+`A`), so two graphs of a slide may share names. Both blocks are containers: their lines' points
+stand in their frame, from the origin (a timeline's first lifeline at time 0, a graph's `(0,0)`,
+`scale` a graph's unit), and the block stands by its origin at `x`, `y`, or as any element is placed
+(`at=`, `below=#title`, the flow without a position); its box takes references (`below=#run`).
+Lines end
 with an optional `"label"`, bare style names and `{attributes}`; the parts are elements of the
 slide, styled by the roles `lifeline`, `process`, `message`, `event`, `node` and `edge`, unless
 the block names their classes (`node=place edge=arc`, `message=request`); `<role>_<attribute>` on

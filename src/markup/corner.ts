@@ -8,11 +8,15 @@
  * written, which is what the migration compares the rewritten deck with, and to the text of the
  * deck, which is what it writes. Only an element's own attributes are rewritten with it; the
  * numbers a style gives are rewritten where the style is written, in the slide's coordinates.
+ *
+ * A graph and a timeline became containers in the same release: what their lines write stands in
+ * their frame, from their origin (`x`, `y`, which they now always write) with `scale` to a unit,
+ * where it stood in their slide's or group's coordinates before.
  */
 import { resolveSize } from '../slides';
 import {
   ActionSpec, ATTACHMENTS, CodeSlideSpec, CONNECTIONS, ElementSpec, GroupSpec, IncludeSpec, LayoutSpec, NEIGHBORS, POSITION_REFERENCES,
-  SLIDE_CORNERS, TEXT_LIKE, styledKeys, type Attributes, type MarkupDocument, type SlideItem,
+  SLIDE_CORNERS, TEXT_LIKE, holdsFrame, styledKeys, type Attributes, type MarkupDocument, type SlideItem,
 } from './ast';
 
 /** What an element is, as far as its placement goes. */
@@ -36,8 +40,20 @@ export type Placed =
   /** Anything else: a shape, an image, an icon, a table, a chart, a deck's own directive. */
   | 'other';
 
-/** Where an element's coordinates are measured: a slide of this size, or the origin of a group (null). */
-export type Scope = readonly [number, number] | null;
+/**
+ * Where an element's coordinates are measured: a slide of this size, the origin of a group (null),
+ * or the frame of a graph or a timeline, its origin and unit given in the scope around it.
+ */
+export type Scope = readonly [number, number] | null | FrameScope;
+
+/** The frame of a graph or a timeline: its origin as written now in `outer`, and its unit there. */
+export interface FrameScope {
+  readonly outer: readonly [number, number] | null;
+  readonly origin: readonly [number, number];
+  readonly unit: number;
+}
+
+const isFrame = (scope: Scope): scope is FrameScope => scope !== null && !Array.isArray(scope);
 
 /** The anchor a text stood by at a point (`text-anchor`, `left-baseline` by default) and stands by now (`top-left` by default). */
 export interface TextAnchors {
@@ -56,8 +72,19 @@ export function written(value: number): string {
 }
 
 const numeric = (value: string | undefined): value is string => value !== undefined && value.trim() !== '' && Number.isFinite(Number(value));
-const toX = (scope: Scope, x: number) => (scope ? x + scope[0] / 2 : x);
-const toY = (scope: Scope, y: number) => (scope ? scope[1] / 2 - y : -y);
+const toX = (scope: Scope, x: number): number => {
+  if (isFrame(scope)) return (toX(scope.outer, x) - scope.origin[0]) / scope.unit;
+  return scope ? x + (scope as readonly [number, number])[0] / 2 : x;
+};
+const toY = (scope: Scope, y: number): number => {
+  if (isFrame(scope)) return (toY(scope.outer, y) - scope.origin[1]) / scope.unit;
+  return scope ? (scope as readonly [number, number])[1] / 2 - y : -y;
+};
+/** A step of `via=` (`+(x,y)`), y downward now, in the scope's unit. */
+const stepNow = (scope: Scope, x: number, y: number): [number, number] => {
+  const unit = isFrame(scope) ? scope.unit : 1;
+  return [x / unit, -y / unit];
+};
 
 /** A point `(x,y)` as written now, or null when it holds anything but two numbers. */
 function pointNow(scope: Scope, text: string): string | null {
@@ -98,7 +125,10 @@ function pointsNow(scope: Scope, value: string): string {
 function viaNow(scope: Scope, value: string): string {
   return value.replace(/(\+{0,2})\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)/g, (whole, steps: string, x: string, y: string) => {
     if (!numeric(x) || !numeric(y)) return whole;
-    if (steps) return `${steps}(${written(Number(x))},${written(-Number(y))})`;
+    if (steps) {
+      const [dx, dy] = stepNow(scope, Number(x), Number(y));
+      return `${steps}(${written(dx)},${written(dy)})`;
+    }
     return `(${written(toX(scope, Number(x)))},${written(toY(scope, Number(y)))})`;
   });
 }
@@ -172,10 +202,15 @@ export function formerPlacement(own: Attributes, styled: Attributes, placed: Pla
     if ('anchor' in own) changes.anchor = null;
     return changes;
   }
-  // A graph or a timeline started its coordinates at the slide's center by default, and an arc
-  // stood there: what was 0 is written.
-  if (placed === 'origin' || (placed === 'arc' && !('at' in all) && !relations)) {
-    // In a group 0 stays 0, the default still.
+  // A graph or a timeline started its coordinates at the slide's center by default: what was 0 is
+  // written, in a group too, since one without them flows now.
+  if (placed === 'origin') {
+    if (!('x' in all)) changes.x = written(toX(scope, 0));
+    if (!('y' in all)) changes.y = written(toY(scope, 0));
+    return changes;
+  }
+  // An arc stood there too: what was 0 is written (in a group 0 stays 0, the default still).
+  if (placed === 'arc' && !('at' in all) && !relations) {
     if (!('x' in all) && toX(scope, 0) !== 0) changes.x = written(toX(scope, 0));
     if (!('y' in all) && toY(scope, 0) !== 0) changes.y = written(toY(scope, 0));
     return changes;
@@ -280,6 +315,7 @@ export function formerAnimation(own: Attributes, target: AnimatedTarget | null, 
 
 /** How an element of a parsed document is placed. */
 export function placedOf(item: ElementSpec | IncludeSpec | CodeSlideSpec): Placed {
+  if (holdsFrame(item)) return 'origin';
   if (item instanceof IncludeSpec || item instanceof CodeSlideSpec || item instanceof LayoutSpec) return 'corner';
   if (item instanceof GroupSpec) return 'group';
   return placedByKind(item.kind);
@@ -346,10 +382,47 @@ export function formerDocument(document: MarkupDocument, defaultSize: readonly [
       }
     };
     visit(slide.items, size, true);
+    // What a graph or a timeline made, read in the slide's (or the group's) coordinates, stands in its frame now.
+    const framed = (items: readonly SlideItem[]): void => {
+      for (const item of items) {
+        if (item instanceof GroupSpec) framed(item.items);
+        if (!holdsFrame(item)) continue;
+        const container = item as LayoutSpec;
+        const frame: FrameScope = {
+          outer: null,
+          origin: [Number(container.attributes.x ?? 0), Number(container.attributes.y ?? 0)],
+          unit: Number(container.attributes.scale ?? 1),
+        };
+        for (const member of container.members) if (member instanceof ElementSpec) applyChanges(member.attributes, inFrame(member.attributes, frame));
+      }
+    };
+    framed(slide.items);
     for (const item of slide.items) {
       if (item instanceof ActionSpec && item.action === 'animate') applyChanges(item.attributes, formerAnimation({ ...item.attributes }, targets.get(item.target) ?? null, size, anchors));
     }
   }
+}
+
+/**
+ * The numbers of an element written in a scope's coordinates as now (its slide's or its group's), in
+ * a frame of that scope: its points less the frame's origin, over its unit.
+ */
+function inFrame(attributes: Attributes, frame: FrameScope): Changes {
+  const changes: Changes = {};
+  const local = (x: number, y: number): [number, number] => [(x - frame.origin[0]) / frame.unit, (y - frame.origin[1]) / frame.unit];
+  const point = (text: string): string => text.replace(/(\+{0,2})\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)/g, (whole, steps: string, x: string, y: string) => {
+    if (!numeric(x) || !numeric(y)) return whole;
+    const [a, b] = steps ? [Number(x) / frame.unit, Number(y) / frame.unit] : local(Number(x), Number(y));
+    return `${steps}(${written(a)},${written(b)})`;
+  });
+  if (numeric(attributes.x)) changes.x = written(local(Number(attributes.x), 0)[0]);
+  if (numeric(attributes.y)) changes.y = written(local(0, Number(attributes.y))[1]);
+  for (const key of ['at', 'from', 'to', 'points', 'via']) {
+    if (!(key in attributes)) continue;
+    const now = point(attributes[key]);
+    if (now !== attributes[key]) changes[key] = now;
+  }
+  return changes;
 }
 
 // The text of a deck.
@@ -783,6 +856,23 @@ export function formerText(lines: string[], context: TextContext): string[] {
             context.count('coordinates from the top-left corner');
           }
         }
+        // What its lines write stands in its frame now: from its origin as written now, `scale` to a unit.
+        const list = /\{(.*)\}\s*$/.exec(out[index]);
+        const { own, classes } = listAttributes(list ? list[1] : '');
+        const styled = styledOf(styles, [kind], classes);
+        const styledNow = styledNumbers(styled, Object.keys(styled), context.defaultSize);
+        const value = (key: string): number | null => {
+          if (numeric(own[key])) return Number(own[key]);
+          const now = styledNow[key];
+          if (typeof now === 'string' && numeric(now)) return Number(now);
+          return numeric(styled[key]) ? Number(styled[key]) : null;
+        };
+        const outer = isFrame(open.scope) ? open.scope.outer : open.scope;
+        entry.scope = {
+          outer,
+          origin: [value('x') ?? toX(outer, 0), value('y') ?? toY(outer, 0)],
+          unit: kind === 'graph' ? value('scale') ?? 1 : 1,
+        };
       } else if (kind === 'snippet') {
         const shared = snippetSizes.get(opening[4] ?? '');
         const size = shared && shared !== 'deck' ? (shared.split('x').map(Number) as [number, number]) : context.defaultSize;

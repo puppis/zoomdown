@@ -330,7 +330,7 @@ rewrites of former spellings recognize what they rewrite, so they always run (D1
 | B (done) | Containers (§2, §3): one container model in parser and layout; lexical scope; member steps; includes and actions inside containers; `scale` | large | high (layout, camera into moving frames) | layout dumps before/after on every deck; render speed A/B of the tour |
 | C (done) | Layouts (§4): `stack`, `grid`, `columns`, `multicol`, `%` and `fr`; `align` on top; `tiles` migrated to `grid` | large | medium | new tests per layout; the 14 tiles migrated with layout dumps before/after; other decks unchanged |
 | D (done) | Components (§6), snippets migrated | medium | medium | migration by parse equivalence |
-| E | graph, timeline as generated containers (§7) | medium | medium | layout dumps of the 126 diagrams |
+| E (done) | graph, timeline as generated containers (§7) | medium | medium | layout dumps of the 126 diagrams |
 | F (done) | Coordinates (§8): the origin at the top-left corner with y downward, one rule for a missing axis, the top-left anchor; `zoomdown migrate --from` | large | medium (every coordinate of every deck is rewritten) | layout dumps identical on every deck, the tour and the document; the migration's parse check |
 
 A first: it is mechanical, it shrinks what later phases must handle, and the decks move once.
@@ -396,6 +396,35 @@ expects them and a migrated snippet expands to the very text it did. What makes 
 
 Not done: an unknown argument is not an error naming the component (it goes on the element, whose
 checks name it), and components are expanded before parsing rather than parsed.
+
+E was built on 2026-11-30, after D, on the model of the layout containers rather than of groups:
+a graph or a timeline is an undrawn `LayoutSpec` (`graph`, `timeline`: `FRAME_KINDS`, `holdsFrame`)
+written after the lines it made, which stay elements of the slide with their steps, their order
+and so their animations and depths unchanged. What it adds:
+
+- A frame: its lines' points are measured from its origin (a graph's `(0,0)`, a timeline's first
+  lifeline at time 0), `scale` a graph's unit (a `Frame` has a `unit` now, which `onCanvas`,
+  `canvasAxis` and `viaPoints` apply), so the generator writes a node's own point and `p@t` the
+  frame's, and any element written in the block reads its coordinates there too.
+- Placement as any element's: `x`, `y` place the origin (anchor `origin`, as a group's), `at=` and
+  relative references place it, and without a position it flows (`_frame` lays the lines out at
+  the canvas's origin; the box holds them and the points the lines join, and remembers the origin).
+  Placed by a point it is a drawing beside the flow, as before (not one of `FLOW_BLOCKS`).
+- Its lines (edges, messages, lifelines) are drawn with the slide's or the group's connections,
+  after placement, in the frame where the container then stands (`_frameOf`), so bridges, blob
+  edges and connections between two diagrams are as before.
+- References: `#graph-215` (or its `#id`) is the container's box, `#LAST` right after the block
+  names it, a reference to what any layout container holds waits for the container, and a
+  directive aimed at it is refused (it is not drawn).
+
+`zoomdown migrate --from 0.8.22` now writes a graph's or a timeline's `x` and `y` in a group too
+(it would flow without them) and the points its lines write in its frame (`FrameScope` in
+corner.ts; the check reads the former document's lines in their frames, `inFrame`). The Teaching
+decks, already in corner coordinates, were brought there by a one-off script: 23 graphs without a
+position got `x=0 y=0`, and 44 lines of diagrams moved the points they write into their frames
+(rounded to three decimals in 4 scaled graphs). Their layout dumps are identical but for points within
+0.001. Not done: a container's box ignores its lines' labels and curves, and a member may not
+reference what is outside the container (a line between two diagrams may).
 
 F touches where placement reads its numbers, not the container model, so it can come before or
 after B. It was built on 2026-11-30, after A and C: scopes carry a frame (`slideFrame`,

@@ -164,3 +164,63 @@ describe('migrating coordinates', () => {
     near(center(element(now, 'd')), [0, 0]);
   });
 });
+
+describe('migrating a graph and a timeline, containers since', () => {
+  const OLD = [
+    '::: slide {#s}',
+    '::: graph {#g x=-4 y=1 scale=2}',
+    'A (0,0)',
+    'B (1,1)',
+    'A -> B {via="(-3,2) +(1,1)"}',
+    '[[line: (-4,1) -> (-2,1), #l]]',
+    '[label]{#t at=center:(0,3)}',
+    ':::',
+    '::: group {#G x=1 y=0}',
+    '::: graph {#h}',
+    'C (0,0)',
+    ':::',
+    '::: timeline {#tl processes="p" length=4 x=-1 y=-2}',
+    'p@1',
+    '[[line: (0,-2) -> (2,-2), #mark]]',
+    ':::',
+    ':::',
+    ':::',
+  ].join('\n');
+
+  it('writes the lines\' coordinates in the frame, from its origin and over its scale', () => {
+    const { text } = migrateMarkup(OLD, { from: '0.8.22' });
+    expect(text).toContain('::: graph {#g x=4 y=3.5 scale=2}');
+    expect(text).toContain('B (1,-1)');
+    // A point of the slide now one of the frame; a step only turns downward, in the frame's unit.
+    expect(text).toContain('A -> B {via="(0.5,-0.5) +(0.5,-0.5)"}');
+    expect(text).toContain('[[line: (0,0) -> (1,0), #l]]');
+    expect(text).toContain('[label]{#t at=center:(2,-1)}');
+    // In a group as at the top level, a graph writes its origin, since it would flow without one.
+    expect(text).toContain('::: graph {#h x=0 y=0}');
+    expect(text).toContain('::: timeline {#tl processes="p" length=4 x=-1 y=2}');
+    expect(text).toContain('[[line: (1,0) -> (3,0), #mark]]');
+  });
+
+  it('reads as the deck read before', async () => {
+    const disk = new Map<string, string>([['/d/slides.zd', OLD]]);
+    const files = {
+      read: async (path: string) => disk.get(path) as string,
+      write: async (path: string, text: string) => { disk.set(path, text); },
+      join: (base: string, path: string) => `${base}/${path}`,
+      dirname: (path: string) => path.slice(0, path.lastIndexOf('/')),
+    };
+    const report = await migrateFiles(['/d/slides.zd'], files, true, '0.8.22');
+    expect(report.decks).toEqual([{ path: '/d/slides.zd', error: null }]);
+  });
+
+  it('renders the migrated deck where the old one drew it', async () => {
+    const now = await slide('', migrateMarkup(OLD, { from: '0.8.22' }).text.split('\n').slice(1, -1).join('\n'));
+    // The old engine: A at (-4, 1), B at (-2, 3); the line from (-4, 1) to (-2, 1).
+    near(center(element(now, 'g.A')), [-4, 1]);
+    near(center(element(now, 'g.B')), [-2, 3]);
+    near([left(element(now, 'g.l')), right(element(now, 'g.l')), top(element(now, 'g.l'))], [-4, -2, 1]);
+    // C at the group's origin, (1, 0); the mark from (1, -2) to (3, -2) as the group drew it.
+    near(center(element(now, 'G.h.C')), [1, 0]);
+    near([left(element(now, 'G.tl.mark')), top(element(now, 'G.tl.mark'))], [1, -2]);
+  });
+});

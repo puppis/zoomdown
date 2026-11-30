@@ -145,7 +145,7 @@ those of each of its rows that writes none, so `::: align {step=+}` reveals them
 A (0,0)
 B (2,0)
 A -> B
-[x]{at=center:(9,3.5)}
+[x]{at=center:(1,-1)}
 :::
 ```
 

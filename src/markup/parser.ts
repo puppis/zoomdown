@@ -15,7 +15,7 @@ import {
   LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
-  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LAYOUT_KINDS, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
+  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LAYOUT_KINDS, FRAME_PLACEMENT, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
   type CellAlignment,
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
@@ -811,8 +811,8 @@ export class MarkupParser {
    */
   private static _drawingAttrs(attrs: Attributes, allowed: string[], what: string, line: number, roles: string[]): void {
     for (const key of Object.keys(attrs)) {
-      if (allowed.includes(key) || roles.includes(key) || roles.some((role) => key.startsWith(`${role}_`) && key.length > role.length + 1)) continue;
-      throw new MarkupError(`A ${what} takes ${allowed.join(', ')}, the classes of its ${roles.join(', ')} parts and their attributes (${roles[0]}_…), not ${shownName(key)}=`, line);
+      if (allowed.includes(key) || FRAME_PLACEMENT.includes(key) || roles.includes(key) || roles.some((role) => key.startsWith(`${role}_`) && key.length > role.length + 1)) continue;
+      throw new MarkupError(`A ${what} takes a position (x, y, at=, below=…), ${allowed.join(', ')}, the classes of its ${roles.join(', ')} parts and their attributes (${roles[0]}_…), not ${shownName(key)}=`, line);
     }
     if (attrs.hide === '+') throw new MarkupError(`hide=+ counts from an element's own step: give the ${what} hide=N`, line);
     if ('id' in attrs && !IDENTIFIER.test(attrs.id)) throw new MarkupError(`Invalid ${what} ID ${JSON.stringify(attrs.id)}`, line);
@@ -851,7 +851,7 @@ export class MarkupParser {
    */
   private _timeline(body: string[], line: number, attrs: Attributes, prefix: string): SlideItem[] {
     attrs = this._blockStyles(attrs, 'timeline', line);
-    MarkupParser._drawingAttrs(attrs, ['id', 'processes', 'length', 'width', 'spacing', 'direction', 'names', 'x', 'y', 'step', 'hide'], 'timeline', line, ['lifeline', 'process', 'message', 'event']);
+    MarkupParser._drawingAttrs(attrs, ['processes', 'length', 'width', 'spacing', 'direction', 'names', 'step', 'hide'], 'timeline', line, ['lifeline', 'process', 'message', 'event']);
     if ('names' in attrs && !['true', 'false'].includes(attrs.names)) throw new MarkupError('names must be true or false', line);
     // What the block passes that is no attribute of a part: lifelines ending in a tip, events without dots.
     const tip = attrs.lifeline_tip;
@@ -871,9 +871,12 @@ export class MarkupParser {
     const span = (length ?? width) as number;
     const extent = (width ?? length) as number;
     if (!(span > 0 && extent > 0)) throw new MarkupError("A timeline's length and width must be positive", line);
-    const x0 = numberValue(attrs, 'x', line, 0) as number;
-    const y0 = numberValue(attrs, 'y', line, 0) as number;
-    // Time flows right (the default), left, down or up from x, y, the start of the first lifeline;
+    // Its points are its frame's, from its origin (from its slide's or its group's, in a deck read as
+    // it was written before the timeline was a container, to migrate it).
+    const legacy = writtenBefore(MEANING_CHANGES.cornerCoordinates);
+    const x0 = legacy ? (numberValue(attrs, 'x', line, 0) as number) : 0;
+    const y0 = legacy ? (numberValue(attrs, 'y', line, 0) as number) : 0;
+    // Time flows right (the default), left, down or up from the origin, the start of the first lifeline;
     // the lifelines follow one another across it, `spacing` apart: one gap, or one per pair.
     const direction = attrs.direction ?? 'right';
     if (!['right', 'left', 'down', 'up'].includes(direction)) throw new MarkupError('direction must be right, left, down or up', line);
@@ -886,7 +889,7 @@ export class MarkupParser {
     const number = (value: number) => String(Number(value.toFixed(9)));
     // y grows downward (upward in a deck read as it was written before coordinates started at the
     // top-left corner, to migrate it).
-    const down = writtenBefore(MEANING_CHANGES.cornerCoordinates) ? -1 : 1;
+    const down = legacy ? -1 : 1;
     const at = (process: string, time: number): [number, number] => {
       const along = (time * extent) / span;
       const across = offsets[processes.indexOf(process)];
@@ -1027,22 +1030,43 @@ export class MarkupParser {
     });
     MarkupParser._localize(items, base);
     this._stepBlock(items, attrs, line);
-    return items;
+    return [...items, this._frameContainer(base, 'timeline', items, attrs, line)];
+  }
+
+  /**
+   * The container a graph or a timeline is, written after the lines it made: placed by its origin
+   * as any element is (at `x`, `y`, `at=`, against elements, or in the flow), it holds them in its
+   * frame. What it keeps of the block's attributes is its position, and a graph's `scale`.
+   */
+  private _frameContainer(id: string, kind: 'graph' | 'timeline', items: SlideItem[], attrs: Attributes, line: number): LayoutSpec {
+    const kept = new Set(LAYOUT_ATTRS[kind]);
+    kept.delete('id');
+    const placement: Attributes = {};
+    for (const [key, value] of Object.entries(attrs)) if (kept.has(key)) placement[key] = value;
+    const spec = new LayoutSpec(id, kind, placement, line);
+    spec.members = items;
+    for (const item of items) LAYOUT_HOLDER.set(item, spec);
+    return spec;
   }
 
   /**
    * A graph, `::: graph {x y scale}`: line by line, nodes (`A (x,y)`, a circle unless a shape
    * follows, `"label"` written in it, or its name with `labels=true`), edges (`A -> B "3"`, `--`
-   * for a line) and any element. A node's position is `x`, `y` plus `scale` times its own; its name
-   * is its id, which edges and any element may name.
+   * for a line) and any element. Its coordinates are its frame's: from its origin, where `x`, `y`
+   * (or any position) put it, `scale` to a unit; a node's name is its id, which edges and any
+   * element may name.
    */
   private _graph(body: string[], line: number, attrs: Attributes, prefix: string): SlideItem[] {
     attrs = this._blockStyles(attrs, 'graph', line);
-    MarkupParser._drawingAttrs(attrs, ['id', 'x', 'y', 'scale', 'labels', 'step', 'hide'], 'graph', line, ['node', 'edge']);
+    MarkupParser._drawingAttrs(attrs, ['scale', 'labels', 'step', 'hide'], 'graph', line, ['node', 'edge']);
     if ('labels' in attrs && !['true', 'false'].includes(attrs.labels)) throw new MarkupError('labels must be true or false', line);
-    const x0 = numberValue(attrs, 'x', line, 0) as number;
-    const y0 = numberValue(attrs, 'y', line, 0) as number;
-    const scale = numberValue(attrs, 'scale', line, 1) as number;
+    if (!((numberValue(attrs, 'scale', line, 1) as number) > 0)) throw new MarkupError("A graph's scale must be positive", line);
+    // A node's point is its frame's: the container scales it (in a deck read as it was written before
+    // the graph was a container, to migrate it, it is the slide's or the group's, x, y plus scale times its own).
+    const legacy = writtenBefore(MEANING_CHANGES.cornerCoordinates);
+    const x0 = legacy ? (numberValue(attrs, 'x', line, 0) as number) : 0;
+    const y0 = legacy ? (numberValue(attrs, 'y', line, 0) as number) : 0;
+    const scale = legacy ? (numberValue(attrs, 'scale', line, 1) as number) : 1;
     const number = (value: number) => String(Number(value.toFixed(9)));
     const base = `${prefix}${attrs.id ?? `graph-${line}`}`;
     // A node, named or not (a lattice point needs no name), and an edge whose ends may name anchors.
@@ -1103,7 +1127,7 @@ export class MarkupParser {
     });
     MarkupParser._localize(items, base);
     this._stepBlock(items, attrs, line);
-    return items;
+    return [...items, this._frameContainer(base, 'graph', items, attrs, line)];
   }
 
   private _body(lines: string[], firstLine: number, prefix = '', within: string | null = null): SlideItem[] {
@@ -1245,6 +1269,8 @@ export class MarkupParser {
           const attrs = drawing[2] ? parseAttributes(drawing[2], line) : {};
           const inside = insideFence(lines, index, end);
           items.push(...(drawing[1] === 'timeline' ? this._timeline(inside, line, attrs, prefix) : this._graph(inside, line, attrs, prefix)));
+          // The container is not numbered among the elements: what follows keeps its number.
+          containers += 1;
           index = end + 1;
           continue;
         }

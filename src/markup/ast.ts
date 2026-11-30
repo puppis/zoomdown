@@ -183,7 +183,19 @@ export class ElementSpec {
 export type CellAlignment = 'left' | 'center' | 'right';
 
 /** The layout containers: each places what it holds, which stays an element of its slide (or group). */
-export const LAYOUT_KINDS = new Set(['grid', 'stack', 'columns', 'column', 'multicol']);
+export const LAYOUT_KINDS = new Set(['grid', 'stack', 'columns', 'column', 'multicol', 'graph', 'timeline']);
+
+/**
+ * The containers that generate what they hold (`::: graph`, `::: timeline`) and hold it in a frame of
+ * their own: their lines' coordinates start at the container's origin (its `x`, `y`), `scale` to a
+ * unit for a graph, and the container is placed by that origin, as a group is.
+ */
+export const FRAME_KINDS = new Set(['graph', 'timeline']);
+
+/** Whether an item is a container with a frame of its own (a graph, a timeline). */
+export function holdsFrame(item: unknown): boolean {
+  return item instanceof LayoutSpec && FRAME_KINDS.has(item.kind);
+}
 
 /**
  * A layout container (`::: grid`, `::: stack`, `::: columns` and its `::: column`s, `::: multicol`):
@@ -506,12 +518,17 @@ export const GROUP_ATTRS = new Set([
 ]);
 /** Attributes of the layout containers: a position and a width for the container, its steps for what it holds, and its own. */
 const LAYOUT_PLACEMENT = ['id', 'x', 'y', 'width', 'anchor', 'dx', 'dy', 'at', 'class', 'buff', ...POSITION_REFERENCES];
+/** How a graph or a timeline is placed: by its origin, at a point, against elements or in the flow. */
+export const FRAME_PLACEMENT = ['id', 'x', 'y', 'anchor', 'dx', 'dy', 'at', 'buff', ...POSITION_REFERENCES];
 export const LAYOUT_ATTRS: Record<string, Set<string>> = {
   grid: new Set([...LAYOUT_PLACEMENT, 'columns', 'column_width', 'gap', 'column_gap', 'row_gap', 'align', 'justify']),
   stack: new Set([...LAYOUT_PLACEMENT, 'direction', 'gap', 'align', 'wrap']),
   columns: new Set([...LAYOUT_PLACEMENT, 'gap', 'align']),
   column: new Set(['id', 'class', 'width']),
   multicol: new Set([...LAYOUT_PLACEMENT, 'columns', 'gap', 'height', 'balance']),
+  // What a graph or a timeline keeps once its lines are made: its position, and a graph's unit.
+  graph: new Set([...FRAME_PLACEMENT, 'scale']),
+  timeline: new Set(FRAME_PLACEMENT),
 };
 /** What a container places for its members: they take none of it themselves. */
 export const PLACED_BY_LAYOUT = new Set(['x', 'y', 'at', 'anchor', ...POSITION_REFERENCES]);
@@ -703,6 +720,8 @@ export function styleRoles(item: ElementSpec | IncludeSpec | CodeSlideSpec): str
 
 /** The style roles of an element by its kind. */
 function kindRoles(item: ElementSpec): string[] {
+  // A graph's or a timeline's style went to the lines it made.
+  if (holdsFrame(item)) return [];
   if (item.kind === 'text') return item.level ? ['heading', `h${item.level}`] : ['body'];
   if (SHAPES.has(item.kind)) return ['shape', item.kind];
   if (item.kind === 'icon') return ['shape', 'icon', `icon-${item.source}`];

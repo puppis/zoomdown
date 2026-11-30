@@ -31,7 +31,7 @@ import { VideoClip } from '../video';
 import { IframeHost } from './iframe';
 import {
   ALIGNMENTS, BRACE_SIDES, CONNECTIONS, GROUP_ANCHORS, NEIGHBORS, POSITION_REFERENCES, SHAPES, TEXT_ANCHORS, TEXT_LIKE, VIDEO_EXTENSIONS,
-  ElementSpec, CodeSlideSpec, GroupSpec, IncludeSpec, InlineSpan, LayoutSpec, MarkupError, TableSpec, type AtExpression, attachmentReferences, attachmentTargets, connectionEnd, endpoint, gradientColor, numberValue, parseAt, parseColor, SLIDE_CORNERS, textReference,
+  ElementSpec, CodeSlideSpec, GroupSpec, IncludeSpec, InlineSpan, LayoutSpec, MarkupError, TableSpec, holdsFrame, type AtExpression, attachmentReferences, attachmentTargets, connectionEnd, endpoint, gradientColor, numberValue, parseAt, parseColor, SLIDE_CORNERS, textReference,
   polylinePoints, span,
 } from './ast';
 import { MarkupParser } from './parser';
@@ -224,6 +224,8 @@ export function sketchOptions(
 export interface Frame {
   readonly x: number;
   readonly y: number;
+  /** How long its unit is on the canvas: a graph's `scale`, 1 elsewhere. */
+  readonly unit?: number;
 }
 
 /** The frame of a group or a cell: its own origin, where its flow starts. */
@@ -236,7 +238,8 @@ export function slideFrame(width: number, height: number): Frame {
 
 /** A point of a scope, (x, y) with y downward, where it stands on the canvas. */
 export function onCanvas(frame: Frame, point: readonly number[]): [number, number, number] {
-  return [frame.x + point[0], frame.y - point[1], 0];
+  const unit = frame.unit ?? 1;
+  return [frame.x + unit * point[0], frame.y - unit * point[1], 0];
 }
 
 /** The points of a polyline or a polygon, on the canvas. */
@@ -289,7 +292,7 @@ function sketchShape(element: ElementSpec, crisp: VMobject, options: SketchOptio
 export function elementAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, textAnchor = 'top-left'): string {
   const explicit = item.attributes.anchor;
   if (explicit) return explicit;
-  if (item instanceof GroupSpec) return 'origin';
+  if (item instanceof GroupSpec || holdsFrame(item)) return 'origin';
   if (item instanceof ElementSpec && item.kind === 'arc') return 'center';
   return item instanceof ElementSpec && TEXT_LIKE.has(item.kind) ? textAnchor : 'top-left';
 }
@@ -301,7 +304,7 @@ export function elementAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, t
 export function centeredAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, textAnchor = 'top-left'): string {
   const explicit = item.attributes.anchor;
   if (explicit) return explicit;
-  if (item instanceof GroupSpec) return 'origin';
+  if (item instanceof GroupSpec || holdsFrame(item)) return 'origin';
   if (standsByCorner(item)) return 'top-left';
   return item instanceof ElementSpec && TEXT_LIKE.has(item.kind) ? textAnchor : 'center';
 }
@@ -633,7 +636,8 @@ export function placeRelative(
 
 /** One coordinate of a scope (axis 0 for x, 1 for y, which grows downward) on the canvas. */
 export function canvasAxis(frame: Frame, axis: 0 | 1, value: number): number {
-  return axis === 0 ? frame.x + value : frame.y - value;
+  const unit = frame.unit ?? 1;
+  return axis === 0 ? frame.x + unit * value : frame.y - unit * value;
 }
 
 /** What a renderer is made with: the layout, the document's base path, macros, preloaded assets, and the deck's library folders and modules. */
@@ -1903,7 +1907,7 @@ function curvePath(element: ElementSpec, source: Mobject | null, target: Mobject
     return new Spline([loopCubic(from, to, out, into, reach)]);
   }
   // The points of via= are the scope's, y downward, as a step from the point before is.
-  const curve = new Spline(throughPoints([a, ...viaPoints(attrs.via, a, [frame.x, frame.y], -1), b]));
+  const curve = new Spline(throughPoints([a, ...viaPoints(attrs.via, a, [frame.x, frame.y], -1, frame.unit ?? 1), b]));
   let from = 0;
   let to = curve.length;
   if (source && !anchoredStart) {

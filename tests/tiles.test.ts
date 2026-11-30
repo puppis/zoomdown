@@ -42,7 +42,7 @@ describe('a row of tiles', () => {
   });
 
   it('passes over what does not flow, as a label placed over the tiles (rule E)', () => {
-    const list = items('[[include: #a x=-6 y=2 width=3]]\n\n[Phase 1]{#p1 x=-6 y=3}\n\n[[circle: #c x=0 y=0 radius=0.2]]\n\n[mark]{#m at=bottom:#a.top}\n\n[[include: #b]]\n\n::: graph\nA (5,5)\n:::\n\n[[include: #c]]');
+    const list = items('[[include: #a x=-6 y=2 width=3]]\n\n[Phase 1]{#p1 x=-6 y=3}\n\n[[circle: #c x=0 y=0 radius=0.2]]\n\n[mark]{#m at=bottom:#a.top}\n\n[[include: #b]]\n\n::: graph {x=0 y=0}\nA (5,5)\n:::\n\n[[include: #c]]');
     expect(include(list, 'b').attributes['right-of']).toBe('#a');
     expect(include(list, 'c').attributes['right-of']).toBe('#b');
   });
