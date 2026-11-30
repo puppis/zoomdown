@@ -556,8 +556,9 @@ export async function slajdomatDeck(options: SlajdomatDeckOptions): Promise<Reso
       // Slajdomat comes back to the parent after a child, also between two children, unless the
       // next child is merged with it: then the camera goes from one to the other in one click.
       const next = slide.events[index + 1];
-      const returnToParent = !(next?.merged && next.type === 'child');
-      slide.addChild(child, { ...(box ?? { center: [0, 0, 0], width: SLIDE_WIDTH / 4 }), returnToParent });
+      // Back to the parent after the child, unless the next event goes straight on to a sibling.
+      const returns = !(next?.merged && next.type === 'child');
+      slide.addChild(child, { ...(box ?? { center: [0, 0, 0], width: SLIDE_WIDTH / 4 }), ...(returns ? { forceReturn: true } : { skipReturn: true }) });
       slide.childSlides.set(event, child);
     }
     return slide;
