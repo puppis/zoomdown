@@ -20,7 +20,7 @@ import {
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
   RELATIVE_STEP, type StepMode,
-  elementStep, hasSeparator, numberValue, parseAt, SLIDE_EDGES, BOX_ANCHORS, slidePart, parseAttributes, parseColor, parseTremble, polylinePoints, positionOrder, shownName, span, stepValue, textReference,
+  elementStep, hasSeparator, numberValue, parseAt, SLIDE_CORNERS, SLIDE_EDGES, BOX_ANCHORS, slidePart, parseAttributes, parseColor, parseTremble, polylinePoints, positionOrder, shownName, span, stepValue, textReference,
 } from './ast';
 
 type Env = { line?: number };
@@ -1678,6 +1678,8 @@ export class ASTTransformer {
             applyStyles(item, styles);
             resolveLast(item, last, where);
             ASTTransformer._fit(item);
+            // A child's view stood by its center once: read so, to migrate, where it gives a position of its own.
+            if (readingLegacy()) ASTTransformer._formerCenter(item.attributes, item.line);
             if (item instanceof IncludeSpec && before instanceof IncludeSpec && !LAYOUT_HOLDER.has(item)) ASTTransformer._row(item, before);
             before = item;
             previous = this._sequence(item, previous);
@@ -1685,7 +1687,13 @@ export class ASTTransformer {
             // An include is referenced by the id of the slide it includes.
             if (item instanceof IncludeSpec) last = item.target;
           } else if (scope) throw new MarkupError('Groups cannot contain directives', item.line);
-          else previous = this._sequence(item, previous);
+          else {
+            // An include was animated by its center once: read so, to migrate, where the animation places it.
+            if (readingLegacy() && item instanceof ActionSpec && item.action === 'animate' && slide.items.some((other) => other instanceof IncludeSpec && other.target === item.target)) {
+              ASTTransformer._formerCenter(item.attributes, item.line);
+            }
+            previous = this._sequence(item, previous);
+          }
         }
       };
       visit(slide.items, '');
@@ -2255,6 +2263,27 @@ export class ASTTransformer {
    * by a direction or flowing down, `dx` and `dy` only on one placed at all. Only the attributes
    * written on the element itself can conflict.
    */
+  /**
+   * An include (or an animation of one) placed by `x`, `y` or `at=` without an anchor of its own
+   * stood by its center before its top-left corner became its default; read to migrate, it says so
+   * as the migration writes it: `x=1 y=2` as `at=center:(1,2)`, `at=(1,2)` as `at=center:(1,2)`,
+   * `at=#a` as `at=center:#a`, and one coordinate beside a relative placement with `anchor=center`.
+   * At a corner of the slide (`at=#TOPLEFT`) it stood by that corner.
+   */
+  static _formerCenter(attrs: Attributes, line: number): void {
+    if ('anchor' in attrs) return;
+    if ('at' in attrs) {
+      const at = parseAt(attrs.at, line);
+      if (!at.anchor && !('id' in at.target && at.target.id in SLIDE_CORNERS)) attrs.at = `center:${attrs.at}`;
+      return;
+    }
+    if ('x' in attrs && 'y' in attrs && !Object.keys(attrs).some((key) => POSITION_REFERENCES.has(key))) {
+      attrs.at = `center:(${attrs.x},${attrs.y})`;
+      delete attrs.x;
+      delete attrs.y;
+    } else if ('x' in attrs || 'y' in attrs) attrs.anchor = 'center';
+  }
+
   private static _fit(item: ElementSpec | IncludeSpec | CodeSlideSpec): void {
     const attrs = item.attributes;
     const styled = styledKeys(item);

@@ -3,8 +3,8 @@
  * form of the relative placements (`below:#a`), attribute names with underscores (`font_size=`),
  * `return-to-parent`, `[[move_along: …]]` and `[[skip_next: …]]`, rates with underscores,
  * `style="color: …"`, `[[subslide: …]]`, targets written without `#`, a span inside text carrying a
- * block's attributes, `::: element` around anything but a table, `::: tiles` (now a `::: grid`), and
- * settings written in camelCase.
+ * block's attributes, `::: element` around anything but a table, `::: tiles` (now a `::: grid`), an
+ * include that stood by its center (`at=center:(x,y)` now), and settings written in camelCase.
  * Each deck is then read before (its former spellings read in legacy mode) and after (strictly):
  * both readings must make the same document, or nothing is written.
  */
@@ -153,6 +153,8 @@ export function migrateMarkup(text: string, options: { styles?: StyleSheet } = {
     body = text.slice(matter[0].length);
   }
   const lines = body.split('\n');
+  // The slides the file includes, which an animation names as it names an element.
+  const included = new Set([...body.matchAll(/\[\[(?:include:\s*#|pdf:[^\]]*#)([\w.-]+)/g)].map((match) => match[1]));
   const out: string[] = [];
   let fence: string | null = null;
   let math = false;
@@ -192,7 +194,7 @@ export function migrateMarkup(text: string, options: { styles?: StyleSheet } = {
       out.push(rewrite(line, /(?<=[\s:])([a-z]+[A-Z][A-Za-z]*)(?==)/g, (name) => settingName(name), 'settings with hyphens', counter));
       continue;
     }
-    out.push(markupLine(line, counter));
+    out.push(includeAnchor(markupLine(line, counter), counter, options.styles ?? {}, included));
   }
   return { text: front + tilesBlocks(elementBlocks(out, counter), counter, options.styles ?? {}).join('\n'), changes: counter.changes };
 }
@@ -252,6 +254,53 @@ function tilesBlocks(lines: string[], counter: Counter, styles: StyleSheet): str
     counter.add('tiles is a grid');
   }
   return out;
+}
+
+/**
+ * The attributes of an include (or of an animation of one) placed by `x`, `y` or `at=` without an
+ * anchor of its own, which stood by its center before its top-left corner became its default,
+ * written to say so: `x=1 y=2` as `at=center:(1,2)`, `at=(1,2)` as `at=center:(1,2)`, `at=#a` as
+ * `at=center:#a`, one coordinate beside a relative placement with `anchor=center`; null when it
+ * needs nothing (an anchor of its own or from a class, `at=#TOPLEFT` and the other corners).
+ */
+function formerCenter(list: string, styles: StyleSheet, separator: string): string | null {
+  const token = (key: string) => new RegExp(`(?<![\\w.-])${key}=(\\([^)]*\\)|"[^"]*"|[^\\s,\\]]+)`).exec(list);
+  if (token('anchor')) return null;
+  for (const match of list.matchAll(/(?:^|[\s,])\.([A-Za-z_][\w-]*)/g)) if (styles[match[1]]?.anchor !== undefined) return null;
+  const at = token('at');
+  if (at) {
+    if (/^[a-z-]+:/.test(at[1]) || /^#(?:TOPLEFT|TOPRIGHT|BOTTOMLEFT|BOTTOMRIGHT)$/.test(at[1])) return null;
+    return `${list.slice(0, at.index)}at=center:${at[1]}${list.slice(at.index + at[0].length)}`;
+  }
+  const [x, y] = [token('x'), token('y')];
+  if (!x && !y) return null;
+  if (x && y && !new RegExp(`(?<![\\w.-])${RELATIVE}=`).test(list)) {
+    const [first, second] = x.index < y.index ? [x, y] : [y, x];
+    // The later one goes with the space or comma before it; the earlier one becomes the point.
+    const before = /(?:\s*,\s*|\s+)$/.exec(list.slice(0, second.index))?.[0] ?? '';
+    const cut = second.index - before.length;
+    const kept = `${list.slice(0, cut)}${list.slice(second.index + second[0].length)}`;
+    return `${kept.slice(0, first.index)}at=center:(${x[1]},${y[1]})${kept.slice(first.index + first[0].length)}`;
+  }
+  return `${list.trimEnd()}${separator}anchor=center`;
+}
+
+/** An include, or an animation of one, that stood by its center: it says so now (see formerCenter). */
+function includeAnchor(line: string, counter: Counter, styles: StyleSheet, included: Set<string>): string {
+  const animate = /^(\s*\[\[animate:\s*#([\w.-]+))(.*?)(\]\]\s*)$/.exec(line);
+  if (animate) {
+    if (!included.has(animate[2])) return line;
+    const now = formerCenter(animate[3], styles, ', ');
+    if (now === null) return line;
+    counter.add('include animated by its center: center written');
+    return `${animate[1]}${now}${animate[4]}`;
+  }
+  const directive = /^(\s*\[\[(?:include|pdf):)(.*?)(\]\]\s*)$/.exec(line);
+  if (!directive) return line;
+  const now = formerCenter(directive[2], styles, ' ');
+  if (now === null) return line;
+  counter.add('include by its center: center written');
+  return `${directive[1]}${now}${directive[3]}`;
 }
 
 /** `::: element` around anything but a table: the block takes the wrapper's attributes itself. */

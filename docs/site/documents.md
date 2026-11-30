@@ -61,7 +61,7 @@ cannot be built into a web page with `zoomdown build` yet.
 ::: slide {#paper width=20}
 ## The paper, page by page
 
-[[pdf: assets/paper.pdf #pages x=0 y=-1 width=18 preview=true]]
+[[pdf: assets/paper.pdf #pages at=center:(0,-1) width=18 preview=true]]
 :::
 ```
 
@@ -104,7 +104,7 @@ Three slides that include none of the others: the player cuts from each to the n
 
 [[rectangle: #frame x=5 y=-1.2 width=8 height=4.5 color=GRAY stroke-width=1]]
 
-[[include: #detail x=5 y=-1.2 width=8 preview=true]]
+[[include: #detail at=center:(5,-1.2) width=8 preview=true]]
 
 The camera zooms into the child and back out to this page; then the deck ends. {x=-9.3 y=-3.6 width=10 font-size=20 color=GRAY}
 :::
@@ -135,11 +135,11 @@ tree of two children, then a second root.
 
 [[rectangle: #frame-1 x=-5 y=-1.5 width=8 height=4.5 color=GRAY stroke-width=1]]
 
-[[include: #part-1 x=-5 y=-1.5 width=8 preview=true]]
+[[include: #part-1 at=center:(-5,-1.5) width=8 preview=true]]
 
 [[rectangle: #frame-2 x=5 y=-1.5 width=8 height=4.5 color=GRAY stroke-width=1]]
 
-[[include: #part-2 x=5 y=-1.5 width=8 preview=true]]
+[[include: #part-2 at=center:(5,-1.5) width=8 preview=true]]
 :::
 
 ::: slide {#part-1}

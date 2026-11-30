@@ -19,7 +19,7 @@ A page may also include children of its own, as the next one does: inside a page
 ::: slide {#third width=20}
 ## The third page has a child
 
-[[include: #detail x=5 y=-1.2 width=8]]
+[[include: #detail at=center:(5,-1.2) width=8]]
 
 The camera zooms into the child and, since it is the last one, back out to this root; then the deck ends here. {x=-9.3 y=-3.6 width=10 font-size=20 color=GRAY}
 :::

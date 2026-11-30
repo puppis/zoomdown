@@ -8,7 +8,7 @@ description: Slides written in TypeScript with the complete animation engine, us
 ## Placing a code-authored slide in a Markdown deck
 
 ```markdown
-[[include: Orbit x=5 y=-1.4 width=8 step=1]]
+[[include: Orbit at=center:(5,-1.4) width=8 step=1]]
 ```
 
 ```typescript

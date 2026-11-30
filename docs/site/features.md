@@ -70,11 +70,11 @@ child of its own: first child, next sibling, then down again.
 
 [[rectangle: #f1 x=-5 y=-1.5 width=8 height=4.5 color=GRAY stroke-width=1]]
 
-[[include: #first x=-5 y=-1.5 width=8 preview=true]]
+[[include: #first at=center:(-5,-1.5) width=8 preview=true]]
 
 [[rectangle: #f2 x=5 y=-1.5 width=8 height=4.5 color=GRAY stroke-width=1]]
 
-[[include: #second x=5 y=-1.5 width=8 preview=true]]
+[[include: #second at=center:(5,-1.5) width=8 preview=true]]
 :::
 
 ::: slide {#first}
@@ -88,7 +88,7 @@ Visited first; the camera then goes straight to the sibling. {font-size=24}
 
 [[rectangle: #f3 x=3 y=-1.5 width=7 height=3.94 color=GRAY stroke-width=1]]
 
-[[include: #detail x=3 y=-1.5 width=7 preview=true]]
+[[include: #detail at=center:(3,-1.5) width=7 preview=true]]
 
 This one has a child of its own. {x=-7.35 y=1.4 width=7 font-size=24}
 :::

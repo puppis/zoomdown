@@ -38,35 +38,35 @@ ZoomDown makes zooming presentations: a forest of slides written in Markdown, mo
 [Source on GitHub ↗]{#github-link x=21.35 y=10.4 anchor=right-baseline font-size=26 color=BLUE_E href=https://github.com/puppis/zoomdown}
 
 [1 · A PDF, as it is]{#root-cap-feat-pdf x=-16.5 y=5.35 anchor=bottom font-size=22 color=BLUE_E href=#slide=feat-pdf}
-[[include: #feat-pdf x=-16.5 y=2.6 width=8.6 skip-return preview=true]]
+[[include: #feat-pdf at=center:(-16.5,2.6) width=8.6 skip-return preview=true]]
 [[rectangle: #root-hit-feat-pdf x=-16.5 y=2.6 width=8.6 height=4.84 opacity=0 href=#slide=feat-pdf]]
 
 [2 · Plain slides, in a row]{#root-cap-feat-plain x=-5.5 y=5.35 anchor=bottom font-size=22 color=BLUE_E href=#slide=feat-plain}
-[[include: #feat-plain x=-5.5 y=2.6 width=8.6 skip-return preview=true]]
+[[include: #feat-plain at=center:(-5.5,2.6) width=8.6 skip-return preview=true]]
 [[rectangle: #root-hit-feat-plain x=-5.5 y=2.6 width=8.6 height=4.84 opacity=0 href=#slide=feat-plain]]
 
 [3 · Slides as a tree]{#root-cap-feat-tree x=5.5 y=5.35 anchor=bottom font-size=22 color=BLUE_E href=#slide=feat-tree}
-[[include: #feat-tree x=5.5 y=2.6 width=8.6 skip-return preview=true]]
+[[include: #feat-tree at=center:(5.5,2.6) width=8.6 skip-return preview=true]]
 [[rectangle: #root-hit-feat-tree x=5.5 y=2.6 width=8.6 height=4.84 opacity=0 href=#slide=feat-tree]]
 
 [4 · Spotlight and laser]{#root-cap-feat-spotlight x=16.5 y=5.35 anchor=bottom font-size=22 color=BLUE_E href=#slide=feat-spotlight}
-[[include: #feat-spotlight x=16.5 y=2.6 width=8.6 skip-return preview=true]]
+[[include: #feat-spotlight at=center:(16.5,2.6) width=8.6 skip-return preview=true]]
 [[rectangle: #root-hit-feat-spotlight x=16.5 y=2.6 width=8.6 height=4.84 opacity=0 href=#slide=feat-spotlight]]
 
 [5 · Pen, tablet and whiteboard]{#root-cap-feat-pen x=-16.5 y=-2.25 anchor=bottom font-size=22 color=BLUE_E href=#slide=feat-pen}
-[[include: #feat-pen x=-16.5 y=-5.0 width=8.6 skip-return preview=true]]
+[[include: #feat-pen at=center:(-16.5,-5.0) width=8.6 skip-return preview=true]]
 [[rectangle: #root-hit-feat-pen x=-16.5 y=-5.0 width=8.6 height=4.84 opacity=0 href=#slide=feat-pen]]
 
 [6 · Camera, recording and video]{#root-cap-feat-recording x=-5.5 y=-2.25 anchor=bottom font-size=22 color=BLUE_E href=#slide=feat-recording}
-[[include: #feat-recording x=-5.5 y=-5.0 width=8.6 skip-return preview=true]]
+[[include: #feat-recording at=center:(-5.5,-5.0) width=8.6 skip-return preview=true]]
 [[rectangle: #root-hit-feat-recording x=-5.5 y=-5.0 width=8.6 height=4.84 opacity=0 href=#slide=feat-recording]]
 
 [7 · Formulas, diagrams and motion]{#root-cap-feat-math x=5.5 y=-2.25 anchor=bottom font-size=22 color=BLUE_E href=#slide=feat-math}
-[[include: #feat-math x=5.5 y=-5.0 width=8.6 skip-return preview=true]]
+[[include: #feat-math at=center:(5.5,-5.0) width=8.6 skip-return preview=true]]
 [[rectangle: #root-hit-feat-math x=5.5 y=-5.0 width=8.6 height=4.84 opacity=0 href=#slide=feat-math]]
 
 [The dialect and the player, in six sections]{#root-cap-sections x=16.5 y=-2.25 anchor=bottom font-size=22 color=BLUE_E href=#slide=sections}
-[[include: #sections x=16.5 y=-5.0 width=8.6 preview=true]]
+[[include: #sections at=center:(16.5,-5.0) width=8.6 preview=true]]
 [[rectangle: #root-hit-sections x=16.5 y=-5.0 width=8.6 height=4.84 opacity=0 href=#slide=sections]]
 :::
 
@@ -78,27 +78,27 @@ Everything a slide can hold and everything the player does, one chapter per topi
 [Back to the overview]{#sections-up x=17.35 y=8.2 anchor=right-baseline font-size=24 color=BLUE_E href=#slide=tour}
 
 [1 · Slides and content]{#sections-cap-sec-content x=-12 y=5.5 anchor=bottom font-size=24 color=BLUE_E href=#slide=sec-content}
-[[include: #sec-content x=-12 y=2.2 width=9.4 skip-return preview=true]]
+[[include: #sec-content at=center:(-12,2.2) width=9.4 skip-return preview=true]]
 [[rectangle: #sections-hit-sec-content x=-12 y=2.2 width=9.4 height=5.2875 opacity=0 href=#slide=sec-content]]
 
 [2 · Presenting]{#sections-cap-sec-presenting x=0 y=5.5 anchor=bottom font-size=24 color=BLUE_E href=#slide=sec-presenting}
-[[include: #sec-presenting x=0 y=2.2 width=9.4 skip-return preview=true]]
+[[include: #sec-presenting at=center:(0,2.2) width=9.4 skip-return preview=true]]
 [[rectangle: #sections-hit-sec-presenting x=0 y=2.2 width=9.4 height=5.2875 opacity=0 href=#slide=sec-presenting]]
 
 [3 · Diagrams]{#sections-cap-sec-diagrams x=12 y=5.5 anchor=bottom font-size=24 color=BLUE_E href=#slide=sec-diagrams}
-[[include: #sec-diagrams x=12 y=2.2 width=9.4 skip-return preview=true]]
+[[include: #sec-diagrams at=center:(12,2.2) width=9.4 skip-return preview=true]]
 [[rectangle: #sections-hit-sec-diagrams x=12 y=2.2 width=9.4 height=5.2875 opacity=0 href=#slide=sec-diagrams]]
 
 [4 · Layout and style]{#sections-cap-sec-layout x=-12 y=-2.1 anchor=bottom font-size=24 color=BLUE_E href=#slide=sec-layout}
-[[include: #sec-layout x=-12 y=-5.4 width=9.4 skip-return preview=true]]
+[[include: #sec-layout at=center:(-12,-5.4) width=9.4 skip-return preview=true]]
 [[rectangle: #sections-hit-sec-layout x=-12 y=-5.4 width=9.4 height=5.2875 opacity=0 href=#slide=sec-layout]]
 
 [5 · Motion and interaction]{#sections-cap-sec-motion x=0 y=-2.1 anchor=bottom font-size=24 color=BLUE_E href=#slide=sec-motion}
-[[include: #sec-motion x=0 y=-5.4 width=9.4 skip-return preview=true]]
+[[include: #sec-motion at=center:(0,-5.4) width=9.4 skip-return preview=true]]
 [[rectangle: #sections-hit-sec-motion x=0 y=-5.4 width=9.4 height=5.2875 opacity=0 href=#slide=sec-motion]]
 
 [6 · Forests, files and code]{#sections-cap-sec-structure x=12 y=-2.1 anchor=bottom font-size=24 color=BLUE_E href=#slide=sec-structure}
-[[include: #sec-structure x=12 y=-5.4 width=9.4 preview=true]]
+[[include: #sec-structure at=center:(12,-5.4) width=9.4 preview=true]]
 [[rectangle: #sections-hit-sec-structure x=12 y=-5.4 width=9.4 height=5.2875 opacity=0 href=#slide=sec-structure]]
 :::
 
@@ -116,7 +116,7 @@ zoomdown build paper.pdf -o out
 
 [[rectangle: #feat-pdf-frame x=4.3 y=-0.5 width=10.2 height=5.74 color=GRAY stroke-width=1]]
 
-[[pdf: assets/slides.pdf #feat-paper x=4.3 y=-0.5 width=10.2 preview=true]]
+[[pdf: assets/slides.pdf #feat-paper at=center:(4.3,-0.5) width=10.2 preview=true]]
 
 On the right, a PDF of three pages typeset with LaTeX, placed in this slide with `[[pdf: assets/slides.pdf]]`: the camera zooms into the first page and turns to the next ones with cuts. The player, the command and the desktop app open a whole file the same way. {x=-9.35 y=-4.5 width=18.7 font-size=18 color=GRAY}
 :::
@@ -144,11 +144,11 @@ On the right, a PDF of three pages typeset with LaTeX, placed in this slide with
 
 [[rectangle: #feat-plain-frame x=5 y=-0.2 width=9.2 height=5.26 color=GRAY stroke-width=1]]
 
-[[include: #feat-one x=5 y=-0.2 width=9 preview=true]]
+[[include: #feat-one at=center:(5,-0.2) width=9 preview=true]]
 
-[[include: #feat-two x=5 y=-0.2 width=9 transition=cut]]
+[[include: #feat-two at=center:(5,-0.2) width=9 transition=cut]]
 
-[[include: #feat-three x=5 y=-0.2 width=9 transition=cut]]
+[[include: #feat-three at=center:(5,-0.2) width=9 transition=cut]]
 
 A deck of your own is a Markdown file of `::: slide` containers. Slides that no other slide includes are roots, visited in order with a cut from one to the next, like the pages of a document. {#feat-plain-key x=-9.35 y=-3.5 width=18.7 font-size=22}
 
@@ -181,23 +181,23 @@ The three children sit at one place, each painting a white sheet first, so a lat
 ```markdown {#feat-tree-source x=-9.35 y=3.9 width=9.1}
 ::: slide {#talk width=20}
 # A talk as a tree
-[[include: #first x=-5 y=-1.5 width=8]]
-[[include: #second x=5 y=-1.5 width=8]]
+[[include: #first at=center:(-5,-1.5) width=8]]
+[[include: #second at=center:(5,-1.5) width=8]]
 :::
 
 ::: slide {#second}
 ## Second child
-[[include: #detail x=3 y=-1.5 width=7]]
+[[include: #detail at=center:(3,-1.5) width=7]]
 :::
 ```
 
 [[rectangle: #feat-tree-f1 x=4.6 y=1.6 width=7 height=3.94 color=GRAY stroke-width=1]]
 
-[[include: #feat-first x=4.6 y=1.6 width=7 preview=true]]
+[[include: #feat-first at=center:(4.6,1.6) width=7 preview=true]]
 
 [[rectangle: #feat-tree-f2 x=4.6 y=-3.0 width=7 height=3.94 color=GRAY stroke-width=1]]
 
-[[include: #feat-second x=4.6 y=-3.0 width=7 preview=true]]
+[[include: #feat-second at=center:(4.6,-3.0) width=7 preview=true]]
 
 An `[[include: #id …]]` places one slide inside another, as a viewport. The camera zooms into each child in turn, goes straight from a child to its next sibling, and zooms back out after the last one. {#feat-tree-key x=-9.35 y=-3.0 width=10 font-size=18}
 
@@ -215,7 +215,7 @@ Visited first; the camera leaves it for its sibling. {x=-7.35 width=14.7 font-si
 
 [[rectangle: #feat-second-f x=3 y=-1.5 width=7 height=3.94 color=GRAY stroke-width=1]]
 
-[[include: #feat-detail x=3 y=-1.5 width=7 preview=true]]
+[[include: #feat-detail at=center:(3,-1.5) width=7 preview=true]]
 
 This one has a child of its own. {x=-7.35 y=1.6 width=7 font-size=22}
 :::
@@ -338,27 +338,27 @@ A deck is a forest of slides, and a slide holds prose, formulas, images, listing
 [Back to the overview]{#sec-content-up x=17.35 y=8.2 anchor=right-baseline font-size=24 color=BLUE_E href=#slide=tour}
 
 [Slides form a forest]{#sec-content-cap-tree x=-12 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=tree}
-[[include: #tree x=-12 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #tree at=center:(-12,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-content-hit-tree x=-12 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=tree]]
 
 [Prose and inline styling]{#sec-content-cap-prose x=0 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=prose}
-[[include: #prose x=0 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #prose at=center:(0,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-content-hit-prose x=0 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=prose]]
 
 [Mathematics]{#sec-content-cap-math x=12 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=math}
-[[include: #math x=12 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #math at=center:(12,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-content-hit-math x=12 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=math]]
 
 [Images and animated images]{#sec-content-cap-images x=-12 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=images}
-[[include: #images x=-12 y=-4.6 width=9.4 skip-return preview=true]]
+[[include: #images at=center:(-12,-4.6) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-content-hit-images x=-12 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=images]]
 
 [Code listings]{#sec-content-cap-listings x=0 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=listings}
-[[include: #listings x=0 y=-4.6 width=9.4 skip-return preview=true]]
+[[include: #listings at=center:(0,-4.6) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-content-hit-listings x=0 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=listings]]
 
 [Tables and charts]{#sec-content-cap-tables x=12 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=tables}
-[[include: #tables x=12 y=-4.6 width=9.4 preview=true]]
+[[include: #tables at=center:(12,-4.6) width=9.4 preview=true]]
 [[rectangle: #sec-content-hit-tables x=12 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=tables]]
 :::
 
@@ -372,15 +372,15 @@ Playing a deck: keys, the spotlight and laser, the pen and the whiteboard, the c
 [Back to the overview]{#sec-presenting-up x=17.35 y=8.2 anchor=right-baseline font-size=24 color=BLUE_E href=#slide=tour}
 
 [The player]{#sec-presenting-cap-player x=-12 y=2.6999999999999997 anchor=bottom font-size=24 color=BLUE_E href=#slide=player}
-[[include: #player x=-12 y=-0.6 width=9.4 skip-return preview=true]]
+[[include: #player at=center:(-12,-0.6) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-presenting-hit-player x=-12 y=-0.6 width=9.4 height=5.2875 opacity=0 href=#slide=player]]
 
 [Pen, whiteboard and tablet]{#sec-presenting-cap-tablet x=0 y=2.6999999999999997 anchor=bottom font-size=24 color=BLUE_E href=#slide=tablet}
-[[include: #tablet x=0 y=-0.6 width=9.4 skip-return preview=true]]
+[[include: #tablet at=center:(0,-0.6) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-presenting-hit-tablet x=0 y=-0.6 width=9.4 height=5.2875 opacity=0 href=#slide=tablet]]
 
 [Recording a talk]{#sec-presenting-cap-recording x=12 y=2.6999999999999997 anchor=bottom font-size=24 color=BLUE_E href=#slide=recording}
-[[include: #recording x=12 y=-0.6 width=9.4 preview=true]]
+[[include: #recording at=center:(12,-0.6) width=9.4 preview=true]]
 [[rectangle: #sec-presenting-hit-recording x=12 y=-0.6 width=9.4 height=5.2875 opacity=0 href=#slide=recording]]
 :::
 
@@ -394,23 +394,23 @@ Shapes, arrows and lines, braces and boxes, icons and blobs, drawn crisply or by
 [Back to the overview]{#sec-diagrams-up x=17.35 y=8.2 anchor=right-baseline font-size=24 color=BLUE_E href=#slide=tour}
 
 [Shapes and connections]{#sec-diagrams-cap-shapes x=-12 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=shapes}
-[[include: #shapes x=-12 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #shapes at=center:(-12,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-diagrams-hit-shapes x=-12 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=shapes]]
 
 [More shapes, braces and boxes]{#sec-diagrams-cap-more-shapes x=0 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=more-shapes}
-[[include: #more-shapes x=0 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #more-shapes at=center:(0,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-diagrams-hit-more-shapes x=0 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=more-shapes]]
 
 [Hand-drawn shapes]{#sec-diagrams-cap-sketch x=12 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=sketch}
-[[include: #sketch x=12 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #sketch at=center:(12,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-diagrams-hit-sketch x=12 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=sketch]]
 
 [Icons for diagrams]{#sec-diagrams-cap-icons x=-6 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=icons}
-[[include: #icons x=-6 y=-4.6 width=9.4 skip-return preview=true]]
+[[include: #icons at=center:(-6,-4.6) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-diagrams-hit-icons x=-6 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=icons]]
 
 [Boxes and blobs]{#sec-diagrams-cap-enclosures x=6 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=enclosures}
-[[include: #enclosures x=6 y=-4.6 width=9.4 preview=true]]
+[[include: #enclosures at=center:(6,-4.6) width=9.4 preview=true]]
 [[rectangle: #sec-diagrams-hit-enclosures x=6 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=enclosures]]
 :::
 
@@ -424,27 +424,27 @@ Where elements go and how they look: the vertical flow, coordinates and anchors,
 [Back to the overview]{#sec-layout-up x=17.35 y=8.2 anchor=right-baseline font-size=24 color=BLUE_E href=#slide=tour}
 
 [Positioning and relative layout]{#sec-layout-cap-layout x=-12 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=layout}
-[[include: #layout x=-12 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #layout at=center:(-12,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-layout-hit-layout x=-12 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=layout]]
 
 [Anchors, offsets and timing]{#sec-layout-cap-anchors x=0 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=anchors}
-[[include: #anchors x=0 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #anchors at=center:(0,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-layout-hit-anchors x=0 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=anchors]]
 
 [Anchor expressions and styles]{#sec-layout-cap-styles x=12 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=styles}
-[[include: #styles x=12 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #styles at=center:(12,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-layout-hit-styles x=12 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=styles]]
 
 [Groups]{#sec-layout-cap-groups x=-12 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=groups}
-[[include: #groups x=-12 y=-4.6 width=9.4 skip-return preview=true]]
+[[include: #groups at=center:(-12,-4.6) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-layout-hit-groups x=-12 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=groups]]
 
 [Rows, columns and grids]{#sec-layout-cap-layouts x=0 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=layouts}
-[[include: #layouts x=0 y=-4.6 width=9.4 skip-return preview=true]]
+[[include: #layouts at=center:(0,-4.6) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-layout-hit-layouts x=0 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=layouts]]
 
 [Front matter and the command line]{#sec-layout-cap-config x=12 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=config}
-[[include: #config x=12 y=-4.6 width=9.4 preview=true]]
+[[include: #config at=center:(12,-4.6) width=9.4 preview=true]]
 [[rectangle: #sec-layout-hit-config x=12 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=config]]
 :::
 
@@ -458,19 +458,19 @@ What happens on each click: fragments that appear and disappear, decorations see
 [Back to the overview]{#sec-motion-up x=17.35 y=8.2 anchor=right-baseline font-size=24 color=BLUE_E href=#slide=tour}
 
 [Fragments and click steps]{#sec-motion-cap-fragments x=-12 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=fragments}
-[[include: #fragments x=-12 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #fragments at=center:(-12,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-motion-hit-fragments x=-12 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=fragments]]
 
 [Decorations visible only in focus]{#sec-motion-cap-focus x=0 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=focus}
-[[include: #focus x=0 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #focus at=center:(0,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-motion-hit-focus x=0 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=focus]]
 
 [Animations from markup]{#sec-motion-cap-animations x=12 y=6.199999999999999 anchor=bottom font-size=24 color=BLUE_E href=#slide=animations}
-[[include: #animations x=12 y=2.9 width=9.4 skip-return preview=true]]
+[[include: #animations at=center:(12,2.9) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-motion-hit-animations x=12 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=animations]]
 
 [Video, live pages and going back]{#sec-motion-cap-media x=0 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=media}
-[[include: #media x=0 y=-4.6 width=9.4 preview=true]]
+[[include: #media at=center:(0,-4.6) width=9.4 preview=true]]
 [[rectangle: #sec-motion-hit-media x=0 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=media]]
 :::
 
@@ -484,15 +484,15 @@ Larger decks: the order in which children are visited, splitting the markup into
 [Back to the overview]{#sec-structure-up x=17.35 y=8.2 anchor=right-baseline font-size=24 color=BLUE_E href=#slide=tour}
 
 [Children, visit order and placeholders]{#sec-structure-cap-children x=-12 y=2.6999999999999997 anchor=bottom font-size=24 color=BLUE_E href=#slide=children}
-[[include: #children x=-12 y=-0.6 width=9.4 skip-return preview=true]]
+[[include: #children at=center:(-12,-0.6) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-structure-hit-children x=-12 y=-0.6 width=9.4 height=5.2875 opacity=0 href=#slide=children]]
 
 [Importing markup from files]{#sec-structure-cap-imports x=0 y=2.6999999999999997 anchor=bottom font-size=24 color=BLUE_E href=#slide=imports}
-[[include: #imports x=0 y=-0.6 width=9.4 skip-return preview=true]]
+[[include: #imports at=center:(0,-0.6) width=9.4 skip-return preview=true]]
 [[rectangle: #sec-structure-hit-imports x=0 y=-0.6 width=9.4 height=5.2875 opacity=0 href=#slide=imports]]
 
 [Code-authored slides]{#sec-structure-cap-code-slides x=12 y=2.6999999999999997 anchor=bottom font-size=24 color=BLUE_E href=#slide=code-slides}
-[[include: #code-slides x=12 y=-0.6 width=9.4 preview=true]]
+[[include: #code-slides at=center:(12,-0.6) width=9.4 preview=true]]
 [[rectangle: #sec-structure-hit-code-slides x=12 y=-0.6 width=9.4 height=5.2875 opacity=0 href=#slide=code-slides]]
 :::
 
@@ -504,12 +504,12 @@ Larger decks: the order in which children are visited, splitting the markup into
 ```markdown {#tree-source x=-9.35 y=3.9 width=9.1}
 ::: slide {#tree width=20}
 ## Slides form a forest
-[[include: #branch x=4.7 y=-0.4 width=9 preview=true]]
+[[include: #branch at=center:(4.7,-0.4) width=9 preview=true]]
 :::
 
 ::: slide {#branch}
 ## A branch
-[[include: #leaf x=3 y=-1.5 width=6]]
+[[include: #leaf at=center:(3,-1.5) width=6]]
 :::
 
 ::: slide {#leaf width=8}
@@ -518,7 +518,7 @@ Larger decks: the order in which children are visited, splitting the markup into
 :::
 ```
 
-[[include: #branch x=4.7 y=-0.4 width=9 preview=true]]
+[[include: #branch at=center:(4.7,-0.4) width=9 preview=true]]
 
 Every slide is a `::: slide {#id}` container with its own canvas, 16 × 9 by default. Slides that nothing includes are roots, visited first to last with cuts between them; `[[include: #id …]]` places a child viewport in the parent's coordinates, and the camera zooms into each child in turn and back out after the last. {#tree-key x=-9.35 y=-3.5 width=18.7 font-size=18}
 
@@ -530,7 +530,7 @@ Includes without `step` are visited in source order after the parent's own click
 
 A child has a canvas of its own and may include children in turn. {x=-7.35 width=14.7 font-size=22}
 
-[[include: #leaf x=3 y=-1.5 width=6]]
+[[include: #leaf at=center:(3,-1.5) width=6]]
 :::
 
 ::: slide {#leaf width=8}
@@ -1196,21 +1196,21 @@ Focus-only elements are static (no `step`, `hide` or `play`), are drawn behind t
 [[snippet: docs id=children page=slides.html#visit-order]]
 
 ```markdown {#children-source x=-9.35 y=3.9 width=9.1}
-[[include: #visited-second x=4.7 y=-1.3 width=6 step=2 skip-return]]
-[[include: #visited-first x=-4.7 y=-1.3 width=6 step=1 transition=cut force-return]]
+[[include: #visited-second at=center:(4.7,-1.3) width=6 step=2 skip-return]]
+[[include: #visited-first at=center:(-4.7,-1.3) width=6 step=1 transition=cut force-return]]
 
 [Revealed at step 1, before the first child]{#between x=-9.35 y=0.7 step=1}
 
-[[include: #missing x=7.3 y=2.6 width=4]]
+[[include: #missing at=center:(7.3,2.6) width=4]]
 ```
 
-[[include: #visited-second x=4.7 y=-1.3 width=6 step=2 skip-return]]
+[[include: #visited-second at=center:(4.7,-1.3) width=6 step=2 skip-return]]
 
-[[include: #visited-first x=-4.7 y=-1.3 width=6 step=1 transition=cut force-return]]
+[[include: #visited-first at=center:(-4.7,-1.3) width=6 step=1 transition=cut force-return]]
 
 [Revealed at step 1, before the first child]{#between x=-9.35 y=0.7 step=1}
 
-[[include: #missing x=7.3 y=2.6 width=4]]
+[[include: #missing at=center:(7.3,2.6) width=4]]
 
 An include with `step` interleaves the child visit with the parent's fragments; without `step` it is visited in source order after the numbered steps. An undefined slide, here `#missing`, is a red placeholder, skipped in playback. {#children-key x=-9.35 y=-3.5 width=18.7 font-size=22}
 
@@ -1243,7 +1243,7 @@ Mark one slide or include with `start-here` to open playback there. While editin
 ::: slide {#imports width=20}
 ## Importing markup from files
 [[import: parts/footer.zd]]
-[[include: #appendix x=5 y=-1.4 width=5 preview=true]]
+[[include: #appendix at=center:(5,-1.4) width=5 preview=true]]
 :::
 
 [[import: parts/appendix.zd]]
@@ -1264,7 +1264,7 @@ Mark one slide or include with `start-here` to open playback there. While editin
 
 [[import: parts/footer.zd]]
 
-[[include: #appendix x=5 y=-1.4 width=5 preview=true]]
+[[include: #appendix at=center:(5,-1.4) width=5 preview=true]]
 
 `[[import: path.zd]]` splices a file in before parsing: between slides it adds slides and style blocks, inside a slide it adds elements. `[[snippet: name key=value]]` expands markup written once, a `::: snippet` block or `snippets/name.zd`, filling its `{{placeholders}}`. {#imports-key x=-9.35 y=-3.45 width=18.7 font-size=20}
 
@@ -1341,7 +1341,7 @@ export class Orbit extends Slide {
 }
 ```
 
-[[include: Orbit x=5 y=-0.6 width=8 step=1]]
+[[include: Orbit at=center:(5,-0.6) width=8 step=1]]
 
 `[[include: Name …]]` instantiates a `Slide` subclass exported by the module the front matter names (`classes: code-slides.ts`), with the placement attributes of an include. {#code-slides-key x=-9.35 y=-3.5 width=18.7 font-size=22}
 
@@ -1408,14 +1408,14 @@ Languages: python, the C family (javascript, typescript, java, c, rust, go and m
 [Morph me]{#before at=center:(2,-2.6) font-size=34}
 [$x^2 + y^2 = r^2$]{#after at=center:(2,-2.6) font-size=34 step=4}
 
-[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease_in_out]]
+[[animate: #ball, step=1, x=6.5, run-time=1.2, rate=ease-in-out]]
 [[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
 [[effect: indicate #before, step=3, color=GOLD_E]]
 [[effect: pulse #card, step=3]]
 [[transform: #before -> #after, step=4, run-time=1]]
 [[move_along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
-[[animate: #satellite, step=6, x=7.5, y=-3.6, angle=-0.3, run-time=1.5]]
-[[include: #satellite x=5.5 y=-3.6 width=4 step=7 preview=true]]
+[[animate: #satellite, step=6, at=center:(7.5,-3.6), angle=-0.3, run-time=1.5]]
+[[include: #satellite at=center:(5.5,-3.6) width=4 step=7 preview=true]]
 ```
 
 [[dot: #ball x=1.5 y=1.5 radius=0.3 color=GOLD_E]]
@@ -1440,9 +1440,9 @@ Languages: python, the C family (javascript, typescript, java, c, rust, go and m
 
 [[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
 
-[[animate: #satellite, step=6, x=7.5, y=-3.6, angle=-0.3, run-time=1.5]]
+[[animate: #satellite, step=6, at=center:(7.5,-3.6), angle=-0.3, run-time=1.5]]
 
-[[include: #satellite x=5.5 y=-3.6 width=4 step=7 preview=true]]
+[[include: #satellite at=center:(5.5,-3.6) width=4 step=7 preview=true]]
 
 `animate` moves an anchor to `x`/`y` or `at=` and applies `angle`, `scale`, `opacity` and `color`; `effect` plays a named effect; `transform` morphs one element into a hidden one; `move_along` follows a shape. {#animations-key x=-9.35 y=-1.6 width=9.1 font-size=18}
 

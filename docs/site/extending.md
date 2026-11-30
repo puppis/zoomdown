@@ -47,7 +47,7 @@ searched last for every kind. Modules may import `manim-web` and `zoomdown` as
 
 [{{note|A detail follows.}}]{#{{id}}-note x=-9 y=-3 font-size=22 color=GRAY}
 
-[[include: #{{id}}-detail x=4 y=-1 width=8 preview=true]]
+[[include: #{{id}}-detail at=center:(4,-1) width=8 preview=true]]
 :::
 :::
 

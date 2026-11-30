@@ -11,7 +11,7 @@ description: Slide containers, canvas sizes, includes, visit order, start and pr
 ::: slide {#overview title="Lecture overview" width=20}
 # Introduction
 
-[[include: #chapter x=4 y=-1 width=8 angle=0.1 step=2]]
+[[include: #chapter at=center:(4,-1) width=8 angle=0.1 step=2]]
 :::
 
 ::: slide {#chapter}
@@ -53,12 +53,13 @@ top of the first flowing block, and from the left edge to the flow's left edge. 
 ## Includes
 
 ```markdown
-[[include: #diagram x=4.5 y=-2 width=9 angle=0.08]]
+[[include: #diagram at=center:(4.5,-2) width=9 angle=0.08]]
 [[include: #notes below=#heading left-aligned=#heading width=6 step=1]]
 ```
 
-An include places the referenced slide's viewport in the current canvas. `x`, `y` are the center
-of the viewport (or the point named by `anchor=`), `width`/`height` its size (one dimension keeps
+An include places the referenced slide's viewport in the current canvas. `x`, `y` are the top-left
+corner of the viewport (or the point named by `anchor=`; `at=center:(4.5,-2)` centers it there),
+`width`/`height` its size (one dimension keeps
 the child's aspect ratio, two letterbox it), `angle` rotates it in radians. Without `width` and
 `height` the viewport is at most six units wide. Includes accept the relative constraints, `at=`,
 `dx`/`dy` and `.class` styles of [Positioning](positioning.html), and are references themselves,
@@ -138,9 +139,9 @@ follows at once ([Leaving a child](#leaving-a-child)).
 
 ```markdown
 [Shown first]{#a step=1}
-[[include: #left x=-4 y=-2 width=7 step=1]]     ← visited after the reveal of step 1
+[[include: #left at=center:(-4,-2) width=7 step=1]]     ← visited after the reveal of step 1
 [Shown next]{#b step=2}
-[[include: #right x=4 y=-2 width=7]]            ← visited after step 2
+[[include: #right at=center:(4,-2) width=7]]            ← visited after step 2
 ```
 
 ## Flags
@@ -169,9 +170,9 @@ at once, and `skip-return` never brings it back, so the deck goes on from inside
 choice is the parent's, so `::: slide` refuses both:
 
 ```markdown
-[[include: #first x=-4 y=-2 width=6 step=1 force-return]]   ← back to the parent after it
-[[include: #second x=4 y=-2 width=6 step=2]]
-[[include: #proof x=0 y=-5 width=4 skip-return]]            ← the deck goes on from inside it
+[[include: #first at=center:(-4,-2) width=6 step=1 force-return]]   ← back to the parent after it
+[[include: #second at=center:(4,-2) width=6 step=2]]
+[[include: #proof at=center:(0,-5) width=4 skip-return]]            ← the deck goes on from inside it
 ```
 
 Written bare, as they are meant to be, they force their choice; `=false` changes nothing and
@@ -262,7 +263,7 @@ exported with `--without-notes`, which leaves them out ([Exporting a deck](expor
 ## Code-authored children
 
 ```markdown
-[[include: Orbit x=0 y=-3 width=4 step=5]]
+[[include: Orbit at=center:(0,-3) width=4 step=5]]
 ```
 
 `[[include: Name]]`, a class name instead of a `#id`, instantiates a `Slide` subclass exported by

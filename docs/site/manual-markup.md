@@ -84,6 +84,11 @@ Each spelling below is refused, with a message that gives the new one and the li
 | `::: element` around a formula, a listing, a paragraph or an image | `$$ … $$ {…}`, `` ```lang {…} ``, `… {…}`, `![…](…){…}` |
 | `::: {.group …}`, `::: {.element …}` | `::: group {…}`, `::: element {…}` |
 | `::: tiles {cols=3 width=3.2 buff=0.5}` | `::: grid {columns=3 column-width=3.2 gap=0.5}`: a [grid](#grid) holds anything, included slides among them |
+
+An include stood by its center before it stood by its top-left corner: `zoomdown migrate` writes
+the center out where an include relied on it, `x=-12 y=2.9` as `at=center:(-12,2.9)`, `at=(1,2)` as
+`at=center:(1,2)`, one coordinate beside a relative placement with `anchor=center`, and the same for
+an `[[animate]]` that moves an include.
 | `fontSize:`, `transitionTime:`, any setting in camelCase | `font-size:`, `transition-time:` |
 
 `zoomdown migrate <deck> [parts…] [course.yaml]` rewrites a deck with its imported parts, its
@@ -180,12 +185,13 @@ error on a forest. Including a slide that is not defined makes a red placeholder
 ### [[include]]
 
 ```markdown
-[[include: #child x=4 y=-1 width=8 step=2 preview]]   a slide of the deck, by its #id
-[[include: Orbit x=5 width=6]]                        a class of the deck's classes module or slides/ folder
+[[include: #child x=0 y=3 width=8 step=2 preview]]    a slide of the deck, by its #id, its top-left corner at (0,3)
+[[include: Orbit at=center:(5,0) width=6]]            a class of the deck's classes module or slides/ folder, centered on (5,0)
 ```
 
 An include places another slide as a child inside this one, as a viewport of the given width or
-height in the parent's units, centered on `x`, `y` (0, 0 by default). It takes the layout
+height in the parent's units, its top-left corner at `x`, `y` (0, 0 by default) unless `anchor`
+names another point: `at=center:(4,-1)` centers it there. It takes the layout
 attributes `x`, `y`, `width`, `height`, `angle`, `anchor`, `at`, `dx`, `dy`, `buff`, `class`
 and the relative references, plus:
 
@@ -213,7 +219,7 @@ from `slides/Name.ts`, and a dotted name (`helpers.Orbit`) walks namespaces.
 ### [[pdf]]
 
 ```markdown
-[[pdf: assets/paper.pdf #pages x=0 y=-1 width=18 preview=true]]
+[[pdf: assets/paper.pdf #pages at=center:(0,-1) width=18 preview=true]]
 ```
 
 A PDF placed inside a slide: an include whose child is the document, a hidden slide of a page's
@@ -1082,7 +1088,7 @@ diagonal one such as `below-right-of`) or `at` places the element entirely.
 
 `x` and `y` place the element's **anchor** at that point: the left end of the first baseline
 for text, formulas and listings (`layout.text-anchor`, `left-baseline`), the local origin for
-groups, the center for everything else. `anchor=` names another point: `center`, `top`,
+groups, the top-left corner for includes and layouts, the center for everything else. `anchor=` names another point: `center`, `top`,
 `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`,
 `left-baseline`, `baseline` (its middle) or `right-baseline` (the first baseline, for text,
 formulas and listings only), and `origin`, the local (0, 0) of a group. For a text element an
@@ -1133,7 +1139,7 @@ anchors after it: `left-aligned=#LAST.text`, `at=top-left:#item.text.bottom-left
 `at=[anchor:]#id[.text][.anchor]` or `at=[anchor:](x,y)` lands an anchor of the element on an
 anchor of another element (its center when omitted) or on a point. The element's anchor is the
 prefix, else `anchor=`, else, on a point, its center (`at=(3,-2)` is `x=3 y=-2 anchor=center`),
-and on an element its default anchor.
+an include's or a layout's top-left corner, and on an element its default anchor.
 `at` replaces `x`, `y`, `buff` and the relative references, and may not reference a connection
 or an attachment.
 

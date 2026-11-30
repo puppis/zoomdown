@@ -156,7 +156,7 @@ top level they also target the slides it [includes](slides.html#includes), by th
 includes stack without coordinates of their own and captions follow them:
 
 ```markdown
-[[include: #first x=-4 y=2 width=4]]
+[[include: #first at=center:(-4,2) width=4]]
 [[include: #second below=#first buff=0.3 width=4]]
 [[include: #third right-of=#second width=3]]
 [The second step]{#caption below=#second}
@@ -256,9 +256,9 @@ should not end in `.text`.
 ```
 
 `at=[anchor:]#id[.text][.anchor]` or `at=[anchor:](x,y)` puts one anchor of the element (the prefix,
-or `anchor=`, or, on a literal point, its center, or on an element its default anchor) on an anchor
-of another element or on a literal point: `at=(3,-2)` centers the element there, as
-`x=3 y=-2 anchor=center` does. Without
+or `anchor=`, or, on a literal point, its center (an include's or a layout's top-left corner), or
+on an element its default anchor) on an anchor of another element or on a literal point:
+`at=(3,-2)` centers the element there, as `x=3 y=-2 anchor=center` does. Without
 an anchor, a text is aimed at on the middle of its first baseline (`baseline`), anything else
 at its `center`. It replaces `x`, `y` and the relative constraints, combines with `dx`/`dy`, and
 follows the same reference rules. Inside directives, keep `(x,y)` tuples together; the comma

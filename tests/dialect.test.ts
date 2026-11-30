@@ -117,7 +117,8 @@ describe('the migration', () => {
     expect(text).toContain('  font-size: 24');
     expect(text).toContain('Text {#t below=#x font-size=20 start-here}');
     expect(text).toContain('[[move-along: #x, step=1, path=#p, rate=ease-in]]');
-    expect(text).toContain('[[include: Orbit x=1]]');
+    // One coordinate of an include that stood by its center: it says so.
+    expect(text).toContain('[[include: Orbit x=1 anchor=center]]');
     expect(text).toContain('Some text [more] {x=1}');
     expect(text).toContain('`below:#code` and $a_b=1$ and label="x_y=2"');
     expect(text).toContain('```python {#l font-size=12}\nk_v=1');
@@ -141,7 +142,7 @@ describe('the migration', () => {
     const report = await migrateFiles(['/d/course.yaml', '/d/talk/slides.zd'], files);
     expect(report.decks).toEqual([{ path: '/d/talk/slides.zd', error: null }]);
     expect(disk.get('/d/talk/slides.zd')).toContain('Text {.note below=#h}');
-    expect(disk.get('/d/talk/slides.zd')).toContain('[[include: #b x=4 width=3]]');
+    expect(disk.get('/d/talk/slides.zd')).toContain('[[include: #b x=4 width=3 anchor=center]]');
     expect(disk.get('/d/course.yaml')).toContain('font-size: 24');
     // A deck that would read differently is left as it was.
     disk.set('/d/talk/other.zd', '::: slide {#o}\nA [span]{color=RED x=1} inside\n:::\n');

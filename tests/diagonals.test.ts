@@ -49,8 +49,9 @@ describe('the diagonal directions', () => {
   });
 
   it('reference an include, and place one', async () => {
+    // An include stands by its top-left corner: this one spans (0,0) to (4,-2.25).
     const r = await placed('below-right-of=#c buff=0', '[[include: #c x=0 y=0 width=4]]');
-    expect([r.left, r.top]).toEqual([expect.closeTo(2, 6), expect.closeTo(-1.125, 6)]);
+    expect([r.left, r.top]).toEqual([expect.closeTo(4, 6), expect.closeTo(-2.25, 6)]);
     expect(() => new MarkupParser().parse(`::: slide {#s}\n${reference}\n\n[[include: #c above-left-of=#a width=3 buff=0.5]]\n:::\n\n::: slide {#c}\n:::`)).not.toThrow();
   });
 

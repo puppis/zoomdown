@@ -63,7 +63,7 @@ parent as small as the tile makes the child. A `font-size` or a class sizes it, 
 
 One click shows the tile's caption, the next visits the child. {x=-7 y=1.8 font-size=20}
 
-[[include: #early-child x=0 y=-0.6 width=6 step=1]]
+[[include: #early-child at=center:(0,-0.6) width=6 step=1]]
 
 :::
 

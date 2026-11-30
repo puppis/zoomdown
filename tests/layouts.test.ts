@@ -147,3 +147,30 @@ describe('the former tiles', () => {
     expect((before.find((item) => item instanceof IncludeSpec && item.target === 'c') as IncludeSpec).attributes.height).toBe('2');
   });
 });
+
+describe('an include', () => {
+  const deck = (include: string) => `::: slide {#s}\n${include}\n:::\n::: slide {#c}\nC\n:::`;
+  const view = async (include: string) => ((await built(deck(include))).components.values().next().value as MarkupSlide).viewport as unknown as Mobject;
+
+  it('stands by its top-left corner unless it names an anchor, as at= a point does', async () => {
+    const corner = await view('[[include: #c x=-2 y=3 width=4]]');
+    expect([left(corner), top(corner)]).toEqual([expect.closeTo(-2, 9), expect.closeTo(3, 9)]);
+    const point = await view('[[include: #c at=(-2,3) width=4]]');
+    expect([left(point), top(point)]).toEqual([expect.closeTo(-2, 9), expect.closeTo(3, 9)]);
+    const centered = await view('[[include: #c at=center:(-2,3) width=4]]');
+    expect(centered.getCenter()[0]).toBeCloseTo(-2, 9);
+    expect(centered.getCenter()[1]).toBeCloseTo(3, 9);
+    expect((await view('[[include: #c x=-2 y=3 width=4 anchor=center]]')).getCenter()[1]).toBeCloseTo(3, 9);
+  });
+
+  it('that stood by its center migrates to say so, and reads so before', () => {
+    const text = migrateMarkup(deck('[[include: #c x=-2 y=3 width=4]]\n[[include: #d below=#LAST x=1 width=2]]\n[[include: #e at=(1,2) width=2]]\n[[include: #f at=#TOPLEFT width=2]]\n[[animate: #c, step=1, x=2, y=1]]')).text;
+    expect(text).toContain('[[include: #c at=center:(-2,3) width=4]]');
+    expect(text).toContain('[[include: #d below=#LAST x=1 width=2 anchor=center]]');
+    expect(text).toContain('[[include: #e at=center:(1,2) width=2]]');
+    expect(text).toContain('[[include: #f at=#TOPLEFT width=2]]');
+    expect(text).toContain('[[animate: #c, step=1, at=center:(2,1)]]');
+    const legacy = readLegacy(() => new MarkupParser().parse(deck('[[include: #c x=-2 y=3 width=4]]'))).slides[0].items[0] as IncludeSpec;
+    expect(legacy.attributes).toMatchObject({ at: 'center:(-2,3)', width: '4' });
+  });
+});

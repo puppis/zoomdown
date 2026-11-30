@@ -11,8 +11,8 @@ description: Move, rotate, scale, recolor and fade elements, play named effects,
 [[effect: indicate #before, step=3, color=GOLD_E]]
 [[transform: #before -> #after, step=4, run-time=1]]
 [[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
-[[animate: #satellite, step=6, x=7.5, y=-3.6, angle=-0.3, run-time=1.5]]
-[[include: #satellite x=5.5 y=-3.6 width=4 step=7 preview=true]]
+[[animate: #satellite, step=6, at=center:(7.5,-3.6), angle=-0.3, run-time=1.5]]
+[[include: #satellite at=center:(5.5,-3.6) width=4 step=7 preview=true]]
 ```
 
 Animation directives play at a numbered step together with the fades of that step. They share

@@ -28,7 +28,7 @@ import { LatexError, type MacroDefinition } from './latex';
 import { StyledLine, textLines, type SharedColumns, type TextLines } from './text';
 import { ASTTransformer } from './parser';
 import {
-  LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, atAnchor, elementAnchor, looseOutlines, placeRelative, referenced, turnElement, unionRect, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges,
+  LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, atAnchor, elementAnchor, looseOutlines, placeRelative, referenced, standsByCorner, turnElement, unionRect, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges,
 } from './renderer';
 
 /** Slide classes by name, as `[[include: Name]]` finds them. */
@@ -76,8 +76,8 @@ const LEFT_ANCHORS = new Set(['left', 'top-left', 'bottom-left', 'left-baseline'
 /** Whether an element is placed by an anchor of its own off its left side, named by anchor= or at=: it stands aside. */
 function placedAside(item: ElementSpec | IncludeSpec | CodeSlideSpec): boolean {
   const at = 'at' in item.attributes ? parseAt(item.attributes.at, item.line) : null;
-  // At a point without an anchor of its own, an element stands by its center.
-  const named = at ? at.anchor ?? ('point' in at.target && !item.attributes.anchor ? 'center' : item.attributes.anchor) : item.attributes.anchor;
+  // At a point without an anchor of its own, an element stands by its center (a child's view and a layout by their top-left corner).
+  const named = at ? at.anchor ?? ('point' in at.target && !item.attributes.anchor ? (standsByCorner(item) ? 'top-left' : 'center') : item.attributes.anchor) : item.attributes.anchor;
   return named !== undefined && named !== null && !LEFT_ANCHORS.has(named);
 }
 
@@ -1005,7 +1005,8 @@ export class MarkupSlide extends Slide {
   /** Translate `animate` attributes into relative targets from the object's current geometry. */
   private _propertyTargets(change: StepChange, obj: Mobject): PropertyTargets {
     const props = change.props ?? {};
-    const spec = this.spec.items.find((item): item is ElementSpec => item instanceof ElementSpec && item.id === change.target);
+    // An element by its id, a child's view (an include) by the slide it shows.
+    const spec = this.spec.items.find((item): item is ElementSpec | IncludeSpec => (item instanceof ElementSpec && item.id === change.target) || (item instanceof IncludeSpec && item.target === change.target));
     const anchor = props.anchor ?? (spec ? elementAnchor(spec, this.renderer.layout.textAnchor) : 'center');
     const targets: PropertyTargets = {};
     let shift: [number, number] | null = null;
@@ -1014,8 +1015,8 @@ export class MarkupSlide extends Slide {
       const point = 'point' in at.target
         ? at.target.point
         : anchorPoint(referenced(new Map([[at.target.id, this._actionTarget(at.target.id)]]), at.target), at.target.anchor ?? 'center');
-      // At a point without an anchor of its own, the element's center.
-      const mine = anchorPoint(obj, at.anchor ?? ('point' in at.target && !props.anchor ? 'center' : anchor));
+      // At a point without an anchor of its own, the element's center (a child's view by its own anchor, its top-left corner by default).
+      const mine = anchorPoint(obj, at.anchor ?? ('point' in at.target && !props.anchor ? (spec && standsByCorner(spec) ? anchor : 'center') : anchor));
       shift = [point[0] - mine[0], point[1] - mine[1]];
     } else if ('x' in props || 'y' in props) {
       const mine = anchorPoint(obj, anchor);

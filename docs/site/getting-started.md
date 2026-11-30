@@ -109,7 +109,7 @@ title: First deck
 
 Slides are `::: slide` containers; this one has a 20 × 11.25 canvas.
 
-[[include: #details x=4 y=-2 width=9 preview=true]]
+[[include: #details at=center:(4,-2) width=9 preview=true]]
 :::
 
 ::: slide {#details}

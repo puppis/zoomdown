@@ -254,8 +254,8 @@ export function elementAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, t
   const explicit = item.attributes.anchor;
   if (explicit) return explicit;
   if (item instanceof GroupSpec) return 'origin';
-  // A layout container, as a group's flow, starts at its top-left corner.
-  if (item instanceof LayoutSpec) return 'top-left';
+  // A layout container, as a group's flow, starts at its top-left corner; so does a child's view.
+  if (standsByCorner(item)) return 'top-left';
   return item instanceof ElementSpec && TEXT_LIKE.has(item.kind) ? textAnchor : 'center';
 }
 
@@ -400,9 +400,15 @@ export function anchorPoint(obj: Mobject, anchor: string): [number, number, numb
  * The anchor of an element that `at=` lands: the one it names; on a point, the element's center
  * unless `anchor=` names another; on an element, the element's own anchor.
  */
+/** Whether an item stands by its top-left corner unless it names an anchor: a child's view (an include) and a layout container. */
+export function standsByCorner(item: ElementSpec | IncludeSpec | CodeSlideSpec): boolean {
+  return item instanceof IncludeSpec || item instanceof CodeSlideSpec || item instanceof LayoutSpec;
+}
+
 export function atAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, at: AtExpression, textAnchor = 'left-baseline'): string {
   if (at.anchor) return at.anchor;
-  if ('point' in at.target && !item.attributes.anchor) return 'center';
+  // At a point an element stands by its center, a child's view and a layout by their top-left corner.
+  if ('point' in at.target && !item.attributes.anchor) return standsByCorner(item) ? 'top-left' : 'center';
   // At a corner of the slide, an element fills it: its own corner of that side lands there.
   if ('id' in at.target && at.target.id in SLIDE_CORNERS && !item.attributes.anchor) return SLIDE_CORNERS[at.target.id];
   return elementAnchor(item, textAnchor);
