@@ -6,7 +6,7 @@ description: Pipe tables with styled cells, rules and shading, and bar, line and
 <a class="try" href="tour.html#slide=tables">Open in the tour ↗</a>
 
 ````markdown
-::: {.element #sales x=5 y=1.3 rules=rows stripe-opacity=0.08}
+::: element {#sales x=5 y=1.3 rules=rows stripe-opacity=0.08}
 | Region | 2023 | 2024 |
 | :--- | ---: | ---: |
 | North | 3.2 | **5.0** |
@@ -25,7 +25,7 @@ South, 2.1, 3.1
 A Markdown pipe table (a header row, a delimiter row, then body rows) becomes a grid of cells.
 Cells hold the usual inline markup: emphasis, code, math, colored spans and links. The delimiter
 row sets each column's alignment (`:---` left, `:---:` center, `---:` right). Like a formula, a
-table is positioned and styled by wrapping it in a `::: {.element …}` container, which also gives
+table is positioned and styled by wrapping it in a `::: element {…}` container, which also gives
 it its `#id`, `step`, `hide` and the placement attributes of [Positioning](positioning.html);
 tables are centered on `x`, `y` unless `anchor=` says otherwise. Columns take the width of their
 widest cell, at least a line height; when the table would exceed `width` (the available width by
@@ -44,7 +44,7 @@ width, and a cell wraps to its column, a line height wide at the narrowest; a co
 for that and its padding widens. With small, flat cells:
 
 ```markdown
-::: {.element #routes header=false font-size=17 padding="0.02 0.07" col-width=0.37}
+::: element {#routes header=false font-size=17 padding="0.02 0.07" col-width=0.37}
 | A | | |
 | :-: | :-: | :-: |
 :::

@@ -10,11 +10,11 @@ beforeAll(installFakeCanvas);
 /** Two groups of shapes, the second shown by a transform of the first at step 2. */
 const DECK = [
   '::: slide {#s}',
-  '::: {.group #runs x=0 y=1 step=1}',
+  '::: group {#runs x=0 y=1 step=1}',
   '[[rectangle: x=0 y=0 width=1 height=0.5]]',
   '[[rectangle: x=1.2 y=0 width=1 height=0.5]]',
   ':::',
-  '::: {.group #runs-case1 x=-6 y=1 step=2}',
+  '::: group {#runs-case1 x=-6 y=1 step=2}',
   '[[rectangle: x=0 y=0 width=1 height=0.5]]',
   '[[rectangle: x=1.2 y=0 width=1 height=0.5]]',
   ':::',

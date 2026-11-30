@@ -14,7 +14,7 @@ ones without letting the sources or the syntax grow clumsy. Status legend: **don
 | 4 | Element animations beyond fade | **done** | `[[animate]]` (move, rotate, scale, opacity, color, also on included viewports), `[[effect]]` (twelve engine effects), `[[transform]]`, `[[move_along]]`, `enter=`/`exit=` styles, `rate=`; code slides keep the full engine. | Keyframe chains inside one click beyond `lag` (phase 4 or later if needed). |
 | 5 | Logical coordinates, dynamic global coordinates | **done** | Each slide has its own canvas; the display groups compose ancestor transforms; moving a viewport repositions all descendants (`presenter.reposition`, demonstrated by `MovingFrames`). | — |
 | 6 | Advanced anchor-based positioning | **done** | `anchor=` on every element and viewport; `at=[anchor:]#id[.anchor]` and `at=(x,y)` expressions; `below/above/left-of/right-of`, the diagonals `above-right-of` and so on, + `buff`, `*-aligned`, `baseline-aligned`; `dx`/`dy`. | Nothing planned; per-line baselines of paragraphs only if a need appears. |
-| 7 | Compound objects with derived anchors | **done** | `::: {.group #id}` containers: members in local coordinates, union-box anchors plus `origin`, positioned, faded and attached to as one element; nestable. | Members cannot have their own fragments (planned relaxation if needed). |
+| 7 | Compound objects with derived anchors | **done** | `::: group {#id}` containers: members in local coordinates, union-box anchors plus `origin`, positioned, faded and attached to as one element; nestable. | Members cannot have their own fragments (planned relaxation if needed). |
 | 8 | Sizes, colors, opacity, default styles per role | **done** | Per-element attributes; named styles in `deck.json` and `::: styles` blocks, applied by `.class` tokens and by roles (`heading`, `body`, `code`, `shape`, …); `LayoutConfig` defaults. | — |
 | 9 | Grouping of animations: parallel, sequence, automatic | **done** | Same step number = parallel (fades, animations, effects alike); `run-time`, `lag` and `rate` per change; `[[next: step=N]]` = auto-advance; `skip-return=true` enters the next sibling without zooming out. | An explicit sequence keyword inside one click could replace hand-computed `lag` values later. |
 | 10 | Edit the document and see the effect immediately | **done** | `zoomdown serve` and the dev page reload on save (Markdown, deck.json, assets) and restore the current stop; errors show the source line. | Reload re-records the whole deck (a few seconds on large decks); incremental re-recording deferred. |
@@ -90,7 +90,7 @@ and in a `::: styles` block that wins for the same name.
    "color": "GRAY" }, "title": {…} }`; elements opt in with classes, `{.footnote}`; the resolution
    order is element attributes → classes (in order) → built-in role (`heading`, `body`, `code`,
    `label`) → `layout`. Styles can also set `anchor`, `width`, `opacity`, `stroke-width`.
-3. **Groups.** `::: {.group #g x=… y=… anchor=…}` encloses several blocks and directives. The
+3. **Groups.** `::: group {#g x=… y=… anchor=…}` encloses several blocks and directives. The
    group is one element for positioning, visibility (`step`, `hide`), opacity and later
    animations; its anchors come from the union of its members. Members are laid out in the
    group's own coordinates (origin at the group's anchor), which makes diagrams relocatable as a

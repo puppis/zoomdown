@@ -54,7 +54,7 @@ describe('the markup manual', () => {
     for (const kind of ['include', 'subslide', 'import', 'pdf', 'arrow', 'line', 'icon', 'artwork', 'brace', 'box', 'blob', 'iframe', 'show', 'hide', 'animate', 'effect', 'transform', 'move_along', 'next', 'skip_next', 'snippet']) {
       expect(manual, `[[${kind}]]`).toMatch(new RegExp(`\\[\\[${kind}[:\\]]`));
     }
-    for (const container of ['::: slide', '::: styles', '::: snippet', '::: notes', '::: {.element', '::: {.group']) expect(manual).toContain(container);
+    for (const container of ['::: slide', '::: styles', '::: snippet', '::: notes', '::: element', '::: group']) expect(manual).toContain(container);
   });
 
   it('names every layout and presenter key', () => {

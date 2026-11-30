@@ -201,7 +201,7 @@ $$
 \sum_{k=0}^{n} \binom{n}{k} = 2^n
 $$
 
-::: {.element #formula x=0 y=-2 width=12 font-size=34 step=2}
+::: element {#formula x=0 y=-2 width=12 font-size=34 step=2}
 $$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
 :::
 ```
@@ -210,7 +210,7 @@ Single dollars give inline math, `$$` on its own lines (or `$$…$$` on one line
 LaTeX renders through MathJax with the ams, newcommand and configmacros packages; `macros` in
 the front matter defines extra commands, with arguments as in MathJax
 (`pair: ['\langle #1, #2 \rangle', 2]`). `\textcolor{…}{…}` and `{\color{…} …}` accept
-dvipsnames and CSS colors. Wrap a formula in `::: {.element …}` to give it attributes.
+dvipsnames and CSS colors. Wrap a formula in `::: element {…}` to give it attributes.
 
 ## Images, animated images and videos
 
@@ -405,7 +405,7 @@ take `font=Zeyada` for the bundled handwriting face (or any loaded font family).
 ## Tables and charts
 
 ```markdown
-::: {.element #sales x=0 y=1 rules=rows border-color=BLUE_E header-opacity=0.25 stripe-opacity=0.08}
+::: element {#sales x=0 y=1 rules=rows border-color=BLUE_E header-opacity=0.25 stripe-opacity=0.08}
 | Region | 2023 | 2024 |
 | :--- | ---: | ---: |
 | North | 3.2 | **5.0** |
@@ -420,7 +420,7 @@ South, 2.1, 3.1
 ```
 
 A pipe table (header, delimiter row with `:---`/`:---:`/`---:` alignments, body rows) becomes a
-grid of cells holding inline markup; a `::: {.element …}` container positions it and takes
+grid of cells holding inline markup; a `::: element {…}` container positions it and takes
 `rules` (`all`, `rows`, `cols`, `outer`, `none`), `border-color`, `stroke-width`, `row-rule-color`/`row-rule-width`,
 `col-rule-color`/`col-rule-width`, `header-col-rules` (`true` carries the vertical rules, the sides of the frame
 included, through the header row, where they start under it otherwise) with `header-col-rule-color`/`header-col-rule-width`, `header`
@@ -455,7 +455,7 @@ names the language, optionally followed by the usual `{…}` attributes: `#id`, 
 and first baseline, like prose), `width` (the block shrinks uniformly if a line is wider),
 `height`, `font-size` (default `layout.codeSize`, 80 % of the text size), `color`, `anchor`,
 `step`/`hide`, `focus-only` and relative placement. Lines never wrap, tabs become four spaces, and
-a `::: {.element …}` container around the fence works as for other blocks.
+a `::: element {…}` container around the fence works as for other blocks.
 
 A listing's `$…$` are formulas when its language profile has `"math": true` (pseudocode) or the
 fence has `math=true`; `math=false` keeps them code. A formula is typeset at the listing's size on
@@ -478,13 +478,13 @@ light text on a dark background and dark text on a light background both stay re
 
 A complete paragraph can also carry attributes. {#paragraph x=0 y=2 width=12}
 
-::: {.element #formula x=0 y=-2 step=3}
+::: element {#formula x=0 y=-2 step=3}
 $$ E=mc^2 $$
 :::
 ```
 
 Attributes at the end of a block describe that block; brackets around the whole block are optional,
-and an `.element` container wraps exactly one paragraph, heading, image, listing or display formula.
+and an `::: element` container wraps exactly one paragraph, heading, image, listing or display formula.
 IDs are unique within their slide; omitted IDs become `element-N`.
 
 `x`, `y` position the element's **anchor**: for prose, headings, math and listings the default is
@@ -604,7 +604,7 @@ element itself can conflict or be refused.
 ## Groups
 
 ```markdown
-::: {.group #automaton x=2 y=-0.5 step=1}
+::: group {#automaton x=2 y=-0.5 step=1}
 [[circle: #q0 x=0 y=0 radius=0.6]]
 [$q_0$]{at=#q0.center anchor=center}
 [[circle: #q1 x=3 y=0 radius=0.6]]
@@ -614,7 +614,7 @@ element itself can conflict or be refused.
 [[box: #automaton, #slide, buff=0.3, step=2]]
 ```
 
-A `::: {.group #id …}` container holds elements, shapes, connections, attachments and nested
+A `::: group {#id …}` container holds elements, shapes, connections, attachments and nested
 groups (no includes, subslides or directives). Members are laid out in the group's own coordinates:
 flow starts at the local origin, explicit coordinates and `at=` are local, and members may reference
 the members of their group and of the groups inside it, not elements outside it; elements outside a
@@ -627,7 +627,7 @@ brace or box target. `font-size`, `font`, `color` and `line-height` on a group p
 items in one size needs no style on every item, and a shape takes the color only.
 
 ```markdown
-::: {.group #models below:#in-practice font-size=22.5 step=2}
+::: group {#models below:#in-practice font-size=22.5 step=2}
 - Client-server
 - Peer-to-peer
 :::

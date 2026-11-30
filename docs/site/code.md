@@ -31,7 +31,7 @@ baseline, like prose), `width` (the block shrinks uniformly if a line is wider),
 `font-size` (default `layout.codeSize`, 80 % of the text size), `color`, `anchor`, `step`/`hide`,
 `focus-only`, `.class` and the relative constraints, and `math` (see [Formulas in
 pseudocode](#formulas-in-pseudocode)). Lines never wrap and tabs become four spaces.
-A `::: {.element …}` container around the fence works as for other blocks.
+A `::: element {…}` container around the fence works as for other blocks.
 
 ## Languages
 

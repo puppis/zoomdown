@@ -29,8 +29,8 @@ describe('code fences in markup', () => {
     expect(text.id).toBe('after');
   });
 
-  it('accepts code inside .element containers and rejects stray fence info', () => {
-    const wrapped = '::: slide {#a}\n::: {.element #w step=1}\n```json\n{"a": 1}\n```\n:::\n:::';
+  it('accepts code inside element containers and rejects stray fence info', () => {
+    const wrapped = '::: slide {#a}\n::: element {#w step=1}\n```json\n{"a": 1}\n```\n:::\n:::';
     const element = new MarkupParser().parse(wrapped).slides[0].items[0] as ElementSpec;
     expect(element.kind).toBe('code');
     expect(element.attributes).toEqual({ lang: 'json', id: 'w', step: '1' });

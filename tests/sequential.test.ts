@@ -43,7 +43,7 @@ describe('sequential steps', () => {
   });
 
   it('steps a group as a whole, never its members', () => {
-    const items = slide('[a]{#a step=+}\n\n::: {.group #g}\n[m]{#m}\n[[dot: #d x=0 y=0]]\n:::\n\n[b]{#b}').items;
+    const items = slide('[a]{#a step=+}\n\n::: group {#g}\n[m]{#m}\n[[dot: #d x=0 y=0]]\n:::\n\n[b]{#b}').items;
     const group = items.find((item) => item instanceof GroupSpec) as GroupSpec;
     expect(group.attributes.step).toBe('1');
     expect(group.items.map((member) => member.attributes.step)).toEqual([undefined, undefined]);
@@ -105,7 +105,7 @@ describe('sequential steps', () => {
   });
 
   it('keeps the checks of numbered steps', () => {
-    expect(() => parse('::: {.group #g}\n[m]{#m step=+}\n:::')).toThrow(/Group members cannot use step/);
+    expect(() => parse('::: group {#g}\n[m]{#m step=+}\n:::')).toThrow(/Group members cannot use step/);
     expect(() => parse('[a]{#a step=x}')).toThrow(/step must be a nonnegative integer/);
     // A directive without step before the first click lands on step 0, where visibility events cannot be.
     expect(() => parse('[a]{#a}\n\n[[hide: #a]]')).toThrow(/at least one/);

@@ -128,9 +128,9 @@ describe('an align block', () => {
 
   it('holds any element, lists and groups too, and may be in a group or repeat on a slide', async () => {
     const body = [
-      align('a && b {#a}\n\n[[circle: #dot radius=0.2]]\n\n$$x^2$$\n\n- item && c {#li}\n- another && d {#li2}\n\n::: {.group #g}\nx && y\nz && w\n:::'),
+      align('a && b {#a}\n\n[[circle: #dot radius=0.2]]\n\n$$x^2$$\n\n- item && c {#li}\n- another && d {#li2}\n\n::: group {#g}\nx && y\nz && w\n:::'),
       align('wide first column && e {#other}'),
-      `::: {.group #grouped}\n${align('p && q {#p}\n\nlong && r {#r}')}\n:::`,
+      `::: group {#grouped}\n${align('p && q {#p}\n\nlong && r {#r}')}\n:::`,
     ].join('\n\n');
     const s = await slide('height=20 width=30', body);
     expect(at(element(s, 'li'), 'c')).toBeCloseTo(at(element(s, 'li2'), 'd'), 6);

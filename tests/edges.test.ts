@@ -83,9 +83,9 @@ describe('the edges of the slide', () => {
     expect(parse('[x]{#CENTER}')).toThrow(/#CENTER names the slide's center/);
     expect(parse('[x]{#BOTTOMRIGHT}')).toThrow(/BOTTOMRIGHT is reserved: #BOTTOMRIGHT names the slide's bottom-right corner/);
     expect(() => new MarkupParser().parse('::: slide {#BOTTOM}\nx\n:::')).toThrow(/BOTTOM is reserved/);
-    expect(parse('::: {.group #g}\n[x]{above=#BOTTOM}\n:::')).toThrow(/#BOTTOM names the slide's bottom edge, which an element inside a group cannot reference: place the group instead/);
-    expect(parse('::: {.group #g}\n[x]{at=#TOPLEFT}\n:::')).toThrow(/#TOPLEFT names the slide's top-left corner, which an element inside a group/);
-    expect(parse('::: {.group #g above=#BOTTOM}\nx\n:::')).not.toThrow();
+    expect(parse('::: group {#g}\n[x]{above=#BOTTOM}\n:::')).toThrow(/#BOTTOM names the slide's bottom edge, which an element inside a group cannot reference: place the group instead/);
+    expect(parse('::: group {#g}\n[x]{at=#TOPLEFT}\n:::')).toThrow(/#TOPLEFT names the slide's top-left corner, which an element inside a group/);
+    expect(parse('::: group {#g above=#BOTTOM}\nx\n:::')).not.toThrow();
     expect(parse('[x]{baseline-aligned:#TOP}')).toThrow(/baseline-aligned must reference text, math or code, not the slide's top edge/);
     expect(parse('[x]{at=left-baseline:#TOP.baseline}')).toThrow(/#TOP takes a box anchor/);
     expect(parse('[x]{at=#TOP.left above=#BOTTOM}')).toThrow(/at= cannot be combined with above/);

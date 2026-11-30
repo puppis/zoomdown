@@ -6,7 +6,7 @@ description: Several elements laid out in their own coordinates and handled as o
 <a class="try" href="tour.html#slide=groups">Open in the tour ↗</a>
 
 ```markdown
-::: {.group #automaton x=2 y=-0.5 step=1}
+::: group {#automaton x=2 y=-0.5 step=1}
 [[circle: #q0 x=0 y=0 radius=0.6 color=BLUE]]
 [$q_0$]{at=#q0.center anchor=center}
 [[circle: #q1 x=3 y=0 radius=0.6 color=BLUE]]
@@ -16,13 +16,13 @@ description: Several elements laid out in their own coordinates and handled as o
 
 [[box: #automaton, #gbox, buff=0.3, color=GREEN, step=2]]
 
-::: {.group #legend below:#automaton left-aligned:#automaton buff=0.9}
+::: group {#legend below:#automaton left-aligned:#automaton buff=0.9}
 [[dot: #k1 x=0 y=0 color=BLUE]]
 [a state]{at=#k1.right anchor=left-baseline dx=0.2}
 :::
 ```
 
-A `::: {.group #id …}` container holds elements, shapes, connections, attachments and nested
+A `::: group {#id …}` container holds elements, shapes, connections, attachments and nested
 groups (no includes, subslides or directives).
 
 ## Local coordinates
@@ -50,7 +50,7 @@ included, that take them and do not set their own, as CSS inherits them; a shape
 only. A list in one size needs no style on every item:
 
 ```markdown
-::: {.group #models below:#in-practice font-size=22.5 step=2}
+::: group {#models below:#in-practice font-size=22.5 step=2}
 - Client-server
 - Peer-to-peer
 :::

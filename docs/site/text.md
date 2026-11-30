@@ -109,7 +109,7 @@ from the text. A list of pseudocode keeps its indentation:
 ```zoomdown {height=4}
 ::: slide {#pseudocode width=16 height=4}
 
-::: {.group x=-7 y=1.7 anchor=top-left width=14 font-size=22}
+::: group {x=-7 y=1.7 anchor=top-left width=14 font-size=22}
 1. **if** ($a < b$) {
 2. &emsp;&emsp;forward $M$ to $L_i$
 3. } **else** {
@@ -243,7 +243,7 @@ are inert, so a drag over a tile still draws, and the dot a tap would leave is t
 ```markdown
 [[icon: document #paper x=0 y=0 size=1.2 label="the paper" href=https://arxiv.org/abs/1234.56789]]
 
-::: {.group #team x=4 y=0 href=https://example.org/team}
+::: group {#team x=4 y=0 href=https://example.org/team}
 Our team
 :::
 ```

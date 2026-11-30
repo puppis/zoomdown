@@ -11,7 +11,7 @@ const near = (point: number[], x: number, y: number) => {
 
 describe('at= a point', () => {
   it('centers an element there, as x= y= anchor=center did', async () => {
-    const built = await slide('', '[Label]{#l at=(3,-2)}\n\n::: {.element #m at=(-3,1)}\n$$x^2$$\n:::\n\n[[icon: user at=(1,1)]]\n\n[Before]{#b x=3 y=1 anchor=center}');
+    const built = await slide('', '[Label]{#l at=(3,-2)}\n\n::: element {#m at=(-3,1)}\n$$x^2$$\n:::\n\n[[icon: user at=(1,1)]]\n\n[Before]{#b x=3 y=1 anchor=center}');
     near(element(built, 'l').getCenter(), 3, -2);
     near(element(built, 'm').getCenter(), -3, 1);
     // An icon needs no id: the slide names it.

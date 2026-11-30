@@ -22,7 +22,7 @@ const drawn = (obj: Mobject) => obj.getFamily().map((member) => [(member as unkn
 
 /** Elements whose parts have opacities of their own, written once with `#id` and once with `#id` plus a suffix. */
 const PARTS = (suffix: string, extra: string) => [
-  `::: {.group #group${suffix} ${extra}}\n[[line: (-4,2) -> (4,2), #member${suffix} opacity=0.2]]\n[[circle: #round${suffix} x=0 y=2 radius=0.3]]\n:::`,
+  `::: group {#group${suffix} ${extra}}\n[[line: (-4,2) -> (4,2), #member${suffix} opacity=0.2]]\n[[circle: #round${suffix} x=0 y=2 radius=0.3]]\n:::`,
   `[[rectangle: #hatched${suffix} x=-3 y=-2 width=2 height=1 sketch=true fill_color=BLUE fill_opacity=0.6 ${extra}]]`,
   `[[rectangle: #filled${suffix} x=3 y=-2 width=2 height=1 fill_color=BLUE fill_opacity=0.5 opacity=0.4 ${extra}]]`,
   `[[arrow: (-4,-3) -> (4,-3), #labeled${suffix} label="x" opacity=0.3 ${extra}]]`,

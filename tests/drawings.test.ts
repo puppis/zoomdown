@@ -94,7 +94,7 @@ describe('a timeline', () => {
   });
 
   it('may stand in a group, its parts the group\'s members', () => {
-    const group = parse('::: {.group #g x=1 y=1 step=2}\n::: timeline {#t processes="p" length=3}\np@1\n:::\n:::').slides[0].items[0] as GroupSpec;
+    const group = parse('::: group {#g x=1 y=1 step=2}\n::: timeline {#t processes="p" length=3}\np@1\n:::\n:::').slides[0].items[0] as GroupSpec;
     expect(group.items.map((member) => member.id)).toEqual(['g.t.p', 'g.t.p-name', 'g.t.1']);
   });
 });

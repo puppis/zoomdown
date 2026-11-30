@@ -21,7 +21,7 @@ describe('angle on an element', () => {
   it('is accepted on elements and groups, not on iframes, connections and attachments', () => {
     const parse = (body: string) => new MarkupParser().parse(`::: slide {#s}\n[[rectangle: #a x=0 y=0 width=1 height=1]]\n\n${body}\n:::`);
     for (const body of ['Tilted {#t angle=0.2}', '[[rectangle: #r x=1 y=1 width=2 height=1 angle=0.2]]', '[[icon: star #i angle=-0.4]]',
-      '![](assets/tiles.png){#img angle=0.1}', '::: {.group #g angle=0.3}\nOne\n:::', '[[arc: #arc x=0 y=0 radius=1 angle=2]]']) {
+      '![](assets/tiles.png){#img angle=0.1}', '::: group {#g angle=0.3}\nOne\n:::', '[[arc: #arc x=0 y=0 radius=1 angle=2]]']) {
       expect(() => parse(body)).not.toThrow();
     }
     expect(() => parse('Tilted {#t angle=steep}')).toThrow(/angle must be a number/);
@@ -98,7 +98,7 @@ describe('angle on an element', () => {
   });
 
   it('turns a group about its origin, which stays where it was placed', async () => {
-    const s = await slide('', '::: {.group #g x=2 y=1 angle=0.5}\n[[rectangle: #m x=1 y=0 width=0.5 height=0.5]]\n:::');
+    const s = await slide('', '::: group {#g x=2 y=1 angle=0.5}\n[[rectangle: #m x=1 y=0 width=0.5 height=0.5]]\n:::');
     const g = element(s, 'g');
     close(anchorPoint(g, 'origin'), [2, 1]);
     close(element(s, 'm').getCenter(), [2 + Math.cos(0.5), 1 + Math.sin(0.5)]);
@@ -125,7 +125,7 @@ describe('the exact outline of a sketchy shape', () => {
   });
 
   it('moves with the group that holds the shape', async () => {
-    const s = await slide('', '::: {.group #g x=2 y=1}\n[[rectangle: #m x=1 y=0 width=1 height=1 sketch=true]]\n:::');
+    const s = await slide('', '::: group {#g x=2 y=1}\n[[rectangle: #m x=1 y=0 width=1 height=1 sketch=true]]\n:::');
     near(outlineMiddle(element(s, 'm')), [3, 1]);
   });
 });

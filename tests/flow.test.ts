@@ -76,7 +76,7 @@ describe('the start of a slide\'s flow', () => {
   });
 
   it('leaves text with only x, early captions and the flow inside groups as they were', async () => {
-    const body = 'Caption {#cap step=-1}\n\nShifted {#x x=1}\n\n::: {.group #g}\nOne {#g1}\n\nTwo {#g2}\n:::';
+    const body = 'Caption {#cap step=-1}\n\nShifted {#x x=1}\n\n::: group {#g}\nOne {#g1}\n\nTwo {#g2}\n:::';
     const plain = await slide('', body);
     const moved = await slide('flow-top=2 flow-left=1', body);
     // The caption flows first, at the flow's start.

@@ -22,12 +22,12 @@ describe('includes as positioning references', () => {
   });
 
   it('keeps includes out of groups', () => {
-    expect(() => parse('[[include: #a]]\n\n::: {.group #g}\n[t]{#t below:#a}\n:::', CHILDREN)).toThrow(/different group/);
+    expect(() => parse('[[include: #a]]\n\n::: group {#g}\n[t]{#t below:#a}\n:::', CHILDREN)).toThrow(/different group/);
   });
 });
 
 describe('the anchor of a group', () => {
-  const group = (attrs: string) => parse(`::: {.group #g ${attrs}}\n[[dot: #d x=0 y=0]]\n:::`).slides[0].items[0] as GroupSpec;
+  const group = (attrs: string) => parse(`::: group {#g ${attrs}}\n[[dot: #d x=0 y=0]]\n:::`).slides[0].items[0] as GroupSpec;
   // Members whose box spans (0,0) to (4,2) in local coordinates: the local origin is the box's bottom-left corner.
   const members = () => {
     const box = new Rectangle({ width: 4, height: 2 });
@@ -146,7 +146,7 @@ describe('#LAST, the element written just before', () => {
   });
 
   it('is the previous member inside a group, the group after it, and an include by the slide it shows', () => {
-    const items = parse('::: {.group #g x=0 y=0}\nA {#ga}\n\nB {#gb below:#LAST}\n:::\n\nC {#c below:#LAST}').slides[0].items;
+    const items = parse('::: group {#g x=0 y=0}\nA {#ga}\n\nB {#gb below:#LAST}\n:::\n\nC {#c below:#LAST}').slides[0].items;
     const group = items[0] as GroupSpec;
     expect((group.items[1] as ElementSpec).attributes.below).toBe('#ga');
     expect((items[1] as ElementSpec).attributes.below).toBe('#g');
@@ -156,7 +156,7 @@ describe('#LAST, the element written just before', () => {
 
   it('needs an element before it, and LAST is no id', () => {
     expect(() => parse('A {#x below:#LAST}')).toThrow(/none comes before this one on its slide/);
-    expect(() => parse('::: {.group #g x=0 y=0}\nA {#ga below:#LAST}\n:::')).toThrow(/none comes before this one in its group/);
+    expect(() => parse('::: group {#g x=0 y=0}\nA {#ga below:#LAST}\n:::')).toThrow(/none comes before this one in its group/);
     expect(() => parse('A {#LAST}')).toThrow(/LAST is reserved/);
   });
 });

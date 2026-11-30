@@ -355,7 +355,7 @@ export const ELEMENT_ATTRS = new Set([
   'id', 'x', 'y', 'width', 'height', 'angle', 'step', 'hide', 'color', 'font_size', 'font', 'focus_only', 'opacity', 'anchor', 'dx', 'dy', 'at', 'class',
   'enter', 'exit', 'href', ...POSITION_REFERENCES, 'buff', ...TIMING_ATTRS,
 ]);
-/** Attributes of a `::: {.group}` container. */
+/** Attributes of a `::: group` container. */
 export const GROUP_ATTRS = new Set([
   'id', 'x', 'y', 'width', 'angle', 'step', 'hide', 'opacity', 'anchor', 'dx', 'dy', 'at', 'class', 'focus_only', 'enter', 'exit', 'href',
   ...POSITION_REFERENCES, 'buff', ...TIMING_ATTRS, 'font_size', 'font', 'color', 'line_height',
@@ -707,7 +707,6 @@ export function parseAttributes(source: string, line: number, options: { commas?
   const result: Attributes = {};
   const classes: string[] = [];
   for (const token of tokenize(source, line, options.commas ? ' \t\r\n,' : ' \t\r\n')) {
-    if (token === '.element' || token === '.group') continue;
     if (token.startsWith('.')) {
       if (!/^\.[A-Za-z_][\w-]*$/.test(token)) throw new MarkupError(`Invalid class name ${JSON.stringify(token)}`, line);
       classes.push(token.slice(1));

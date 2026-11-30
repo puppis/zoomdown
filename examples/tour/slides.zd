@@ -561,7 +561,7 @@ Name   && **bold**  && $x^2$
 longer && *italic*  && `&&` aligns columns
 ```
 
-::: {.group #prose-column x=0.6 y=4.2}
+::: group {#prose-column x=0.6 y=4.2}
 Paragraphs wrap to `width`. Use **bold**, *italic*, `inline code` and math $e^{i\pi}+1=0$. {width=9 font-size=24}
 
 [Colored spans]{color=ORANGE} take palette names, [CSS colors]{style="color:#15803D"} or hex values and [nest **emphasis** and $\sqrt{2}$]{color=GOLD_E}. {width=9 font-size=24}
@@ -595,7 +595,7 @@ $$
 \sum_{k=0}^{n} \binom{n}{k} = 2^n
 $$
 
-::: {.element #pythagoras x=0.6 y=-0.4 font-size=34}
+::: element {#pythagoras x=0.6 y=-0.4 font-size=34}
 $$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
 :::
 
@@ -604,13 +604,13 @@ Macros from the front matter: $\N \subset \R$, $\pair{x}{y} \in \R^2$.
 
 Inline math shares the baseline: $\int_0^1 x^2\,dx = \tfrac13$. {x=0.6 width=9}
 
-::: {.element x=0.6 width=9}
+::: element {x=0.6 width=9}
 $$
 \sum_{k=0}^{n} \binom{n}{k} = 2^n
 $$
 :::
 
-::: {.element #pythagoras x=0.6 y=-0.4 font-size=34}
+::: element {#pythagoras x=0.6 y=-0.4 font-size=34}
 $$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
 :::
 
@@ -618,7 +618,7 @@ Macros from the front matter: $\N \subset \R$, $\pair{x}{y} \in \R^2$. {x=0.6 y=
 
 Single dollars give inline math and `$$` lines a display formula; LaTeX renders through MathJax, with the `macros` of the front matter at hand, arguments included. {#math-key x=-9.35 y=-3.5 width=18.7 font-size=22}
 
-A `::: {.element …}` container positions, sizes or animates a formula; `\textcolor` and `\color` accept dvipsnames and CSS colors. {#math-more x=-9.35 y=-4.85 width=18.7 font-size=18 color=GRAY}
+A `::: element {…}` container positions, sizes or animates a formula; `\textcolor` and `\color` accept dvipsnames and CSS colors. {#math-more x=-9.35 y=-4.85 width=18.7 font-size=18 color=GRAY}
 :::
 
 ::: slide {#images width=20}
@@ -1009,7 +1009,7 @@ Named styles come from `styles` in the front matter or a `::: styles` block: `.c
 [[snippet: docs id=groups page=groups.html]]
 
 ```markdown {#groups-source x=-9.35 y=3.9 width=9.1 font-size=17}
-::: {.group #automaton x=2 y=-0.5 step=1}
+::: group {#automaton x=2 y=-0.5 step=1}
 [[circle: #q0 x=0 y=0 radius=0.6 color=BLUE_E]]
 [$q_0$]{at=#q0.center anchor=center}
 [[circle: #q1 x=3 y=0 radius=0.6 color=BLUE_E]]
@@ -1021,7 +1021,7 @@ Named styles come from `styles` in the front matter or a `::: styles` block: `.c
 [[box: #automaton, #gbox, buff=0.3, color=GREEN_E, step=2]]
 ```
 
-::: {.group #automaton x=2 y=-0.5 step=1}
+::: group {#automaton x=2 y=-0.5 step=1}
 [[circle: #q0 x=0 y=0 radius=0.6 color=BLUE_E]]
 [$q_0$]{at=#q0.center anchor=center}
 [[circle: #q1 x=3 y=0 radius=0.6 color=BLUE_E]]
@@ -1033,7 +1033,7 @@ Named styles come from `styles` in the front matter or a `::: styles` block: `.c
 
 [[box: #automaton, #gbox, buff=0.3, color=GREEN_E, step=2]]
 
-A `::: {.group #id}` container lays out its members in their own coordinates and behaves as one element: `x`, `y` place its local origin (the red dot), and it fades in and out as a whole. {#groups-key x=-9.35 y=-3.5 width=18.7 font-size=22}
+A `::: group {#id}` container lays out its members in their own coordinates and behaves as one element: `x`, `y` place its local origin (the red dot), and it fades in and out as a whole. {#groups-key x=-9.35 y=-3.5 width=18.7 font-size=22}
 
 `anchor=` picks a bounding-box point instead of the origin; relative constraints and `at=` work on the group, and braces, boxes, blobs and arrows attach to it. Members reference only other members. {#groups-more x=-9.35 y=-4.85 width=18.7 font-size=18 color=GRAY}
 :::
@@ -1229,7 +1229,7 @@ Paths are relative to the importing file, a file may import others, and errors n
 [[snippet: docs id=tables page=tables-charts.html]]
 
 ````markdown {#tables-source x=-9.35 y=3.9 width=9.1 font-size=16}
-::: {.element #sales x=5 y=1.6 rules=rows stripe-opacity=0.08}
+::: element {#sales x=5 y=1.6 rules=rows stripe-opacity=0.08}
 | Region | 2023 | 2024 |
 | :--- | ---: | ---: |
 | North | 3.2 | **5.0** |
@@ -1243,7 +1243,7 @@ South, 2.1, 3.1
 ```
 ````
 
-::: {.element #sales x=5 y=1.6 rules=rows stripe-opacity=0.08}
+::: element {#sales x=5 y=1.6 rules=rows stripe-opacity=0.08}
 | Region | 2023 | 2024 |
 | :--- | ---: | ---: |
 | North | 3.2 | **5.0** |
@@ -1256,7 +1256,7 @@ North, 3.2, 5.0
 South, 2.1, 3.1
 ```
 
-A pipe table becomes a grid of cells, positioned and styled by a `::: {.element …}` container. A `chart` fence holds comma-separated rows, the first naming the series, or reads them from a CSV or JSON file with `src=`. {#tables-key x=-9.35 y=-1.3 width=9.1 font-size=19}
+A pipe table becomes a grid of cells, positioned and styled by a `::: element {…}` container. A `chart` fence holds comma-separated rows, the first naming the series, or reads them from a CSV or JSON file with `src=`. {#tables-key x=-9.35 y=-1.3 width=9.1 font-size=19}
 
 Table: `rules` (all, rows, cols, outer, none), `border-color`, `header-color`, `stripe-opacity`, `fill-color`, `padding`. Chart: `type=bar|line|pie`, `src`, `colors`, `legend`, `values`, `min`/`max`. Both take `sketch=true`. {#tables-more x=-9.35 y=-3.2 width=9.1 font-size=15 color=GRAY}
 :::

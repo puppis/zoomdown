@@ -101,7 +101,7 @@ listings. Formulas take the size of the text they sit in.
 A slide is a container opening with `::: slide {…}` and closing with a line holding `:::`.
 Everything in the document is inside a slide, except `::: styles` and `::: snippet` blocks,
 comments, imports and snippet uses. Nested containers close with their own `:::`, so a slide
-may hold `::: {.group}`, `::: {.element}` and `::: notes` blocks.
+may hold `::: group`, `::: element` and `::: notes` blocks.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -405,10 +405,10 @@ required. A list item's columns count from its text, and a group's content is no
 
 Rows too wide for their width (`width`, or the flow's) shrink all alike, so that they stay aligned.
 
-### ::: {.element}
+### ::: element
 
 ```markdown
-::: {.element #sales x=5 y=1.6 rules=rows}
+::: element {#sales x=5 y=1.6 rules=rows}
 | Region | 2023 |
 | --- | --- |
 | North | 3.2 |
@@ -485,7 +485,7 @@ A fence named `chart` is a chart, not a listing;
 ### Tables
 
 ```markdown
-::: {.element #t x=0 y=0 rules=rows stripe-opacity=0.08 header=true}
+::: element {#t x=0 y=0 rules=rows stripe-opacity=0.08 header=true}
 | Left | Center | Right |
 | :-- | :-: | --: |
 | a | b | c |
@@ -827,10 +827,10 @@ under what a line writes (`message-buff=0.09`,
 (`verdict-width`, `verdict-at`, `verdict-class`), and `::: tiles` to all its tiles' verdicts. See
 [Space-time diagrams](shapes.html#space-time-diagrams) and [Graphs](shapes.html#graphs).
 
-### ::: {.group}
+### ::: group
 
 ```markdown
-::: {.group #pair x=4 y=0 width=6 step=1}
+::: group {#pair x=4 y=0 width=6 step=1}
 [[circle: #c x=0 y=0 radius=0.5]]
 A caption {below:#c}
 :::
@@ -1264,8 +1264,10 @@ file or snippet) it comes from. Besides the constraints listed above, the parser
 - a slide without `#id`, a duplicate slide or element id, an invalid identifier;
 - a document without slides, or whose slides include one another in a cycle;
 - `::: slide` or `::: styles` expected at the top level and something else found; inside a
-  slide, a container that is not `{.element …}`, `{.group …}` or `notes`;
-- an `.element` wrapper around anything but one block; a group holding an include, a subslide
+  slide, a container that is not `group`, `element`, `align`, `tiles`, `timeline`, `graph` or
+  `notes`; the former `::: {.group …}` and `::: {.element …}`, which are written `::: group {…}`
+  and `::: element {…}` like every other container;
+- an `element` container around anything but one block; a group holding an include, a subslide
   or a directive; a group member with `step`, `hide`, `focus-only` or `play`;
 - an unknown attribute, a duplicate one, a malformed value, an unknown color, an unknown style
   class, an unknown anchor, a baseline anchor on anything but text, `origin` on anything but

@@ -36,3 +36,18 @@ describe('attribute names with hyphens', () => {
       .toBe('fill-color, then rate=rush_into or [[move_along: …]]; not "my_text", #my_id, .my_class, \\my_macro or images/my_pic.png');
   });
 });
+
+describe('the group and element containers', () => {
+  const parse = (body: string) => () => new MarkupParser().parse(`::: slide {#s}\n${body}\n:::`);
+
+  it('are written ::: group {…} and ::: element {…}, with attributes or without', () => {
+    const items = new MarkupParser().parse('::: slide {#s}\n::: group {#g x=1 y=2}\n[[circle: #c x=0 y=0 radius=1]]\n:::\n\n::: group\nPlain {#p}\n:::\n\n::: element {#e x=0 y=-2}\n$$ x^2 $$\n:::\n:::').slides[0].items;
+    expect(items.map((item) => ('id' in item ? item.id : null))).toEqual(['g', 'element-2', 'e']);
+    expect(items[0].attributes).toMatchObject({ id: 'g', x: '1', y: '2' });
+  });
+
+  it('refuse the former {.group} and {.element} forms, naming the line as it is written now', () => {
+    expect(parse('::: {.group #g x=1}\nText\n:::')).toThrow(/^Line 2: ::: \{\.group …\} is now written ::: group \{…\}, like every other container: ::: group \{#g x=1\}$/);
+    expect(parse('::: {.element}\nText\n:::')).toThrow(/::: \{\.element …\} is now written ::: element \{…\}, like every other container: ::: element$/);
+  });
+});

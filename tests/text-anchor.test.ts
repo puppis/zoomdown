@@ -14,7 +14,7 @@ const near = (point: number[], x: number, y: number) => {
 
 describe('layout.textAnchor: top-left', () => {
   it('places text, formulas and listings by their top-left corner', async () => {
-    const built = await slide('', 'A paragraph {#t x=-3 y=2}\n\n$$x^2$$\n\n```js {#c x=1 y=-1}\nlet a = 1;\n```\n\n::: {.element #m x=-6 y=-2}\n$$y^2$$\n:::', TOP);
+    const built = await slide('', 'A paragraph {#t x=-3 y=2}\n\n$$x^2$$\n\n```js {#c x=1 y=-1}\nlet a = 1;\n```\n\n::: element {#m x=-6 y=-2}\n$$y^2$$\n:::', TOP);
     near(anchorPoint(element(built, 't'), 'top-left'), -3, 2);
     near(anchorPoint(element(built, 'c'), 'top-left'), 1, -1);
     near(anchorPoint(element(built, 'm'), 'top-left'), -6, -2);
@@ -39,7 +39,7 @@ describe('layout.textAnchor: top-left', () => {
   });
 
   it('leaves images, shapes, groups and anchors written on the element alone', async () => {
-    const built = await slide('', '[[circle: #o x=1 y=1 radius=0.5]]\n\n::: {.group #g x=-2 y=0}\n[[dot: #d x=0 y=0]]\n:::\n\n[t]{#t x=0 y=-2 anchor=left-baseline}', TOP);
+    const built = await slide('', '[[circle: #o x=1 y=1 radius=0.5]]\n\n::: group {#g x=-2 y=0}\n[[dot: #d x=0 y=0]]\n:::\n\n[t]{#t x=0 y=-2 anchor=left-baseline}', TOP);
     near(element(built, 'o').getCenter(), 1, 1);
     near(element(built, 'g').getCenter(), -2, 0);
     near(anchorPoint(element(built, 't'), 'left-baseline'), 0, -2);

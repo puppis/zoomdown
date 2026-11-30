@@ -1197,9 +1197,16 @@ export class MarkupParser {
           index = end + 1;
           continue;
         }
-        const kind = /^\{\s*\.(element|group)(?:\s|\})/.exec(container[1])?.[1];
-        if (!kind) throw new MarkupError('Only ::: {.element ...}, ::: {.group ...}, ::: align, ::: tiles, ::: timeline and ::: graph containers are supported inside slides', line);
-        const attrs = parseAttributes(container[1], line);
+        // `::: group {…}` and `::: element {…}`, as every other container is written.
+        const former = /^\{\s*\.(element|group)(?=[\s}])\s*(.*?)\s*\}\s*$/.exec(container[1]);
+        if (former) {
+          const now = `::: ${former[1]}${former[2] ? ` {${former[2]}}` : ''}`;
+          throw new MarkupError(`::: {.${former[1]} …} is now written ::: ${former[1]} {…}, like every other container: ${now}`, line);
+        }
+        const named = /^(group|element)(?:\s+(\{.*\}))?\s*$/.exec(container[1]);
+        const kind = named?.[1];
+        if (!named || !kind) throw new MarkupError('Only ::: group, ::: element, ::: align, ::: tiles, ::: timeline and ::: graph containers are supported inside slides', line);
+        const attrs = named[2] ? parseAttributes(named[2], line) : {};
         const end = MarkupParser._containerEnd(lines, index);
         if (kind === 'group') {
           const identifier = attrs.id ?? `${prefix}element-${items.length + 1}`;
@@ -1213,7 +1220,7 @@ export class MarkupParser {
         }
         const nested = this._body(lines.slice(index + 1, end), line + 1, prefix);
         if (nested.length !== 1 || !(nested[0] instanceof ElementSpec)) {
-          throw new MarkupError('An .element container must contain exactly one text/image/math/code block', line);
+          throw new MarkupError('An element container (::: element) must contain exactly one text/image/math/code block', line);
         }
         const element = nested[0];
         const merged = { ...element.attributes, ...attrs };

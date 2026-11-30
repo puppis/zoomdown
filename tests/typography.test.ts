@@ -82,7 +82,7 @@ describe('the line height', () => {
 });
 
 describe('a group\'s font_size, font, color and line_height', () => {
-  const GROUP = '::: {.group #g font_size=22.5 font=Mono color=RED line_height=1.1}\nPlain {#a}\n\nOwn {#b font_size=30}\n\n[[rectangle: #r x=0 y=-1 width=1 height=1]]\n\n::: {.group #inner}\nDeep {#c}\n:::\n:::';
+  const GROUP = '::: group {#g font_size=22.5 font=Mono color=RED line_height=1.1}\nPlain {#a}\n\nOwn {#b font_size=30}\n\n[[rectangle: #r x=0 y=-1 width=1 height=1]]\n\n::: group {#inner}\nDeep {#c}\n:::\n:::';
 
   it('pass to the members that take them and do not set their own', () => {
     const group = items(GROUP)[0] as GroupSpec;
@@ -118,10 +118,10 @@ describe('font sizes in a table', () => {
 
   it('are positive, one for all columns or one each', () => {
     const table = '| a | b |\n| --- | --- |\n| c | d |';
-    expect(() => parse(`::: {.element #t header_font_size=20 col_font_size="18 auto"}\n${table}\n:::`)).not.toThrow();
-    expect(() => parse(`::: {.element #t col_font_size="18 14 14"}\n${table}\n:::`)).toThrow(/col-font-size gives 3 sizes for 2 columns/);
-    expect(() => parse(`::: {.element #t col_font_size=0}\n${table}\n:::`)).toThrow(/col-font-size must be positive sizes or auto/);
-    expect(() => parse(`::: {.element #t header_font_size=-2}\n${table}\n:::`)).toThrow(/header-font-size must be positive/);
+    expect(() => parse(`::: element {#t header_font_size=20 col_font_size="18 auto"}\n${table}\n:::`)).not.toThrow();
+    expect(() => parse(`::: element {#t col_font_size="18 14 14"}\n${table}\n:::`)).toThrow(/col-font-size gives 3 sizes for 2 columns/);
+    expect(() => parse(`::: element {#t col_font_size=0}\n${table}\n:::`)).toThrow(/col-font-size must be positive sizes or auto/);
+    expect(() => parse(`::: element {#t header_font_size=-2}\n${table}\n:::`)).toThrow(/header-font-size must be positive/);
   });
 });
 
@@ -332,7 +332,7 @@ describe('space that keeps its width at the start of a list item or a paragraph'
 
   it('indent a list item by its width, &nbsp;, em and en spaces and a formula of space alone, and not plain spaces after the marker', async () => {
     const s = await slide('', [
-      '::: {.group #algorithm x=-7.5 y=3 anchor=top-left width=15 font_size=24}',
+      '::: group {#algorithm x=-7.5 y=3 anchor=top-left width=15 font_size=24}',
       '1. **if** ($a < b$) {',
       '2. &nbsp;&nbsp;&nbsp;&nbsp;forward $M$ to $L_i$',
       '3. } **else** {',
@@ -474,7 +474,7 @@ describe('a line that starts with space and wraps', () => {
     const long = 'forward the message to every other neighbour of the node that sent it';
     const s = await slide('', [
       `&emsp;&emsp;${long} {#p x=0 y=2 anchor=top-left width=4 font_size=24}`,
-      `::: {.group #list x=0 y=-1 anchor=top-left width=5 font_size=24}\n1. first\n2. &emsp;&emsp;${long}\n:::`,
+      `::: group {#list x=0 y=-1 anchor=top-left width=5 font_size=24}\n1. first\n2. &emsp;&emsp;${long}\n:::`,
     ].join('\n\n'));
     const paragraph = starts(element(s, 'p'));
     expect(paragraph.length).toBeGreaterThan(2);

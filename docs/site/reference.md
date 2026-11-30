@@ -23,8 +23,8 @@ This page is the short reference, one line per construct. [The markup language, 
 | `[[snippet: name key=value …]]`, `::: snippet name … :::` | expands markup defined once, in a block or in `snippets/name.zd`, filling its `{{key}}` placeholders ([Extending a deck](extending.html#snippets)) |
 | `::: styles … :::` | style definitions, `name: attributes` per line, at the top of the file |
 | `::: notes {step=N} … :::` | the presenter's notes of a slide, or of one step, shown on the companion tablet only ([Presenter notes](slides.html#presenter-notes)) |
-| `::: {.element attrs} … :::` | attributes for one paragraph, heading, image, formula, table or listing |
-| `::: {.group #id attrs} … :::` | a group of elements in local coordinates |
+| `::: element {attrs} … :::` | attributes for one paragraph, heading, image, formula, table or listing |
+| `::: group {#id attrs} … :::` | a group of elements in local coordinates |
 | `::: align {gap, buff, step, hide, placement, text attributes} … :::` | texts with `&&` that share their columns, each an element with attributes of its own ([Rows of their own](text.html#rows-of-their-own-align)) |
 | `::: tiles {cols, buff, width, height, placement} … :::` | includes laid out as a grid of tiles ([Rows and grids of tiles](slides.html#rows-and-grids-of-tiles)) |
 | `::: timeline {processes, length, width, spacing, x, y} … :::` | a space-time diagram: `p@1 -> q@3 "m"`, `q@2 "e"`, `p: name`, and elements naming points `p@t` ([Space-time diagrams](shapes.html#space-time-diagrams)) |
@@ -48,7 +48,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `$…$`, `$$ … $$` | inline math (part of a paragraph), display math |
 | `![alt](path){attrs}` | image, animated image or video (`play=once|loop`, `muted`) |
 | ```` ```lang {attrs} ```` | code listing |
-| `\| a \| b \|` rows with a `\| --- \| --- \|` delimiter | table (attributes through a `::: {.element …}` container) |
+| `\| a \| b \|` rows with a `\| --- \| --- \|` delimiter | table (attributes through a `::: element {…}` container) |
 | ```` ```chart {attrs} ```` with rows of `label, v1, v2`, or `src=data.csv` | bar, line or pie chart, or a chart type of the deck's own; rows from the fence or from a CSV or JSON file |
 | `[[iframe: url, #id, width, height, poster, title, stroke-width, placement, step]]` | a live web page, borderless unless `stroke-width` is set ([Live pages](live-pages.html)) |
 

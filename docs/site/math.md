@@ -12,7 +12,7 @@ $$
 \sum_{k=0}^{n} \binom{n}{k} = 2^n
 $$
 
-::: {.element #pythagoras x=0.6 y=-0.4 font-size=34 step=2}
+::: element {#pythagoras x=0.6 y=-0.4 font-size=34 step=2}
 $$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
 :::
 
@@ -22,7 +22,7 @@ Macros from the front matter: $\N \subset \R$, $\pair{x}{y} \in \R^2$.
 - **Inline math** uses single dollars and is laid out on the text baseline, wrapping with the
   paragraph. A literal dollar is `\$`.
 - **Display math** uses `$$` on its own lines, or `$$ … $$` on one line, and is one element.
-  To give it attributes (position, size, step), wrap it in a `::: {.element …}` container.
+  To give it attributes (position, size, step), wrap it in a `::: element {…}` container.
 - Formulas render through MathJax with the `ams`, `newcommand` and `configmacros` packages.
   `macros` in the front matter defines commands for the whole deck, written as in MathJax: an
   expansion, or a list of the expansion and its number of arguments, `#1` to `#9` in the
