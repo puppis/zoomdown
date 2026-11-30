@@ -75,7 +75,7 @@ Shared rules:
 
 ## 3. Proposal 1: one container, several kinds
 
-Every container kind (`group`, the layout kinds of §4, `graph`, `timeline`, `tiles`, `align`)
+Every container kind (`group`, the layout kinds of §4, `graph`, `timeline`, `align`)
 obeys the same rules, so the restrictions in the first table disappear:
 
 | Today | In markup 2 |
@@ -85,7 +85,7 @@ obeys the same rules, so the restrictions in the first table disappear:
 | no actions inside a group | allowed; they belong to the group's slide timeline |
 | members cannot reference outside the group | lexical scope (§2) |
 | no `#TOP`… inside a group | the container's own edges |
-| tiles hold includes only | a grid holds anything; `tiles` is sugar (§4) |
+| tiles hold includes only | a grid holds anything, includes with their verdicts among them; `tiles` goes (D3) |
 | graph and timeline parts are styled by `node=`, `edge_…=` attributes | parts are elements with roles and classes; `node=` stays as sugar for a class |
 
 A container also takes `scale=` (the size of one local unit, 1 by default), which today only a
@@ -153,8 +153,12 @@ def echo(initiator): …
 
 The specialized constructions become shorthand:
 
-- `::: tiles {cols=N}` is a `grid` of includes whose cells take the container's `width` and the
-  verdict styles; it stays as a name, or goes in favour of `grid` (decision D3).
+- `::: tiles {cols=N}` goes in favour of `::: grid {columns=N}` (decided, D3). What tiles do
+  for includes becomes what a grid does for any member: the members take their size from the
+  grid's `width` or `height` unless they give one, an include's verdict counts in its box (the
+  next row goes under it), the grid passes `verdict-…` attributes to the includes it holds, and
+  the grid places its members, which take no position of their own. `::: tiles` is then refused
+  with a message naming the grid, and `zoomdown migrate` rewrites it, with the layout check.
 - `::: align` keeps its meaning (texts that share `&&` columns); in markup 2 it is a `stack` with
   `align-columns=true`, so a grid or a column can share columns too.
 
@@ -243,7 +247,7 @@ Each specialized construction is defined as what it generates, so it inherits ev
   references are then those of any element; `node=place` is a class applied to every node.
 - **timeline**: a container whose frame is time by process; lifelines, messages and events are
   generated elements with their roles.
-- **tiles**: a `grid` of includes (§4).
+- **tiles**: gone; a `grid` holds includes as any other member (§4, D3).
 - **align**: a `stack` whose texts share `&&` columns (§4).
 
 "Line by line" stepping becomes ordinary member steps, computed by the same sequential rule as any
@@ -255,7 +259,7 @@ other element.
 | --- | --- | --- | --- | --- |
 | A (done) | Syntax (§5): `key=value` only, hyphenated directives, values and settings, fences, inline/block rule, `include` for code classes, `::: element` for tables; `zoomdown migrate` | medium | low | parse equivalence on every deck; refusals tested |
 | B | Containers (§2, §3): one container model in parser and layout; lexical scope; member steps; includes and actions inside containers; `scale` | large | high (layout, camera into moving frames) | layout dumps before/after on every deck; render speed A/B of the tour |
-| C | Layouts (§4): `stack`, `grid`, `columns`, `multicol`, `%` and `fr`; `tiles` and `align` on top | large | medium | new tests per layout; decks unchanged |
+| C | Layouts (§4): `stack`, `grid`, `columns`, `multicol`, `%` and `fr`; `align` on top; `tiles` migrated to `grid` | large | medium | new tests per layout; the 14 tiles migrated with layout dumps before/after; other decks unchanged |
 | D | Components (§6), snippets migrated | medium | medium | migration by parse equivalence |
 | E | graph, timeline as generated containers (§7) | medium | medium | layout dumps of the 126 diagrams |
 
@@ -270,7 +274,8 @@ Each comes with a recommendation.
   `columns`, CSS's `grid`, LaTeX's `multicol`, and `stack` for Flexbox), or one `layout=` attribute
   on `group`.
 - **D2 Units.** `%` and `fr` in layouts (recommended), or units only.
-- **D3 tiles.** Keep `::: tiles` as shorthand (recommended, 14 uses), or migrate to `::: grid`.
+- **D3 tiles.** Decided: `::: tiles` goes, migrated to `::: grid` (14 uses in seven decks), so a
+  grid of slides and a grid of anything else are one construction.
 - **D4 Scope.** Lexical (recommended), or strict as today with explicit paths.
 - **D5 Components.** `::: component name {params}` with `{{param}}`, `{{content}}` and
   `::: slot`, used as `::: name {…}` or `[[name: …]]` (recommended); replace snippets entirely
