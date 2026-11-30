@@ -15,7 +15,7 @@ import {
   LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
-  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, RENAMED_ATTRIBUTES, formerSpelling, readingLegacy, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
+  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, LayoutSpec, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LAYOUT_KINDS, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, formerSpelling, readingLegacy, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
   type CellAlignment,
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
@@ -537,65 +537,99 @@ export class MarkupParser {
    * `buff` apart (`layout.gap` by default) and as large as the container's `width` or `height`
    * says unless they say it themselves. Without `cols`, the tiles make one row.
    */
-  private _tiles(members: SlideItem[], attrs: Attributes, line: number): SlideItem[] {
+  /**
+   * A former `::: tiles` block, read to migrate it, as the grid that replaces it: its classes fill in
+   * what tiles took, under what it writes; `cols` and `width` become `columns` and `column-width`
+   * (columns as wide as their tiles without a width), `buff` the gap, and a `height` goes to each
+   * include without a size.
+   */
+  private _tilesAsGrid(written: Attributes, held: SlideItem[], line: number): Attributes {
     const POSITION = [...LAYOUT].filter((key) => !['width', 'height', 'angle', 'class', 'buff'].includes(key));
-    // Classes fill in what the tiles take (`{cols=5 .medsep}`: the gap), under what they write.
-    if (attrs.class) {
-      for (const token of attrs.class.split(/\s+/).filter(Boolean)) {
-        const style = this._styles[token];
-        if (!style) throw new MarkupError(`Unknown style class .${token}`, line);
-        for (const [key, value] of Object.entries(style)) {
-          if (key in attrs || !(['cols', 'buff', 'width', 'height', 'step', 'hide'].includes(key) || POSITION.includes(key) || /^verdict_./.test(key))) continue;
-          attrs[key] = value;
+    const takes = (key: string) => ['cols', 'buff', 'width', 'height', 'step', 'hide'].includes(key) || POSITION.includes(key) || /^verdict_./.test(key);
+    const own: Attributes = { ...written };
+    for (const token of (written.class ?? '').split(/\s+/).filter(Boolean)) {
+      const style = this._styles[token];
+      if (!style) throw new MarkupError(`Unknown style class .${token}`, line);
+      for (const [key, value] of Object.entries(style)) if (!(key in own) && takes(key)) own[key] = value;
+    }
+    delete own.class;
+    for (const key of Object.keys(own)) {
+      if (!takes(key)) throw new MarkupError(`Tiles take cols, buff, width, height, step, hide, a position and their verdicts' attributes (verdict_…), not ${shownName(key)}=`, line);
+    }
+    const includes = held.filter((item): item is IncludeSpec => item instanceof IncludeSpec);
+    const count = 'cols' in own ? Number(own.cols) : includes.length;
+    if (!(Number.isInteger(count) && count >= 1)) throw new MarkupError('cols must be a positive integer', line);
+    const grid: Attributes = {};
+    for (const [key, value] of Object.entries(own)) {
+      if (key === 'buff') grid.gap = value;
+      else if (!['cols', 'width', 'height'].includes(key)) grid[key] = value;
+    }
+    grid.columns = 'width' in own ? String(count) : Array.from({ length: count }, () => 'auto').join(' ');
+    if ('width' in own) grid.column_width = own.width;
+    else if ('height' in own) {
+      for (const item of includes) if (!('width' in item.attributes) && !('height' in item.attributes)) item.attributes.height = own.height;
+    }
+    return grid;
+  }
+
+  /**
+   * A layout container: what it holds (`held`, written in its lines) comes first, as items of the
+   * enclosing slide or group, then the container, which places them. Its step and hide reach every
+   * element it holds, at any depth, that has none of its own.
+   */
+  private _layoutContainer(kind: string, id: string, held: SlideItem[], attrs: Attributes, line: number): SlideItem[] {
+    const spec = new LayoutSpec(id, kind, attrs, line);
+    const inner = new Set<SlideItem>();
+    for (const item of held) if (item instanceof LayoutSpec) for (const member of item.contents()) inner.add(member);
+    spec.members = held.filter((item) => !inner.has(item));
+    const lineOf = (item: SlideItem) => ('line' in item ? item.line : line);
+    for (const member of spec.members) {
+      LAYOUT_HOLDER.set(member, spec);
+      if (kind === 'columns' && !(member instanceof LayoutSpec && member.kind === 'column')) {
+        throw new MarkupError('A ::: columns holds ::: column containers only', lineOf(member));
+      }
+      const placed = member instanceof IncludeSpec || member instanceof CodeSlideSpec
+        || (member instanceof ElementSpec && member.verdictOf === null && !CONNECTIONS.has(member.kind) && !ATTACHMENTS.has(member.kind));
+      if (!placed) continue;
+      const attributes = member.attributes;
+      if (kind !== 'column') {
+        for (const key of Object.keys(attributes)) {
+          if (PLACED_BY_LAYOUT.has(key) || (key === 'buff' && (kind === 'grid' || kind === 'columns'))) {
+            throw new MarkupError(`A ::: ${kind} places what it holds: give the position (${shownName(key)}=) to the ${kind}`, lineOf(member));
+          }
         }
       }
-      delete attrs.class;
-    }
-    for (const key of Object.keys(attrs)) {
-      if (!['cols', 'buff', 'width', 'height', 'step', 'hide'].includes(key) && !POSITION.includes(key) && !/^verdict_./.test(key)) {
-        throw new MarkupError(`Tiles take cols, buff, width, height, step, hide, a position and their verdicts' attributes (verdict_…), not ${shownName(key)}=`, line);
+      if ('span' in attributes) {
+        if (kind !== 'grid') throw new MarkupError('span= is for what a ::: grid holds: the columns of the grid it takes', lineOf(member));
+        const span = Number(attributes.span);
+        if (!Number.isInteger(span) || span < 1) throw new MarkupError('span must be a positive integer', lineOf(member));
+        spec.columnSpans.set(member, span);
+        delete attributes.span;
       }
     }
-    const cols = 'cols' in attrs ? Number(attrs.cols) : Infinity;
-    if (!(Number.isInteger(cols) && cols >= 1) && cols !== Infinity) throw new MarkupError('cols must be a positive integer', line);
-    const includes = members.filter((item): item is IncludeSpec => item instanceof IncludeSpec);
-    for (const item of members) {
-      if (!(item instanceof IncludeSpec) && !(item instanceof ElementSpec && item.verdictOf !== null)) {
-        throw new MarkupError('Tiles contain includes only, each with its verdict if it has one', 'line' in item ? item.line : line);
+    if (!spec.members.some((member) => !(member instanceof EventSpec || member instanceof ActionSpec || member instanceof NextSpec || member instanceof SkipNextSpec))) {
+      throw new MarkupError(`A ::: ${kind} holds at least one element`, line);
+    }
+    if (kind === 'grid') {
+      // What the grid passes to the verdicts of the includes it holds, under what each include passes.
+      const passed = this._passedClasses(attrs, 'verdict', `grid-${line}`, true);
+      for (const member of spec.members) {
+        if (!(member instanceof ElementSpec) || member.verdictOf === null || !passed.length) continue;
+        member.attributes.class = [...passed, member.attributes.class].filter(Boolean).join(' ');
       }
     }
-    if (!includes.length) throw new MarkupError('Tiles contain at least one include', line);
-    const verdictOf = (target: string) => members.find((item): item is ElementSpec => item instanceof ElementSpec && item.verdictOf === target);
-    includes.forEach((item, i) => {
-      const own = item.attributes;
-      for (const key of POSITION) {
-        if (key in own) throw new MarkupError(`Tiles place their includes: give the position (${key}=) to the tiles container`, item.line);
-      }
-      if (!('width' in own) && !('height' in own)) {
-        if ('width' in attrs) own.width = attrs.width;
-        else if ('height' in attrs) own.height = attrs.height;
-      }
-      if ('buff' in attrs && i > 0) own.buff = attrs.buff;
-      if (i === 0) {
-        for (const key of POSITION) if (key in attrs) own[key] = attrs[key];
-      } else if (i % cols !== 0) {
-        own['right-of'] = `#${includes[i - 1].target}`;
-        own['top-aligned'] = `#${includes[i - 1].target}`;
-      } else {
-        const head = includes[i - cols];
-        own.below = `#${verdictOf(head.target)?.id ?? head.target}`;
-        own['left-aligned'] = `#${head.target}`;
-      }
-    });
-    if (attrs.hide === '+') throw new MarkupError("hide=+ counts from an element's own step: give the tiles hide=N", line);
-    // What the tiles pass to every verdict, under what its include passes.
-    const passed = this._passedClasses(attrs, 'verdict', `tiles-${line}`);
-    for (const item of members) {
-      if (!(item instanceof ElementSpec) || item.verdictOf === null || !passed.length) continue;
-      item.attributes.class = [...passed, item.attributes.class].filter(Boolean).join(' ');
-    }
-    this._stepBlock(members, attrs, line);
-    return members;
+    if (attrs.hide === '+') throw new MarkupError(`hide=+ counts from an element's own step: give the ${kind} hide=N`, line);
+    this._layoutSteps(spec, attrs, line);
+    delete attrs.step;
+    delete attrs.hide;
+    return [...held, spec];
+  }
+
+  /** A container's step and hide, for what it holds that has none of its own: nested containers pass them on. */
+  private _layoutSteps(spec: LayoutSpec, block: Attributes, line: number): void {
+    const members = spec.members.flatMap((member) => (member instanceof LayoutSpec ? member.contents() : [member]))
+      .filter((member) => !(member instanceof LayoutSpec));
+    this._stepBlock(members, block, line);
   }
 
   /**
@@ -1065,8 +1099,10 @@ export class MarkupParser {
     return items;
   }
 
-  private _body(lines: string[], firstLine: number, prefix = ''): SlideItem[] {
+  private _body(lines: string[], firstLine: number, prefix = '', within: string | null = null): SlideItem[] {
     const items: SlideItem[] = [];
+    // Layout containers are not numbered among the elements (element-N): they are named by their line.
+    let containers = 0;
     let index = 0;
     while (index < lines.length) {
       if (!lines[index].trim()) {
@@ -1101,14 +1137,14 @@ export class MarkupParser {
           const attrs = parseAttributes(rest, line, { commas: true });
           if ('target' in attrs) throw new MarkupError(`Name the ${kind} targets first: [[${kind}: #id #id ...]]`, line);
           attrs.target = targets.map((token) => token.slice(1)).join(' ');
-          items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length + 1}`, kind, [], attrs, '', line));
+          items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length - containers + 1}`, kind, [], attrs, '', line));
         } else if (kind === 'icon' || kind === 'artwork') {
           // A built-in icon by name, or an artwork of the deck's own, found in its artworks folders at build time.
           // It needs an id only to be referenced, as a shape.
           const match = /^([A-Za-z_][\w.-]*)(?:\s+(.*))?$/s.exec(value.trim());
           if (!match) throw new MarkupError(`Expected [[${kind}: name ...]]`, line);
           const attrs = parseAttributes(match[2] ?? '', line, { commas: true });
-          items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length + 1}`, 'icon', [], attrs, match[1], line));
+          items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length - containers + 1}`, 'icon', [], attrs, match[1], line));
         } else if (kind === 'pdf') {
           // A PDF placed inside the slide: its pages become children, visited with cuts between them.
           const match = /^(\S+)\s+(.*)$/s.exec(value.trim());
@@ -1143,7 +1179,7 @@ export class MarkupParser {
           if (!match) throw new MarkupError('Expected [[iframe: https://... #id width=W height=H ...]]', line);
           const attrs = parseAttributes(match[2] ?? '', line, { commas: true });
           attrs.url = match[1];
-          items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length + 1}`, 'iframe', [], attrs, match[1], line));
+          items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length - containers + 1}`, 'iframe', [], attrs, match[1], line));
         } else if (kind === 'animate' || kind === 'move_along') {
           const match = /^#?([\w.-]+)(.*)$/s.exec(value);
           if (!match) throw new MarkupError('Expected a referenced #id', line);
@@ -1170,7 +1206,7 @@ export class MarkupParser {
         } else if (SHAPES.has(kind)) {
           // A shape needs an id only to be referenced, as any other element.
           const attrs = parseAttributes(value, line, { commas: true });
-          items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length + 1}`, kind, [], attrs, '', line));
+          items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length - containers + 1}`, kind, [], attrs, '', line));
         } else {
           const end = '(?:#[\\w.-]+|\\([^()]+\\))';
           const match = new RegExp(`^(${end})\\s*->\\s*(${end})(.*)$`, 's').exec(value);
@@ -1179,7 +1215,7 @@ export class MarkupParser {
           if ('from' in attrs || 'to' in attrs) throw new MarkupError(`Specify ${kind} endpoints before the attributes`, line);
           attrs.from = match[1];
           attrs.to = match[2];
-          items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length + 1}`, kind, [], attrs, '', line));
+          items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length - containers + 1}`, kind, [], attrs, '', line));
         }
         index += 1;
         continue;
@@ -1190,7 +1226,7 @@ export class MarkupParser {
         const [, name, value] = custom;
         if (name === 'snippet') throw new MarkupError(`Unknown snippet: no ::: snippet block defines ${value.trim().split(/\s+/)[0]} and no snippets folder has it`, line);
         const attrs = parseAttributes(value, line, { commas: true });
-        items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length + 1}`, 'custom', [], attrs, name, line));
+        items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length - containers + 1}`, 'custom', [], attrs, name, line));
         index += 1;
         continue;
       }
@@ -1207,8 +1243,13 @@ export class MarkupParser {
         }
         const tiles = /^tiles(?:\s+(\{.*\}))?\s*$/.exec(container[1]);
         if (tiles) {
+          formerSpelling('"::: tiles {cols=3 width=3.2 buff=0.5}" is now written ::: grid {columns=3 column-width=3.2 gap=0.5}: a grid holds anything, included slides among them', line);
           const end = MarkupParser._containerEnd(lines, index);
-          items.push(...this._tiles(this._body(insideFence(lines, index, end), line + 1, prefix), tiles[1] ? parseAttributes(tiles[1], line) : {}, line));
+          const held = this._body(insideFence(lines, index, end), line + 1, prefix);
+          const attrs = this._tilesAsGrid(tiles[1] ? parseAttributes(tiles[1], line) : {}, held, line);
+          const laid = this._layoutContainer('grid', `${prefix}grid-${line}`, held, attrs, line);
+          containers += laid.filter((item) => item instanceof LayoutSpec).length;
+          items.push(...laid);
           index = end + 1;
           continue;
         }
@@ -1216,6 +1257,22 @@ export class MarkupParser {
         if (align) {
           const end = MarkupParser._containerEnd(lines, index);
           items.push(...this._align(insideFence(lines, index, end), align[1] ? parseAttributes(align[1], line) : {}, line, prefix));
+          index = end + 1;
+          continue;
+        }
+        const layout = /^(grid|stack|columns|column|multicol)(?:\s+(\{.*\}))?\s*$/.exec(container[1]);
+        if (layout) {
+          const kind = layout[1];
+          if (kind === 'column' && within !== 'columns') throw new MarkupError('A ::: column goes directly inside a ::: columns', line);
+          const end = MarkupParser._containerEnd(lines, index);
+          const attrs = layout[2] ? parseAttributes(layout[2], line) : {};
+          // A container without an id is named by its kind and line, as a graph is: what is numbered
+          // element-N after it keeps its number.
+          const identifier = attrs.id ?? `${prefix}${kind}-${line}`;
+          const held = this._body(insideFence(lines, index, end), line + 1, `${prefix}${kind}-${line}.`, kind);
+          const laid = this._layoutContainer(kind, identifier, held, attrs, line);
+          containers += laid.filter((item) => item instanceof LayoutSpec).length;
+          items.push(...laid);
           index = end + 1;
           continue;
         }
@@ -1227,11 +1284,11 @@ export class MarkupParser {
         }
         const named = /^(group|element)(?:\s+(\{.*\}))?\s*$/.exec(container[1]);
         const kind = named?.[1];
-        if (!named || !kind) throw new MarkupError('Only ::: group, ::: element, ::: align, ::: tiles, ::: timeline and ::: graph containers are supported inside slides', line);
+        if (!named || !kind) throw new MarkupError('Only ::: group, ::: element, ::: align, ::: grid, ::: stack, ::: columns, ::: multicol, ::: timeline and ::: graph containers are supported inside slides', line);
         const attrs = named[2] ? parseAttributes(named[2], line) : {};
         const end = MarkupParser._containerEnd(lines, index);
         if (kind === 'group') {
-          const identifier = attrs.id ?? `${prefix}element-${items.length + 1}`;
+          const identifier = attrs.id ?? `${prefix}element-${items.length - containers + 1}`;
           const nested = this._body(insideFence(lines, index, end), line + 1, `${identifier}.`);
           if (nested.some((item) => !(item instanceof ElementSpec))) {
             throw new MarkupError('A group contains elements, shapes, connections and nested groups only', line);
@@ -1254,7 +1311,7 @@ export class MarkupParser {
           formerSpelling(`"::: element" around anything but a table is no longer written: ${how}`, line);
         }
         const merged = { ...element.attributes, ...attrs };
-        const identifier = merged.id ?? `${prefix}element-${items.length + 1}`;
+        const identifier = merged.id ?? `${prefix}element-${items.length - containers + 1}`;
         items.push(element instanceof TableSpec
           ? new TableSpec(identifier, element.rows, element.aligns, merged, line)
           : new ElementSpec(identifier, element.kind, element.spans, merged, element.source, line, element.level, element.list));
@@ -1285,7 +1342,7 @@ export class MarkupParser {
         }
         if (!latex.trim()) throw new MarkupError('Display math must not be empty', line);
         const mathAttrs = written ? parseAttributes(written, line) : {};
-        items.push(new ElementSpec(mathAttrs.id ?? `${prefix}element-${items.length + 1}`, 'math', [], mathAttrs, latex, line));
+        items.push(new ElementSpec(mathAttrs.id ?? `${prefix}element-${items.length - containers + 1}`, 'math', [], mathAttrs, latex, line));
         continue;
       }
       const start = index;
@@ -1326,7 +1383,7 @@ export class MarkupParser {
         index += 1;
       }
       if (index === start) throw new MarkupError('Unknown or malformed directive', line);
-      items.push(...this._blocks(lines.slice(start, index).join('\n'), line, items.length, prefix));
+      items.push(...this._blocks(lines.slice(start, index).join('\n'), line, items.length - containers, prefix));
     }
     return items;
   }
@@ -1561,12 +1618,22 @@ export class ASTTransformer {
         // The item written before, which an include without a position goes right of when it is an include.
         let before: SlideItem | null = null;
         const where = scope ? 'in its group' : 'on its slide';
+        // A layout container is written after what it holds: its #LAST is what comes before all of it.
+        const opens = new Map<SlideItem, LayoutSpec[]>();
         for (const item of items) {
+          if (!(item instanceof LayoutSpec)) continue;
+          const contents = new Set(item.contents());
+          const first = items.find((other) => contents.has(other));
+          if (first) opens.set(first, [...(opens.get(first) ?? []), item]);
+        }
+        const lastBefore = new Map<LayoutSpec, string | null>();
+        for (const item of items) {
+          for (const spec of opens.get(item) ?? []) lastBefore.set(spec, last);
           if (item instanceof ElementSpec) {
             applyStyles(item, styles);
             if (item.id === 'LAST') throw new MarkupError(RESERVED_LAST, item.line);
             if (SLIDE_EDGES.has(item.id)) throw new MarkupError(reservedEdge(item.id), item.line);
-            resolveLast(item, last, where);
+            resolveLast(item, item instanceof LayoutSpec && lastBefore.has(item) ? (lastBefore.get(item) as string | null) : last, where);
             ASTTransformer._fit(item);
             // A node of a graph is as large as its style says, or of a default size.
             if (item.part === 'node') {
@@ -1611,7 +1678,7 @@ export class ASTTransformer {
             applyStyles(item, styles);
             resolveLast(item, last, where);
             ASTTransformer._fit(item);
-            if (item instanceof IncludeSpec && before instanceof IncludeSpec) ASTTransformer._row(item, before);
+            if (item instanceof IncludeSpec && before instanceof IncludeSpec && !LAYOUT_HOLDER.has(item)) ASTTransformer._row(item, before);
             before = item;
             previous = this._sequence(item, previous);
             this._checkChild(item, slide, slides, parents);
@@ -1668,6 +1735,10 @@ export class ASTTransformer {
       }
       const includes = new Set(slide.items.filter((item): item is IncludeSpec => item instanceof IncludeSpec).map((item) => item.target));
       for (const item of slide.items) {
+        const aimed = item instanceof EventSpec || item instanceof ActionSpec ? elements.get(item.target) : undefined;
+        if (aimed instanceof LayoutSpec) {
+          throw new MarkupError(`#${aimed.id} is a ::: ${aimed.kind}, which places what it holds and is not drawn itself: give it a step (or hide) for all it holds, or name what it holds`, item.line);
+        }
         if (item instanceof EventSpec && elements.has(item.target)) {
           const target = elements.get(item.target) as ElementSpec;
           if (target.attributes.focus_only === 'true') throw new MarkupError('focus-only elements cannot have visibility events', item.line);
@@ -1755,8 +1826,9 @@ export class ASTTransformer {
   private _sequence(item: SlideItem, previous: number): number {
     const sequential = this.options.steps === 'sequential';
     if (item instanceof ElementSpec) {
-      // A verdict takes the click after its tile's visit, whatever the steps.
-      if (item.verdictOf !== null) return previous;
+      // A verdict takes the click after its tile's visit, whatever the steps; a layout container
+      // is not shown itself, what it holds is.
+      if (item.verdictOf !== null || item instanceof LayoutSpec) return previous;
       const attrs = item.attributes;
       if (!sequential) {
         if (attrs.step === '+' || attrs.hide === '+') throw new MarkupError(RELATIVE_STEP, item.line);
@@ -1835,7 +1907,8 @@ export class ASTTransformer {
   /** The attributes an element of this kind takes, or null when it takes any (an artwork or element of the deck's own). */
   static allowedAttributes(item: ElementSpec): Set<string> | null {
     let allowed: Set<string> | null;
-    if (item.kind === 'group') allowed = new Set(GROUP_ATTRS);
+    if (item instanceof LayoutSpec) allowed = new Set(LAYOUT_ATTRS[item.kind]);
+    else if (item.kind === 'group') allowed = new Set(GROUP_ATTRS);
     else if (CONNECTIONS.has(item.kind)) {
       allowed = new Set(['id', 'step', 'hide', 'color', 'from', 'to', 'buff', 'buff_start', 'buff_end', 'offset', 'dashed', 'halo_bridge', 'halo_width', 'tip', 'tip_length', 'tip_width', 'bend', 'loop', 'looseness', 'wavy', 'amplitude', 'via', 'label', 'label_buff', 'label_color', 'label_pos', 'label_side', 'label_width', 'slanted', 'font', 'font_size', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);
     }
@@ -1890,7 +1963,7 @@ export class ASTTransformer {
   /** Validate one element's kind-specific attributes; `scope` is the enclosing group ID or ''. */
   private _checkElement(item: ElementSpec, scope: string): void {
     const decoration = CONNECTIONS.has(item.kind) || ATTACHMENTS.has(item.kind);
-    if (!['text', 'image', 'math', 'code', 'group', 'iframe', 'icon', 'table', 'chart', 'custom'].includes(item.kind) && !SHAPES.has(item.kind) && !decoration) {
+    if (!['text', 'image', 'math', 'code', 'group', 'iframe', 'icon', 'table', 'chart', 'custom'].includes(item.kind) && !SHAPES.has(item.kind) && !decoration && !(item instanceof LayoutSpec && LAYOUT_KINDS.has(item.kind))) {
       throw new MarkupError(`Unknown element kind ${JSON.stringify(item.kind)}`, item.line);
     }
     if (scope) {
@@ -1899,7 +1972,8 @@ export class ASTTransformer {
       }
     }
     const allowed = ASTTransformer.allowedAttributes(item);
-    if (allowed) this._checkAttrs(item.attributes, allowed, item.line);
+    if (item instanceof LayoutSpec) this._checkLayout(item, allowed as Set<string>);
+    else if (allowed) this._checkAttrs(item.attributes, allowed, item.line);
     // The space an arrow or a line leaves at its ends, or an attachment around what it encloses, is no placement's.
     if ((CONNECTIONS.has(item.kind) || ATTACHMENTS.has(item.kind)) && Number(item.attributes.buff ?? 0) < 0) {
       throw new MarkupError(`buff must be nonnegative on ${CONNECTIONS.has(item.kind) ? 'an arrow or a line' : 'a brace, a box or a blob'}`, item.line);
@@ -2335,6 +2409,47 @@ export class ASTTransformer {
     }
   }
 
+  /** A layout container's own attributes: its sizes, spacing, directions and alignments. */
+  private _checkLayout(item: LayoutSpec, allowed: Set<string>): void {
+    const attrs = item.attributes;
+    const line = item.line;
+    const plain: Attributes = { ...attrs };
+    if (item.kind === 'column' && 'width' in attrs) {
+      trackSize(attrs.width, line, 'The width of a column');
+      delete plain.width;
+    }
+    if ('column_width' in attrs) {
+      if (!/^\d+$/.test((attrs.columns ?? '1').trim())) throw new MarkupError('column-width goes with a count of columns (columns=3 column-width=3.2); a list gives each column its own size', line);
+      if (!((numberValue(attrs, 'column_width', line) as number) > 0)) throw new MarkupError('column-width must be positive', line);
+    }
+    if ('columns' in attrs) {
+      if (item.kind === 'grid') trackList(attrs.columns, line);
+      else if (!/^\d+$/.test(attrs.columns) || Number(attrs.columns) < 1) throw new MarkupError('columns of a ::: multicol is a whole number, at least 1', line);
+      delete plain.columns;
+    }
+    const choices: Record<string, string[]> = {
+      direction: ['down', 'right', 'up', 'left'],
+      align: ['start', 'center', 'end'],
+      justify: ['start', 'center', 'end'],
+    };
+    for (const [key, values] of Object.entries(choices)) {
+      if (!(key in attrs)) continue;
+      if (!values.includes(attrs[key])) throw new MarkupError(`${key} of a ::: ${item.kind} is ${values.slice(0, -1).join(', ')} or ${values[values.length - 1]}, not ${JSON.stringify(attrs[key])}`, line);
+      delete plain[key];
+    }
+    for (const key of ['wrap', 'balance']) {
+      if (key in attrs && !['true', 'false'].includes(attrs[key])) throw new MarkupError(`${key} must be true or false`, line);
+      delete plain[key];
+    }
+    this._checkAttrs(plain, allowed, line);
+    for (const key of ['gap', 'column_gap', 'row_gap']) {
+      if (key in attrs && !((numberValue(attrs, key, line) as number) >= 0)) throw new MarkupError(`${shownName(key)} must be nonnegative`, line);
+    }
+    for (const key of ['width', 'height']) {
+      if (key in plain && !((numberValue(attrs, key, line) as number) > 0)) throw new MarkupError(`${key} of a ::: ${item.kind} must be positive`, line);
+    }
+  }
+
   private _checkAttrs(attrs: Attributes, allowed: Set<string>, line: number): void {
     for (const [old, now] of Object.entries(RENAMED_ATTRIBUTES)) {
       if (old in attrs) throw new MarkupError(`${shownName(old)} is now called ${shownName(now)}, written bare as in [[include: #id ${shownName(now)}]]`, line);
@@ -2342,7 +2457,7 @@ export class ASTTransformer {
     const unknown = Object.keys(attrs).filter((key) => !allowed.has(key)).sort();
     if (unknown.length) {
       // A flag is named as the documentation writes it, and one of a slide or an include says where it goes.
-      const flag = unknown.find((key) => BARE_FLAGS.has(key) && key !== 'focus_only');
+      const flag = unknown.find((key) => BARE_FLAGS.has(key) && !['focus_only', 'wrap', 'balance'].includes(key));
       const hint = !flag || allowed.has(flag) ? ''
         : RETURN_FLAGS.has(flag) ? ` (${shownName(flag)} goes on the include or subslide that places a slide, as in [[include: #id ${shownName(flag)}]])`
         : ` (${shownName(flag)} goes on a slide, as in ::: slide {#id ${shownName(flag)}}, or on the include or subslide that places it)`;

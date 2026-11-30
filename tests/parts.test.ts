@@ -37,13 +37,13 @@ describe('parts take prefixed attributes, blocks name their parts\' classes (rul
     expect(q.attributes.color).toBe('BLUE');
   });
 
-  it('pass verdict_ attributes from an include, and from tiles to every verdict', () => {
+  it('pass verdict_ attributes from an include, and from a grid to every verdict', () => {
     const children = '::: slide {#a}\nA\n:::\n::: slide {#b}\nB\n:::';
     const one = elements('note: font-size=20', '[[include: #a x=0 y=0 width=3 verdict="seen" verdict-width=4.4 verdict-at=left:#a.right verdict-class=note]]', children.split('\n').slice(0, 3).join('\n'));
     expect(one[0].attributes).toMatchObject({ width: '4.4', at: 'left:#a.right', font_size: '20' });
     expect(one[0].attributes).not.toHaveProperty('below');
-    const tiles = elements('', '::: tiles {width=3 verdict-width=4}\n[[include: #a verdict="x"]]\n[[include: #b verdict="y" verdict-width=5]]\n:::', children);
-    expect(tiles.map((item) => item.attributes.width)).toEqual(['4', '5']);
+    const grid = elements('', '::: grid {columns=2 column-width=3 verdict-width=4}\n[[include: #a verdict="x"]]\n[[include: #b verdict="y" verdict-width=5]]\n:::', children);
+    expect(grid.filter((item) => item.verdictOf !== null).map((item) => item.attributes.width)).toEqual(['4', '5']);
     expect(() => parse('', '[[include: #a verdict-width=4]]', children.split('\n').slice(0, 3).join('\n'))).toThrow(/verdict-width requires a verdict/);
   });
 

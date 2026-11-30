@@ -3,13 +3,14 @@
  * form of the relative placements (`below:#a`), attribute names with underscores (`font_size=`),
  * `return-to-parent`, `[[move_along: …]]` and `[[skip_next: …]]`, rates with underscores,
  * `style="color: …"`, `[[subslide: …]]`, targets written without `#`, a span inside text carrying a
- * block's attributes, `::: element` around anything but a table, and settings written in camelCase.
+ * block's attributes, `::: element` around anything but a table, `::: tiles` (now a `::: grid`), and
+ * settings written in camelCase.
  * Each deck is then read before (its former spellings read in legacy mode) and after (strictly):
  * both readings must make the same document, or nothing is written.
  */
 import { MarkupParser } from './parser';
 import { expandImports } from './imports';
-import { normalizeStyles, readLegacy, setDeckColors, type StyleSheet } from './ast';
+import { normalizeStyles, readLegacy, setDeckColors, shownName, type StyleSheet } from './ast';
 import { resolveSettings, settingName } from './frontmatter.mjs';
 
 /** A file's text after the migration, and how many of each former spelling it rewrote. */
@@ -142,7 +143,7 @@ export function migrateSettings(yaml: string, counter = new Counter()): Migrated
 }
 
 /** A ZoomDown file (a deck, an imported part, a theme): its front matter and its markup rewritten. */
-export function migrateMarkup(text: string): Migrated {
+export function migrateMarkup(text: string, options: { styles?: StyleSheet } = {}): Migrated {
   const counter = new Counter();
   let body = text;
   let front = '';
@@ -193,7 +194,64 @@ export function migrateMarkup(text: string): Migrated {
     }
     out.push(markupLine(line, counter));
   }
-  return { text: front + elementBlocks(out, counter).join('\n'), changes: counter.changes };
+  return { text: front + tilesBlocks(elementBlocks(out, counter), counter, options.styles ?? {}).join('\n'), changes: counter.changes };
+}
+
+/**
+ * `::: tiles` as the `::: grid` that replaces it: `cols` and `width` as `columns` and `column-width`
+ * (columns as wide as their tiles without a width), `buff` as `gap`, the classes' share of these
+ * written out (the deck's `styles` give it), and a `height` on each include without a size.
+ */
+function tilesBlocks(lines: string[], counter: Counter, styles: StyleSheet): string[] {
+  const out = [...lines];
+  const POSITION = /^(?:x|y|anchor|at|dx|dy|step|hide|verdict-.+|(?:above|below)(?:-(?:left|right)-of)?|(?:left|right)-of|(?:left|right|top|bottom|baseline)-aligned)$/;
+  for (let index = 0; index < out.length; index += 1) {
+    const opening = /^(\s*)(:{3,})\s*tiles(?:\s*\{([^{}]*)\})?\s*$/.exec(out[index]);
+    if (!opening) continue;
+    let end = index + 1;
+    while (end < out.length && !new RegExp(`^\\s*${opening[2]}\\s*$`).test(out[end])) end += 1;
+    if (end >= out.length) continue;
+    const includes = out.slice(index + 1, end).flatMap((line, k) => (/^\s*\[\[include:/.test(line) ? [index + 1 + k] : []));
+    const written = tokens(opening[3] ?? '');
+    const values = new Map<string, string>();
+    const kept: string[] = [];
+    for (const token of written) {
+      if (token.startsWith('.')) {
+        const style = styles[token.slice(1)];
+        if (!style) {
+          kept.push(token);
+          counter.add('tiles class kept: check the grid');
+          continue;
+        }
+        // A class gave tiles what they take; the grid takes it written out.
+        for (const [key, value] of Object.entries(style)) {
+          const name = shownName(key);
+          if (['cols', 'buff', 'width', 'height'].includes(name) || POSITION.test(name)) {
+            if (!written.some((other) => keyOf(other) === name) && !values.has(name)) values.set(name, value);
+          }
+        }
+        continue;
+      }
+      const key = keyOf(token);
+      if (['cols', 'buff', 'width', 'height'].includes(key)) values.set(key, token.slice(key.length + 1));
+      else kept.push(token);
+    }
+    for (const [key, value] of values) if (!['cols', 'buff', 'width', 'height'].includes(key)) kept.push(`${key}=${value}`);
+    const count = values.has('cols') ? Number(values.get('cols')) : includes.length;
+    const grid = [...kept];
+    if (values.has('width')) grid.push(`columns=${count}`, `column-width=${values.get('width')}`);
+    else grid.push(`columns="${Array.from({ length: count }, () => 'auto').join(' ')}"`);
+    if (values.has('buff')) grid.push(`gap=${values.get('buff')}`);
+    if (values.has('height') && !values.has('width')) {
+      for (const at of includes) {
+        if (/\b(?:width|height)=/.test(out[at])) continue;
+        out[at] = out[at].replace(/\]\]\s*$/, ` height=${values.get('height')}]]`);
+      }
+    }
+    out[index] = `${opening[1]}${opening[2]} grid {${grid.join(' ')}}`;
+    counter.add('tiles is a grid');
+  }
+  return out;
 }
 
 /** `::: element` around anything but a table: the block takes the wrapper's attributes itself. */
@@ -243,6 +301,19 @@ export interface DeckFiles {
 
 /** A deck read as the player reads it: its settings and its document, as JSON. */
 async function readDeck(path: string, files: DeckFiles, legacy: boolean): Promise<string> {
+  const { settings, document } = await parseDeck(path, files, legacy);
+  // Source lines aside: a migration may move them (an element wrapper's two lines go). The styles
+  // count as the document applies them: their spelling in the settings may change. Attributes in
+  // any order.
+  return JSON.stringify({ settings: { ...settings, styles: undefined }, document }, (key, value) => {
+    if (key === 'line') return undefined;
+    if (value && typeof value === 'object' && !Array.isArray(value)) return Object.fromEntries(Object.keys(value).sort().map((name) => [name, value[name]]));
+    return value;
+  });
+}
+
+/** A deck's settings and document, as the player reads them. */
+async function parseDeck(path: string, files: DeckFiles, legacy: boolean): Promise<{ settings: Record<string, unknown>; document: ReturnType<MarkupParser['parse']>; styles: StyleSheet }> {
   const text = await files.read(path);
   const { settings, body } = await resolveSettings(text, path, { read: files.read, join: (base: string, relative: string) => files.join(files.dirname(base), relative), legacy });
   const dir = files.dirname(path);
@@ -260,9 +331,10 @@ async function readDeck(path: string, files: DeckFiles, legacy: boolean): Promis
     setDeckColors((settings.colors ?? {}) as Record<string, string>);
     const styles: StyleSheet = normalizeStyles((settings.styles ?? {}) as Record<string, string>);
     const layout = (settings.layout ?? {}) as { steps?: 'explicit' | 'sequential' };
-    // Source lines aside: a migration may move them (an element wrapper's two lines go).
-    // The styles count as the document applies them: their spelling in the settings may change.
-    return JSON.stringify({ settings: { ...settings, styles: undefined }, document: new MarkupParser().parse(source, { styles, steps: layout.steps }) }, (key, value) => (key === 'line' ? undefined : value));
+    const document = new MarkupParser().parse(source, { styles, steps: layout.steps });
+    // The styles its classes name: the settings', then its own `::: styles` blocks'.
+    const own = /^\s*:{3,}\s*styles\s*$/m.test(source) ? MarkupParser.parseStyles(source) : {};
+    return { settings: settings as Record<string, unknown>, document, styles: { ...styles, ...own } };
   };
   return legacy ? readLegacy(parse) : parse();
 }
@@ -290,9 +362,19 @@ export async function migrateFiles(paths: string[], files: DeckFiles & { write(p
   const before = new Map<string, string>();
   const after = new Map<string, string>();
   const report: MigrationReport = { files: [], decks: [] };
+  // The styles the decks among the files use, which a former `::: tiles` may name.
+  const styles: StyleSheet = {};
+  for (const path of paths) {
+    if (/\.ya?ml$/i.test(path) || !/^\s*:{3,}\s*slide\s/m.test(await files.read(path))) continue;
+    try {
+      Object.assign(styles, (await parseDeck(path, files, true)).styles);
+    } catch {
+      // A deck that does not read now is reported by the check below.
+    }
+  }
   for (const path of paths) {
     const text = await files.read(path);
-    const migrated = /\.ya?ml$/i.test(path) ? migrateSettings(text) : migrateMarkup(text);
+    const migrated = /\.ya?ml$/i.test(path) ? migrateSettings(text) : migrateMarkup(text, { styles });
     before.set(path, text);
     after.set(path, migrated.text);
     report.files.push({ path, changes: migrated.changes, changed: migrated.text !== text });

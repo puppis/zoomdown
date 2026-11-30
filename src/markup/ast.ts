@@ -157,6 +157,33 @@ export class ElementSpec {
 
 export type CellAlignment = 'left' | 'center' | 'right';
 
+/** The layout containers: each places what it holds, which stays an element of its slide (or group). */
+export const LAYOUT_KINDS = new Set(['grid', 'stack', 'columns', 'column', 'multicol']);
+
+/**
+ * A layout container (`::: grid`, `::: stack`, `::: columns` and its `::: column`s, `::: multicol`):
+ * what it holds is written into its slide's items before it, as elements of the slide in their own
+ * right (they keep their steps; includes are among them), and the container places them when the
+ * slide is laid out. It is an element for references (`below=#grid`) and is not drawn itself.
+ */
+export class LayoutSpec extends ElementSpec {
+  /** What it holds directly, in the order written: elements, includes, nested containers, directives. */
+  members: SlideItem[] = [];
+  /** How many columns of a grid a member takes (`span=N`). */
+  readonly columnSpans = new Map<SlideItem, number>();
+  constructor(id: string, kind: string, attributes: Attributes = {}, line = 1) {
+    super(id, kind, [], attributes, '', line);
+  }
+
+  /** Everything it holds, at any depth. */
+  contents(): SlideItem[] {
+    return this.members.flatMap((member) => [member, ...(member instanceof LayoutSpec ? member.contents() : [])]);
+  }
+}
+
+/** The layout container that holds an item directly, for the items that one holds. */
+export const LAYOUT_HOLDER = new WeakMap<object, LayoutSpec>();
+
 /** A pipe table: rows of cells (the first row is the header), each cell a list of inline spans. */
 export class TableSpec extends ElementSpec {
   constructor(id: string, readonly rows: InlineSpan[][][], readonly aligns: CellAlignment[], attributes: Attributes = {}, line = 1, list: ListItem | null = null) {
@@ -307,7 +334,7 @@ export class MarkupDocument {
 }
 
 /** Boolean attributes that may be written bare: `skip-return` means `skip-return=true`; here by their names with underscores. */
-export const BARE_FLAGS = new Set(['start_here', 'only_this', 'skip_return', 'force_return', 'preview', 'debug', 'focus_only']);
+export const BARE_FLAGS = new Set(['start_here', 'only_this', 'skip_return', 'force_return', 'preview', 'debug', 'focus_only', 'wrap', 'balance']);
 
 /** Attributes known by an earlier name, which messages point to the new one. */
 export const RENAMED_ATTRIBUTES: Record<string, string> = { return_to_parent: 'force_return' };
@@ -431,6 +458,18 @@ export const GROUP_ATTRS = new Set([
   'id', 'x', 'y', 'width', 'angle', 'step', 'hide', 'opacity', 'anchor', 'dx', 'dy', 'at', 'class', 'focus_only', 'enter', 'exit', 'href',
   ...POSITION_REFERENCES, 'buff', ...TIMING_ATTRS, 'font_size', 'font', 'color', 'line_height',
 ]);
+/** Attributes of the layout containers: a position and a width for the container, its steps for what it holds, and its own. */
+const LAYOUT_PLACEMENT = ['id', 'x', 'y', 'width', 'anchor', 'dx', 'dy', 'at', 'class', 'buff', ...POSITION_REFERENCES];
+export const LAYOUT_ATTRS: Record<string, Set<string>> = {
+  grid: new Set([...LAYOUT_PLACEMENT, 'columns', 'column_width', 'gap', 'column_gap', 'row_gap', 'align', 'justify']),
+  stack: new Set([...LAYOUT_PLACEMENT, 'direction', 'gap', 'align', 'wrap']),
+  columns: new Set([...LAYOUT_PLACEMENT, 'gap', 'align']),
+  column: new Set(['id', 'class', 'width']),
+  multicol: new Set([...LAYOUT_PLACEMENT, 'columns', 'gap', 'height', 'balance']),
+};
+/** What a container places for its members: they take none of it themselves. */
+export const PLACED_BY_LAYOUT = new Set(['x', 'y', 'at', 'anchor', ...POSITION_REFERENCES]);
+
 /** What a group passes down to the members that take it and do not set their own. */
 export const INHERITED_ATTRS = ['font_size', 'font', 'color', 'line_height'] as const;
 /** Anchor points: bounding-box center, edges and corners, plus the first baseline for text-like elements. */
@@ -1013,6 +1052,50 @@ export function stepValue(attrs: Attributes, key: string, line: number, fallback
   const value = attrs[key] ?? String(fallback);
   if (!/^\d+$/.test(value)) throw new MarkupError(`${key} must be a nonnegative integer`, line);
   return Number(value);
+}
+
+/** A size in a layout: units, a percentage of the container's width, a fraction of what remains, or as wide as its content. */
+export interface TrackSize {
+  unit: 'units' | 'percent' | 'fr' | 'auto';
+  value: number;
+}
+
+/** Read one size of a layout: `3.5`, `40%`, `2fr` or `auto`. */
+export function trackSize(text: string, line: number, what: string): TrackSize {
+  if (text === 'auto') return { unit: 'auto', value: 0 };
+  const match = /^(\d+(?:\.\d+)?|\.\d+)(%|fr)?$/.exec(text);
+  const value = match ? Number(match[1]) : NaN;
+  if (!match || !(value > 0)) throw new MarkupError(`${what} is a positive number of units, a percentage (40%), a fraction (2fr) or auto, not ${JSON.stringify(text)}`, line);
+  return { unit: match[2] === '%' ? 'percent' : match[2] === 'fr' ? 'fr' : 'units', value };
+}
+
+/** A grid's columns: a count of equal columns (`3`), or one size per column (`"2fr 1fr auto"`, `"3.2 3.2"`). */
+export function trackList(value: string, line: number): TrackSize[] {
+  const text = value.trim();
+  if (/^\d+$/.test(text)) {
+    const count = Number(text);
+    if (count < 1) throw new MarkupError('columns must be at least 1', line);
+    return Array.from({ length: count }, () => ({ unit: 'fr' as const, value: 1 }));
+  }
+  const sizes = text.split(/[\s,]+/).filter(Boolean);
+  if (!sizes.length) throw new MarkupError('columns needs a count or one size per column', line);
+  return sizes.map((size) => trackSize(size, line, 'A column of a grid'));
+}
+
+/**
+ * The widths of a layout's tracks across `width`, `gap` apart: units as given, percentages of
+ * `width`, `auto` as `natural` measures it, and the fractions sharing what remains.
+ */
+export function trackWidths(tracks: readonly TrackSize[], width: number, gap: number, natural: (index: number) => number): number[] {
+  const widths = tracks.map((track, index) => (track.unit === 'units' ? track.value : track.unit === 'percent' ? (width * track.value) / 100 : track.unit === 'auto' ? natural(index) : 0));
+  const fractions = tracks.reduce((sum, track) => sum + (track.unit === 'fr' ? track.value : 0), 0);
+  if (fractions > 0) {
+    const remaining = Math.max(0, width - widths.reduce((sum, w) => sum + w, 0) - gap * (tracks.length - 1));
+    tracks.forEach((track, index) => {
+      if (track.unit === 'fr') widths[index] = (remaining * track.value) / fractions;
+    });
+  }
+  return widths;
 }
 
 export function numberValue(attrs: Attributes, key: string, line: number, fallback: number | null = null): number | null {

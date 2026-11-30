@@ -31,7 +31,7 @@ import { VideoClip } from '../video';
 import { IframeHost } from './iframe';
 import {
   ALIGNMENTS, BRACE_SIDES, CONNECTIONS, GROUP_ANCHORS, NEIGHBORS, POSITION_REFERENCES, SHAPES, TEXT_ANCHORS, TEXT_LIKE, VIDEO_EXTENSIONS,
-  ElementSpec, CodeSlideSpec, GroupSpec, IncludeSpec, InlineSpan, MarkupError, TableSpec, type AtExpression, attachmentReferences, attachmentTargets, connectionEnd, endpoint, gradientColor, numberValue, parseAt, parseColor, SLIDE_CORNERS, textReference,
+  ElementSpec, CodeSlideSpec, GroupSpec, IncludeSpec, InlineSpan, LayoutSpec, MarkupError, TableSpec, type AtExpression, attachmentReferences, attachmentTargets, connectionEnd, endpoint, gradientColor, numberValue, parseAt, parseColor, SLIDE_CORNERS, textReference,
   polylinePoints, span,
 } from './ast';
 import { MarkupParser } from './parser';
@@ -254,6 +254,8 @@ export function elementAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, t
   const explicit = item.attributes.anchor;
   if (explicit) return explicit;
   if (item instanceof GroupSpec) return 'origin';
+  // A layout container, as a group's flow, starts at its top-left corner.
+  if (item instanceof LayoutSpec) return 'top-left';
   return item instanceof ElementSpec && TEXT_LIKE.has(item.kind) ? textAnchor : 'center';
 }
 

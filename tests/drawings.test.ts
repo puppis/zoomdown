@@ -118,14 +118,14 @@ describe('a block stepped as a whole, line by line (rule B)', () => {
     expect(own).toMatchObject({ 't.p': '1/', 't.p-name': '1/', 't.n': '3/', 't.2': '3/' });
   });
 
-  it('steps tiles as other blocks', () => {
-    const document = new MarkupParser().parse('::: slide {#r}\n[t]{#t step=+}\n\n::: tiles {step=4 hide=6}\n[[include: #a verdict="x"]]\n[[include: #b]]\n:::\n:::\n::: slide {#a}\nA\n:::\n::: slide {#b}\nB\n:::', { steps: 'sequential' });
+  it('steps a grid of tiles as other blocks', () => {
+    const document = new MarkupParser().parse('::: slide {#r}\n[t]{#t step=+}\n\n::: grid {columns=2 step=4 hide=6}\n[[include: #a verdict="x"]]\n[[include: #b]]\n:::\n:::\n::: slide {#a}\nA\n:::\n::: slide {#b}\nB\n:::', { steps: 'sequential' });
     const r = document.slides.find((s) => s.id === 'r')!.items;
     const visit = (target: string) => (r.find((item) => item instanceof IncludeSpec && item.target === target) as IncludeSpec).attributes.step;
     expect([visit('a'), visit('b')]).toEqual(['4', '5']);
     // The verdict comes the click after its tile's visit, and goes with the block.
     expect(byId(r, 'a-verdict').attributes).toMatchObject({ step: '5', hide: '6' });
-    expect(() => new MarkupParser().parse('::: slide {#r}\n::: tiles {step=+}\n[[include: #a]]\n:::\n:::\n::: slide {#a}\nA\n:::')).toThrow(/steps: sequential/);
+    expect(() => new MarkupParser().parse('::: slide {#r}\n::: grid {step=+}\n[[include: #a]]\n:::\n:::\n::: slide {#a}\nA\n:::')).toThrow(/steps: sequential/);
   });
 });
 

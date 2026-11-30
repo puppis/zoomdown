@@ -126,7 +126,7 @@ without `step` take the step of the element before them, and `step=+` the click 
 
 ## Blocks step as a whole
 
-A `::: timeline`, a `::: graph` and a `::: tiles` block are stepped as a whole, line by line,
+A `::: timeline`, a `::: graph` and a `::: grid` of includes are stepped as a whole, line by line,
 like a group whose members may carry steps of their own; every line is treated alike, whatever
 it is (a node, an edge, a message, an event, an include or a plain element):
 

@@ -24,7 +24,7 @@ directive they are separated by spaces or commas; elsewhere by spaces. Each attr
 | `#name` | the identifier of the element, slide or child: the same as `id=name` |
 | `.name` | a [style class](#style-roles-and-classes) to apply; several are allowed, in order |
 | `below=#id` | a reference: the value names an element by its id, in the [relative placements](#relative-placement) and `at=` |
-| `flag` | a bare flag means `flag=true`: `start-here`, `only-this`, `skip-return`, `force-return`, `preview`, `debug`, `focus-only` |
+| `flag` | a bare flag means `flag=true`: `start-here`, `only-this`, `skip-return`, `force-return`, `preview`, `debug`, `focus-only`, and `wrap` and `balance` of the [layouts](#layouts) |
 
 Names are written with hyphens: attributes (`font-size`, `fill-color`, `only-this`, `right-of`),
 directives (`move-along`, `skip-next`), values (`ease-in-out`) and settings (`font-size:` under
@@ -83,6 +83,7 @@ Each spelling below is refused, with a message that gives the new one and the li
 | `Some text [more]{x=1}`, a span inside text with a block's attributes | `Some text more {x=1}`: a block's attributes go at its end |
 | `::: element` around a formula, a listing, a paragraph or an image | `$$ … $$ {…}`, `` ```lang {…} ``, `… {…}`, `![…](…){…}` |
 | `::: {.group …}`, `::: {.element …}` | `::: group {…}`, `::: element {…}` |
+| `::: tiles {cols=3 width=3.2 buff=0.5}` | `::: grid {columns=3 column-width=3.2 gap=0.5}`: a [grid](#grid) holds anything, included slides among them |
 | `fontSize:`, `transitionTime:`, any setting in camelCase | `font-size:`, `transition-time:` |
 
 `zoomdown migrate <deck> [parts…] [course.yaml]` rewrites a deck with its imported parts, its
@@ -201,15 +202,9 @@ and the relative references, plus:
 An include written after another include, with nothing that flows between them (directives,
 arrows, lines, pictures, drawings, parts of blocks and anything placed by a point, by `at=` or
 against another element do not count; a block without a position does), without a position of its own goes right of it, top-aligned, `buff` apart (`layout.gap` by
-default), and as wide as it unless it gives a size. A `::: tiles {cols=N}` container places the
-includes inside it as a grid: the first where the container's position says (`x`, `y`, `at`,
-`anchor`, `dx`, `dy`, the relative references), each next one right of the one before, the first
-of each row under the first of the row before (under its verdict when it has one), all `buff`
-apart and as large as the container's `width` or `height` unless they give a size; the includes
-take no position of their own, and without `cols` the tiles make one row; classes on the container
-fill in what it takes (`{cols=5 .medsep}`). The container's `step`
-and `hide` step it as a whole, line by line, as a timeline's or a graph's do. See
-[Rows and grids of tiles](slides.html#rows-and-grids-of-tiles).
+default), and as wide as it unless it gives a size. A [`::: grid`](#grid) lays includes out in
+rows and columns, each as wide as its column unless it gives a size, its verdict counted in its
+cell. See [Rows and grids of tiles](slides.html#rows-and-grids-of-tiles).
 
 A child may be included once in the whole deck. A `[[include: Name]]` with a class name, written
 without `#`, takes the same attributes; the class comes from the module `classes` names in the front matter or
@@ -882,7 +877,7 @@ classes of a role's parts in place of its style (`node=place edge=arc`, `message
 passes `<role>_<attribute>` to them as an anonymous class, which fills in only what fits each part,
 under what a line writes (`message-buff=0.09`,
 `process-font-size=20`, `node-radius=0.2`). An include passes `verdict_<attribute>` to its verdict
-(`verdict-width`, `verdict-at`, `verdict-class`), and `::: tiles` to all its tiles' verdicts. See
+(`verdict-width`, `verdict-at`, `verdict-class`), and a `::: grid` to the verdicts of all the includes it holds. See
 [Space-time diagrams](shapes.html#space-time-diagrams) and [Graphs](shapes.html#graphs).
 
 ### ::: group
@@ -909,6 +904,152 @@ or `play` of their own. Relative references stay within a group.
 | `at`, `dx`, `dy`, `buff`, the relative references, `angle`, `class`, `opacity`, `step`, `hide`, `enter`, `exit`, `run-time`, `lag`, `focus-only`, `href` | | | as for elements; a group turns about its origin |
 | `font-size`, `font`, `color`, `line-height` | | | passed to the members, nested groups included, that take them and do not set their own (a shape takes the color only), as CSS inherits them |
 | `tremble`, `tremble-amplitude`, `tremble-rate` | | | shake the group's geometry |
+
+## Layouts
+
+A layout container places what it holds, rows and columns of anything: text, pictures, groups,
+included slides, other layouts.
+
+````markdown
+::: grid {columns=2 gap=1 step=1}
+  ::: group {#vegas}
+    **Las Vegas**
+
+    - always correct
+  :::
+  ::: group {#carlo}
+    **Monte Carlo**
+
+    - always terminates
+  :::
+:::
+````
+
+What a layout holds stays an element of its slide (or of its group): each keeps its own `step`,
+`hide` and references, `[[show]]` and arrows reach it by its id, and an include in a layout is a
+child of the slide as any other. The container takes the step and the hide of what it holds that
+has none of its own, at any depth. The container itself is placed as a block: in the flow, by
+`x`, `y` (its top-left corner, unless `anchor` names another point), `at` or a relative placement,
+and `below=#grid` places something under it; it is not drawn, so it takes no `[[show]]`,
+`[[hide]]` or `[[animate]]` of its own. What it holds takes no position (`x`, `y`, `at`, `anchor`,
+a relative placement): the layout gives it one. `dx` and `dy` still move a member, and a
+member's references stay inside the container. A layout without an id is named by its kind and
+line (`grid-12`), its members without one `grid-12.element-1`.
+
+Every layout container takes these attributes:
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `id`, `class` | | | as for elements; a style named after the kind (`grid`, `stack`) applies to all of them |
+| `x`, `y`, `anchor`, `at`, `dx`, `dy`, `buff`, the relative references | | top-left | where the container stands, as for an element; its anchor is its top-left corner by default |
+| `width` | units | the available width | the width its columns share and its texts wrap at |
+| `step`, `hide` | | | passed to what it holds |
+
+### Sizes
+
+A layout's columns are sized in units (`3.2`), in percent of its `width` (`40%`), in fractions of
+the width that remains once the others are taken (`2fr`), or `auto`, as wide as their widest
+content. `columns="2fr 1fr"` makes the first column twice the second; `"3 25% 1fr"` gives 3
+units, a quarter of the width, and the rest.
+
+### ::: grid
+
+```markdown
+::: grid {columns=3 gap=0.4}
+[[include: #echo]]
+[[include: #tarry]]
+[[include: #tree]]
+Under the three of them {span=3}
+:::
+```
+
+The cells fill the rows from left to right, one element or include each, a row as tall as its
+tallest cell. An include in a grid is as wide as its column unless it gives a size, and its
+verdict counts in its cell, so the next row clears it.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `columns` | a count, or one [size](#sizes) per column, quoted | `1` | `columns=3` makes three equal columns; `columns="2fr 1fr auto"` sizes each |
+| `column-width` | units | none | with a count of columns, the width of each: `columns=5 column-width=2.6` |
+| `gap` | units | `layout.gap` (0.35) | the space between rows and between columns |
+| `column-gap`, `row-gap` | units | `gap` | the space between columns, between rows |
+| `justify` | `start`, `center`, `end` | `start` | where a cell's content stands across its column |
+| `align` | `start`, `center`, `end` | `start` | where a cell's content stands in the height of its row |
+| `verdict-…` | | | passed to the verdicts of the includes it holds, as an include passes them |
+
+What a grid holds takes `span`, the number of columns it covers (`span=2`); a cell that does not
+fit in what remains of a row starts the next.
+
+### ::: stack
+
+```markdown
+::: stack {direction=right gap=0.6 align=center}
+[[icon: server size=0.8]]
+[[icon: laptop size=0.8]]
+Clients and a server
+:::
+```
+
+What a stack holds follows one another, `gap` apart, along a direction.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `direction` | `down`, `right`, `up`, `left` | `down` | the way the stack goes; `up` and `left` take what it holds in reverse |
+| `gap` | units | `layout.gap` (0.35) | the space between two of them; a member's own `buff` is the space before it |
+| `align` | `start`, `center`, `end` | `start` | where each stands across the stack: left, middle or right of a stack going down, top, middle or bottom of one going right |
+| `wrap` | flag | `false` | a stack going right or left starts a new row where the next would pass its `width` |
+
+### ::: columns and ::: column
+
+````markdown
+:::: columns {gap=0.8}
+::: column {width=2fr}
+### Algorithm
+
+```python
+def echo(initiator): …
+```
+:::
+::: column
+![](assets/wave.png)
+:::
+::::
+````
+
+A `::: columns` holds `::: column`s only, side by side, their tops aligned; each column is a flow
+of its own, as a slide is, its texts wrapping at its width. A longer outer fence (`::::`) shows the
+nesting.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `gap` | units | `layout.gap` (0.35) | the space between two columns |
+| `align` | `start`, `center`, `end` | `start` | where each column stands in the height of the tallest |
+| `width` of a `::: column` | a [size](#sizes) | `1fr` | the column's share of the width |
+
+A `::: column` takes `id`, `class` and `width`, and stands for its part of the container in
+references (`below=#left`).
+
+### ::: multicol
+
+```markdown
+::: multicol {columns=2}
+- reflexive
+- symmetric
+- transitive
+- total
+:::
+```
+
+What a multicol holds flows as one column of text would, then goes on into the next column when
+one is full, block by block, as LaTeX's multicol does: a paragraph, a list item or a picture stays
+whole.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| `columns` | a whole number | `2` | how many columns |
+| `gap` | units | `layout.gap` (0.35) | the space between two columns |
+| `height` | units | none | the height of a column: the flow goes on into the next one below it |
+| `balance` | flag | `true` without `height` | columns as even as can be, the first ones the fuller |
 
 ## Positioning
 
@@ -1322,8 +1463,11 @@ file or snippet) it comes from. Besides the constraints listed above, the parser
 - a slide without `#id`, a duplicate slide or element id, an invalid identifier;
 - a document without slides, or whose slides include one another in a cycle;
 - `::: slide` or `::: styles` expected at the top level and something else found; inside a
-  slide, a container that is not `group`, `element`, `align`, `tiles`, `timeline`, `graph` or
-  `notes`; a closing fence not as long as the one it closes;
+  slide, a container that is not `group`, `element`, `align`, `grid`, `stack`, `columns`,
+  `multicol`, `timeline`, `graph` or `notes`; a closing fence not as long as the one it closes;
+- a `::: column` outside a `::: columns`, or anything else inside one; a layout holding nothing;
+  a position (`x`, `y`, `at`, `anchor`, a relative placement) on what a layout places; `span` on
+  anything a grid does not hold; `[[show]]`, `[[hide]]` or `[[animate]]` aimed at a layout;
 - a former spelling (see [Former spellings](#former-spellings)), with the new one in the message;
 - an `element` container around anything but a table; a group holding an include, a subslide
   or a directive; a group member with `step`, `hide`, `focus-only` or `play`;

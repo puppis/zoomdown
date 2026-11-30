@@ -84,18 +84,19 @@ or against another element, such as a label placed over a group of tiles. A bloc
 [[include: #pow buff=0.6]]
 ```
 
-A `::: tiles` container lays its includes out as a grid of `cols` columns: the first tile where
-the container's position says, each next one right of the one before, and the first of each row
-under the first of the row before (under its verdict when it has one, measured from the verdict's
-line box, so the rows step evenly whatever its letters reach), all `buff` apart and as
-large as the container's `width` or `height` unless they say it themselves. Without `cols` the
-tiles make one row. Classes on the container fill in what it takes and does not write
-(`::: tiles {cols=5 .medsep}`: the gap of `medsep`). The includes inside take no position of their own. Its `step` and `hide`
-step it [as a whole, line by line](fragments.html#blocks-step-as-a-whole): the first tile is
-visited at its `step`, the verdicts go at its `hide`.
+A [`::: grid`](manual-markup.html#grid) lays includes out in rows and columns: its top-left corner
+where its position says, each include as wide as its column unless it gives a size of its own,
+`gap` apart, and each row under the tallest cell of the row before, a cell's verdict included
+(measured from the verdict's line box, so the rows step evenly whatever its letters reach).
+`columns=3 column-width=3.5` makes three columns 3.5 wide; `columns=3` alone shares the available
+width between them. The includes inside take no position of their own. The grid's `step` and
+`hide` reach every include and verdict that has none of its own: with sequential steps the first
+tile is visited at its `step`, the verdicts go at its `hide`. A grid holds anything, not only
+includes ([Layouts](manual-markup.html#layouts)), and was once written `::: tiles {cols=3 width=3.5
+buff=0.5}`, which `zoomdown migrate` rewrites.
 
 ```markdown
-::: tiles {cols=3 x=-7 y=3 anchor=top-left width=3.5 buff=0.5}
+::: grid {columns=3 column-width=3.5 gap=0.5 x=-7 y=3}
 [[include: #mining]]
 [[include: #forks]]
 [[include: #attacks]]
@@ -111,8 +112,8 @@ It is a text of the parent, `#child-verdict`, styled by the deck's `verdict` sty
 `width`, and a position that replaces the place under the tile); its text may hold emphasis and
 formulas. The include passes `verdict_<attribute>` to its verdict, for one tile: `verdict-width=4.4`,
 `verdict-at=left:#LAST.right`, `verdict-class=note`; under its tile, a verdict hangs from its first
-line box, so the verdicts of a row share a baseline whatever their letters; `::: tiles {verdict-width=4.4}` passes it to
-every tile's verdict that does not set it. With sequential steps, an element written after the include comes with the include's visit, as it
+line box, so the verdicts of a row share a baseline whatever their letters; `::: grid {verdict-width=4.4}` passes it to
+the verdict of every include it holds that does not set it. With sequential steps, an element written after the include comes with the include's visit, as it
 came with a verdict line written there before: turning a verdict line into `verdict=` can move the
 next element without a step of its own one click earlier; give it `step=+` to keep it after the
 verdict. The visits of a slide whose tiles have verdicts are numbered first, so the verdicts'
@@ -212,7 +213,7 @@ course extend, it serves them all. Nothing needs to be removed before a deck goe
 printouts and videos never draw the frame and the dots. They are there only in the preview and in
 the desktop app, so take the line out before presenting from one of those.
 
-To read a coordinate or a length exactly, hold Control in the player: the pointer shows its
+To read a coordinate or a size exactly, hold Control in the player: the pointer shows its
 coordinates in the slide, and a drag gives the corner, width and height of a rectangle ([Measuring](player.html#measuring)).
 
 The `slide` style sets `width` and `height`, `flow-top`, `flow-left`, `transition` and `preview` for

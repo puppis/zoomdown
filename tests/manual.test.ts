@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   ANCHORS, ANIMATE_PROPS, BARE_FLAGS, CHART_ATTRS, EFFECT_NAMES, ELEMENT_ATTRS, ENTER_STYLES, EXIT_STYLES, FILL_STYLE_NAMES, GROUP_ATTRS,
-  LABEL_SIDES, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, TABLE_ATTRS, TABLE_RULE_NAMES, TREMBLE_ATTRS, CHART_TYPE_NAMES, ICON_KINDS, shownName,
+  LABEL_SIDES, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, TABLE_ATTRS, TABLE_RULE_NAMES, TREMBLE_ATTRS, CHART_TYPE_NAMES, ICON_KINDS, shownName, LAYOUT_ATTRS,
 } from '../src/markup/ast';
 import { LayoutConfig } from '../src/markup/renderer';
 import { PresenterConfig } from '../src/runtime';
@@ -32,6 +32,8 @@ describe('the markup manual', () => {
     expectAll(ANIMATE_PROPS, 'animate properties');
     expectAll(POSITION_REFERENCES, 'position references');
     expectAll(BARE_FLAGS, 'bare flags');
+    expectAll(Object.values(LAYOUT_ATTRS).flatMap((set) => [...set]), 'layout attributes');
+    expectAll(['span'], 'what a grid holds');
     expectAll(['size', 'label', 'label_side', 'side', 'smoothness', 'corner_radius', 'radius', 'points', 'start_angle', 'angle', 'play', 'muted', 'lang', 'url', 'title', 'poster', 'path', 'rotate', 'to', 'from', 'name', 'scale', 'rate', 'target', 'only-this', 'transition', 'title', 'label_width', 'line_height', 'fill_gradient', 'gradient_direction', 'underline', 'flow_top', 'flow_left'], 'other attributes');
   });
 
@@ -55,7 +57,7 @@ describe('the markup manual', () => {
     for (const kind of ['include', 'import', 'pdf', 'arrow', 'line', 'icon', 'artwork', 'brace', 'box', 'blob', 'iframe', 'show', 'hide', 'animate', 'effect', 'transform', 'move-along', 'next', 'skip-next', 'snippet']) {
       expect(manual, `[[${kind}]]`).toMatch(new RegExp(`\\[\\[${kind}[:\\]]`));
     }
-    for (const container of ['::: slide', '::: styles', '::: snippet', '::: notes', '::: element', '::: group']) expect(manual).toContain(container);
+    for (const container of ['::: slide', '::: styles', '::: snippet', '::: notes', '::: element', '::: group', '::: grid', '::: stack', '::: columns', '::: column', '::: multicol']) expect(manual).toContain(container);
   });
 
   it('names every layout and presenter key', () => {

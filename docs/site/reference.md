@@ -26,7 +26,10 @@ This page is the short reference, one line per construct. [The markup language, 
 | `::: element {attrs} … :::` | attributes for a table; a formula takes them after its closing `$$`, a listing on its opening fence, any other block at its end |
 | `::: group {#id attrs} … :::` | a group of elements in local coordinates |
 | `::: align {gap, buff, step, hide, placement, text attributes} … :::` | texts with `&&` that share their columns, each an element with attributes of its own ([Rows of their own](text.html#rows-of-their-own-align)) |
-| `::: tiles {cols, buff, width, height, placement} … :::` | includes laid out as a grid of tiles ([Rows and grids of tiles](slides.html#rows-and-grids-of-tiles)) |
+| `::: grid {columns, column-width, gap, justify, align, placement} … :::` | anything in rows and columns, included slides among them; `span=N` on a cell ([Layouts](manual-markup.html#layouts)) |
+| `::: stack {direction, gap, align, wrap, placement} … :::` | one after another, down, right, up or left |
+| `::: columns {gap, align} ::: column {width} … ::: … :::` | columns side by side, each a flow of its own, `width` in units, `%` or `fr` |
+| `::: multicol {columns, gap, height, balance} … :::` | one flow cut into balanced columns |
 | `::: timeline {processes, length, width, spacing, x, y} … :::` | a space-time diagram: `p@1 -> q@3 "m"`, `q@2 "e"`, `p: name`, and elements naming points `p@t` ([Space-time diagrams](shapes.html#space-time-diagrams)) |
 | `::: graph {x, y, scale, labels} … :::` | nodes `A (x,y) [shape] ["label"]` and edges `A -> B "3"` ([Graphs](shapes.html#graphs)) |
 | `<!-- … -->` | discarded |

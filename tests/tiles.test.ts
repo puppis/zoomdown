@@ -58,30 +58,34 @@ describe('a row of tiles', () => {
 });
 
 describe('a grid of tiles', () => {
-  it('fills rows of cols tiles, each row under the first tile of the row before', () => {
-    const list = items('::: tiles {cols=2 x=-6 y=3 width=3 buff=0.5}\n[[include: #a verdict="first"]]\n[[include: #b]]\n[[include: #c]]\n[[include: #d width=2]]\n:::');
-    expect(placement(include(list, 'a'))).toEqual({ x: '-6', y: '3', width: '3' });
-    expect(placement(include(list, 'b'))).toEqual({ 'right-of': '#a', 'top-aligned': '#a', width: '3', buff: '0.5' });
+  const tile = (root: MarkupSlide, id: string) => (root.components.get([...root.components.keys()].find((key) => key.endsWith(id))!) as MarkupSlide).viewport as Mobject;
+
+  it('fills rows of its columns, each row under the tallest tile of the row before, verdicts included', async () => {
+    const root = await built(`::: slide {#r}\n::: grid {columns=2 column-width=3 gap=0.5 x=-6 y=3}\n[[include: #a verdict="first"]]\n[[include: #b]]\n[[include: #c]]\n[[include: #d width=2]]\n:::\n:::\n${children(['a', 'b', 'c', 'd'])}`);
+    expect(tile(root, 'a').getLeft()[0]).toBeCloseTo(-6, 9);
+    expect(tile(root, 'a').getTop()[1]).toBeCloseTo(3, 9);
+    expect(tile(root, 'a').getWidth()).toBeCloseTo(3, 9);
+    expect(tile(root, 'b').getLeft()[0] - tile(root, 'a').getRight()[0]).toBeCloseTo(0.5, 9);
     // Below the first tile's verdict, at the first tile's left edge.
-    expect(placement(include(list, 'c'))).toEqual({ below: '#a-verdict', 'left-aligned': '#a', width: '3', buff: '0.5' });
-    expect(placement(include(list, 'd'))).toEqual({ 'right-of': '#c', 'top-aligned': '#c', width: '2', buff: '0.5' });
-    // Without cols, one row.
-    const row = items('::: tiles {width=2}\n[[include: #a]]\n[[include: #b]]\n[[include: #c]]\n:::');
-    expect(include(row, 'c').attributes['right-of']).toBe('#b');
+    expect(tile(root, 'c').getLeft()[0]).toBeCloseTo(-6, 9);
+    expect(tile(root, 'c').getTop()[1]).toBeCloseTo(element(root, 'a-verdict').getBottom()[1] - 0.5, 9);
+    // A size of its own stays, in its cell.
+    expect(tile(root, 'd').getWidth()).toBeCloseTo(2, 9);
+    expect(tile(root, 'd').getLeft()[0]).toBeCloseTo(tile(root, 'b').getLeft()[0], 9);
   });
 
-  it('holds includes only, placed by the container', () => {
-    expect(() => parse('::: tiles {cols=2}\n[[include: #a x=1]]\n:::')).toThrow(/give the position \(x=\) to the tiles container/);
-    expect(() => parse('::: tiles\n[[include: #a]]\ntext\n:::')).toThrow(/Tiles contain includes only/);
-    expect(() => parse('::: tiles {cols=0}\n[[include: #a]]\n:::')).toThrow(/cols must be a positive integer/);
-    expect(() => parse('::: tiles {color=RED}\n[[include: #a]]\n:::')).toThrow(/Tiles take cols, buff, width, height, step, hide, a position and their verdicts' attributes \(verdict_…\), not color=/);
-    expect(() => parse('::: tiles\n:::')).toThrow(/at least one include/);
+  it('places what it holds: a position of their own is refused, and ::: tiles is a former spelling', () => {
+    expect(() => parse('::: grid {columns=2}\n[[include: #a x=1]]\n:::')).toThrow(/A ::: grid places what it holds: give the position \(x=\) to the grid/);
+    expect(() => parse('::: grid {columns=0}\n[[include: #a]]\n:::')).toThrow(/columns must be at least 1/);
+    expect(() => parse('::: grid {color=RED}\n[[include: #a]]\n:::')).toThrow(/Unknown attributes: color/);
+    expect(() => parse('::: grid\n:::')).toThrow(/holds at least one element/);
+    expect(() => parse('::: tiles {cols=2 width=3}\n[[include: #a]]\n:::')).toThrow(/"::: tiles \{cols=3 width=3.2 buff=0.5\}" is now written ::: grid \{columns=3 column-width=3.2 gap=0.5\}/);
   });
 });
 
 describe('a column of tiles', () => {
   it('steps evenly whatever the verdicts\' letters reach (bug 5)', async () => {
-    const root = await built(`::: slide {#r}\n::: tiles {cols=1 x=-4 y=5.5 anchor=top-left width=4 buff=0.3}\n[[include: #a verdict="not the actual run"]]\n[[include: #b verdict="no money lost"]]\n[[include: #c verdict="none"]]\n[[include: #d verdict="x"]]\n:::\n:::\n${children(['a', 'b', 'c', 'd'])}`);
+    const root = await built(`::: slide {#r}\n::: grid {columns=1 column-width=4 gap=0.3 x=-4 y=5.5}\n[[include: #a verdict="not the actual run"]]\n[[include: #b verdict="no money lost"]]\n[[include: #c verdict="none"]]\n[[include: #d verdict="x"]]\n:::\n:::\n${children(['a', 'b', 'c', 'd'])}`);
     const tops = ['a', 'b', 'c', 'd'].map((id) => ((root.components.get([...root.components.keys()].find((key) => key.endsWith(id))!) as MarkupSlide).viewport as Mobject).getTop()[1]);
     const steps = tops.slice(1).map((top, i) => tops[i] - top);
     for (const step of steps) expect(step).toBeCloseTo(steps[0], 9);

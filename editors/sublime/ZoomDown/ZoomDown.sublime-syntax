@@ -11,7 +11,7 @@ extends: Packages/Markdown/Markdown.sublime-syntax
 file_extensions: [zd]
 first_line_match: '^(?:<!--.*?-->\s*)?:::\s*(?:slide|styles)\b'
 variables:
-  container_kind: (?:slide|styles|group|element|align|tiles|graph|timeline|notes|snippet)
+  container_kind: (?:slide|styles|group|element|align|grid|stack|columns|column|multicol|graph|timeline|notes|snippet)
 contexts:
   main:
     - meta_prepend: true

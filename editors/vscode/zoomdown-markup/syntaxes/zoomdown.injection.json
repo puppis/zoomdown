@@ -27,7 +27,7 @@
       ]
     },
     "container": {
-      "match": "(?:^|\\G)\\s*(:{3,})\\s*(slide|styles|group|element|align|tiles|graph|timeline|notes|snippet)?(?:\\s+([A-Za-z][\\w-]*))?\\s*(\\{[^}]*\\})?\\s*$",
+      "match": "(?:^|\\G)\\s*(:{3,})\\s*(slide|styles|group|element|align|grid|stack|columns|column|multicol|graph|timeline|notes|snippet)?(?:\\s+([A-Za-z][\\w-]*))?\\s*(\\{[^}]*\\})?\\s*$",
       "captures": {
         "1": {
           "name": "punctuation.definition.block.zoomdown"

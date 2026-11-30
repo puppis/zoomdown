@@ -259,12 +259,24 @@ other element.
 | --- | --- | --- | --- | --- |
 | A (done) | Syntax (§5): `key=value` only, hyphenated directives, values and settings, fences, inline/block rule, `include` for code classes, `::: element` for tables; `zoomdown migrate` | medium | low | parse equivalence on every deck; refusals tested |
 | B | Containers (§2, §3): one container model in parser and layout; lexical scope; member steps; includes and actions inside containers; `scale` | large | high (layout, camera into moving frames) | layout dumps before/after on every deck; render speed A/B of the tour |
-| C | Layouts (§4): `stack`, `grid`, `columns`, `multicol`, `%` and `fr`; `align` on top; `tiles` migrated to `grid` | large | medium | new tests per layout; the 14 tiles migrated with layout dumps before/after; other decks unchanged |
+| C (done) | Layouts (§4): `stack`, `grid`, `columns`, `multicol`, `%` and `fr`; `align` on top; `tiles` migrated to `grid` | large | medium | new tests per layout; the 14 tiles migrated with layout dumps before/after; other decks unchanged |
 | D | Components (§6), snippets migrated | medium | medium | migration by parse equivalence |
 | E | graph, timeline as generated containers (§7) | medium | medium | layout dumps of the 126 diagrams |
 
 A first: it is mechanical, it shrinks what later phases must handle, and the decks move once.
 B is the foundation of C, D and E, which are then independent of each other.
+
+C was built before B (2026-11-30). A layout container is an element of its slide (or group) that
+is not drawn: what it holds is written into the slide's items before it and stays elements of the
+slide, with their own steps, ids and references, includes among them; the container measures them
+and places them, and its box stands for it in the flow and in references. So the restrictions of
+§3 hold inside a layout only as far as they hold where it is written (a layout inside a group
+follows the group's rules), and B lifts them for layouts and groups alike. `::: align` is
+unchanged, not yet a `stack` with `align-columns`. `::: tiles` is a former spelling, read as the
+grid that replaces it to migrate (`columns=N column-width=W gap=B`), and all 14 uses were
+migrated with identical layout and steps; a grid's rows clear the tallest cell of the row before,
+where tiles took the first one. The `row-span` of a grid member and `align=baseline` are not
+built.
 
 ## 9. Decisions
 

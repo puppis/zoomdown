@@ -2,7 +2,7 @@
  * Compiled markup slides, the slide builder that links them into a tree, and
  * imports of code-authored slides into markup decks.
  */
-import { Group, MoveAlongPath, ReplacementTransform, type Animation, type Mobject } from 'manim-web';
+import { Group, MoveAlongPath, Rectangle, ReplacementTransform, type Animation, type Mobject } from 'manim-web';
 import { sketchSeed, type OutlineMobject } from '../sketch';
 import { PropertyAnimation, RATE_FUNCTIONS, Tremble, enterAnimation, exitAnimation, makeEffect, type PropertyTargets } from '../animations';
 import { Slide, PlaceholderSlide, pageSequence, resolveSize, startingSlide, type SourceLocation, type TransitionMode } from '../slides';
@@ -19,16 +19,16 @@ import { markEarly, setSourceRank } from '../display';
 import { BRIDGE_PATHS, findBridges, withBridges, type BridgePath } from '../bridges';
 import {
   ATTACHMENTS, CONNECTIONS, EFFECT_NAMES, ENTER_STYLES, EXIT_STYLES, NEIGHBORS, POSITION_REFERENCES, TEXT_LIKE, VERTICAL_POSITION,
-  ActionSpec, type AlignSpec, AnimationStep, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, MarkupDocument, MarkupError, NextSpec,
+  ActionSpec, type AlignSpec, AnimationStep, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
   SkipNextSpec, SlideItem, SlideSpec, StepChange, childKey, connectionEnd, numberValue, parseAt, parseColor, parseTremble, positionTargets,
-  elementStep, roleStyledKeys,
+  elementStep, roleStyledKeys, trackList, trackSize, trackWidths, type TrackSize,
   stepValue,
 } from './ast';
 import { LatexError, type MacroDefinition } from './latex';
 import { StyledLine, textLines, type SharedColumns, type TextLines } from './text';
 import { ASTTransformer } from './parser';
 import {
-  LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, atAnchor, elementAnchor, looseOutlines, placeRelative, referenced, turnElement, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges,
+  LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, atAnchor, elementAnchor, looseOutlines, placeRelative, referenced, turnElement, unionRect, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges,
 } from './renderer';
 
 /** Slide classes by name, as `[[include: Name]]` finds them. */
@@ -68,7 +68,7 @@ interface FlowNode {
 }
 
 /** The blocks the flow goes on after wherever they are placed; pictures and drawings it passes over. */
-const FLOW_BLOCKS = new Set(['text', 'math', 'code', 'table', 'chart', 'group']);
+const FLOW_BLOCKS = new Set(['text', 'math', 'code', 'table', 'chart', 'group', 'grid', 'stack', 'columns', 'multicol']);
 
 /** The anchors on an element's left side, by which a block placed out of the flow starts a column. */
 const LEFT_ANCHORS = new Set(['left', 'top-left', 'bottom-left', 'left-baseline', 'origin']);
@@ -100,6 +100,47 @@ function placedAtPoint(item: ElementSpec | IncludeSpec | CodeSlideSpec): boolean
 // Every direction sets both coordinates: a straight one centers the element across it.
 const SETS_X = (key: string) => key in NEIGHBORS || key === 'left-aligned' || key === 'right-aligned';
 const SETS_Y = (key: string) => key in NEIGHBORS || key === 'top-aligned' || key === 'bottom-aligned' || key === 'baseline-aligned';
+
+/** What a layout container's arrangement made: its box, top-left at the origin, and everything it placed. */
+interface Arranged {
+  box: Mobject;
+  objects: Mobject[];
+}
+
+/** The content of a cell, made at the origin: its objects and their box. */
+interface Cell {
+  items: SlideItem[];
+  span: number;
+  objects: Mobject[];
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Move objects together, with the outlines they stand for and do not draw. */
+function moveObjects(objects: readonly Mobject[], delta: [number, number, number]): void {
+  if (!delta[0] && !delta[1]) return;
+  for (const obj of objects) {
+    obj.shift(delta);
+    for (const loose of looseOutlines(obj)) loose.shift(delta);
+  }
+}
+
+/** An undrawn box of a layout container, `width` by `height`, its top-left corner at `(left, top)`. */
+function layoutBox(left: number, top: number, width: number, height: number): Mobject {
+  // A stroke, though never drawn: the engine aligns a rectangle without one by its center (alignTo).
+  const box = new Rectangle({ width: Math.max(width, 1e-3), height: Math.max(height, 1e-3), fillOpacity: 0, strokeWidth: 1 });
+  box.setStrokeOpacity(0);
+  box.moveTo([left + Math.max(width, 1e-3) / 2, top - Math.max(height, 1e-3) / 2, 0]);
+  return box as unknown as Mobject;
+}
+
+/** Whether an item is placed by a layout as a block: not a directive, a connection, an attachment or a verdict, which go with what they name. */
+function laidOut(item: SlideItem): item is ElementSpec | IncludeSpec | CodeSlideSpec {
+  if (item instanceof IncludeSpec || item instanceof CodeSlideSpec) return true;
+  return item instanceof ElementSpec && item.verdictOf === null && !CONNECTIONS.has(item.kind) && !ATTACHMENTS.has(item.kind);
+}
 
 async function located<T>(line: number, build: () => Promise<T>): Promise<T> {
   try {
@@ -253,7 +294,8 @@ export class MarkupSlide extends Slide {
     }
     const focused: Mobject[] = [];
     for (const item of this.spec.items) {
-      if (!(item instanceof ElementSpec)) continue;
+      // A layout container is not drawn: what it holds is.
+      if (!(item instanceof ElementSpec) || item instanceof LayoutSpec) continue;
       const appear = elementStep(item.attributes, item.line);
       if (appear > 0) continue;
       const obj = this.elements.get(item.id) as Mobject;
@@ -279,7 +321,7 @@ export class MarkupSlide extends Slide {
    */
   private async _layout(
     items: SlideItem[],
-    scope: { left: number; top: number; width: number; local: Map<string, Mobject> },
+    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean },
     viewportOf: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null,
   ): Promise<void> {
     const layout = this.renderer.layout;
@@ -299,7 +341,12 @@ export class MarkupSlide extends Slide {
     const nodes: FlowNode[] = [];
     // The slide's edges and center, which the elements of its canvas may be placed against; a group's
     // elements may not, its coordinates being its own.
-    if (viewportOf) for (const [name, line] of slideEdges(this.width, this.height)) scope.local.set(name, line);
+    if (viewportOf && scope.edges !== false) for (const [name, line] of slideEdges(this.width, this.height)) scope.local.set(name, line);
+    // What a layout container holds it places itself, when the layout reaches it.
+    const held = new Set<SlideItem>();
+    for (const item of items) if (item instanceof LayoutSpec) for (const member of item.contents()) held.add(member);
+    // A container's box, where its arrangement left it, and everything it placed, which follows it.
+    const followers = new Map<Mobject, { at: [number, number, number]; objects: Mobject[] }>();
     // The width a text wraps at, less its indent, and the columns its `::: align` block shares.
     const indentOf = (item: ElementSpec) => (item.list ? item.list.depth * layout.listIndent + (item.list.marker ? 0 : textColumns[item.list.depth] ?? layout.listIndent) : 0);
     const shared = new Map<AlignSpec, SharedColumns>();
@@ -318,6 +365,7 @@ export class MarkupSlide extends Slide {
     let written: FlowNode | null = null;
     for (const [index, item] of items.entries()) {
       if (item instanceof EventSpec || item instanceof ActionSpec || item instanceof NextSpec || item instanceof SkipNextSpec) continue;
+      if (held.has(item)) continue;
       if (item instanceof ElementSpec && (CONNECTIONS.has(item.kind) || ATTACHMENTS.has(item.kind))) {
         written = null;
         continue;
@@ -334,6 +382,14 @@ export class MarkupSlide extends Slide {
         obj = viewportOf(index, item);
         explicit = 'x' in item.attributes || 'y' in item.attributes;
         position = [Number(item.attributes.x ?? 0), Number(item.attributes.y ?? 0), 0];
+      } else if (item instanceof LayoutSpec) {
+        const arranged = await this._arrange(item, scope, viewportOf);
+        obj = arranged.box;
+        followers.set(obj, { at: obj.getCenter() as [number, number, number], objects: arranged.objects });
+        scope.local.set(item.id, obj);
+        elements.set(item.id, item);
+        explicit = item.position !== null;
+        position = item.position;
       } else {
         // A verdict wraps at its tile's width, unless it has a width of its own.
         const tile = item.verdictOf !== null && viewportOf ? this._tile(items, item.verdictOf, viewportOf) : null;
@@ -543,6 +599,11 @@ export class MarkupSlide extends Slide {
       if (item instanceof ElementSpec) placeRelative(item, obj, reach, layout.gap, layout.textAnchor, layout.margin);
       else placeRelative(item, obj, reach, layout.gap, 'left-baseline', layout.margin);
       offset(item, obj);
+      const following = followers.get(obj);
+      if (following) {
+        const now = obj.getCenter();
+        moveObjects(following.objects, [now[0] - following.at[0], now[1] - following.at[1], 0]);
+      }
       const made = madeAt.get(obj);
       if (made) {
         const now = obj.getCenter();
@@ -601,6 +662,264 @@ export class MarkupSlide extends Slide {
       this.elements.set(item.id, obj);
       scope.local.set(item.id, obj);
     }
+  }
+
+  /**
+   * Lay out what `items` holds as one cell, in a flow from the origin `width` wide: its objects,
+   * recorded in `local` too, and their box. An include the cell sizes (`fit`) is as wide as the
+   * cell unless it gives a size of its own.
+   */
+  private async _cell(
+    items: SlideItem[], span: number, width: number, local: Map<string, Mobject>,
+    viewportOf: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null, fit: boolean,
+  ): Promise<Cell> {
+    if (fit && viewportOf) {
+      for (const [index, item] of items.entries()) {
+        if (!(item instanceof IncludeSpec || item instanceof CodeSlideSpec) || 'width' in item.attributes || 'height' in item.attributes) continue;
+        // Resized, not scaled: the engine's rectangle measures itself by the size it was given.
+        const viewport = viewportOf(index, item) as unknown as Rectangle;
+        const [w, h] = [viewport.getWidth(), viewport.getHeight()];
+        if (w > 0) {
+          viewport.setWidth(width);
+          viewport.setHeight((h * width) / w);
+        }
+      }
+    }
+    const own = new Map<string, Mobject>();
+    await this._layout(items, { left: 0, top: 0, width, local: own, edges: false }, viewportOf);
+    for (const [id, obj] of own) local.set(id, obj);
+    const objects = [...new Set(own.values())];
+    if (!objects.length) return { items, span, objects, left: 0, top: 0, width: 0, height: 0 };
+    const box = unionRect(objects);
+    return { items, span, objects, left: box.x - box.width / 2, top: box.y + box.height / 2, width: box.width, height: box.height };
+  }
+
+  /** The cells of a grid or a stack: each element or include it holds, an include with its verdict. */
+  private static _cellItems(spec: LayoutSpec): Array<{ items: SlideItem[]; span: number }> {
+    const cells: Array<{ items: SlideItem[]; span: number }> = [];
+    for (const member of spec.members) {
+      if (member instanceof ElementSpec && member.verdictOf !== null) {
+        const tile = cells.find((cell) => cell.items.some((item) => item instanceof IncludeSpec && item.target === member.verdictOf));
+        if (tile) tile.items.push(member);
+        else cells.push({ items: [member], span: 1 });
+        continue;
+      }
+      if (!laidOut(member)) continue;
+      cells.push({ items: [member], span: spec.columnSpans.get(member) ?? 1 });
+    }
+    return cells;
+  }
+
+  /**
+   * Place what a layout container holds, in its own frame: its top-left corner at the origin. Its
+   * box (not drawn) stands for it in the flow and for references; what it placed follows the box.
+   */
+  private async _arrange(
+    spec: LayoutSpec,
+    scope: { width: number; local: Map<string, Mobject> },
+    viewportOf: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null,
+  ): Promise<Arranged> {
+    const layout = this.renderer.layout;
+    const attrs = spec.attributes;
+    const line = spec.line;
+    // Includes are found by their place among the slide's items, wherever a layout puts them.
+    const viewport = viewportOf ? (_: number, item: IncludeSpec | CodeSlideSpec) => viewportOf(this.spec.items.indexOf(item), item) : null;
+    const width = numberValue(attrs, 'width', line, scope.width) as number;
+    const gap = numberValue(attrs, 'gap', line, layout.gap) as number;
+    const objects: Mobject[] = [];
+    const place = (cell: Cell, left: number, top: number) => {
+      moveObjects(cell.objects, [left, top, 0]);
+      objects.push(...cell.objects);
+    };
+    // Where a cell's content starts horizontally (its origin, or its box when aligned otherwise), and vertically.
+    const along = (cell: Cell, extent: number, how: string | undefined, start: number, size: number) =>
+      how === 'center' ? start + (extent - size) / 2 : how === 'end' ? start + extent - size : null;
+    if (spec.kind === 'grid') {
+      const columnWidth = numberValue(attrs, 'column_width', line, null);
+      const tracks: TrackSize[] = trackList(attrs.columns ?? '1', line).map((track) => (columnWidth === null ? track : { unit: 'units', value: columnWidth }));
+      const count = tracks.length;
+      const columnGap = numberValue(attrs, 'column_gap', line, gap) as number;
+      const rowGap = numberValue(attrs, 'row_gap', line, gap) as number;
+      // Cells fill the rows in order; one that does not fit in what remains of a row starts the next.
+      const slots: Array<{ row: number; column: number; span: number; items: SlideItem[] }> = [];
+      let row = 0;
+      let column = 0;
+      for (const cell of MarkupSlide._cellItems(spec)) {
+        const span = Math.min(cell.span, count);
+        if (column + span > count) {
+          row += 1;
+          column = 0;
+        }
+        slots.push({ row, column, span, items: cell.items });
+        column += span;
+      }
+      const built = new Map<number, Cell>();
+      // A column as wide as its content is measured first, its cells wrapping at the grid's width.
+      for (const [index, slot] of slots.entries()) {
+        if (slot.span === 1 && tracks[slot.column].unit === 'auto') built.set(index, await this._cell(slot.items, 1, width, scope.local, viewport, false));
+      }
+      const natural = (track: number) => Math.max(0, ...[...built.entries()].filter(([index]) => slots[index].column === track).map(([, cell]) => cell.width));
+      const widths = trackWidths(tracks, width, columnGap, natural);
+      const lefts = widths.map((_, index) => widths.slice(0, index).reduce((sum, w) => sum + w, 0) + columnGap * index);
+      const spanned = (slot: { column: number; span: number }) => widths.slice(slot.column, slot.column + slot.span).reduce((sum, w) => sum + w, 0) + columnGap * (slot.span - 1);
+      for (const [index, slot] of slots.entries()) {
+        if (built.has(index)) continue;
+        const fit = tracks.slice(slot.column, slot.column + slot.span).every((track) => track.unit !== 'auto');
+        built.set(index, await this._cell(slot.items, slot.span, spanned(slot), scope.local, viewport, fit));
+      }
+      const rows = slots.length ? Math.max(...slots.map((slot) => slot.row)) + 1 : 0;
+      const heights = Array.from({ length: rows }, (_, r) => Math.max(0, ...slots.flatMap((slot, index) => (slot.row === r ? [(built.get(index) as Cell).height] : []))));
+      const tops = heights.map((_, r) => -(heights.slice(0, r).reduce((sum, h) => sum + h, 0) + rowGap * r));
+      for (const [index, slot] of slots.entries()) {
+        const cell = built.get(index) as Cell;
+        const x = along(cell, spanned(slot), attrs.justify, lefts[slot.column], cell.width);
+        const y = along(cell, heights[slot.row], attrs.align, 0, cell.height);
+        place(cell, x === null ? lefts[slot.column] : x - cell.left, y === null ? tops[slot.row] : tops[slot.row] - y - cell.top);
+      }
+      const total = widths.reduce((sum, w) => sum + w, 0) + columnGap * Math.max(0, count - 1);
+      const tall = heights.reduce((sum, h) => sum + h, 0) + rowGap * Math.max(0, rows - 1);
+      return { box: layoutBox(0, 0, total, tall), objects };
+    }
+    if (spec.kind === 'stack') {
+      const direction = attrs.direction ?? 'down';
+      const wrap = attrs.wrap === 'true';
+      const cells: Cell[] = [];
+      for (const cell of MarkupSlide._cellItems(spec)) cells.push(await this._cell(cell.items, 1, width, scope.local, viewport, false));
+      // The space before a cell: its own buff, else the stack's gap.
+      const before = (cell: Cell) => {
+        const first = cell.items[0];
+        return 'buff' in first.attributes ? Number(first.attributes.buff) : gap;
+      };
+      const ordered = direction === 'up' || direction === 'left' ? [...cells].reverse() : cells;
+      if (direction === 'down' || direction === 'up') {
+        const across = 'width' in attrs ? width : Math.max(0, ...cells.map((cell) => cell.width));
+        let cursor = 0;
+        for (const [index, cell] of ordered.entries()) {
+          if (index > 0) cursor += before(cell);
+          const x = along(cell, across, attrs.align, 0, cell.width);
+          place(cell, x === null ? 0 : x - cell.left, -cursor - cell.top);
+          cursor += cell.height;
+        }
+        return { box: layoutBox(0, 0, across, cursor), objects };
+      }
+      // Along a row, wrapping at the stack's width when asked.
+      const lines: Cell[][] = [[]];
+      let used = 0;
+      for (const cell of ordered) {
+        const current = lines[lines.length - 1];
+        const extra = current.length ? before(cell) : 0;
+        if (wrap && current.length && used + extra + cell.width > width + 1e-9) {
+          lines.push([cell]);
+          used = cell.width;
+        } else {
+          current.push(cell);
+          used += extra + cell.width;
+        }
+      }
+      let top = 0;
+      let widest = 0;
+      for (const [index, row] of lines.entries()) {
+        if (index > 0) top -= gap;
+        const tall = Math.max(0, ...row.map((cell) => cell.height));
+        let cursor = 0;
+        for (const [k, cell] of row.entries()) {
+          if (k > 0) cursor += before(cell);
+          const y = along(cell, tall, attrs.align, 0, cell.height);
+          place(cell, cursor - cell.left, y === null ? top - cell.top : top - y - cell.top);
+          cursor += cell.width;
+        }
+        widest = Math.max(widest, cursor);
+        top -= tall;
+      }
+      return { box: layoutBox(0, 0, widest, -top), objects };
+    }
+    if (spec.kind === 'columns') {
+      const columns = spec.members.filter((member): member is LayoutSpec => member instanceof LayoutSpec && member.kind === 'column');
+      const tracks: TrackSize[] = columns.map((column) => ('width' in column.attributes ? trackSize(column.attributes.width, column.line, 'The width of a column') : { unit: 'fr', value: 1 }));
+      const content = (column: LayoutSpec) => column.members.filter((member) => !(member instanceof ElementSpec && (CONNECTIONS.has(member.kind) || ATTACHMENTS.has(member.kind))));
+      const built = new Map<number, Cell>();
+      for (const [index, column] of columns.entries()) {
+        if (tracks[index].unit === 'auto') built.set(index, await this._cell(content(column), 1, width, scope.local, viewport, false));
+      }
+      const widths = trackWidths(tracks, width, gap, (index) => (built.get(index) as Cell).width);
+      for (const [index, column] of columns.entries()) {
+        if (!built.has(index)) built.set(index, await this._cell(content(column), 1, widths[index], scope.local, viewport, false));
+      }
+      const tall = Math.max(0, ...[...built.values()].map((cell) => cell.height - cell.top));
+      let left = 0;
+      for (const [index, column] of columns.entries()) {
+        const cell = built.get(index) as Cell;
+        const height = cell.height - cell.top;
+        const y = along(cell, tall, attrs.align, 0, height);
+        place(cell, left, y === null ? 0 : -y);
+        // A column stands for its part of the container: references reach it.
+        const box = layoutBox(left, y === null ? 0 : -y, widths[index], height);
+        scope.local.set(column.id, box);
+        objects.push(box);
+        left += widths[index] + gap;
+      }
+      return { box: layoutBox(0, 0, Math.max(0, left - gap), tall), objects };
+    }
+    // ::: multicol: one flow, continued into the next column when one is full.
+    const count = Number(attrs.columns ?? 2);
+    const columnWidth = Math.max((width - gap * (count - 1)) / count, 0.5);
+    const content = spec.members.filter((member) => !(member instanceof ElementSpec && (CONNECTIONS.has(member.kind) || ATTACHMENTS.has(member.kind))));
+    const own = new Map<string, Mobject>();
+    await this._layout(content, { left: 0, top: 0, width: columnWidth, local: own, edges: false }, viewport);
+    for (const [id, obj] of own) scope.local.set(id, obj);
+    // The blocks the columns are cut between: each element or include written in it, with what goes with it.
+    const units = content.filter(laidOut).map((member) => {
+      const ids = member instanceof IncludeSpec ? [member.target, `${member.target}-verdict`]
+        : member instanceof LayoutSpec ? [member.id, ...member.contents().map((inner) => (inner instanceof IncludeSpec ? inner.target : 'id' in inner ? (inner as ElementSpec).id : '')), ...member.contents().filter((inner): inner is LayoutSpec => inner instanceof LayoutSpec).map((inner) => inner.id)]
+        : [(member as ElementSpec).id];
+      const parts = [...new Set(ids.map((id) => own.get(id)).filter((obj): obj is Mobject => obj !== undefined))];
+      // A text by its line boxes, as the flow spaces it, so that letters reaching up or down do not count.
+      const lines = parts.length === 1 ? textLines(parts[0]) : null;
+      if (lines) return { parts, top: lines.first + lines.ascent, bottom: lines.last - lines.descent };
+      const box = parts.length ? unionRect(parts) : { x: 0, y: 0, width: 0, height: 0 };
+      return { parts, top: box.y + box.height / 2, bottom: box.y - box.height / 2 };
+    }).filter((unit) => unit.parts.length);
+    const fill = (limit: number): number[] => {
+      const columnOf: number[] = [];
+      let current = 0;
+      let top = units.length ? units[0].top : 0;
+      for (const [index, unit] of units.entries()) {
+        if (index > 0 && top - unit.bottom > limit + 1e-9 && columnOf.some((c) => c === current)) {
+          current += 1;
+          top = unit.top;
+        }
+        columnOf.push(current);
+      }
+      return columnOf;
+    };
+    const total = units.length ? units[0].top - Math.min(...units.map((unit) => unit.bottom)) : 0;
+    let limit = numberValue(attrs, 'height', line, null) ?? total;
+    if (!('height' in attrs) || attrs.balance === 'true') {
+      // Balanced: the lowest height at which the flow fits in the columns.
+      let low = Math.max(0, ...units.map((unit) => unit.top - unit.bottom));
+      let high = Math.max(low, 'height' in attrs ? limit : total);
+      if (fill(high).every((c) => c < count)) {
+        for (let i = 0; i < 40; i += 1) {
+          const middle = (low + high) / 2;
+          if (fill(middle).every((c) => c < count)) high = middle;
+          else low = middle;
+        }
+      }
+      limit = high;
+    }
+    const columnOf = fill(limit);
+    const starts = new Map<number, number>();
+    let deepest = 0;
+    for (const [index, unit] of units.entries()) {
+      const c = columnOf[index];
+      if (!starts.has(c)) starts.set(c, unit.top);
+      const shift: [number, number, number] = [c * (columnWidth + gap), units[0].top - (starts.get(c) as number), 0];
+      moveObjects(unit.parts, shift);
+      objects.push(...unit.parts);
+      deepest = Math.max(deepest, units[0].top - (unit.bottom + shift[1]));
+    }
+    const used = units.length ? Math.max(...columnOf) + 1 : 1;
+    return { box: layoutBox(0, 0, Math.max(width, used * columnWidth + (used - 1) * gap), deepest), objects };
   }
 
   /** Lay out a group's members in local coordinates (flow from the origin) and wrap them in one object. */

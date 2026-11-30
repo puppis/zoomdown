@@ -417,7 +417,7 @@ Shapes, arrows and lines, braces and boxes, icons and blobs, drawn crisply or by
 ::: slide {#sec-layout width=36}
 ## 4 · Layout and style {x=-17.35 y=9.2}
 
-Where elements go and how they look: the vertical flow, coordinates and anchors, relative constraints, groups, style sheets, and the front matter that sets the deck's title, proportions, fonts and colors. {x=-17.35 y=8.1 width=27 font-size=28}
+Where elements go and how they look: the vertical flow, coordinates and anchors, relative constraints, groups, rows and columns, style sheets, and the front matter that sets the deck's title, proportions, fonts and colors. {x=-17.35 y=8.1 width=27 font-size=28}
 
 [Documentation: Layout and style ↗]{#sec-layout-docs x=17.35 y=9.2 anchor=right-baseline font-size=24 color=BLUE_E href=https://puppis.github.io/zoomdown/positioning.html}
 
@@ -435,13 +435,17 @@ Where elements go and how they look: the vertical flow, coordinates and anchors,
 [[include: #styles x=12 y=2.9 width=9.4 skip-return preview=true]]
 [[rectangle: #sec-layout-hit-styles x=12 y=2.9 width=9.4 height=5.2875 opacity=0 href=#slide=styles]]
 
-[Groups]{#sec-layout-cap-groups x=-6 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=groups}
-[[include: #groups x=-6 y=-4.6 width=9.4 skip-return preview=true]]
-[[rectangle: #sec-layout-hit-groups x=-6 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=groups]]
+[Groups]{#sec-layout-cap-groups x=-12 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=groups}
+[[include: #groups x=-12 y=-4.6 width=9.4 skip-return preview=true]]
+[[rectangle: #sec-layout-hit-groups x=-12 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=groups]]
 
-[Front matter and the command line]{#sec-layout-cap-config x=6 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=config}
-[[include: #config x=6 y=-4.6 width=9.4 preview=true]]
-[[rectangle: #sec-layout-hit-config x=6 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=config]]
+[Rows, columns and grids]{#sec-layout-cap-layouts x=0 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=layouts}
+[[include: #layouts x=0 y=-4.6 width=9.4 skip-return preview=true]]
+[[rectangle: #sec-layout-hit-layouts x=0 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=layouts]]
+
+[Front matter and the command line]{#sec-layout-cap-config x=12 y=-1.2999999999999998 anchor=bottom font-size=24 color=BLUE_E href=#slide=config}
+[[include: #config x=12 y=-4.6 width=9.4 preview=true]]
+[[rectangle: #sec-layout-hit-config x=12 y=-4.6 width=9.4 height=5.2875 opacity=0 href=#slide=config]]
 :::
 
 ::: slide {#sec-motion width=36}
@@ -1034,6 +1038,56 @@ A `::: group {#id}` container lays out its members in their own coordinates and 
 `anchor=` picks a bounding-box point instead of the origin; relative constraints and `at=` work on the group, and braces, boxes, blobs and arrows attach to it. Members reference only other members. {#groups-more x=-9.35 y=-4.85 width=18.7 font-size=18 color=GRAY}
 :::
 
+::: slide {#layouts width=20}
+## Rows, columns and grids
+
+[[snippet: docs id=layouts page=manual-markup.html#layouts]]
+
+````markdown {#layouts-source x=-9.35 y=3.9 width=9.1 font-size=17}
+::: grid {#pair columns=2 gap=0.8 step=1}
+  ::: group {#vegas}
+    **Las Vegas**
+
+    - always correct
+  :::
+  ::: group {#carlo}
+    **Monte Carlo**
+
+    - always terminates
+  :::
+:::
+
+::: stack {direction=right step=2}
+[[circle: #s1 radius=0.35]]
+[[rectangle: #s2 width=1 height=0.5]]
+A stack goes down, up, right or left
+:::
+````
+
+::: grid {#pair columns=2 gap=0.8 width=8.6 x=0.6 y=3.9 step=1}
+  ::: group {#vegas}
+    **Las Vegas**
+
+    - always correct
+  :::
+  ::: group {#carlo}
+    **Monte Carlo**
+
+    - always terminates
+  :::
+:::
+
+::: stack {#shapes direction=right gap=0.5 align=center x=0.6 y=0.6 step=2}
+[[circle: #s1 radius=0.35 color=BLUE_E]]
+[[rectangle: #s2 width=1 height=0.5 color=GREEN_E]]
+A stack goes down, up, right or left
+:::
+
+A `::: grid`, a `::: stack`, `::: columns` and a `::: multicol` place what they hold, anything from text to included slides: each piece keeps its own steps and id, and the container stands in the flow as one block. {#layouts-key x=-9.35 y=-3.5 width=18.7 font-size=22}
+
+`columns="2fr 1fr"` sizes the columns of a grid in units, percents or fractions, `span=2` takes two of them; a `::: column {width=40%}` is a flow of its own; a multicol cuts one flow into balanced columns. {#layouts-more x=-9.35 y=-4.85 width=18.7 font-size=18 color=GRAY}
+:::
+
 ::: slide {#config width=20}
 ## Front matter and the command line
 
@@ -1044,8 +1098,8 @@ A `::: group {#id}` container lays out its members in their own coordinates and 
 title: ZoomDown tour
 classes: code-slides.ts
 viewport: 16x9
-layout: { fontSize: 26, headingSize: 40, codeSize: 19 }
-presenter: { transitionTime: 0.8 }
+layout: { font-size: 26, heading-size: 40, code-size: 19 }
+presenter: { transition-time: 0.8 }
 macros:
   N: '\mathbb{N}'
   R: '\mathbb{R}'

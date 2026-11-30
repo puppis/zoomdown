@@ -56,7 +56,7 @@ describe('flags of several words', () => {
       slide(`Text {#t ${flag} ${flag}}`), slide(`Text {#t ${flag}=maybe}`), slide('Text', `${flag}=maybe`), slide(`[[circle: #c ${flag}=maybe radius=1]]`),
       slide(`::: group {#g}\nText {${flag}}\n:::`), slide(`::: align {${flag}}\na && b\n:::`), slide(`::: timeline {${flag} processes="p q"}\np@0 -> q@1\n:::`),
       slide(`::: graph {${flag}}\nA (0,0)\n:::`), slide(`::: timeline {processes="p q"}\np: name {${flag}}\n:::`), slide(`::: notes {${flag}}\nsay\n:::`),
-      `${slide(`::: tiles {${flag}}\n[[include: #b]]\n:::`)}\n\n::: slide {#b}\nB\n:::`, slide(`[[animate: #t x=2 step=1 ${flag}]]\n\nText {#t}`),
+      `${slide(`::: grid {${flag}}\n[[include: #b]]\n:::`)}\n\n::: slide {#b}\nB\n:::`, slide(`[[animate: #t x=2 step=1 ${flag}]]\n\nText {#t}`),
     ]);
     sources.push(slide('Text', 'skip-return force-return'), pair('start-here', 'start-here'), slide('Text {#t focus-only step=1}'));
     let refused = 0;

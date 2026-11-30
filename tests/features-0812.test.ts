@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MarkupParser } from '../src/markup/parser';
-import { ElementSpec, IncludeSpec, type SlideItem } from '../src/markup/ast';
+import { ElementSpec, IncludeSpec, LayoutSpec, readLegacy, type SlideItem } from '../src/markup/ast';
 import { textLines } from '../src/markup/text';
 import { element, installFakeCanvas, slide } from './helpers/slides';
 
@@ -64,13 +64,13 @@ describe('a timeline\'s names, tips, parts, events and lengths (10–14)', () =>
   });
 });
 
-describe('tiles with classes (15)', () => {
-  it('take from a class what tiles take, under what they write', () => {
-    const list = items('::: tiles {cols=2 x=0 y=0 width=3 .medsep .note}\n[[include: #a]]\n[[include: #b]]\n:::', { styles: { medsep: 'buff=0.4', note: 'color=GRAY' } });
-    const b = list.find((item): item is IncludeSpec => item instanceof IncludeSpec && item.target === 'b')!;
-    expect(b.attributes.buff).toBe('0.4');
-    expect(b.attributes).not.toHaveProperty('color');
-    expect(() => items('::: tiles {.nothing}\n[[include: #a]]\n:::')).toThrow(/Unknown style class .nothing/);
+describe('former tiles with classes (15)', () => {
+  it('read, to migrate them, as the grid that replaces them: the classes give what tiles took', () => {
+    const list = readLegacy(() => items('::: tiles {cols=2 x=0 y=0 width=3 .medsep .note}\n[[include: #a]]\n[[include: #b]]\n:::', { styles: { medsep: 'buff=0.4', note: 'color=GRAY' } }));
+    const grid = list.find((item): item is LayoutSpec => item instanceof LayoutSpec)!;
+    expect(grid.attributes).toEqual({ x: '0', y: '0', gap: '0.4', columns: '2', column_width: '3' });
+    expect(list.indexOf(grid)).toBe(list.length - 1);
+    expect(() => readLegacy(() => items('::: tiles {.nothing}\n[[include: #a]]\n:::'))).toThrow(/Unknown style class .nothing/);
   });
 });
 
