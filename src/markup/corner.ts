@@ -1,5 +1,5 @@
 /**
- * Coordinates as decks wrote them before 0.8.23, from the slide's center with y upward, every
+ * Coordinates as decks wrote them before 0.9.0, from the slide's center with y upward, every
  * element but a text, an include and a layout standing by its center at a point, as they are
  * written now: from the slide's top-left corner with y downward, every element standing by its
  * top-left corner, an axis it does not give taken from the flow.
@@ -167,7 +167,7 @@ function sameAlong(a: string, b: string, axes: ReadonlyArray<0 | 1>): boolean {
 export type Changes = Record<string, string | null>;
 
 /**
- * How an element written before 0.8.23 is written now: its own attributes `own`, those its styles
+ * How an element written before 0.9.0 is written now: its own attributes `own`, those its styles
  * give `styled`, in `scope`. The numbers move to the top-left corner with y downward; an anchor that
  * was the element's default and is no more is written (`x=1 y=2` as `at=center:(9,2.5)`, one axis
  * with `anchor=center`), an axis an element left at zero is written, and a turned element keeps
@@ -278,7 +278,7 @@ export interface AnimatedTarget {
 }
 
 /**
- * How an animation's attributes written before 0.8.23 are written now: its coordinates the slide's,
+ * How an animation's attributes written before 0.9.0 are written now: its coordinates the slide's,
  * moved to the top-left corner with y downward, and the anchor it moved its element by written
  * where that was a default that is no more.
  */
@@ -340,7 +340,7 @@ export function applyChanges(attributes: Attributes, changes: Changes): void {
 }
 
 /**
- * The numbers of attributes as a style written before 0.8.23 is written now, in `scope`: the
+ * The numbers of attributes as a style written before 0.9.0 is written now, in `scope`: the
  * migration rewrites a style in the coordinates of a slide of the deck's default size, so an
  * element elsewhere that takes coordinates from a style reads otherwise, and the migration says so.
  */
@@ -353,7 +353,7 @@ export function styledNumbers(attributes: Attributes, keys: Iterable<string>, sc
 }
 
 /**
- * A document read as it was written before 0.8.23, rewritten as it would be read now: what the
+ * A document read as it was written before 0.9.0, rewritten as it would be read now: what the
  * migration's rewritten deck must read as. `defaultSize` is the deck's `default-slide-size`.
  */
 export function formerDocument(document: MarkupDocument, defaultSize: readonly [number, number], anchors: TextAnchors): void {
@@ -657,7 +657,7 @@ export function usesBySize(lines: readonly string[], defaultSize: readonly [numb
 }
 
 /**
- * The text of a deck written before 0.8.23 (its lines), as it is written now: every element's
+ * The text of a deck written before 0.9.0 (its lines), as it is written now: every element's
  * coordinates, anchors and turns rewritten as `formerPlacement` says, and every animation's as
  * `formerAnimation` says.
  */

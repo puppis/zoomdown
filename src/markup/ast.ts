@@ -43,7 +43,7 @@ let legacy = false;
 let legacyFrom: string | null = null;
 
 /** The releases whose meanings changed: an include stands by its top-left corner; coordinates start at the top-left corner, y downward. */
-export const MEANING_CHANGES = { includeCorner: '0.8.22', cornerCoordinates: '0.8.23' } as const;
+export const MEANING_CHANGES = { includeCorner: '0.8.22', cornerCoordinates: '0.9.0' } as const;
 
 /** Run `read` in legacy mode: former spellings are read as their replacements, and meanings as they were before `from`. */
 export function readLegacy<T>(read: () => T, from: string | null = null): T {

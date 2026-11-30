@@ -100,14 +100,15 @@ release, which `zoomdown migrate --from VERSION` names: a deck already rewritten
 from one that is not. Written before 0.8.22, an include stood by its center: the migration writes
 the center out where an include relied on it, `x=-4 y=2.9` as `at=center:(-4,2.9)`, `at=(1,2)` as
 `at=center:(1,2)`, one coordinate beside a relative placement with `anchor=center`, and the same
-for an `[[animate]]` that moves an include. Written before 0.8.23, coordinates started at the
+for an `[[animate]]` that moves an include. Written before 0.9.0, coordinates started at the
 slide's center with `y` upward, and an element placed by a point stood by its center (a text by
 its left baseline): the migration moves every coordinate to the top-left corner with `y` downward
 (on a 16 × 9 slide `x=-4 y=2` becomes `x=4 y=2.5`, a `dy` changes sign, a group's `y` too), writes
 an anchor that was a default (`[[circle: #c x=-4 y=2 …]]` as `[[circle: #c at=center:(4,2.5) …]]`),
 writes an axis an element left at 0, and keeps a turned element turning about the anchor it turned
-about. A style's coordinates are rewritten for the slides that use it, and a part's for the slides
-that import it.
+about. A graph or a timeline gets its `x` and `y` written (it would flow without them), and the
+points its lines write move into its frame, from its origin over its `scale`. A style's coordinates
+are rewritten for the slides that use it, and a part's for the slides that import it.
 
 ### Identifiers
 

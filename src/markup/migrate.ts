@@ -11,7 +11,7 @@
  * A meaning that changed is rewritten only for a deck written for an earlier release, which
  * `from` names, since the rewrite cannot tell a deck it already rewrote: an include that stood by
  * its center (before 0.8.22: `at=center:(x,y)` now), and coordinates from the slide's center with y
- * upward (before 0.8.23: from its top-left corner with y downward now, and what a graph's or a
+ * upward (before 0.9.0: from its top-left corner with y downward now, and what a graph's or a
  * timeline's lines write in its frame, see corner.ts).
  */
 import { MarkupParser } from './parser';

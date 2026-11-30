@@ -67,9 +67,9 @@ zoomdown migrate talk/slides.zd talk/parts/*.zd ../course.yaml --from 0.8.22
 
 It rewrites a deck with its parts and the YAML it extends, reads every deck before and after, and
 writes nothing unless each makes the same document. `--from` names the release the deck was
-written for, so that what changed meaning since is rewritten too: since 0.8.23 coordinates start
-at the slide's top-left corner with `y` downward. Run it once on a deck: it cannot tell a deck it
-already rewrote.
+written for, so that what changed meaning since is rewritten too: since 0.9.0 coordinates start
+at the slide's top-left corner with `y` downward, and the points a graph's or a timeline's lines
+write are in its own frame. Run it once on a deck: it cannot tell a deck it already rewrote.
 
 ## Present it
 

@@ -31,7 +31,7 @@ every construct of this page live, each next to the listing that produced it; op
   attribute is `key=value` (`below=#a`), and targets are `#id`s. Former spellings (`font_size`,
   `below:#a`, `[[subslide: …]]`) are refused with a message giving the new one, and `zoomdown migrate`
   rewrites a deck; `--from VERSION`, the release it was written for, rewrites what changed meaning
-  too (coordinates from the top-left corner since 0.8.23). Containers open with fences of three colons or more and close with as many.
+  too (coordinates from the top-left corner since 0.9.0). Containers open with fences of three colons or more and close with as many.
   Definition order and heading levels never determine nesting.
 - A deck is a forest: the slides that nothing includes are its roots, visited first to last with
   cuts between them, and every other slide belongs to the tree of one root. Most decks are a

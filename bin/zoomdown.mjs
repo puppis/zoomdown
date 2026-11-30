@@ -47,7 +47,7 @@ function usage(message) {
       rewrite decks, their parts and components and the YAML they extend in the current dialect; each
       deck is read before and after, and nothing is written unless every deck reads the same.
       --from names the release the decks were written for, so that what changed meaning since is
-      rewritten too (coordinates from the top-left corner in 0.8.23); run it once per deck`);
+      rewritten too (coordinates from the top-left corner in 0.9.0); run it once per deck`);
   process.exit(message ? 2 : 0);
 }
 
@@ -850,7 +850,7 @@ export async function migrate(options) {
       process.exitCode = 1;
     } else if (report.files.some((file) => file.changed)) console.log(options.check ? 'Written.' : 'Written, unchecked.');
     // Meanings that changed are rewritten only knowing the release the decks were written for.
-    if (!options.from) console.log('Former spellings only: to rewrite what changed meaning too (coordinates from the top-left corner since 0.8.23, an include by its top-left corner since 0.8.22), give the release the decks were written for, as in --from 0.8.22.');
+    if (!options.from) console.log('Former spellings only: to rewrite what changed meaning too (coordinates from the top-left corner since 0.9.0, an include by its top-left corner since 0.8.22), give the release the decks were written for, as in --from 0.8.22.');
   } finally {
     await server.close();
   }
