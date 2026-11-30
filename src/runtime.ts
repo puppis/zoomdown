@@ -272,11 +272,12 @@ export class PlayOp implements Op {
     }
     for (const animation of this.animations) animation.begin();
     const family = new Set(this.ctx.getMobjectFamilyMembers());
-    for (const animation of this._all) {
-      if (animation instanceof AnimationGroup) continue;
-      if (!family.has(animation.mobject)) {
-        this.ctx.add(animation.mobject);
-        for (const member of animation.mobject.getFamily()) family.add(member);
+    // A transform's target is shown from the start too, as the transform fades it in while the
+    // source fades out: shown only at the end, it would pop in after the source has vanished.
+    for (const mob of [...this._all.filter((a) => !(a instanceof AnimationGroup)).map((a) => a.mobject), ...this.targets()]) {
+      if (!family.has(mob)) {
+        this.ctx.add(mob);
+        for (const member of mob.getFamily()) family.add(member);
       }
     }
     this.ctx.sync();

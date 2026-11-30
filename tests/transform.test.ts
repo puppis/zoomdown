@@ -62,4 +62,23 @@ describe('a transform into an element not shown yet', () => {
     presenter.history.restore(index);
     expect(Math.abs(first - start)).toBeGreaterThan(1);
   });
+
+  it('shows its target while fading it in, not only at the end', async () => {
+    const s = new SlideBuilder().build(new MarkupParser().parse(DECK)) as MarkupSlide;
+    const presenter = new Presenter({ config: new PresenterConfig({}) });
+    await presenter.play(s);
+    const source = element(s, 'runs');
+    const target = element(s, 'runs-case1');
+    const touches = (clip: (typeof presenter.history.clips)[number]) => clip.ops.some((op) => op instanceof PlayOp && op.touched().includes(source));
+    const index = presenter.history.clips.map(touches).lastIndexOf(true);
+    const op = presenter.history.clips[index].ops.find((candidate) => candidate instanceof PlayOp && candidate.touched().includes(source)) as PlayOp;
+    const ctx = presenter.contexts.get(s);
+    presenter.history.restore(index - 1);
+    expect(ctx?.mobjects.includes(target)).toBe(false);
+    op.reset();
+    op.begin();
+    op.interpolate(0.5);
+    expect(ctx?.mobjects.includes(source)).toBe(true);
+    expect(ctx?.mobjects.includes(target)).toBe(true);
+  });
 });
