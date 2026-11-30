@@ -1072,7 +1072,7 @@ Morphs a visible element into a hidden one, which is the visible element afterwa
 `show` and `hide` directives address the new element. Give the target `step=N` for the
 transform's own step: the morph reveals it instead of a fade. Neither may be `focus-only`, and
 the two must differ. With `copy=true` a copy of the element morphs into the target and the element
-stays shown where it is. Attributes: `step`, `copy`, `run-time`, `lag`, `rate`.
+stays shown where it is; the same step may also transform it, copy it again or hide it. Attributes: `step`, `copy`, `run-time`, `lag`, `rate`.
 
 ### [[move_along]]
 

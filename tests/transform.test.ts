@@ -137,3 +137,38 @@ describe('a transform with copy=true', () => {
     expect(() => new SlideBuilder().build(new MarkupParser().parse(COPY_DECK.replace('copy=true', 'copy=yes')))).toThrow(/copy must be true or false/);
   });
 });
+
+describe('copies and a transform of one element at one step', () => {
+  const SPLIT = (first: string, second: string) => [
+    '::: slide {#s}',
+    '[[rectangle: #a x=0 y=0 width=1 height=0.5]]',
+    '[[rectangle: #b x=-4 y=0 width=1 height=0.5 step=1]]',
+    '[[rectangle: #c x=4 y=0 width=1 height=0.5 step=1]]',
+    first,
+    second,
+    ':::',
+  ].join('\n');
+  const COPY = '[[transform: #a -> #b, step=1, copy=true]]';
+  const MOVE = '[[transform: #a -> #c, step=1]]';
+
+  it('copies the element to one target and transforms it into another, in either order', async () => {
+    for (const [first, second] of [[COPY, MOVE], [MOVE, COPY]]) {
+      const s = new SlideBuilder().build(new MarkupParser().parse(SPLIT(first, second))) as MarkupSlide;
+      const presenter = new Presenter({ config: new PresenterConfig({}) });
+      await presenter.play(s);
+      const ctx = presenter.contexts.get(s);
+      presenter.history.restore(presenter.history.clips.length - 1);
+      expect(ctx?.mobjects.includes(element(s, 'a'))).toBe(false);
+      expect(ctx?.mobjects.includes(element(s, 'b'))).toBe(true);
+      expect(ctx?.mobjects.includes(element(s, 'c'))).toBe(true);
+    }
+  });
+
+  it('may copy one element twice', () => {
+    expect(() => new SlideBuilder().build(new MarkupParser().parse(SPLIT(COPY, '[[transform: #a -> #c, step=1, copy=true]]')))).not.toThrow();
+  });
+
+  it('still refuses two transforms that replace the element', () => {
+    expect(() => new SlideBuilder().build(new MarkupParser().parse(SPLIT(MOVE, '[[transform: #a -> #b, step=1]]')))).toThrow(/changed twice|must be visible/);
+  });
+});

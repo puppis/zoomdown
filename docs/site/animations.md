@@ -53,7 +53,8 @@ shows how to write one.
 visible element afterwards, so later `hide`/`show` directives address the new element. Give the
 target `step=N` for the transform's own step: the morph then reveals it instead of a fade. Works
 best between formulas and shapes. `copy=true` moves a copy of the element into the target instead,
-and the element stays where it is, still shown:
+and the element stays where it is, still shown. A copy does not change the element, so the same step
+may also transform it elsewhere, copy it again or hide it:
 
 ```markdown
 [[transform: #runs -> #runs-case1, step=2, copy=true]]

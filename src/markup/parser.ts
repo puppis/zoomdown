@@ -2511,6 +2511,8 @@ export class ASTTransformer {
     const numbers = new Set<number>([...changes.keys(), ...visits.keys(), ...nextSteps, ...skipSteps, ...[...nextSteps].map((n) => n + 1)]);
     for (const number of [...numbers].sort((a, b) => a - b)) {
       const seen = new Set<string>();
+      // A copy is made of an element as it is when its step starts, whatever the step then does to it.
+      const atStart = new Map(states);
       const touch = (target: string, line: number, action: string) => {
         if (seen.has(target)) throw new MarkupError(`#${target} is changed twice at step ${number} (${action})`, line);
         seen.add(target);
@@ -2524,12 +2526,16 @@ export class ASTTransformer {
           states.set(target, action === 'show');
           seen.add(target);
         } else if (action === 'transform') {
-          if (states.get(target) !== true) throw new MarkupError(`#${target} must be visible to be transformed at step ${number}`, line);
+          const copy = attrs.copy === 'true';
+          if ((copy ? atStart : states).get(target) !== true) throw new MarkupError(`#${target} must be visible to be transformed at step ${number}`, line);
           if (states.get(attrs.to) !== false) throw new MarkupError(`#${attrs.to} must be hidden before the transform at step ${number}`, line);
-          touch(target, line, action);
+          // A copy of the element moves into the target: the element itself is not changed, and
+          // the same step may transform it, copy it again or hide it.
+          if (!copy) {
+            touch(target, line, action);
+            states.set(target, false);
+          }
           touch(attrs.to, line, action);
-          // A copy of the element moves into the target: the element itself stays where it is.
-          if (attrs.copy !== 'true') states.set(target, false);
           states.set(attrs.to, true);
         } else {
           // Elements must be visible to be animated; included viewports always are.
