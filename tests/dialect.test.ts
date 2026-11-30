@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MarkupParser } from '../src/markup/parser';
-import { ElementSpec, CodeSlideSpec, IncludeSpec, parseAttributes, readLegacy, type SlideItem } from '../src/markup/ast';
+import { ElementSpec, CodeSlideSpec, GroupSpec, IncludeSpec, parseAttributes, readLegacy, type SlideItem } from '../src/markup/ast';
+import { expandImports } from '../src/markup/imports';
 import { parseSettings } from '../src/markup/frontmatter.mjs';
 import { migrateFiles, migrateMarkup, migrateSettings } from '../src/markup/migrate';
 
@@ -39,6 +40,27 @@ describe('fences', () => {
     const list = items(':::: group {#outer x=1}\n::: group {#inner}\nText {#t}\n:::\n::::');
     expect('id' in list[0] && list[0].id).toBe('outer');
     expect(() => items(':::: group {#outer}\nText\n:::')).toThrow(/This fence of 3 colons closes the container opened on line 2 with 4/);
+  });
+
+  it('read what they hold relative to the opening fence, an indented container as one written flush', () => {
+    const group = items('  ::: group {#g}\n    **Las Vegas**\n\n    - always correct\n\n    ```python\n    x = 1\n    ```\n  :::')[0] as GroupSpec;
+    expect(group.items.map((item) => item.kind)).toEqual(['text', 'text', 'code']);
+    expect(group.items[2].source).toBe('x = 1');
+    // Four spaces further in than the fence is code, as in Markdown; so is it under a fence at the margin.
+    expect((items('  ::: group {#h}\n      x = 1\n  :::')[0] as GroupSpec).items[0].kind).toBe('code');
+    expect(byId(items('    x = 1'), 'element-1').kind).toBe('code');
+    // Each container counts from its own fence.
+    const outer = items('  :::: group {#outer}\n    ::: group {#inner}\n      Text\n    :::\n  ::::')[0] as GroupSpec;
+    expect(((outer.items[0] as GroupSpec).items[0]).kind).toBe('text');
+    // The lines keep their numbers.
+    expect(group.items[1].line).toBe(5);
+  });
+
+  it('of notes and snippets are read relative to their fence as well', async () => {
+    const slide = new MarkupParser().parse('::: slide {#s}\nText\n\n  ::: notes\n    Say *twelve*.\n  :::\n:::').slides[0];
+    expect(slide.notes[0].markdown).toBe('  Say *twelve*.');
+    const { source } = await expandImports('  ::: snippet card\n    ::: slide {#{{id}}}\n    Text\n    :::\n  :::\n[[snippet: card id=one]]', { load: async () => '' });
+    expect(new MarkupParser().parse(source).slides[0].items[0]).toMatchObject({ kind: 'text' });
   });
 });
 

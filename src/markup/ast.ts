@@ -348,6 +348,39 @@ export const CONTAINER = /^\s*:{3,}\s*(.*?)\s*$/;
 export function fenceLength(line: string): number {
   return /^\s*(:*)/.exec(line)?.[1].length ?? 0;
 }
+
+/** The columns a line's indentation takes, a tab reaching the next multiple of four. */
+function indentWidth(text: string): number {
+  let column = 0;
+  for (const character of text) {
+    if (character === ' ') column += 1;
+    else if (character === '\t') column = (Math.floor(column / 4) + 1) * 4;
+    else break;
+  }
+  return column;
+}
+
+/**
+ * The lines inside the container opened on line `start` and closed on line `end`, read relative
+ * to its opening fence: as much indentation as the fence has is taken off each of them, so an
+ * indented container reads as one written flush. Text four spaces in under a fence two spaces in
+ * is a paragraph, then; four spaces further in than the fence, it is code, as in Markdown.
+ */
+export function insideFence(lines: string[], start: number, end: number): string[] {
+  const width = indentWidth(lines[start]);
+  const inside = lines.slice(start + 1, end);
+  if (!width) return inside;
+  return inside.map((text) => {
+    let column = 0;
+    let index = 0;
+    while (index < text.length && column < width && (text[index] === ' ' || text[index] === '\t')) {
+      column = text[index] === '\t' ? (Math.floor(column / 4) + 1) * 4 : column + 1;
+      index += 1;
+    }
+    // A tab that reaches past the fence leaves the columns beyond it as spaces.
+    return ' '.repeat(Math.max(0, column - width)) + text.slice(index);
+  });
+}
 export const DIRECTIVE = /^\s*\[\[(include|subslide|import|pdf|arrow|line|rectangle|circle|polyline|dot|ellipse|polygon|arc|icon|artwork|brace|box|blob|iframe|show|hide|animate|effect|transform|move-along|move_along|next|skip-next|skip_next):\s*(.*?)\]\]\s*$/;
 /** A directive of the deck's own, `[[name: …]]` with any other name: drawn by `directives/name.ts`. */
 export const CUSTOM_DIRECTIVE = /^\s*\[\[([A-Za-z_][\w-]*):\s*(.*?)\]\]\s*$/;

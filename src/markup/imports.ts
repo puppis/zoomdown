@@ -5,7 +5,7 @@
  * line of the expanded text remembers the file and line it came from, so
  * errors can name them.
  */
-import { CONTAINER, MarkupError, parseAttributes } from './ast';
+import { CONTAINER, MarkupError, insideFence, parseAttributes } from './ast';
 
 /** A `[[import: path]]` line; the path may be quoted. */
 export const IMPORT_DIRECTIVE = /^\s*\[\[import:\s*(.*?)\s*\]\]\s*$/;
@@ -82,7 +82,7 @@ function takeSnippetBlocks(rows: string[], file: string): { rows: string[]; snip
       if (depth === 0) break;
     }
     if (end >= rows.length) throw new MarkupError(`${where}: the snippet ${block[1]} is not closed by :::`);
-    snippets.set(block[1], { body: rows.slice(index + 1, end).join('\n'), line: index + 2 });
+    snippets.set(block[1], { body: insideFence(rows, index, end).join('\n'), line: index + 2 });
     // The block's rows stay as blank lines, so the lines after it keep their numbers.
     for (let blank = index; blank <= end; blank += 1) kept.push('');
     index = end;

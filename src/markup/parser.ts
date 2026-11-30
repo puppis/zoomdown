@@ -15,7 +15,7 @@ import {
   LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
-  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, RENAMED_ATTRIBUTES, formerSpelling, readingLegacy, fenceLength, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
+  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, RENAMED_ATTRIBUTES, formerSpelling, readingLegacy, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
   type CellAlignment,
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
@@ -278,7 +278,7 @@ export class MarkupParser {
       if (opening && /^styles\s*$/.test(opening[1])) {
         const end = MarkupParser._containerEnd(lines, index);
         // A style of the block builds on the classes it names; naming itself, on its definition so far (the theme's).
-        for (const [name, attrs] of Object.entries(MarkupParser._styles(lines.slice(index + 1, end), index + 2))) {
+        for (const [name, attrs] of Object.entries(MarkupParser._styles(insideFence(lines, index, end), index + 2))) {
           styles[name] = MarkupParser._compose(name, attrs, styles, styles[name]);
         }
         index = end + 1;
@@ -291,7 +291,7 @@ export class MarkupParser {
       const attrs = parseAttributes(opening[1].slice(6), index + 1);
       if (!('id' in attrs)) throw new MarkupError('Every slide requires an explicit #id', index + 1);
       const end = MarkupParser._containerEnd(lines, index);
-      const body = MarkupParser._takeNotes(lines.slice(index + 1, end), index + 2);
+      const body = MarkupParser._takeNotes(insideFence(lines, index, end), index + 2);
       const items = this._body(body.lines, index + 2);
       slides.push(new SlideSpec(attrs.id, items, attrs, index + 1, false, body.notes));
       index = end + 1;
@@ -327,7 +327,7 @@ export class MarkupParser {
       for (const key of Object.keys(attrs)) if (key !== 'step') throw new MarkupError(`Notes take step=N and nothing else, not ${shownName(key)}=`, line);
       const step = 'step' in attrs ? stepValue(attrs, 'step', line) : null;
       const end = MarkupParser._containerEnd(kept, index);
-      notes.push({ step, markdown: kept.slice(index + 1, end).join('\n'), line });
+      notes.push({ step, markdown: insideFence(kept, index, end).join('\n'), line });
       for (let blank = index; blank <= end; blank += 1) kept[blank] = '';
       index = end;
     }
@@ -347,7 +347,7 @@ export class MarkupParser {
       const opening = CONTAINER.exec(lines[index]);
       if (!opening || !/^styles\s*$/.test(opening[1])) continue;
       const end = MarkupParser._containerEnd(lines, index);
-      Object.assign(styles, MarkupParser._styles(lines.slice(index + 1, end), index + 2));
+      Object.assign(styles, MarkupParser._styles(insideFence(lines, index, end), index + 2));
       blocks += 1;
       index = end;
     }
@@ -1200,7 +1200,7 @@ export class MarkupParser {
         if (drawing) {
           const end = MarkupParser._containerEnd(lines, index);
           const attrs = drawing[2] ? parseAttributes(drawing[2], line) : {};
-          const inside = lines.slice(index + 1, end);
+          const inside = insideFence(lines, index, end);
           items.push(...(drawing[1] === 'timeline' ? this._timeline(inside, line, attrs, prefix) : this._graph(inside, line, attrs, prefix)));
           index = end + 1;
           continue;
@@ -1208,14 +1208,14 @@ export class MarkupParser {
         const tiles = /^tiles(?:\s+(\{.*\}))?\s*$/.exec(container[1]);
         if (tiles) {
           const end = MarkupParser._containerEnd(lines, index);
-          items.push(...this._tiles(this._body(lines.slice(index + 1, end), line + 1, prefix), tiles[1] ? parseAttributes(tiles[1], line) : {}, line));
+          items.push(...this._tiles(this._body(insideFence(lines, index, end), line + 1, prefix), tiles[1] ? parseAttributes(tiles[1], line) : {}, line));
           index = end + 1;
           continue;
         }
         const align = /^align(?:\s+(\{.*\}))?\s*$/.exec(container[1]);
         if (align) {
           const end = MarkupParser._containerEnd(lines, index);
-          items.push(...this._align(lines.slice(index + 1, end), align[1] ? parseAttributes(align[1], line) : {}, line, prefix));
+          items.push(...this._align(insideFence(lines, index, end), align[1] ? parseAttributes(align[1], line) : {}, line, prefix));
           index = end + 1;
           continue;
         }
@@ -1232,7 +1232,7 @@ export class MarkupParser {
         const end = MarkupParser._containerEnd(lines, index);
         if (kind === 'group') {
           const identifier = attrs.id ?? `${prefix}element-${items.length + 1}`;
-          const nested = this._body(lines.slice(index + 1, end), line + 1, `${identifier}.`);
+          const nested = this._body(insideFence(lines, index, end), line + 1, `${identifier}.`);
           if (nested.some((item) => !(item instanceof ElementSpec))) {
             throw new MarkupError('A group contains elements, shapes, connections and nested groups only', line);
           }
@@ -1240,7 +1240,7 @@ export class MarkupParser {
           index = end + 1;
           continue;
         }
-        const nested = this._body(lines.slice(index + 1, end), line + 1, prefix);
+        const nested = this._body(insideFence(lines, index, end), line + 1, prefix);
         if (nested.length !== 1 || !(nested[0] instanceof ElementSpec)) {
           throw new MarkupError('An element container (::: element) must contain exactly one text/image/math/code block', line);
         }

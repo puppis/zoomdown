@@ -48,6 +48,24 @@ closes with a fence of as many colons, so a longer outer fence shows the nesting
 
 A closing fence that is not as long as the one it closes is an error naming both lines.
 
+A container may be indented, and what it holds is read relative to its opening fence: as much
+indentation as the fence has comes off each line inside, so an indented container reads as if it
+were written flush. Indenting the contents a little further than the fence shows the nesting:
+
+````markdown
+::: slide {#methods}
+  ::: group {#vegas}
+    **Las Vegas**
+
+    - always correct
+  :::
+:::
+````
+
+Here the text is a paragraph and a list. As in Markdown, a line four spaces further in than its
+fence is code: `    **Las Vegas**` under a fence at the margin is shown as written, in the code
+font. The same holds for `::: notes`, `::: snippet` and `::: styles` blocks.
+
 ### Former spellings
 
 Each spelling below is refused, with a message that gives the new one and the line:
