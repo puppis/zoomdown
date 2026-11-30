@@ -1,6 +1,7 @@
 # ZoomDown markup 2: design
 
-Status: proposal, 2026-11-29. Phase A (§5) is implemented; the rest is not yet. It answers the five proposed
+Status: proposal, 2026-11-29. Phases A (§5) and C (§4) are implemented, and the coordinates of §8
+are decided; the rest is not yet. It answers the five proposed
 improvements (containers, layouts, syntax, components, unifying abstractions) with a concrete
 model, concrete syntax, a migration path and a list of decisions to take before any code is
 written. Numbers of uses come from the thirteen Distributed Systems decks and the tour.
@@ -253,7 +254,75 @@ Each specialized construction is defined as what it generates, so it inherits ev
 "Line by line" stepping becomes ordinary member steps, computed by the same sequential rule as any
 other element.
 
-## 8. Phases
+## 8. Proposal 6: coordinates from the top-left corner
+
+Today a slide's origin is its center and y points up, as in manim-web, so coordinates are negative
+on three quarters of a slide and the origin plays no part in its layout. An element without a
+position flows, whatever its kind: below the block before it, aligned with its left edge. Given
+one axis, a text takes the other from the flow, while any other element puts it at 0, the slide's
+middle line. Given a point, a text stands by its left baseline (`text-anchor`), an include or a
+layout by its top-left corner, a group by its origin, anything else by its center.
+
+Decided (2026-11-30, D12):
+
+1. **Origin.** A slide's origin is its top-left corner; x grows to the right and y downward, so a
+   16×9 slide spans (0,0) to (16,9). A group's coordinates start where its flow starts, its
+   top-left corner, with y downward too, and so do a graph's node coordinates in the graph's
+   frame. The origin does not move: an element copied to another slide of the same size keeps
+   its place, and a block that needs an origin of its own is a group.
+2. **Flow start.** `flow-top` and `flow-left` stay, in name and value: they always measured from
+   the top-left corner, so they are now the coordinates where the flow starts. There is no
+   `origin-dx`/`origin-dy`: 151 slides of the Teaching decks set `flow-top=2.7` under a title
+   placed at `#TOPLEFT`, and moving their origin with the flow would give each of them
+   coordinates of its own.
+3. **One axis.** Every element takes from the flow each axis it does not set, as text does.
+4. **Anchor.** An element placed by a point stands by its top-left corner; a group, a graph and a
+   timeline by their origin. An arc's `x` and `y` stay the center of its circle, and a polyline
+   or a polygon stands at its points.
+
+Recommended (D13 to D15):
+
+5. **Text** stands by its top-left corner too: `text-anchor` defaults to `top-left`, as the
+   Distributed Systems decks already set it, and may still be `left-baseline`.
+6. **Turning.** `angle=` turns an element about its center, or about the anchor written
+   (`anchor=`, or `at=anchor:…`). Today it turns about its default anchor, which would now be a
+   corner. Angles stay counterclockwise as seen (`start-angle=0` points right, 90 up), as Figma
+   shows them, so no angle changes; `dy` grows downward, as y does.
+7. **Code.** Slides written in TypeScript keep manim-web's coordinates (centered, y up): the
+   conversion belongs to the markup.
+
+**Implementation.** Inside, the engine keeps manim-web's space. Each scope (the slide, a group, a
+graph) gets a frame, the internal point of its origin (a slide's is (−W/2, H/2), a group's its
+local origin) with y reversed, and the markup's coordinates are converted where they enter: `x`
+and `y`, the points of `at=`, `points=` and connection ends, `dx` and `dy`, the coordinates of
+`animate`, an arc's center, an include's place, a graph's nodes. References, relations, layouts,
+the camera, and the internal coordinates the tests check do not change. The measuring overlay
+(Control) and the debug grid show the new coordinates, and the Figma converter writes Figma's own
+coordinates, scaled, without centering or reversing them.
+
+**Migration.** In a slide of W×H (its `width` and `height`, else `default-slide-size`), x′ = x +
+W/2 and y′ = H/2 − y; in a group or a graph, y′ = −y; dy′ = −dy; every point of `at=`, `points=`,
+connection ends and `animate` likewise. An element that stood by its center gets
+`at=center:(x′,y′)` (`anchor=center` with one axis), as includes did; an element that put a
+missing axis at 0 gets that axis written; a deck whose text stood by its baseline gets
+`text-anchor: left-baseline`; a turned element whose pivot was its default anchor gets that
+anchor written. A snippet or a style with coordinates is converted by the size of the slides that
+use it, and refused when their sizes differ. The legacy reading converts the old numbers in the
+same way, so both readings must make the same document, and the harness's layout dumps must be
+identical on every deck, the tour and the document. In the Teaching decks about 2,400 `x`/`y`,
+189 points of `at=`, 58 point lists and 410 `dx`/`dy` change; the 291 `flow-top`/`flow-left` and
+about 1,300 references and relations do not.
+
+**Migrating once.** A rewrite that changes numbers or anchors cannot tell a deck it already
+converted from one it has not: run again, it converts again. This is already true of 0.8.22's
+include rewrite. `zoomdown migrate` turns `[[include: #child x=1 y=2]]`, written for 0.8.22 (as the
+Figma converter now writes includes), into `at=center:(1,2)`, which moves the include, and the
+check passes because the legacy reading reads both the same way. So these rewrites run only with
+`zoomdown migrate --from VERSION`, the release the deck was written for, each rewrite tagged with
+the release that changed the meaning (the include's corner 0.8.22, coordinates the next one). The
+rewrites of former spellings recognize what they rewrite, so they always run (D16).
+
+## 9. Phases
 
 | Phase | Content | Size | Risk | Check |
 | --- | --- | --- | --- | --- |
@@ -262,6 +331,7 @@ other element.
 | C (done) | Layouts (§4): `stack`, `grid`, `columns`, `multicol`, `%` and `fr`; `align` on top; `tiles` migrated to `grid` | large | medium | new tests per layout; the 14 tiles migrated with layout dumps before/after; other decks unchanged |
 | D | Components (§6), snippets migrated | medium | medium | migration by parse equivalence |
 | E | graph, timeline as generated containers (§7) | medium | medium | layout dumps of the 126 diagrams |
+| F | Coordinates (§8): the origin at the top-left corner with y downward, one rule for a missing axis, the top-left anchor; `zoomdown migrate --from` | large | medium (every coordinate of every deck is rewritten) | layout dumps identical on every deck, the tour and the document; the migration's parse check |
 
 A first: it is mechanical, it shrinks what later phases must handle, and the decks move once.
 B is the foundation of C, D and E, which are then independent of each other.
@@ -278,7 +348,10 @@ migrated with identical layout and steps; a grid's rows clear the tallest cell o
 where tiles took the first one. The `row-span` of a grid member and `align=baseline` are not
 built.
 
-## 9. Decisions
+F touches where placement reads its numbers, not the container model, so it can come before or
+after B.
+
+## 10. Decisions
 
 Each comes with a recommendation.
 
@@ -300,3 +373,12 @@ Each comes with a recommendation.
 - **D10 Migration.** `zoomdown migrate` rewrites decks automatically with the parse check
   (recommended), and old forms are refused with a message.
 - **D11 Settings keys.** Hyphenated in YAML (`font-size:`), as attributes are (recommended).
+- **D12 Coordinates.** Decided: the origin is the slide's top-left corner and y points down;
+  every element takes a missing axis from the flow and stands by its top-left corner; `flow-top`
+  and `flow-left` stay as the flow's start, and the origin takes no offset (§8).
+- **D13 Text anchor.** `top-left` by default (recommended), or `left-baseline` as today.
+- **D14 Turning and angles.** About the center unless an anchor is written, and counterclockwise
+  as seen (recommended).
+- **D15 Code slides.** Keep manim-web's coordinates (recommended), or convert them in the API too.
+- **D16 Migrating once.** Rewrites that change meaning run only with `--from VERSION`
+  (recommended), or the migration writes a marker into the deck's front matter.
