@@ -55,6 +55,27 @@ describe('a row of tiles', () => {
     expect(tile('c').getLeft()[0] - tile('b').getRight()[0]).toBeCloseTo(1, 9);
     expect(tile('c').getTop()[1]).toBeCloseTo(tile('a').getTop()[1], 9);
   });
+
+  it('shares the flow\'s width among the tiles without a size, none wider than a tile alone', async () => {
+    const row = async (body: string) => {
+      const root = await built(`::: slide {#r}\n${body}\n:::\n${children(['a', 'b', 'c'].filter((id) => body.includes(`#${id}`)))}`);
+      const tile = (id: string) => (root.components.get([...root.components.keys()].find((key) => key.endsWith(id))!) as MarkupSlide).viewport as Mobject;
+      return { flow: root.width - 2 * root.renderer.layout.margin, tile };
+    };
+    // Three in 14.7 units: each takes a third of what the spaces leave, and the row fits.
+    const three = await row('[[include: #a]]\n\n[[include: #b]]\n\n[[include: #c]]');
+    const part = (three.flow - 2 * 0.35) / 3;
+    for (const id of ['a', 'b', 'c']) expect(three.tile(id).getWidth()).toBeCloseTo(part, 9);
+    expect(three.tile('c').getRight()[0] - three.tile('a').getLeft()[0]).toBeCloseTo(three.flow, 5);
+    expect(three.tile('a').getHeight() / three.tile('a').getWidth()).toBeCloseTo(9 / 16, 9);
+    // Two would each have more than a tile alone: they stay 6 wide.
+    const two = await row('[[include: #a]]\n\n[[include: #b]]');
+    expect([two.tile('a').getWidth(), two.tile('b').getWidth()]).toEqual([6, 6]);
+    // A size of its own, which the tiles after it take too, comes off first.
+    const mixed = await row('[[include: #a]]\n\n[[include: #b width=5]]\n\n[[include: #c]]');
+    expect(mixed.tile('c').getWidth()).toBeCloseTo(5, 9);
+    expect(mixed.tile('a').getWidth()).toBeCloseTo(Math.min(6, mixed.flow - 10 - 0.7), 9);
+  });
 });
 
 describe('a grid of tiles', () => {

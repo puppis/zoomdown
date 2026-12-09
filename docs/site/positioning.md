@@ -1,6 +1,6 @@
 ---
 title: Positioning
-description: Anchors, flow, explicit coordinates, relative constraints, at= expressions, offsets and sizes.
+description: Anchors, flow, explicit coordinates, relative constraints, at= expressions, offsets, sizes and default widths.
 ---
 
 <a class="try" href="tour.html#slide=layout">Open in the tour ↗</a>
@@ -282,6 +282,61 @@ inside parentheses does not split attributes.
 - `width` controls paragraph wrapping, image width and the maximum width of formulas and listings;
   `height` scales the result; `font-size` overrides the layout size.
 - `opacity` (0 to 1) makes any element translucent; fades preserve it.
+
+## Default widths
+
+An element without a `width` takes the width it is given: a text wraps at the flow's width, a
+picture or a table takes it, and an included slide is 6 units wide. Side by side, elements share
+the width: what gives a width keeps it, the spaces between them come off, and the others take
+equal parts of the rest. In a stack going right, the rectangle keeps its 3 units and the two
+paragraphs wrap at half of what remains each:
+
+```zoomdown {height=4}
+::: slide {#shared-stack width=16 height=4}
+
+::: stack {direction=right gap=0.6 x=1 y=0.8 width=14}
+[[rectangle: #given width=3 height=2 color=BLUE]]
+
+A paragraph without a width wraps at its part of what the rectangle and the gaps leave.
+
+The paragraph beside it takes the other part, as a picture or an included slide would.
+:::
+
+:::
+```
+
+Included slides written one after another go on one row and share the width the same way, none
+wider than the 6 units of a tile alone (`preview` shows them before their visit):
+
+```zoomdown {height=4}
+::: slide {#shared-row width=16 height=4}
+
+[[include: #first preview]]
+[[include: #second preview]]
+[[include: #third preview]]
+
+:::
+
+::: slide {#first}
+[[rectangle: x=0 y=0 width=16 height=9 color=BLUE stroke-width=12]]
+[First]{at=center:(8,4.5) font-size=150}
+:::
+
+::: slide {#second}
+[[rectangle: x=0 y=0 width=16 height=9 color=BLUE stroke-width=12]]
+[Second]{at=center:(8,4.5) font-size=150}
+:::
+
+::: slide {#third}
+[[rectangle: x=0 y=0 width=16 height=9 color=BLUE stroke-width=12]]
+[Third]{at=center:(8,4.5) font-size=150}
+:::
+```
+
+A grid shares its width by the sizes of its columns instead, the same for all its rows:
+`columns="3 1fr 1fr"` gives 3 units to the first column and two equal parts of the rest to the
+others. The manual has the rules for every element and container:
+[Default widths](manual-markup.html#default-widths).
 
 ## Children
 

@@ -19,7 +19,7 @@ import { markEarly, setSourceRank } from '../display';
 import { BRIDGE_PATHS, findBridges, withBridges, type BridgePath } from '../bridges';
 import {
   ATTACHMENTS, CONNECTIONS, EFFECT_NAMES, ENTER_STYLES, EXIT_STYLES, NEIGHBORS, POSITION_REFERENCES, TEXT_LIKE, VERTICAL_POSITION,
-  ActionSpec, type AlignSpec, AnimationStep, ElementSpec, placedChildren, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
+  ActionSpec, type AlignSpec, AnimationStep, ElementSpec, placedChildren, EventSpec, GroupSpec, CodeSlideSpec, INCLUDE_ROW, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
   SkipNextSpec, SlideItem, SlideSpec, StepChange, SLIDE_EDGES, attachmentTargets, childKey, connectionEnd, numberValue, parseAt, parseColor, parseTremble, positionTargets,
   elementStep, roleStyledKeys, trackList, trackSize, trackWidths, type TrackSize,
   stepValue, holdsFrame,
@@ -410,6 +410,7 @@ export class MarkupSlide extends Slide {
       const edges = scope.frameSize ? frameEdges(frame, scope.frameSize[0], scope.frameSize[1]) : viewportOf ? slideEdges(this.width, this.height) : null;
       if (edges) for (const [name, line] of edges) scope.local.set(name, line);
     }
+    if (viewportOf) this._shareRows(items, scope.width, viewportOf);
     // What a layout container holds it places itself, when the layout reaches it.
     const held = new Set<SlideItem>();
     for (const item of items) if (item instanceof LayoutSpec) for (const member of item.contents()) held.add(member);
@@ -777,6 +778,86 @@ export class MarkupSlide extends Slide {
     return { items, span, objects, left: box.x - box.width / 2, top: box.y + box.height / 2, width: box.width, height: box.height };
   }
 
+  /**
+   * The includes of a row (written one after another) that give no size share the flow's width,
+   * `width`: what the others and the spaces between them leave, in equal parts, none wider than an
+   * include alone (6, or the slide's width less its margins). Resized, not scaled, as in a cell.
+   */
+  private _shareRows(items: SlideItem[], width: number, viewportOf: (index: number, item: IncludeSpec | CodeSlideSpec) => Mobject): void {
+    const layout = this.renderer.layout;
+    const rows: IncludeSpec[][] = [];
+    const rowOf = new Map<IncludeSpec, IncludeSpec[]>();
+    for (const item of items) {
+      if (!(item instanceof IncludeSpec)) continue;
+      const before = INCLUDE_ROW.get(item);
+      let row = before ? rowOf.get(before) : undefined;
+      if (!row) rows.push((row = []));
+      row.push(item);
+      rowOf.set(item, row);
+    }
+    const alone = Math.min(6, this.width - 2 * layout.margin);
+    const viewport = (item: IncludeSpec) => viewportOf(items.indexOf(item), item) as unknown as Rectangle;
+    for (const row of rows) {
+      const free = row.filter((item) => !('width' in item.attributes) && !('height' in item.attributes));
+      if (row.length < 2 || !free.length) continue;
+      const taken = row.reduce((sum, item) => sum + (free.includes(item) ? 0 : viewport(item).getWidth()), 0);
+      const spaces = row.slice(1).reduce((sum, item) => sum + Number(item.attributes.buff ?? layout.gap), 0);
+      const part = Math.max(0.5, Math.min(alone, (width - taken - spaces) / free.length));
+      for (const item of free) {
+        const view = viewport(item);
+        const [w, h] = [view.getWidth(), view.getHeight()];
+        if (w > 0 && Math.abs(w - part) > 1e-9) {
+          view.setWidth(part);
+          view.setHeight((h * part) / w);
+        }
+      }
+    }
+  }
+
+  /**
+   * Share `width` among the cells of a row, when what they take at the full width would not fit in
+   * it: a cell whose member gives a width (or a height, for an include or a picture, which keep their
+   * proportions) keeps it; the others share what remains in equal parts, and one that needs less than
+   * its part keeps its own width, leaving the rest to the others. A cell narrowed so is laid out again
+   * at its part (`relayout`, an include resized to it); one that cannot be narrower keeps its width.
+   */
+  private static async _share(cells: Cell[], width: number, relayout: (index: number, part: number) => Promise<Cell>): Promise<void> {
+    const natural = cells.map((cell) => cell.width);
+    if (natural.reduce((sum, w) => sum + w, 0) <= width + 1e-9) return;
+    const kept = new Set<number>();
+    for (const [index, cell] of cells.entries()) {
+      const first = cell.items[0];
+      const proportional = first instanceof IncludeSpec || first instanceof CodeSlideSpec || (first instanceof ElementSpec && first.kind === 'image');
+      if ('width' in first.attributes || (proportional && 'height' in first.attributes)) kept.add(index);
+    }
+    for (let round = 0; round < cells.length; round++) {
+      // The level the others reach: each needing less than an equal part of what remains keeps its own.
+      let left = width - [...kept].reduce((sum, index) => sum + cells[index].width, 0);
+      const open = natural.flatMap((w, index) => (kept.has(index) ? [] : [{ w, index }])).sort((a, b) => a.w - b.w);
+      let count = open.length;
+      let part = Infinity;
+      for (const { w } of open) {
+        if (w > left / count) {
+          part = Math.max(left / count, 0.5);
+          break;
+        }
+        left -= w;
+        count -= 1;
+      }
+      if (part === Infinity) return;
+      let stuck = false;
+      for (const { w, index } of open) {
+        if (w <= part) continue;
+        cells[index] = await relayout(index, part);
+        if (cells[index].width > part + 1e-6) {
+          kept.add(index);
+          stuck = true;
+        }
+      }
+      if (!stuck) return;
+    }
+  }
+
   /** The cells of a grid or a stack: each element or include it holds, an include with its verdict. */
   private static _cellItems(spec: LayoutSpec): Array<{ items: SlideItem[]; span: number }> {
     const cells: Array<{ items: SlideItem[]; span: number }> = [];
@@ -867,13 +948,19 @@ export class MarkupSlide extends Slide {
     if (spec.kind === 'stack') {
       const direction = attrs.direction ?? 'down';
       const wrap = attrs.wrap === 'true';
+      const members = MarkupSlide._cellItems(spec);
       const cells: Cell[] = [];
-      for (const cell of MarkupSlide._cellItems(spec)) cells.push(await this._cell(cell.items, 1, width, scope.local, viewport, false));
+      for (const cell of members) cells.push(await this._cell(cell.items, 1, width, scope.local, viewport, false));
       // The space before a cell: its own buff, else the stack's gap.
       const before = (cell: Cell) => {
         const first = cell.items[0];
         return 'buff' in first.attributes ? Number(first.attributes.buff) : gap;
       };
+      // A row that does not wrap shares the stack's width among its members.
+      if ((direction === 'right' || direction === 'left') && !wrap) {
+        const gaps = (direction === 'left' ? [...cells].reverse() : cells).slice(1).reduce((sum, cell) => sum + before(cell), 0);
+        await MarkupSlide._share(cells, width - gaps, (index, part) => this._cell(members[index].items, 1, part, scope.local, viewport, true));
+      }
       const ordered = direction === 'up' || direction === 'left' ? [...cells].reverse() : cells;
       if (direction === 'down' || direction === 'up') {
         const across = 'width' in attrs ? width : Math.max(0, ...cells.map((cell) => cell.width));

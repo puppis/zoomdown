@@ -15,7 +15,7 @@ import {
   LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
-  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LAYOUT_KINDS, FRAME_PLACEMENT, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
+  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, INCLUDE_ROW, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LAYOUT_KINDS, FRAME_PLACEMENT, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
   type CellAlignment,
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
@@ -1913,13 +1913,14 @@ export class ASTTransformer {
   /**
    * An include written right after another one, without a position of its own, goes on the same
    * row: right of it, top-aligned, `buff` apart (`layout.gap` by default), and as large as it when
-   * it gives no size.
+   * it gives no size. The layout shares the flow's width among the row's includes still without one.
    */
   private static _row(item: IncludeSpec, before: IncludeSpec): void {
     const attrs = item.attributes;
     if (Object.keys(attrs).some((key) => key === 'x' || key === 'y' || key === 'at' || POSITION_REFERENCES.has(key))) return;
     attrs['right-of'] = `#${before.target}`;
     attrs['top-aligned'] = `#${before.target}`;
+    INCLUDE_ROW.set(item, before);
     if (!('width' in attrs) && !('height' in attrs)) {
       if ('width' in before.attributes) attrs.width = before.attributes.width;
       else if ('height' in before.attributes) attrs.height = before.attributes.height;

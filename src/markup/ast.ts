@@ -221,6 +221,12 @@ export class LayoutSpec extends ElementSpec {
 /** The layout container that holds an item directly, for the items that one holds. */
 export const LAYOUT_HOLDER = new WeakMap<object, LayoutSpec>();
 
+/**
+ * The include written just before, for an include that goes on its row (written right after it,
+ * without a position of its own): the row's includes share the flow's width.
+ */
+export const INCLUDE_ROW = new WeakMap<IncludeSpec, IncludeSpec>();
+
 /** A pipe table: rows of cells (the first row is the header), each cell a list of inline spans. */
 export class TableSpec extends ElementSpec {
   constructor(id: string, readonly rows: InlineSpan[][][], readonly aligns: CellAlignment[], attributes: Attributes = {}, line = 1, list: ListItem | null = null) {

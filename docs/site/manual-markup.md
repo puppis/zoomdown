@@ -213,7 +213,7 @@ and the relative references, plus:
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
-| `width`, `height` | units | width 6, or the parent's width minus the margins when smaller | the child's size in the parent; one of them keeps the child's proportions |
+| `width`, `height` | units | width 6, or the parent's width minus the margins when smaller; in a row of tiles, a share of the flow's width ([Default widths](#default-widths)) | the child's size in the parent; one of them keeps the child's proportions |
 | `angle` | radians | 0 | rotation of the child's viewport |
 | `step` | integer ≥ 1 | after the numbered steps, in source order | the step at which the child is visited; children without a step are visited after the last numbered one, in order |
 | `start-here`, `only-this`, `transition`, `preview`, `debug` | as for slides | | the same flags, set from the parent's side |
@@ -224,7 +224,8 @@ and the relative references, plus:
 An include written after another include, with nothing that flows between them (directives,
 arrows, lines, pictures, drawings, parts of blocks and anything placed by a point, by `at=` or
 against another element do not count; a block without a position does), without a position of its own goes right of it, top-aligned, `buff` apart (`layout.gap` by
-default), and as wide as it unless it gives a size. A [`::: grid`](#grid) lays includes out in
+default), and as wide as it unless it gives a size; the tiles of a row without a size share the
+flow's width, none wider than 6 ([Default widths](#default-widths)). A [`::: grid`](#grid) lays includes out in
 rows and columns, each as wide as its column unless it gives a size, its verdict counted in its
 cell. See [Rows and grids of tiles](slides.html#rows-and-grids-of-tiles).
 
@@ -1022,6 +1023,35 @@ the width that remains once the others are taken (`2fr`), or `auto`, as wide as 
 content. `columns="2fr 1fr"` makes the first column twice the second; `"3 25% 1fr"` gives 3
 units, a quarter of the width, and the rest.
 
+### Default widths
+
+An element without a `width` takes the width it is given: the flow's (the canvas less its margins,
+from `flow-left` to the right margin), a group's, a column's or a cell's. A text wraps at it,
+pictures and tables take it, and a formula or a listing keeps its own width, shrunk to it when wider.
+Others have a size of their own: a chart is 6 × 3.5, a shape or an icon takes its own defaults,
+and an include is 6 wide, or as wide as the parent less its margins when that is narrower.
+Heights are never shared: a picture or an include keeps its proportions, a row of a grid is as
+tall as its tallest cell.
+
+Elements side by side share the width. What gives a width keeps it, the spaces between them come
+off, and the others share what remains in equal parts:
+
+- **A grid or columns** share it by their columns, as [Sizes](#sizes) says: units and
+  percentages first, `auto` columns as wide as their content, and the fractions the rest. Every row
+  has the same columns, and a cell's own `width` does not change its column: give the column
+  a size (`columns="3 1fr 1fr"`) or make it `auto`. An include without a size takes its column's
+  width.
+- **A stack going right or left** without `wrap`, when what it holds would not fit in its `width`:
+  a member that gives a `width` (or a `height`, for an include or a picture, which keep their
+  proportions) keeps it, and the others take equal parts. One that needs less than its part, a
+  short text or a small shape, keeps its own width and leaves the rest to the others; a text
+  wraps at its part, a picture or an include takes it. What fits is left as it is, and a stack
+  that wraps lays each member out at its whole width.
+- **A row of tiles**, includes written one after another: those that give no size share the
+  flow's width with the others, none wider than 6, so a row of two keeps tiles 6 wide on a
+  16-wide slide and a row of three makes each about 4.7. A tile after one with a size takes that
+  size, as [`[[include]]`](#include) says.
+
 ### ::: grid
 
 ```markdown
@@ -1060,7 +1090,9 @@ Clients and a server
 :::
 ```
 
-What a stack holds follows one another, `gap` apart, along a direction.
+What a stack holds follows one another, `gap` apart, along a direction. Going right or left
+without `wrap`, it shares its `width` among what it holds when that would not fit: what gives a
+width keeps it, the others take equal parts of the rest ([Default widths](#default-widths)).
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |

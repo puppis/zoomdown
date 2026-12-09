@@ -27,7 +27,7 @@ This page is the short reference, one line per construct. [The markup language, 
 | `::: group {#id attrs} … :::` | a group of elements in local coordinates |
 | `::: align {gap, buff, step, hide, placement, text attributes} … :::` | texts with `&&` that share their columns, each an element with attributes of its own ([Rows of their own](text.html#rows-of-their-own-align)) |
 | `::: grid {columns, column-width, gap, justify, align, placement} … :::` | anything in rows and columns, included slides among them; `span=N` on a cell ([Layouts](manual-markup.html#layouts)) |
-| `::: stack {direction, gap, align, wrap, placement} … :::` | one after another, down, right, up or left |
+| `::: stack {direction, gap, align, wrap, placement} … :::` | one after another, down, right, up or left; going right, what gives no width shares the rest of the width ([Default widths](manual-markup.html#default-widths)) |
 | `::: columns {gap, align} ::: column {width} … ::: … :::` | columns side by side, each a flow of its own, `width` in units, `%` or `fr` |
 | `::: multicol {columns, gap, height, balance} … :::` | one flow cut into balanced columns |
 | `::: timeline {processes, length, width, spacing, a position} … :::` | a space-time diagram: `p@1 -> q@3 "m"`, `q@2 "e"`, `p: name`, and elements naming points `p@t` ([Space-time diagrams](shapes.html#space-time-diagrams)) |

@@ -75,6 +75,9 @@ the placeholder is never a stop, so a deck keeps running while a slide is still 
 An include written right after another include, with no position of its own (no `x`, `y`, `at`
 nor relative constraint), goes on the same row: right of it, top-aligned, `buff` apart
 (`layout.gap` by default), and as wide as it unless it gives a `width` or `height` itself.
+The tiles that give no size share the flow's width with the others, none wider than the 6 units
+of a tile alone: three in a row on a 16-wide slide are each about 4.7 wide, and the row ends at
+the right margin ([Default widths](manual-markup.html#default-widths)).
 What does not flow, written between them, does not break the row: directives, arrows and lines,
 pictures and drawings, the parts of a graph or a timeline, and anything placed by a point, by `at=`
 or against another element, such as a label placed over a group of tiles. A block that flows

@@ -104,6 +104,22 @@ describe('a stack', () => {
     expect(top(element(root, 'c'))).toBeCloseTo(-1.2, 9);
     expect(top(element(root, 'e'))).toBeCloseTo(-2, 9);
   });
+
+  it('going right without wrapping, shares its width: what a member gives stays, the others take equal parts', async () => {
+    const root = await built('::: slide {#s}\n::: stack {direction=right width=10 gap=0.5 x=3 y=1.5}\n[[rectangle: #box width=2 height=1]]\n\nHi {#hi}\n\n[[include: #a]]\n[[include: #b]]\n:::\n:::\n::: slide {#a}\nA\n:::\n::: slide {#b}\nB\n:::');
+    const [a, b] = [...root.components.values()].map((child) => (child as MarkupSlide).viewport as unknown as Mobject);
+    // 10 less three gaps and the box: the short text keeps its own width, the tiles share the rest.
+    const part = (10 - 1.5 - 2 - element(root, 'hi').getWidth()) / 2;
+    expect(a.getWidth()).toBeCloseTo(part, 9);
+    expect(b.getWidth()).toBeCloseTo(part, 9);
+    expect(b.getRight()[0] - element(root, 'box').getLeft()[0]).toBeCloseTo(10, 9);
+    // Paragraphs wrap at their parts; a row that fits is left as it was.
+    const words = 'one two three four five six seven eight nine ten eleven twelve';
+    const texts = await built(`::: slide {#s}\n::: stack {direction=right width=10 gap=1 x=3 y=1.5}\n${words} {#p}\n\n${words} {#q}\n:::\n\n::: stack {direction=right gap=1 x=3 y=6}\nshort {#u}\n\nwords {#v}\n:::\n:::`);
+    expect(element(texts, 'p').getWidth()).toBeLessThanOrEqual(4.5 + 1e-9);
+    expect(element(texts, 'q').getRight()[0] - element(texts, 'p').getLeft()[0]).toBeLessThanOrEqual(10 + 1e-9);
+    expect(left(element(texts, 'v')) - element(texts, 'u').getRight()[0]).toBeCloseTo(1, 9);
+  });
 });
 
 describe('columns', () => {
