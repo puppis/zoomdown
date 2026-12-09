@@ -17,9 +17,10 @@ description: Keyboard and pointer controls, the pen and its pressure styles, the
 | ⌘⇧Z / Ctrl+Shift+Z / Ctrl+Y | redo a stroke |
 | Delete, Backspace | clear all strokes on this slide |
 | D | drawing on or off: while on, a plain drag draws and the pointer shows the pen in its color |
-| 1 … 4 | pen color (Default, Red, Blue, Green): drawing on in that color, or off again when it is the color in use |
-| L | switch the pointer tool between spotlight and laser |
+| 1 … 5 | pen color (Default, Red, Blue, Green, Yellow): drawing on in that color, or off again when it is the color in use |
+| L | switch the pointer tool between laser and spotlight |
 | W | show or hide the whiteboard; while it is shown the arrows scroll it (their own entries in the settings) |
+| ⌘S / Ctrl+S | save the whiteboard beside the deck, which brings it back when the deck opens again ([The whiteboard](#the-whiteboard)) |
 | C | camera: in a corner, then full frame, then off |
 | S | film the screen for the time spent in another application, or stop; the browser asks which screen the first time, and once shared the screen is filmed by itself whenever you leave the deck |
 | R | record the talk (a new one, or continuing a saved one), or stop recording |
@@ -45,8 +46,8 @@ screen is filmed.
 
 The gear button (or the `,` key) opens the settings dialog: six categories listed on the left, one shown at a time (the arrow keys move along the list, and the dialog reopens on the category last looked at):
 
-- **Pointer**: the tool shown by the pointer gesture (spotlight or laser) and the five gestures: the
-  pen, the spotlight/highlighter, click-to-advance, the click that opens an element's source in the
+- **Pointer**: the tool shown by the pointer gesture (laser or spotlight), how long the marks drawn
+  with it stay, and the five gestures: the pen, the laser/spotlight with its marks, click-to-advance, the click that opens an element's source in the
   editor (⇧⌘ + click by default, Shift + Ctrl + click on Windows and Linux) and [measuring](#measuring) (Control held). "Set gesture" records
   one: hold the keys you want, any of Shift, Control, Alt and ⌘/Win together, and click. The button
   you click with counts for the two click gestures, so they can be a middle or a right click, with
@@ -104,14 +105,17 @@ With the default gestures:
   and links and live pages under the pointer are inert, so that a stroke can cross them; while
   off, the mouse only clicks and follows links, so that nothing is drawn by accident. Showing the
   whiteboard turns drawing on for as long as it is shown, and hiding it brings back what was before.
-  The four colors in the footer (Default, which is the deck's text color, Red, Blue and Green)
-  are toggle buttons for drawing: a color turns drawing on in that color, another color changes
-  it, and the color in use, shown pressed with a pencil on it, turns drawing off again. The keys
-  `1` to `4` do the same, which is how the color is changed in fullscreen. The tip size is in the
+  The five colors in the footer (Default, which is the deck's text color, Red, Blue, Green and
+  Yellow) are toggle buttons for drawing: a color turns drawing on in that color, another color
+  changes it, and the color in use, shown pressed with a pencil on it, turns drawing off again. The
+  keys `1` to `5` do the same, which is how the color is changed in fullscreen. The tip size is in the
   Pen section of the settings. A stylus always draws, whatever the drawing switch says.
-- Hold **Shift** for a spotlight that follows the pointer, or a red laser dot: the `L` key (or the
+- Hold **Shift** for a red laser dot that follows the pointer, or a spotlight: the `L` key (or the
   Pointer setting) switches between the two. Shift + scroll resizes either; **Shift + drag** draws a
-  highlighter stroke.
+  mark. The marks stay while Shift is held, however many you draw, and fade out together three
+  seconds after it is released; holding Shift again before then keeps them, with the new ones.
+  The Pointer section of the settings sets that time (from one to ten seconds), or keeps the marks
+  as pen strokes are kept. A mark that has faded is gone for good: undo does not bring it back.
 - A click never moves between stops unless you ask for it: the "Click: next stop" gesture is
   off by default, and recording one in the settings (a key + click, or another mouse button) makes
   it behave like the `→` key.
@@ -177,8 +181,15 @@ fingers drag it. Space still moves the presentation underneath, so `W` again ret
 where you left them.
 
 The whiteboard keeps its content while you move through the deck, and its undo, redo and clear are
-its own: nothing done there touches the strokes on slides. Its content lasts until the page is
-reloaded.
+its own: nothing done there touches the strokes on slides.
+
+**Saving it.** ⌘S (Ctrl+S on Windows and Linux) saves the whiteboard beside the deck, in a file
+named after it (`slides.whiteboard.json` for `slides.zd`), with the place it was scrolled to; marks
+of the pointer gesture still waiting to fade are left out. When the deck opens again, the
+whiteboard saved beside it comes back (a notice says so), as if it had just been drawn: undo takes
+its strokes back one by one, a finger erases them, and a paired tablet gets them too. Saving again
+replaces the file, and saving an empty whiteboard removes it. Saving and reading the file take the
+preview server (`zoomdown serve`, or the desktop app), which writes it without reloading the deck.
 
 ## A tablet as a drawing pad
 
@@ -301,8 +312,8 @@ in view while you are away from the deck.
 **Record** in the footer, or `R`, records the talk (a dialog first says what will be kept and where it goes, and offers to continue a saved talk instead of starting a new one): your voice through the microphone, the
 camera while it is on (see [The camera](#the-camera); recording never turns it on by itself),
 and everything you do on the deck, each on the same clock: the stops you move through and how
-(played forwards, backwards or jumped to), every pen and highlighter stroke as it is drawn, undo
-and clear, the whiteboard with its scrolling, the laser or spotlight while it is shown, the
+(played forwards, backwards or jumped to), every pen and highlighter stroke as it is drawn (and
+the strokes already there when the recording starts), undo and clear, the whiteboard with its scrolling, the laser or spotlight while it is shown, the
 playback speed and the camera switches. The slides themselves are not filmed. When the browser
 is not allowed the microphone, the talk is recorded all the same, without your voice: a silent
 track takes the microphone's place, so the camera, the filmed screen and the computer's sound are

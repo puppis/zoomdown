@@ -16,6 +16,8 @@ const ERASE_REACH_PX = 12;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const HIGHLIGHTER_COLOR = '#ffdf00';
 const BOARD_STEP = 0.25;
+/** How long an expired mark takes to fade out. */
+const MARK_FADE_MS = 600;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Record<string, string> = {}, ...children: Array<Node | string>): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -60,6 +62,12 @@ class Pad {
   private connected = false;
   /** Let in by the presenter (trusted, or by the pairing code); before that the pictures are not shown. */
   private admitted = false;
+  /**
+   * The presenter's page that let this tablet in. Another page presenting in the same browser (a
+   * second window or tab) hears the tablet too and, not knowing it, answers that it is not allowed:
+   * the tablet follows the page that let it in, and nothing the other says.
+   */
+  private presenter: string | null = null;
   private readonly device: PadDevice = padDevice();
 
   constructor(room: string, private readonly code?: string) {
@@ -118,7 +126,7 @@ class Pad {
     this.installPointer();
     this.layout();
     window.addEventListener('resize', () => this.layout());
-    this.link.on((message) => this.onMessage(message));
+    this.link.on((message, from) => this.onMessage(message, from));
     this.hello();
     // Coming back from another application, say hello again, in case the socket was lost meanwhile; leaving, say goodbye.
     window.addEventListener('pageshow', (event) => {
@@ -141,6 +149,7 @@ class Pad {
         return;
       }
       this.connected = false;
+      this.presenter = null;
       this.blank('Connection lost', 'The connection to the presenter is lost. Plug the cable back in (or join the network again), then open the new address on this tablet: scan the pairing code the computer offers, or the one in its Settings ▸ Tablet ▸ Show the pairing code.');
     });
   }
@@ -222,14 +231,17 @@ class Pad {
 
   // --- messages -------------------------------------------------------
 
-  private onMessage(message: PadMessage): void {
+  private onMessage(message: PadMessage, from: string): void {
+    // Once let in, the tablet shows and draws what its own presenter sends, not another page's.
+    const other = this.admitted && this.presenter !== null && from !== this.presenter;
     switch (message.type) {
       case 'hello':
         if (message.role === 'presenter') this.hello();
         break;
       case 'admit':
-        if (message.to !== this.device.id) break;
+        if (message.to !== this.device.id || (other && !message.ok)) break;
         this.admitted = message.ok;
+        this.presenter = message.ok ? from : null;
         if (!message.ok) {
           this.connected = false;
           this.blank('Waiting to be allowed', `Waiting for the presenter to allow this ${this.device.name}: a prompt on the deck asks, once or for good; the settings (Tablet) list it too.`);
@@ -238,7 +250,7 @@ class Pad {
         }
         break;
       case 'state':
-        if (!this.admitted) break;
+        if (!this.admitted || other) break;
         this.connected = true;
         this.status.textContent = 'Connected';
         this.waiting.hidden = true;
@@ -255,15 +267,15 @@ class Pad {
         this.setNotes(message.notes ?? '');
         break;
       case 'frame':
-        if (!this.admitted) break;
+        if (!this.admitted || other) break;
         this.image.src = message.image;
         this.image.hidden = false;
         break;
       case 'board':
-        if (this.admitted) this.applyBoard(message.on, message.pan);
+        if (this.admitted && !other) this.applyBoard(message.on, message.pan);
         break;
       case 'ink':
-        if (this.admitted) this.applyInk(message.surface, message);
+        if (this.admitted && !other) this.applyInk(message.surface, message);
         break;
       case 'hover':
       case 'bye':
@@ -284,7 +296,20 @@ class Pad {
       case 'undo': target.undo(); break;
       case 'redo': target.redo(); break;
       case 'clear': target.clear(); break;
-      case 'replace': target.replace(op.strokes); break;
+      case 'replace': {
+        // The presenter sends all its strokes when it lets the tablet in again: the stroke being
+        // drawn here stays open, with the samples drawn so far, so that the pencil does not stop.
+        const live = this.live?.surface === surface ? target.strokes.find((stroke) => stroke.id === this.live?.id) : undefined;
+        if (!live) {
+          target.replace(op.strokes);
+          break;
+        }
+        const own = { ...live, samples: [...live.samples] };
+        const strokes = op.strokes.some((stroke) => stroke.id === own.id) ? op.strokes.map((stroke) => (stroke.id === own.id ? own : stroke)) : [...op.strokes, own];
+        target.replace(strokes, own.id);
+        break;
+      }
+      case 'expire': target.expire(op.ids, MARK_FADE_MS); break;
     }
   }
 

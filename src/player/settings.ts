@@ -70,7 +70,7 @@ export function sanitizeRecording(value: unknown): RecordingSettings {
 export type ActionName =
   | 'next' | 'previous' | 'home' | 'replay' | 'fullscreen' | 'outline' | 'undo' | 'redo' | 'clear' | 'settings' | 'exit' | 'pointer' | 'whiteboard'
   | 'edit' | 'camera' | 'screen' | 'record' | 'print' | 'export' | 'draw'
-  | 'color1' | 'color2' | 'color3' | 'color4'
+  | 'color1' | 'color2' | 'color3' | 'color4' | 'color5' | 'saveBoard'
   | 'boardLeft' | 'boardRight' | 'boardUp' | 'boardDown'
   | 'playPause' | 'seekBack' | 'seekForward' | 'playStart' | 'closePlayback';
 
@@ -107,8 +107,10 @@ export const ACTIONS: ActionInfo[] = [
   { name: 'color2', label: 'Pen color 2, Red: drawing on in it, or off when it is the color in use', group: 'deck' },
   { name: 'color3', label: 'Pen color 3, Blue: drawing on in it, or off when it is the color in use', group: 'deck' },
   { name: 'color4', label: 'Pen color 4, Green: drawing on in it, or off when it is the color in use', group: 'deck' },
-  { name: 'pointer', label: 'Switch between spotlight and laser', group: 'deck' },
+  { name: 'color5', label: 'Pen color 5, Yellow: drawing on in it, or off when it is the color in use', group: 'deck' },
+  { name: 'pointer', label: 'Switch between laser and spotlight', group: 'deck' },
   { name: 'whiteboard', label: 'Show or hide the whiteboard', group: 'deck' },
+  { name: 'saveBoard', label: 'Save the whiteboard beside the deck, which brings it back when the deck opens again (preview server)', group: 'deck' },
   { name: 'camera', label: 'Camera: in a corner, then full frame, then off', group: 'deck' },
   { name: 'screen', label: 'Film the screen for the time spent in another application, or stop; the browser asks which screen the first time', group: 'deck' },
   { name: 'record', label: 'Record the talk (a new one, or continuing a saved one), or stop recording', group: 'deck' },
@@ -142,8 +144,8 @@ export const FEATURES: readonly Feature[] = ['outline', 'pen', 'whiteboard', 'ca
 /** The feature an action belongs to, or null for the actions that are always available. */
 export function featureOf(action: ActionName): Feature | null {
   switch (action) {
-    case 'undo': case 'redo': case 'clear': case 'draw': case 'color1': case 'color2': case 'color3': case 'color4': return 'pen';
-    case 'whiteboard': case 'boardLeft': case 'boardRight': case 'boardUp': case 'boardDown': return 'whiteboard';
+    case 'undo': case 'redo': case 'clear': case 'draw': case 'color1': case 'color2': case 'color3': case 'color4': case 'color5': return 'pen';
+    case 'whiteboard': case 'saveBoard': case 'boardLeft': case 'boardRight': case 'boardUp': case 'boardDown': return 'whiteboard';
     case 'camera': return 'camera';
     case 'screen': return 'screen';
     case 'record': return 'record';
@@ -174,6 +176,7 @@ export const DEFAULT_BINDINGS: Record<ActionName, string[]> = {
   color2: ['2'],
   color3: ['3'],
   color4: ['4'],
+  color5: ['5'],
   boardLeft: ['ArrowLeft'],
   boardRight: ['ArrowRight'],
   boardUp: ['ArrowUp'],
@@ -185,6 +188,7 @@ export const DEFAULT_BINDINGS: Record<ActionName, string[]> = {
   closePlayback: ['Escape'],
   pointer: ['l'],
   whiteboard: ['w'],
+  saveBoard: ['Meta+s', 'Control+s'],
   camera: ['c'],
   screen: ['s'],
   record: ['r'],
@@ -209,7 +213,7 @@ export interface PointerActionInfo {
 
 export const POINTER_ACTIONS: PointerActionInfo[] = [
   { name: 'pen', label: 'Pen: drag to draw', kind: 'drag' },
-  { name: 'pointer', label: 'Spotlight or laser while held; drag to highlight', kind: 'hold' },
+  { name: 'pointer', label: 'Laser or spotlight while held; drag to mark (the marks fade once it is released, as the settings say)', kind: 'hold' },
   { name: 'advance', label: 'Click: next stop (off unless you set a gesture)', kind: 'click' },
   { name: 'edit', label: 'Click: open the source of the element in the editor (preview server)', kind: 'click' },
   { name: 'measure', label: 'Coordinates in the slide while held; drag to measure a rectangle', kind: 'hold' },
@@ -300,6 +304,13 @@ export function sanitizePads(value: unknown): PadSettings {
   return result;
 }
 
+/**
+ * How long the marks drawn with the pointer gesture stay once it is released, in seconds; null
+ * keeps them, as pen strokes are kept.
+ */
+export const MARK_FADES: ReadonlyArray<number | null> = [1, 2, 3, 5, 10, null];
+export const DEFAULT_MARK_FADE = 3;
+
 /** The pen tip sizes offered, in screen pixels. */
 export const TIP_SIZES: readonly number[] = [1, 3, 6, 10];
 export const DEFAULT_TIP_SIZE = 3;
@@ -309,6 +320,8 @@ export interface PlayerSettings {
   pointer: PointerBindings;
   /** The tool shown while the pointer gesture is held. */
   pointerMode: PointerMode;
+  /** Seconds the marks drawn with the pointer gesture stay once it is released; null keeps them. */
+  markFade: number | null;
   /** null keeps the deck's own setting. */
   reversePlayback: boolean | null;
   /** How pressure and motion shape pen strokes. */
@@ -324,6 +337,12 @@ export interface PlayerSettings {
 }
 
 const STORAGE_KEY = 'zoomdown:settings';
+/**
+ * The version of the saved settings. Settings saved before version 2 kept the spotlight as the
+ * default tool of the pointer gesture, which the laser has been since: a spotlight saved then
+ * follows the new default.
+ */
+const SETTINGS_VERSION = 2;
 const MODIFIERS = ['Control', 'Alt', 'Meta', 'Shift'];
 
 /** Normalize a key event to a binding string such as `Meta+Shift+z` or `ArrowRight`. */
@@ -412,7 +431,8 @@ export function defaultSettings(): PlayerSettings {
     bindings: Object.fromEntries(Object.entries(DEFAULT_BINDINGS).map(([k, v]) => [k, [...v]])) as PlayerSettings['bindings'],
     rendering: { ...DEFAULT_RENDERING },
     pointer: { ...DEFAULT_POINTER_BINDINGS },
-    pointerMode: 'spotlight',
+    pointerMode: 'laser',
+    markFade: DEFAULT_MARK_FADE,
     reversePlayback: null,
     pen: { ...DEFAULT_PEN_STYLE },
     tipSize: DEFAULT_TIP_SIZE,
@@ -448,7 +468,9 @@ export function loadSettings(): PlayerSettings {
         if (POINTER_ACTIONS.some((other) => other.name !== action.name && other.name in (saved.pointer as object) && settings.pointer[other.name] === own)) settings.pointer[action.name] = null;
       }
     }
-    if (saved?.pointerMode === 'spotlight' || saved?.pointerMode === 'laser') settings.pointerMode = saved.pointerMode;
+    const version = typeof (saved as { version?: unknown } | null)?.version === 'number' ? (saved as { version: number }).version : 1;
+    if (saved?.pointerMode === 'laser' || (saved?.pointerMode === 'spotlight' && version >= SETTINGS_VERSION)) settings.pointerMode = saved.pointerMode;
+    if (saved && 'markFade' in saved && MARK_FADES.includes(saved.markFade as number | null)) settings.markFade = saved.markFade as number | null;
     if (typeof saved?.reversePlayback === 'boolean') settings.reversePlayback = saved.reversePlayback;
     if (saved?.pen) settings.pen = sanitizePenStyle(saved.pen);
     if (typeof saved?.tipSize === 'number' && TIP_SIZES.includes(saved.tipSize)) settings.tipSize = saved.tipSize;
@@ -463,7 +485,7 @@ export function loadSettings(): PlayerSettings {
 
 export function saveSettings(settings: PlayerSettings): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings, version: SETTINGS_VERSION }));
   } catch {
     /* storage unavailable */
   }

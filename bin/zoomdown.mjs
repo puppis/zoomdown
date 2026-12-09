@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { allowedHosts, lanAddresses, padRelay } from './relay.mjs';
 import { EDITOR_PRESETS, editorSync, previewsFor, requestJump } from './sync.mjs';
 import { FOLDER as RECORDINGS, isRecordingFile, recordingStore, writeIndex } from './recordings.mjs';
+import { boardStore, isBoardFile } from './whiteboard.mjs';
 import { renderStore } from './render.mjs';
 import { exportStore, exportWriting } from './export.mjs';
 import { extractBundle, isJournal } from './bundle.mjs';
@@ -349,11 +350,11 @@ export async function startPreview(options) {
       }
       const onChange = (file) => {
         const inside = loaded ? loaded.concerns(file) : watchRoots.some((root) => file === root || file.startsWith(root + sep));
-        // Recordings are written by the player itself; a reload would interrupt the talk being saved,
-        // as it would an export the player is writing into a folder that may lie inside the deck's.
-        // The deck, and the files it extends, reload wherever they are kept.
+        // Recordings and the whiteboard are written by the player itself; a reload would interrupt the
+        // talk being saved, as it would an export the player is writing into a folder that may lie
+        // inside the deck's. The deck, and the files it extends, reload wherever they are kept.
         const own = file === deckPath || (loaded?.base.has(file) ?? false);
-        if (!inside || (!own && (ignoredByPreview(file, watched) || isRecordingFile(file))) || exportWriting()) return;
+        if (!inside || (!own && (ignoredByPreview(file, watched) || isRecordingFile(file) || isBoardFile(file))) || exportWriting()) return;
         console.log(`[${new Date().toLocaleTimeString()}] ${relative(deckDir, file) || file} changed; reloading`);
         void loaded?.reset();
         server.ws.send({ type: 'full-reload' });
@@ -370,7 +371,7 @@ export async function startPreview(options) {
     ...(options.cacheDir ? { cacheDir: options.cacheDir } : {}),
     resolve: { alias: optionalStubs },
     optimizeDeps: { entries: ['index.html'] },
-    plugins: [resolveDeps, dropEngineMuxers, reloadPlugin, padRelay(), editorSync({ editor: options.editor, roots: watchRoots, deck: deckPath }), recordingStore({ roots: watchRoots }), renderStore({ roots: watchRoots, openPage: options.openRenderPage ?? null }), exportStore({ roots: watchRoots, build: buildDeck })],
+    plugins: [resolveDeps, dropEngineMuxers, reloadPlugin, padRelay(), editorSync({ editor: options.editor, roots: watchRoots, deck: deckPath }), recordingStore({ roots: watchRoots }), boardStore({ roots: watchRoots }), renderStore({ roots: watchRoots, openPage: options.openRenderPage ?? null }), exportStore({ roots: watchRoots, build: buildDeck })],
     // Bind the IPv4 loopback explicitly: "localhost" may resolve to ::1 only, which would leave
     // the printed 127.0.0.1 address refusing connections. Without --port, a busy 8000 falls
     // through to the next free port instead of failing, so a second preview can always start.

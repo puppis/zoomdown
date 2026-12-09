@@ -28,6 +28,8 @@ export interface InkStroke {
   /** True when the samples carry real pressure; otherwise width follows speed when the style asks for it. */
   pressure: boolean;
   samples: InkSample[];
+  /** A mark of the pointer gesture, which fades a while after the gesture is released and leaves the history then. */
+  transient?: boolean;
 }
 
 export type PenPreset = 'ballpoint' | 'fountain' | 'marker' | 'brush' | 'custom';
@@ -204,6 +206,8 @@ export class InkSurface {
   private readonly _dirty = new Set<string>();
   private _frame: number | null = null;
   private _pan = { x: 0, y: 0 };
+  /** Paths of expired strokes still fading out, with the timers that remove them. */
+  private readonly _fading = new Map<SVGPathElement, ReturnType<typeof setTimeout>>();
 
   constructor(parent: SVGElement, private readonly style: () => PenStyle, className = 'ink') {
     this.group = document.createElementNS(SVG_NS, 'g');
@@ -302,6 +306,46 @@ export class InkSurface {
     return removed.stroke;
   }
 
+  /**
+   * Take strokes out for good (marks whose time is over): they go from the drawing, fading out
+   * over `fade` ms, and from the history, so that undo and redo never bring them back. Returns
+   * the IDs found, on the surface or in its history.
+   */
+  expire(ids: Iterable<string>, fade = 0): string[] {
+    const gone = new Set(ids);
+    const found = new Set<string>();
+    for (const id of gone) {
+      const entry = this._entries.get(id);
+      if (!entry) continue;
+      found.add(id);
+      this._entries.delete(id);
+      this._order.splice(this._order.indexOf(id), 1);
+      this._dirty.delete(id);
+      if (fade <= 0 || typeof setTimeout !== 'function') {
+        entry.path.remove();
+        continue;
+      }
+      const path = entry.path;
+      path.classList.add('fading');
+      path.style.transition = `opacity ${fade}ms ease`;
+      // The style is computed between setting the transition and the opacity, or nothing would be animated.
+      void path.getBoundingClientRect?.();
+      path.style.opacity = '0';
+      this._fading.set(path, setTimeout(() => {
+        this._fading.delete(path);
+        path.remove();
+      }, fade));
+    }
+    const kept = (action: Action) => {
+      if (!gone.has(action.stroke.id)) return true;
+      found.add(action.stroke.id);
+      return false;
+    };
+    this._done = this._done.filter(kept);
+    this._undone = this._undone.filter(kept);
+    return [...found];
+  }
+
   /** The topmost stroke whose path passes within `tolerance` of a surface point, if any. */
   strokeAt(x: number, y: number, tolerance: number): string | null {
     for (let i = this._order.length - 1; i >= 0; i--) {
@@ -366,18 +410,26 @@ export class InkSurface {
     return dropped;
   }
 
-  /** Replace the whole content (the state received from another device). */
-  replace(strokes: InkStroke[]): void {
+  /**
+   * Replace the whole content (the state received from another device). The stroke `open`, being
+   * drawn here, is kept open, so that the pen goes on drawing it.
+   */
+  replace(strokes: InkStroke[], open: string | null = null): void {
     this.reset();
     for (const stroke of strokes) {
       this.begin(stroke);
-      this.end(stroke.id);
+      if (stroke.id !== open) this.end(stroke.id);
     }
   }
 
   /** Forget everything, including the history. */
   reset(): void {
     for (const entry of this._entries.values()) entry.path.remove();
+    for (const [path, timer] of this._fading) {
+      clearTimeout(timer);
+      path.remove();
+    }
+    this._fading.clear();
     this._entries.clear();
     this._order = [];
     this._done = [];

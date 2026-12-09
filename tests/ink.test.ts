@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PEN_STYLE, InkSurface, PEN_PRESETS, newStrokeId, outlinePath, resample, sanitizePenStyle, strokeOutline, type InkStroke } from '../src/player/ink';
 import { padUrl } from '../src/player/pad';
 import { lanAddresses, listensOnLan } from '../bin/relay.mjs';
@@ -150,6 +150,59 @@ describe('ink surfaces', () => {
     expect(surface.undo()?.id).toBe('b');
     expect(surface.undo()?.id).toBe('c');
     expect(surface.strokes.map((s) => s.id)).toEqual(['a', 'b']);
+  });
+
+  it('expires marks for good: gone from the drawing and from the history, so that undo and redo skip them', () => {
+    const surface = new InkSurface(svg(), style);
+    for (const id of ['a', 'm1', 'b', 'm2']) {
+      surface.begin({ ...stroke(id, [[0, 0], [10, 0]]), ...(id.startsWith('m') ? { transient: true } : {}) });
+      surface.end(id);
+    }
+    // A mark erased (by a clear, say) leaves the history too, so that undoing the clear does not bring it back.
+    surface.erase('m2');
+    expect(surface.expire(['m1', 'm2', 'nowhere']).sort()).toEqual(['m1', 'm2']);
+    expect(surface.strokes.map((s) => s.id)).toEqual(['a', 'b']);
+    expect(surface.group.querySelectorAll('path').length).toBe(2);
+    expect(surface.undo()?.id).toBe('b');
+    expect(surface.undo()?.id).toBe('a');
+    expect(surface.undo()).toBeNull();
+    expect(surface.redo()?.id).toBe('a');
+    expect(surface.redo()?.id).toBe('b');
+    expect(surface.redo()).toBeNull();
+    expect(surface.expire(['m1'])).toEqual([]);
+  });
+
+  it('fades an expired mark out before its path goes, and a reset takes the fading paths at once', () => {
+    vi.useFakeTimers();
+    try {
+      const surface = new InkSurface(svg(), style);
+      surface.begin(stroke('m', [[0, 0], [10, 0]]));
+      surface.end('m');
+      surface.expire(['m'], 600);
+      const path = surface.group.querySelector('path') as SVGPathElement;
+      expect(path.classList.contains('fading')).toBe(true);
+      expect(path.style.opacity).toBe('0');
+      expect(surface.strokes).toEqual([]);
+      vi.advanceTimersByTime(600);
+      expect(surface.group.querySelector('path')).toBeNull();
+      surface.begin(stroke('n', [[0, 0], [10, 0]]));
+      surface.expire(['n'], 600);
+      surface.reset();
+      expect(surface.group.querySelector('path')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the stroke being drawn open when the whole content is replaced, so that the pen goes on', () => {
+    const surface = new InkSurface(svg(), style);
+    surface.replace([stroke('done', [[0, 0], [5, 0]]), stroke('live', [[0, 10], [5, 10]])], 'live');
+    surface.extend('live', [{ x: 9, y: 10, p: 0.5 }]);
+    surface.extend('done', [{ x: 9, y: 0, p: 0.5 }]);
+    expect(surface.strokes.map((s) => s.samples.length)).toEqual([2, 3]);
+    // The strokes received join the history, as if drawn here.
+    expect(surface.undo()?.id).toBe('live');
+    expect(surface.undo()?.id).toBe('done');
   });
 });
 

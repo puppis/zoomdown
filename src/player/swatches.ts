@@ -3,7 +3,7 @@
  * ("Default") and shows that color, with an inner ring to tell it from a plain black or white.
  */
 export const PEN_COLORS: ReadonlyArray<readonly [string, string]> = [
-  ['foreground', 'Default'], ['#EF4444', 'Red'], ['#3B82F6', 'Blue'], ['#22C55E', 'Green'],
+  ['foreground', 'Default'], ['#EF4444', 'Red'], ['#3B82F6', 'Blue'], ['#22C55E', 'Green'], ['#EAB308', 'Yellow'],
 ];
 
 export interface SwatchesOptions {

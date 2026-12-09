@@ -17,8 +17,33 @@ describe('player settings', () => {
     expect(pointerActionFor(settings, 'Shift+Alt')).toBeNull();
     expect(settings.pointer.advance).toBeNull();
     expect(pointerActionFor(settings, 'Control')).toBe('measure');
-    expect(settings.pointerMode).toBe('spotlight');
+    expect(settings.pointerMode).toBe('laser');
+    expect(settings.markFade).toBe(3);
     expect(settings.bindings.pointer).toEqual(['l']);
+  });
+
+  it('turns the spotlight saved by earlier versions, their default, into the laser, and keeps a spotlight chosen since', () => {
+    localStorage.setItem('zoomdown:settings', JSON.stringify({ pointerMode: 'spotlight' }));
+    expect(loadSettings().pointerMode).toBe('laser');
+    const settings = defaultSettings();
+    settings.pointerMode = 'spotlight';
+    settings.markFade = null;
+    saveSettings(settings);
+    const loaded = loadSettings();
+    expect(loaded.pointerMode).toBe('spotlight');
+    expect(loaded.markFade).toBeNull();
+    localStorage.setItem('zoomdown:settings', JSON.stringify({ version: 2, markFade: 7 }));
+    expect(loadSettings().markFade).toBe(3);
+  });
+
+  it('has a key for the fifth pen color and saves the whiteboard with the usual save keys, which settings saved before keep', () => {
+    localStorage.setItem('zoomdown:settings', JSON.stringify({ bindings: { color4: ['4'], screen: ['s'] } }));
+    const loaded = loadSettings();
+    expect(actionFor(loaded, '5')).toBe('color5');
+    expect(actionFor(loaded, 'Meta+s')).toBe('saveBoard');
+    expect(actionFor(loaded, 'Control+s')).toBe('saveBoard');
+    expect(actionFor(loaded, 's')).toBe('screen');
+    expect(ACTIONS.some((action) => action.name === 'saveBoard')).toBe(true);
   });
 
   it('resolves a key within the groups asked for, the first group first, so that the arrows serve the deck, the whiteboard and a playback', () => {
@@ -124,7 +149,7 @@ describe('player settings', () => {
     localStorage.setItem('zoomdown:settings', JSON.stringify({ pointer: { pen: 'Hyper' }, pointerMode: 'torch' }));
     const fallback = loadSettings();
     expect(fallback.pointer.pen).toBe('');
-    expect(fallback.pointerMode).toBe('spotlight');
+    expect(fallback.pointerMode).toBe('laser');
   });
 });
 

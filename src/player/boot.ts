@@ -178,6 +178,8 @@ export async function runDeck(definition: DeckDefinition | ResolvedDeck, options
   ui.bind(player, stage, navigation);
   // Under the preview or development server a tablet can pair with this page (settings, Tablet).
   if (useLocation && padLinkAvailable()) ui.connectPad(new PadLink(padRoom()));
+  // There too, a whiteboard saved beside the deck comes back.
+  if (useLocation) void ui.restoreBoard();
   // There, the editor and the player also follow each other: a line's stop, a stop's (or an element's) line.
   if (useLocation && editorSyncAvailable()) {
     const sync = new EditorSync(navigation, player);

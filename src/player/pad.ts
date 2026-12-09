@@ -18,7 +18,9 @@ export type InkOp =
   | { op: 'undo' }
   | { op: 'redo' }
   | { op: 'clear' }
-  | { op: 'replace'; strokes: InkStroke[] };
+  | { op: 'replace'; strokes: InkStroke[] }
+  /** Marks of the pointer gesture whose time is over: gone from the drawing and its history. */
+  | { op: 'expire'; ids: string[] };
 
 export type PadRole = 'presenter' | 'pad';
 

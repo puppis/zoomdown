@@ -9,7 +9,7 @@ import type { Player } from './player';
 import type { Stage } from './stage';
 import playerCss from './player.css?inline';
 import {
-  ACTIONS, ACTION_GROUPS, CORNERS, DEFAULT_POINTER_BINDINGS, DEFAULT_RECORDING, DEFAULT_TIP_SIZE, PIP_SIZES, POINTER_ACTIONS, TIP_SIZES,
+  ACTIONS, ACTION_GROUPS, CORNERS, DEFAULT_POINTER_BINDINGS, DEFAULT_RECORDING, DEFAULT_TIP_SIZE, MARK_FADES, PIP_SIZES, POINTER_ACTIONS, TIP_SIZES,
   type ActionInfo, type ActionName, type Feature, type PlayerSettings, type PointerAction, type PointerActionInfo, type PointerMode,
   IS_MAC, actionFor, defaultSettings, describeCombo, describeGesture, describeModifiers, enabledFeatures, featureOf, gestureOf, keyCombo, loadSettings, modifierCombo, pointerActionFor, saveSettings, validGesture,
 } from './settings';
@@ -31,6 +31,7 @@ import {
 } from './webpage';
 import { deleteRecording, describeMedia, download, listRecordings, loadTimeline, mediaFileName, mediaSource, recordingStoreAvailable, RecordingSession, recordingUrl, saveFile, type RecordingEntry } from './store';
 import { awayFromDeck } from './away';
+import { boardStoreAvailable, loadBoard, saveBoard } from './board';
 import { displayWidth, frameAspect, frameSize, renderPageUrl, renderPlan, RenderSession, renderStatus, renderTalk, requestRender, VIDEO_HEIGHTS, type AspectChoice, type RenderStatus } from './render';
 import { appendPart, aspectName, formatTime, inCameraLane, presentedAspect, recordingName, stopRef, structureHash, timeOfStop, type Corner, type MediaLane, type PointerKind, type Timeline, type TimelineEvent, type TimelineMedia, type UntimedEvent } from './timeline';
 
@@ -49,6 +50,8 @@ interface PadEntry {
 const ERASE_REACH_PX = 12;
 
 const HIGHLIGHTER_COLOR = '#ffdf00';
+/** How long a mark of the pointer gesture takes to fade out once its time is over. */
+const MARK_FADE_MS = 600;
 /** Fraction of the whiteboard viewport one arrow press scrolls. */
 const BOARD_STEP = 0.25;
 
@@ -202,6 +205,10 @@ export class PlayerUI {
   /** The stroke being drawn: its surface, pointer, and the samples not yet sent to the other device. */
   private _live: { id: string; tool: InkTool; surface: InkSurfaceName; pointerId: number; pending: InkSample[]; frame: number | null; pressure: boolean; announce: boolean } | null = null;
   private _highlightedSlide: number | null = null;
+  /** Marks drawn with the pointer gesture that fade once it is released, by surface. */
+  private _marks: Array<{ surface: InkSurfaceName; id: string }> = [];
+  /** The countdown to fading the marks, running while the pointer gesture is released. */
+  private _markTimer: ReturnType<typeof setTimeout> | null = null;
   private _boardOn = false;
   private _boardPan = { x: 0, y: 0 };
   private _boardTarget = { x: 0, y: 0 };
@@ -625,9 +632,9 @@ export class PlayerUI {
     const keys = (action: ActionName) => this._settings.bindings[action].map(describeCombo).join(' / ') || '—';
     const { pen, pointer, advance, edit, measure } = this._settings.pointer;
     const gestures = [
-      pen === null ? null : `${describeGesture(pen, 'drag')}: draw with the pen while drawing is on (${keys('draw')} toggles it, the whiteboard turns it on; ${keys('color1')}–${keys('color4')} are the colors, which turn it on, and off again for the color in use; a stylus always draws)`,
-      pointer === null ? null : `${describeGesture(pointer, 'hold')}: spotlight or laser (${keys('pointer')} switches)`,
-      pointer === null ? null : `${describeGesture(pointer, 'drag')}: highlight · ${pointer ? describeGesture(pointer, 'scroll') : 'scroll'}: resize`,
+      pen === null ? null : `${describeGesture(pen, 'drag')}: draw with the pen while drawing is on (${keys('draw')} toggles it, the whiteboard turns it on; ${keys('color1')}–${keys('color5')} are the colors, which turn it on, and off again for the color in use; a stylus always draws)`,
+      pointer === null ? null : `${describeGesture(pointer, 'hold')}: laser or spotlight (${keys('pointer')} switches)`,
+      pointer === null ? null : `${describeGesture(pointer, 'drag')}: mark${this._settings.markFade === null ? '' : `, fading ${this._settings.markFade} s after it is released`} · ${pointer ? describeGesture(pointer, 'scroll') : 'scroll'}: resize`,
       advance === null ? null : `${describeGesture(advance, 'click')}: next stop`,
       edit === null || !this._editSource ? null : `${describeGesture(edit, 'click')}: open the element's source in the editor`,
       measure === null ? null : `${describeGesture(measure, 'hold')}: coordinates in the slide · ${describeGesture(measure, 'drag')}: measure a rectangle`,
@@ -637,7 +644,7 @@ export class PlayerUI {
       `${keys('fullscreen')}: fullscreen`, `${keys('exit')}: normal view`, `${keys('outline')}: toggle outline`,
       ...gestures,
       `${keys('undo')}: undo stroke`, `${keys('redo')}: redo stroke`, `${keys('clear')}: clear strokes`,
-      `${keys('whiteboard')}: whiteboard (${(['boardLeft', 'boardRight', 'boardUp', 'boardDown'] as const).map(keys).join(' ')}, scrolling or two fingers move it)`,
+      `${keys('whiteboard')}: whiteboard (${(['boardLeft', 'boardRight', 'boardUp', 'boardDown'] as const).map(keys).join(' ')}, scrolling or two fingers move it; ${keys('saveBoard')} saves it beside the deck)`,
       `${keys('camera')}: camera in its corner (a floating window while the deck is left), then full frame (which pauses the filming of the screen), then off`, `${keys('screen')}: hold a screen share (the browser asks which) or let it go; leaving the deck films it`, `${keys('record')}: record the talk, or continue a saved one`,
       ...(this._editSource ? [`${keys('edit')}: open this stop's source in the editor`] : []),
       `${keys('settings')}: settings`,
@@ -727,6 +734,7 @@ export class PlayerUI {
       if (clip.slide !== this._highlightedSlide) {
         if (this._live?.surface === 'slide') this._finishStroke();
         this._slideInk.reset();
+        this._marks = this._marks.filter((mark) => mark.surface !== 'slide');
         this._broadcast({ type: 'ink', surface: 'slide', op: 'replace', strokes: [] });
       }
       this._highlightedSlide = clip.slide;
@@ -871,9 +879,10 @@ export class PlayerUI {
       case 'redo': this.redoStroke(); break;
       case 'clear': this.clearStrokes(); break;
       case 'draw': this.toggleDrawing(); break;
-      case 'color1': case 'color2': case 'color3': case 'color4':
+      case 'color1': case 'color2': case 'color3': case 'color4': case 'color5':
         this.pickPenColor(Number(action.slice(5)));
         break;
+      case 'saveBoard': void this.saveBoard(); break;
       case 'settings': this.openSettings(); break;
       case 'pointer': this.togglePointerMode(); break;
       case 'whiteboard': this.toggleWhiteboard(); break;
@@ -1017,6 +1026,48 @@ export class PlayerUI {
     if (this._playback || !this._features.has('whiteboard')) return;
     this._setBoardShown(on);
     this._broadcast({ type: 'board', on, pan: { ...this._boardTarget } });
+  }
+
+  /**
+   * Save the whiteboard beside the deck (`<deck>.whiteboard.json`), where the deck finds it when it
+   * opens again; marks of the pointer gesture still to fade are left out. Saving an empty whiteboard
+   * removes the file.
+   */
+  async saveBoard(): Promise<void> {
+    if (this._playback || !this._features.has('whiteboard')) return;
+    const deck = this._deck.file?.url;
+    if (!deck || !boardStoreAvailable()) {
+      this.notice('Saving the whiteboard needs the preview server: zoomdown serve, or the desktop app');
+      return;
+    }
+    this._finishStroke();
+    const fading = new Set(this._marks.filter((mark) => mark.surface === 'board').map((mark) => mark.id));
+    const strokes = this._boardInk.strokes.filter((stroke) => !fading.has(stroke.id));
+    try {
+      const { file, removed } = await saveBoard(deck, { strokes, pan: { ...this._boardTarget } });
+      if (strokes.length) this.notice(`Whiteboard saved beside the deck, in ${file} (${strokes.length} ${strokes.length === 1 ? 'stroke' : 'strokes'})`);
+      else this.notice(removed ? `The whiteboard is empty: ${file} is removed` : 'The whiteboard is empty: nothing to save');
+    } catch (error) {
+      this.notice(`The whiteboard could not be saved: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  /**
+   * Bring back the whiteboard saved beside the deck, as if it had just been drawn: its strokes join
+   * the history, so that undo takes them back one by one and a finger erases them. A whiteboard
+   * drawn on already in this session is left as it is.
+   */
+  async restoreBoard(): Promise<void> {
+    const deck = this._deck.file?.url;
+    if (!deck || !this._features.has('whiteboard') || !boardStoreAvailable()) return;
+    const board = await loadBoard(deck);
+    if (!board?.strokes.length || this._playback || this._boardInk.strokes.length || this._live?.surface === 'board') return;
+    this._boardInk.replace(board.strokes);
+    this._setBoardPan(board.pan.x, board.pan.y, false);
+    this._broadcast({ type: 'ink', surface: 'board', op: 'replace', strokes: this._boardInk.strokes });
+    this._broadcast({ type: 'board', on: this._boardOn, pan: { ...this._boardTarget } });
+    const count = board.strokes.length;
+    this.notice(`The whiteboard saved beside the deck is back (${count} ${count === 1 ? 'stroke' : 'strokes'}); ${this._settings.bindings.whiteboard.map(describeCombo)[0] ?? 'the Whiteboard button'} shows it`);
   }
 
   // ---------------------------------------------------------------------
@@ -1677,7 +1728,8 @@ export class PlayerUI {
     this._talkName = name;
     this._draftTick = 0;
     this._pointerMarked = false;
-    for (const event of initialEvents(stopRef(this._navigation, this._player.index), this._boardOn, this._boardTarget, this._cameraFull, this._player.speed, this._stageAspect())) recorder.mark(event);
+    const ink = { slide: this._slideInk.strokes, board: this._boardInk.strokes };
+    for (const event of initialEvents(stopRef(this._navigation, this._player.index), this._boardOn, this._boardTarget, this._cameraFull, this._player.speed, this._stageAspect(), ink)) recorder.mark(event);
     if (this._cornerHovered) recorder.mark({ type: 'corner', hidden: true });
     this._cameraInScreen = false;
     this._noteCameraInScreen();
@@ -2464,7 +2516,7 @@ export class PlayerUI {
   /** Apply a recorded event (other than a navigation) to this page. */
   private _applyTimelineEvent(event: TimelineEvent, instant: boolean): void {
     switch (event.type) {
-      case 'ink': this._applyInk(event.surface, event.op); break;
+      case 'ink': this._applyInk(event.surface, event.op, instant ? 0 : MARK_FADE_MS); break;
       case 'board': if (event.on !== this._boardOn) this._setBoardShown(event.on); break;
       case 'pan': this._setBoardPan(event.x, event.y, !instant); break;
       case 'camera': this._setCameraFull(event.on); break;
@@ -3037,6 +3089,7 @@ export class PlayerUI {
   private _reverseToggle!: HTMLInputElement;
   private _bindingsTable!: HTMLElement;
   private _pointerModeSelect!: HTMLSelectElement;
+  private _markFadeSelect!: HTMLSelectElement;
   private _gestureTable!: HTMLElement;
   private _penPreset!: HTMLSelectElement;
   private readonly _penRanges = new Map<'thinning' | 'smoothing' | 'streamline' | 'pencilPressure' | 'pencilWidth', HTMLInputElement>();
@@ -3086,7 +3139,7 @@ export class PlayerUI {
 
     // Pointer: the tool shown while its gesture is held, and the modifier keys of each gesture.
     this._pointerModeSelect = el('select', { 'aria-label': 'Pointer tool' });
-    for (const [value, label] of [['spotlight', 'Spotlight'], ['laser', 'Laser pointer']]) {
+    for (const [value, label] of [['laser', 'Laser pointer'], ['spotlight', 'Spotlight']]) {
       this._pointerModeSelect.append(el('option', { value, text: label }));
     }
     this._pointerModeSelect.addEventListener('change', () => {
@@ -3094,15 +3147,30 @@ export class PlayerUI {
       saveSettings(this._settings);
       this._updateSpotlight();
     });
+    this._markFadeSelect = el('select', { 'aria-label': 'Marks of the pointer gesture' });
+    for (const seconds of MARK_FADES) {
+      this._markFadeSelect.append(el('option', { value: String(seconds ?? 'keep'), text: seconds === null ? 'Kept, as pen strokes' : `Fade ${seconds} s after it is released` }));
+    }
+    this._markFadeSelect.addEventListener('change', () => {
+      const value = this._markFadeSelect.value;
+      this._settings.markFade = value === 'keep' ? null : Number(value);
+      saveSettings(this._settings);
+      this._renderShortcuts();
+      this._syncMarks();
+    });
     const gestures = el('div', { class: 'bindings' });
-    gestures.append(el('div', { class: 'binding gesture' },
-      el('span', { class: 'action', text: 'Tool shown while the pointer gesture is held' }), this._pointerModeSelect));
+    gestures.append(
+      el('div', { class: 'binding gesture' },
+        el('span', { class: 'action', text: 'Tool shown while the pointer gesture is held' }), this._pointerModeSelect),
+      el('div', { class: 'binding gesture' },
+        el('span', { class: 'action', text: 'Marks drawn while it is held' }), this._markFadeSelect));
     this._gestureTable = el('div', { class: 'bindings' });
     const resetPointer = el('button', { text: 'Restore default gestures' });
     resetPointer.addEventListener('click', () => {
       this._capturingGesture?.end();
       this._settings.pointer = { ...DEFAULT_POINTER_BINDINGS };
-      this._settings.pointerMode = 'spotlight';
+      this._settings.pointerMode = defaultSettings().pointerMode;
+      this._settings.markFade = defaultSettings().markFade;
       saveSettings(this._settings);
       this._syncSettingsForm();
       this._renderShortcuts();
@@ -3673,6 +3741,7 @@ export class PlayerUI {
       ? 'Recordings are saved in a recordings/ folder next to the deck, one zip bundle per talk (its media files and timeline), written while the talk is recorded.'
       : 'Without the preview server a recording is offered as a zip bundle to download (its media files and timeline), to put in a recordings/ folder next to the deck as it is.';
     this._pointerModeSelect.value = this._settings.pointerMode;
+    this._markFadeSelect.value = String(this._settings.markFade ?? 'keep');
     this._renderGestures();
     const pen = this._settings.pen;
     this._tipSelect.value = String(this._settings.tipSize);
@@ -4125,8 +4194,11 @@ export class PlayerUI {
       size: (tool === 'pen' ? this._settings.tipSize : highlighterWidth) / scale,
       pressure: event.pointerType === 'pen' && event.pressure > 0,
       samples: [this._sample(event, surface)],
+      // The pointer gesture's marks fade a while after it is released, unless the settings keep them.
+      ...(tool === 'highlighter' && this._settings.markFade !== null ? { transient: true } : {}),
     };
     this._surface(surface).begin(stroke);
+    if (stroke.transient) this._marks.push({ surface, id: stroke.id });
     this._live = { id: stroke.id, tool, surface, pointerId: event.pointerId, pending: [], frame: null, pressure: stroke.pressure, announce: false };
     try {
       this.stageHost.setPointerCapture(event.pointerId);
@@ -4351,6 +4423,42 @@ export class PlayerUI {
     // Links and live pages give way to a tool selected with a held key, never to a plain gesture.
     stage.classList.toggle('tool-held', tool !== null && this._modifiers !== '' && this._pointer !== null);
     this._showMeasure(tool === 'measure' ? this._pointer : null);
+    this._syncMarks();
+  }
+
+  /**
+   * The marks of the pointer gesture stay while it is held, however many are drawn, and fade
+   * together once it has been released for the time the settings give; holding it again before
+   * then keeps them, with the new ones.
+   */
+  private _syncMarks(): void {
+    if (!this._marks.length) return;
+    const fade = this._settings.markFade;
+    const held = fade !== null && (this._activeTool() === 'pointer' || this._live?.tool === 'highlighter');
+    if (fade === null || held) {
+      if (this._markTimer !== null) clearTimeout(this._markTimer);
+      this._markTimer = null;
+      // Marks the settings now keep become strokes like any other.
+      if (fade === null) this._marks = [];
+      return;
+    }
+    this._markTimer ??= setTimeout(() => {
+      this._markTimer = null;
+      this._fadeMarks();
+    }, fade * 1000);
+  }
+
+  /** Fade the marks out, here and on the tablet, and take them out of the history. */
+  private _fadeMarks(): void {
+    const marks = this._marks;
+    this._marks = [];
+    for (const surface of ['slide', 'board'] as const) {
+      const ids = marks.filter((mark) => mark.surface === surface).map((mark) => mark.id);
+      const gone = ids.length ? this._surface(surface).expire(ids, MARK_FADE_MS) : [];
+      if (!gone.length) continue;
+      this._broadcast({ type: 'ink', surface, op: 'expire', ids: gone });
+      this._note({ type: 'ink', surface, op: { op: 'expire', ids: gone } });
+    }
   }
 
   /** A page point in the coordinates of the slide the camera is on, and that slide's name; null without a deck. */
@@ -4631,6 +4739,10 @@ export class PlayerUI {
   private _onPadMessage(message: PadMessage, from: string): void {
     const known = this._pads.get(from);
     if (known) known.seen = Date.now();
+    // A tablet forgotten while it was still there (silent for a while: a network that stalled) is
+    // asked to say hello again, which lets it back in for this session; at most every few seconds.
+    // Only tablets say they are alive or hover; another page presenting in this browser draws too.
+    else if (message.type === 'alive' || message.type === 'hover') this._askHello(from);
     switch (message.type) {
       case 'hello':
         if (message.role === 'pad') this._onPadHello(from, message.device ?? null, message.code);
@@ -4657,6 +4769,16 @@ export class PlayerUI {
       case 'alive':
         break;
     }
+  }
+
+  /** When each unknown tablet page was last asked to say hello. */
+  private readonly _helloAsked = new Map<string, number>();
+
+  private _askHello(from: string): void {
+    const now = Date.now();
+    if (now - (this._helloAsked.get(from) ?? 0) < PAD_ALIVE_MS) return;
+    this._helloAsked.set(from, now);
+    this._pad?.send({ type: 'hello', role: 'presenter' });
   }
 
   private _padAdmitted(from: string): boolean {
@@ -4803,7 +4925,7 @@ export class PlayerUI {
     if (pan.x !== this._boardTarget.x || pan.y !== this._boardTarget.y) this._setBoardPan(pan.x, pan.y, true);
   }
 
-  private _applyInk(surface: InkSurfaceName, op: InkOp): void {
+  private _applyInk(surface: InkSurfaceName, op: InkOp, fade = MARK_FADE_MS): void {
     const target = this._surface(surface);
     if (this._recorder) this._note({ type: 'ink', surface, op: op.op === 'begin' ? { ...op, stroke: { ...op.stroke, samples: [...op.stroke.samples] } } : op });
     switch (op.op) {
@@ -4818,6 +4940,7 @@ export class PlayerUI {
       case 'redo': target.redo(); break;
       case 'clear': target.clear(); break;
       case 'replace': target.replace(op.strokes); break;
+      case 'expire': target.expire(op.ids, fade); break;
     }
   }
 

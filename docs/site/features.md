@@ -104,16 +104,16 @@ The last stop; then the camera zooms back out, twice. {font-size=22}
 
 <a class="try" href="tour.html#slide=feat-spotlight">This chapter in the tour ↗</a>
 
-Hold **Shift** while moving the pointer to dim everything but a circle around it; the `L` key
-(or the Pointer setting) turns the spotlight into a red laser dot, Shift + scroll resizes
-either, and Shift + drag draws a highlight. Both work on any deck, including a PDF, and are
-recorded with a talk. Try it on the deck below.
+Hold **Shift** while moving the pointer for a red laser dot; the `L` key (or the Pointer
+setting) turns it into a spotlight, which dims everything but a circle around the pointer.
+Shift + scroll resizes either, and Shift + drag draws marks, which fade out a few seconds after
+Shift is released. Both work on any deck, including a PDF, and are recorded with a talk. Try it on the deck below.
 
 ```zoomdown code=hidden
 ::: slide {#spot width=20}
 ## Spotlight and laser
 
-Hold **Shift** while moving the pointer over this slide: a spotlight follows it. **L** switches between the spotlight and a laser dot, and Shift with the mouse wheel (or a two-finger scroll) changes the size; the settings (⚙, or the comma key) offer the same choices.
+Hold **Shift** while moving the pointer over this slide: a laser dot follows it, and a drag leaves marks that fade once Shift is released. **L** switches between the laser and a spotlight, and Shift with the mouse wheel (or a two-finger scroll) changes the size; the settings (⚙, or the comma key) offer the same choices.
 
 [Where does this term come from?]{#q x=4 y=6.625 font-size=26}
 
@@ -125,17 +125,18 @@ Hold **Shift** while moving the pointer over this slide: a spotlight follows it.
 
 <a class="try" href="tour.html#slide=feat-pen">This chapter in the tour ↗</a>
 
-**D** turns the pen on: a drag draws on the slide in the chosen color (keys 1 to 4), with
+**D** turns the pen on: a drag draws on the slide in the chosen color (keys 1 to 5), with
 pressure from a pen or an Apple Pencil, and the strokes stay with the slide. A tablet or an iPad
 pairs with the player as a drawing pad (Settings → Tablet), so you write on it and the audience
 sees the slide: pressure, palm rejection, erasing with a finger. **W** opens the whiteboard, an
-infinite canvas of its own that keeps what you wrote and comes back when you need it again.
+infinite canvas of its own that keeps what you wrote and comes back when you need it again;
+⌘S saves it beside the deck, which brings it back the next time the deck opens.
 
 ```zoomdown code=hidden
 ::: slide {#ink width=20}
 ## Pen and whiteboard
 
-Press **D** and draw on this slide; the keys **1** to **4** (or the dots in the footer) pick the color, and ⌘Z or Ctrl+Z takes a stroke back. Press **W** for the whiteboard, an infinite canvas that scrolls with the arrows and keeps your notes.
+Press **D** and draw on this slide; the keys **1** to **5** (or the dots in the footer) pick the color, and ⌘Z or Ctrl+Z takes a stroke back. Press **W** for the whiteboard, an infinite canvas that scrolls with the arrows and keeps your notes.
 
 [Annotate this: $x^2 + y^2 = r^2$]{#note x=4 y=7.125 font-size=30}
 :::

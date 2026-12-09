@@ -6,6 +6,7 @@
  * a picture to a file being written: a part is therefore one or more media files in a row.
  */
 import type { MediaLane, RecordedPart, StopRef, TimelineEvent, UntimedEvent } from './timeline';
+import type { InkStroke } from './ink';
 
 /** The lanes recorded beside the camera lane, in files that overlap its own. */
 export type SideLane = 'screen' | 'system';
@@ -347,7 +348,7 @@ export class Recorder {
 }
 
 /** The first navigation event of a recording: where the deck stood when it began. */
-export function initialEvents(stop: StopRef | null, board: boolean, pan: { x: number; y: number }, camera: boolean, speed: number, aspect: number | null = null): UntimedEvent[] {
+export function initialEvents(stop: StopRef | null, board: boolean, pan: { x: number; y: number }, camera: boolean, speed: number, aspect: number | null = null, ink: { slide: InkStroke[]; board: InkStroke[] } | null = null): UntimedEvent[] {
   const events: UntimedEvent[] = [];
   if (aspect && aspect > 0) events.push({ type: 'stage', aspect });
   if (stop) events.push({ type: 'go', stop, autoplay: false });
@@ -355,5 +356,11 @@ export function initialEvents(stop: StopRef | null, board: boolean, pan: { x: nu
   if (board) events.push({ type: 'board', on: true });
   if (pan.x || pan.y) events.push({ type: 'pan', x: pan.x, y: pan.y });
   if (camera) events.push({ type: 'camera', on: true });
+  // Strokes drawn before the recording (a whiteboard brought back from beside the deck, say) are
+  // in it from the start, so that undoing or erasing one of them plays back as it happened.
+  for (const surface of ['slide', 'board'] as const) {
+    const strokes = ink?.[surface] ?? [];
+    if (strokes.length) events.push({ type: 'ink', surface, op: { op: 'replace', strokes: strokes.map((stroke) => ({ ...stroke, samples: [...stroke.samples] })) } });
+  }
   return events;
 }

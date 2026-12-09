@@ -231,7 +231,7 @@ The last stop; then the camera zooms back out. {at=left-baseline:(0.65,2.05) wid
 
 [[docs: id=feat-spotlight page=features.html#spotlight-and-laser]]
 
-Hold **Shift** while moving the pointer over this slide: a spotlight follows it. **L** switches between the spotlight and a laser dot, and Shift with the mouse wheel (or a two-finger scroll) changes the size; the settings (⚙, or the comma key) offer the same choices. Both work on any deck, a PDF included. {at=left-baseline:(0.65,1.725) width=18.7 font-size=20}
+Hold **Shift** while moving the pointer over this slide: a laser dot follows it, and a drag leaves marks that fade once Shift is released. **L** switches between the laser and a spotlight, and Shift with the mouse wheel (or a two-finger scroll) changes the size; the settings (⚙, or the comma key) offer the same choices. Both work on any deck, a PDF included. {at=left-baseline:(0.65,1.725) width=18.7 font-size=20}
 
 [Where does this term come from?]{#feat-spot-q at=left-baseline:(2,6.225) font-size=26}
 
@@ -245,7 +245,7 @@ Shift + drag draws a highlight that fades; a plain drag never moves the presenta
 
 [[docs: id=feat-pen page=features.html#pen-tablet-and-whiteboard]]
 
-**D** turns the pen on: a drag draws on the slide in the chosen color, the keys **1** to **4** (or the dots in the footer) pick it, ⌘Z or Ctrl+Z takes a stroke back, and the strokes stay with the slide. Pressure comes through from a pen or an Apple Pencil. {at=left-baseline:(0.65,1.725) width=9 font-size=20}
+**D** turns the pen on: a drag draws on the slide in the chosen color, the keys **1** to **5** (or the dots in the footer) pick it, ⌘Z or Ctrl+Z takes a stroke back, and the strokes stay with the slide. Pressure comes through from a pen or an Apple Pencil. {at=left-baseline:(0.65,1.725) width=9 font-size=20}
 
 **W** opens the whiteboard: an infinite canvas of its own, scrolled with the arrows, that keeps what you wrote and comes back when you need it again. {at=left-baseline:(10.6,1.725) width=8.75 font-size=20}
 
@@ -652,9 +652,9 @@ Raster files may be PNG, JPEG, GIF or WebP. A multi-frame APNG or GIF animates w
 
 **Keys.** → or Space next · ← previous (plays the stop backwards) · Home first stop · A replay · F fullscreen · O outline · , settings. {#player-keys at=left-baseline:(0.65,1.725) width=9 font-size=20}
 
-**Tools.** L spotlight or laser (hold Shift to show it) · W whiteboard · C camera · S screen · R record · P print · X export. {#player-tools below=#player-keys left-aligned=#player-keys buff=0.5 width=9 font-size=20}
+**Tools.** L laser or spotlight (hold Shift to show it) · W whiteboard (⌘S saves it) · C camera · S screen · R record · P print · X export. {#player-tools below=#player-keys left-aligned=#player-keys buff=0.5 width=9 font-size=20}
 
-**Pointer.** D turns drawing on (so does the whiteboard): a drag then draws with the pen (with pressure on a pencil or stylus), the pointer is a pencil in its color, and links are inert; Shift + drag highlights. The colors in the footer, and the keys 1 to 4, toggle drawing: a color turns it on in that color, and the color in use turns it off again. A click never changes the stop unless the settings bind a modifier to it. {#player-pointer below=#player-tools left-aligned=#player-tools buff=0.5 width=9 font-size=20}
+**Pointer.** D turns drawing on (so does the whiteboard): a drag then draws with the pen (with pressure on a pencil or stylus), the pointer is a pencil in its color, and links are inert; Shift + drag leaves marks that fade. The colors in the footer, and the keys 1 to 5, toggle drawing: a color turns it on in that color, and the color in use turns it off again. A click never changes the stop unless the settings bind a modifier to it. {#player-pointer below=#player-tools left-aligned=#player-tools buff=0.5 width=9 font-size=20}
 
 **Links.** `#step=N` or `#slide=id` opens a stop directly, also as `href=` on any element, followed with a click (the front page is built that way; a drag over it still draws); the outline lists every slide. {#player-links at=left-baseline:(10.6,1.725) width=9 font-size=20}
 

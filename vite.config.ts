@@ -3,6 +3,7 @@ import { resolve, sep } from 'node:path';
 import { allowedHosts, padRelay } from './bin/relay.mjs';
 import { editorSync } from './bin/sync.mjs';
 import { isRecordingFile, recordingStore } from './bin/recordings.mjs';
+import { boardStore, isBoardFile } from './bin/whiteboard.mjs';
 import { renderStore } from './bin/render.mjs';
 import { exportStore, exportWriting } from './bin/export.mjs';
 import { buildDeck } from './bin/zoomdown.mjs';
@@ -43,7 +44,7 @@ function deckReload(): Plugin {
       server.watcher.add(dir);
       const onChange = (file: string) => {
         // An export written by the player (into build/, or a folder of the presenter's that may lie in a deck's) is no reason to reload.
-        if (!file.startsWith(dir + sep) || /\.(ts|js|mjs|tsx)$/.test(file) || isRecordingFile(file) || /[\\/](build|dist)[\\/]/.test(file) || exportWriting()) return;
+        if (!file.startsWith(dir + sep) || /\.(ts|js|mjs|tsx)$/.test(file) || isRecordingFile(file) || isBoardFile(file) || /[\\/](build|dist)[\\/]/.test(file) || exportWriting()) return;
         server.ws.send({ type: 'full-reload' });
       };
       for (const event of ['change', 'add', 'unlink'] as const) server.watcher.on(event, onChange);
@@ -58,6 +59,7 @@ export default defineConfig({
     // Editor jumps for the example decks; ZOOMDOWN_EDITOR names the editor the player opens.
     editorSync({ editor: process.env.ZOOMDOWN_EDITOR ?? null, roots: [resolve(__dirname, 'examples')] }),
     recordingStore({ roots: [resolve(__dirname, 'examples')] }),
+    boardStore({ roots: [resolve(__dirname, 'examples')] }),
     renderStore({ roots: [resolve(__dirname, 'examples')] }),
     exportStore({ roots: [resolve(__dirname, 'examples')], build: buildDeck }),
   ],
