@@ -14,7 +14,7 @@ import {
   IS_MAC, actionFor, defaultSettings, describeCombo, describeGesture, describeModifiers, enabledFeatures, featureOf, gestureOf, keyCombo, loadSettings, modifierCombo, pointerActionFor, saveSettings, validGesture,
 } from './settings';
 import {
-  DEFAULT_PEN_STYLE, InkSurface, PEN_PRESETS, PEN_PRESET_LABELS, newStrokeId, type InkSample, type InkStroke, type InkTool, type PenPreset,
+  DEFAULT_PEN_STYLE, HIGHLIGHTER_COLOR, InkSurface, LASER_MARK_COLOR, PEN_PRESETS, PEN_PRESET_LABELS, newStrokeId, type InkSample, type InkStroke, type InkTool, type PenPreset,
 } from './ink';
 import MarkdownIt from 'markdown-it';
 import { PAD_ALIVE_MS, PAD_GONE_MS, PadLink, fetchPairingInfo, onCableChange, padCode, padLinkAvailable, padUrl, type CableState, type InkOp, type InkSurfaceName, type PadDevice, type PadMessage, type PairingLink } from './pad';
@@ -49,7 +49,6 @@ interface PadEntry {
 /** How far from a stroke's path, in screen pixels, a fingertip still erases it. */
 const ERASE_REACH_PX = 12;
 
-const HIGHLIGHTER_COLOR = '#ffdf00';
 /** How long a mark of the pointer gesture takes to fade out once its time is over. */
 const MARK_FADE_MS = 600;
 /** Fraction of the whiteboard viewport one arrow press scrolls. */
@@ -4190,7 +4189,8 @@ export class PlayerUI {
     const stroke: InkStroke = {
       id: newStrokeId(this._pad?.id ?? 'local'),
       tool,
-      color: tool === 'pen' ? (this._penColor.value === 'foreground' ? this._deck.foreground : this._penColor.value) : HIGHLIGHTER_COLOR,
+      // The pointer gesture's marks take the color of its tool: the laser's red, or the highlighter's yellow with the spotlight.
+      color: tool === 'pen' ? (this._penColor.value === 'foreground' ? this._deck.foreground : this._penColor.value) : this._settings.pointerMode === 'laser' ? LASER_MARK_COLOR : HIGHLIGHTER_COLOR,
       size: (tool === 'pen' ? this._settings.tipSize : highlighterWidth) / scale,
       pressure: event.pointerType === 'pen' && event.pressure > 0,
       samples: [this._sample(event, surface)],

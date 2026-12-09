@@ -32,6 +32,17 @@ export interface InkStroke {
   transient?: boolean;
 }
 
+/** The color of the highlighter, and of the marks drawn with the spotlight. */
+export const HIGHLIGHTER_COLOR = '#ffdf00';
+/** The color of the marks drawn with the laser: its dot's red. */
+export const LASER_MARK_COLOR = '#ff2020';
+
+/** How opaque a stroke is drawn: a pen fully, the yellow highlighter lightly, the laser's red marks enough to read as red. */
+export function strokeOpacity(stroke: Pick<InkStroke, 'tool' | 'color'>): number {
+  if (stroke.tool === 'pen') return 1;
+  return stroke.color.toLowerCase() === LASER_MARK_COLOR ? 0.7 : 0.4;
+}
+
 export type PenPreset = 'ballpoint' | 'fountain' | 'marker' | 'brush' | 'custom';
 
 /** How pressure and motion shape a pen stroke. */
@@ -237,6 +248,8 @@ export class InkSurface {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('class', stroke.tool);
     path.setAttribute('fill', stroke.color);
+    const opacity = strokeOpacity(stroke);
+    if (opacity < 1) path.setAttribute('fill-opacity', String(opacity));
     const at = Math.max(0, Math.min(index, this._order.length));
     const next = at < this._order.length ? (this._entries.get(this._order[at]) as Entry).path : null;
     this.group.insertBefore(path, next);

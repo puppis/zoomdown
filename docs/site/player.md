@@ -112,7 +112,7 @@ With the default gestures:
   Pen section of the settings. A stylus always draws, whatever the drawing switch says.
 - Hold **Shift** for a red laser dot that follows the pointer, or a spotlight: the `L` key (or the
   Pointer setting) switches between the two. Shift + scroll resizes either; **Shift + drag** draws a
-  mark. The marks stay while Shift is held, however many you draw, and fade out together three
+  mark, red with the laser and yellow with the spotlight. The marks stay while Shift is held, however many you draw, and fade out together three
   seconds after it is released; holding Shift again before then keeps them, with the new ones.
   The Pointer section of the settings sets that time (from one to ten seconds), or keeps the marks
   as pen strokes are kept. A mark that has faded is gone for good: undo does not bring it back.
@@ -218,6 +218,11 @@ scrolls or zooms anything.
    current slide and a toolbar for the tool (pen or highlighter), color swatches, tip size, undo,
    redo, clear and the whiteboard, and nothing else. A fingertip erases the stroke it touches. Adding it to the home screen gives it the whole
    screen.
+
+**Strokes that go missing on an iPad.** With Scribble on (Settings → Apple Pencil → Scribble),
+iPadOS may take quick pencil strokes for handwriting and keep them from the page for a few
+seconds: the pencil then draws nothing, and the strokes of that moment are lost. Turning Scribble
+off while presenting avoids it.
 
 **Coming back without the code.** The code admits the tablet for the presenter's session: a
 temporary connection, for a borrowed tablet, say. A tablet of your own is better trusted: when

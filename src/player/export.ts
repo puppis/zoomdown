@@ -5,7 +5,7 @@
  * sound, into a WebM file. This runs in real time, as long as the talk; the timeline would
  * also allow rendering frame by frame off the clock, which a later version can add.
  */
-import { strokeOutline, type InkStroke, type PenStyle } from './ink';
+import { strokeOpacity, strokeOutline, type InkStroke, type PenStyle } from './ink';
 import type { Playback } from './playback';
 import type { InkSurfaceName } from './pad';
 import type { Corner } from './timeline';
@@ -165,7 +165,7 @@ function drawStrokes(context: CanvasRenderingContext2D, strokes: InkStroke[], st
   for (const stroke of strokes) {
     const d = strokeOutline(stroke, style);
     if (!d) continue;
-    context.globalAlpha = stroke.tool === 'highlighter' ? 0.4 : 1;
+    context.globalAlpha = strokeOpacity(stroke);
     context.fillStyle = stroke.color;
     context.fill(new Path2D(d));
   }

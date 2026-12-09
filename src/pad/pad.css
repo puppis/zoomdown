@@ -25,7 +25,6 @@ html, body {
 .frame .board[hidden] { display: none; }
 .frame svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .frame svg path { stroke: none; }
-.frame svg path.highlighter { fill-opacity: .4; }
 .frame.board-on svg.slide { display: none; }
 .frame:not(.board-on) svg.boardink { display: none; }
 .notes {

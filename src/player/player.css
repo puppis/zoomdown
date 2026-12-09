@@ -77,7 +77,6 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
   overflow: visible; z-index: 2; pointer-events: none;
 }
 .zd-stage .highlights path { stroke: none; }
-.zd-stage .highlights path.highlighter { fill-opacity: .4; }
 .zd-stage .whiteboard {
   position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background-color: var(--background);

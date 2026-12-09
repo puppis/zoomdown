@@ -6,7 +6,7 @@
  * gesture other than drawing is disabled, so a pencil touching the glass
  * never selects, scrolls or zooms.
  */
-import { DEFAULT_PEN_STYLE, InkSurface, newStrokeId, type InkSample, type InkStroke, type InkTool } from '../player/ink';
+import { DEFAULT_PEN_STYLE, HIGHLIGHTER_COLOR, InkSurface, newStrokeId, type InkSample, type InkStroke, type InkTool } from '../player/ink';
 import { PAD_ALIVE_MS, PadLink, onServerConnection, padDevice, padLinkAvailable, type InkOp, type InkSurfaceName, type PadDevice, type PadMessage } from '../player/pad';
 import { Swatches } from '../player/swatches';
 import padCss from './pad.css?inline';
@@ -14,7 +14,6 @@ import padCss from './pad.css?inline';
 const ERASE_REACH_PX = 12;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const HIGHLIGHTER_COLOR = '#ffdf00';
 const BOARD_STEP = 0.25;
 /** How long an expired mark takes to fade out. */
 const MARK_FADE_MS = 600;

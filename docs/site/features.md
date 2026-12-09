@@ -106,8 +106,8 @@ The last stop; then the camera zooms back out, twice. {font-size=22}
 
 Hold **Shift** while moving the pointer for a red laser dot; the `L` key (or the Pointer
 setting) turns it into a spotlight, which dims everything but a circle around the pointer.
-Shift + scroll resizes either, and Shift + drag draws marks, which fade out a few seconds after
-Shift is released. Both work on any deck, including a PDF, and are recorded with a talk. Try it on the deck below.
+Shift + scroll resizes either, and Shift + drag draws marks (red with the laser, yellow with the
+spotlight), which fade out a few seconds after Shift is released. Both work on any deck, including a PDF, and are recorded with a talk. Try it on the deck below.
 
 ```zoomdown code=hidden
 ::: slide {#spot width=20}

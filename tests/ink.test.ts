@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PEN_STYLE, InkSurface, PEN_PRESETS, newStrokeId, outlinePath, resample, sanitizePenStyle, strokeOutline, type InkStroke } from '../src/player/ink';
+import { DEFAULT_PEN_STYLE, HIGHLIGHTER_COLOR, InkSurface, LASER_MARK_COLOR, PEN_PRESETS, newStrokeId, outlinePath, resample, sanitizePenStyle, strokeOpacity, strokeOutline, type InkStroke } from '../src/player/ink';
 import { padUrl } from '../src/player/pad';
 import { lanAddresses, listensOnLan } from '../bin/relay.mjs';
 
@@ -170,6 +170,18 @@ describe('ink surfaces', () => {
     expect(surface.redo()?.id).toBe('b');
     expect(surface.redo()).toBeNull();
     expect(surface.expire(['m1'])).toEqual([]);
+  });
+
+  it('draws the laser\'s red marks opaque enough to read as red, the yellow highlighter lightly and a pen fully', () => {
+    expect(strokeOpacity({ tool: 'pen', color: LASER_MARK_COLOR })).toBe(1);
+    expect(strokeOpacity({ tool: 'highlighter', color: HIGHLIGHTER_COLOR })).toBe(0.4);
+    expect(strokeOpacity({ tool: 'highlighter', color: LASER_MARK_COLOR.toUpperCase() })).toBe(0.7);
+    const surface = new InkSurface(svg(), style);
+    surface.begin({ ...stroke('laser', [[0, 0], [10, 0]], 'highlighter'), color: LASER_MARK_COLOR });
+    surface.begin(stroke('pen', [[0, 0], [10, 0]]));
+    const [laser, pen] = surface.group.querySelectorAll('path');
+    expect(laser.getAttribute('fill-opacity')).toBe('0.7');
+    expect(pen.hasAttribute('fill-opacity')).toBe(false);
   });
 
   it('fades an expired mark out before its path goes, and a reset takes the fading paths at once', () => {
