@@ -109,8 +109,9 @@ $$ a^2 + b^2 = c^2 $$ {right-of=#euler buff=3}
 ```
 
 Each `#LAST` names the element before that caption: the first formula for the first caption, the
-second formula for the second one. A caption with a place of its own, `x` and `y` or `at=`, keeps it: a
-place from a style only fills in what the element leaves free.
+second formula for the second one. A caption with a place of its own keeps it: a place from a style only
+fills in what the element leaves free. So `[a caption]{.caption right-of=#euler}` stands right of
+the formula, not below it: the element's own direction wins over the style's.
 
 ## Build a style on another one
 

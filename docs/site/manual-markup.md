@@ -1497,7 +1497,7 @@ theme.
 
 Icons and artworks also take the role `shape`; the roles `timeline` and `graph` style the blocks themselves. A style may name classes among its attributes and builds on them (`note: .footnote color=RED`); it builds only on styles defined before it, else "names an unknown style"; in a later `::: styles` block a style that names itself builds on its earlier definition.
 
-A style fills in only what fits the element: an attribute its kind does not take is left out; a placement from a style only fills in what the element's own placement leaves free; `buff` only where a direction or the flow uses it; `dx` and `dy` only on a placed element. Label options (`label-pos`, `label-side`, `slanted`, `label-color`) in a style are ignored on elements without a label; written on such an element they are an error.
+A style fills in only what fits the element: an attribute its kind does not take is left out; a placement from a style only fills in what the element's own placement leaves free, and a direction from a style (`below`, `right-of`, a diagonal) gives way to any direction of the element's own; `buff` only where a direction or the flow uses it; `dx` and `dy` only on a placed element. Label options (`label-pos`, `label-side`, `slanted`, `label-color`) in a style are ignored on elements without a label; written on such an element they are an error.
 
 ### Color names
 

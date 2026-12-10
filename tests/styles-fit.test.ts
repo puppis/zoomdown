@@ -59,6 +59,19 @@ describe('styles fill in only what fits (rule A)', () => {
     expect(byId(items, 'e').attributes).toEqual({ id: 'e', x: '2', y: '-4' });
   });
 
+  it('let a direction of the element\'s own win over a style\'s, whatever axis each sets', () => {
+    const styles = 'caption: below=#LAST color=gray\nlined: below=#LAST left-aligned=#box';
+    const items = parse(styles, '[Box]{#box}\n\n[x]{#x .caption right-of=#box}\n\n[y]{#y .caption}\n\n[z]{#z .lined above-right-of=#box}\n\n[w]{#w .lined below=#x}').slides[0].items;
+    // Its own direction places it: the style's below gives way, its color stays.
+    expect(byId(items, 'x').attributes).toEqual({ id: 'x', color: 'gray', 'right-of': '#box' });
+    // Without a direction of its own, the style's places it.
+    expect(byId(items, 'y').attributes).toEqual({ id: 'y', color: 'gray', below: '#x' });
+    // A diagonal of its own sets both axes: nothing of the style's placement fits.
+    expect(byId(items, 'z').attributes).toEqual({ id: 'z', 'above-right-of': '#box' });
+    // An alignment from the style still goes with a direction of its own on the other axis.
+    expect(byId(items, 'w').attributes).toEqual({ id: 'w', below: '#x', 'left-aligned': '#box' });
+  });
+
   it('keep the conflicts written on the element itself an error', () => {
     expect(() => parse('v: color=green', '[x]{.v at=(0,0) buff=0.1}')).toThrow(/at= cannot be combined with buff: buff is the distance that a direction \(below, .* use dx and dy$/);
     expect(() => parse('v: color=green', 'A {#a}\n\n[x]{y=1 below=#a}')).toThrow(/below and y cannot be combined: each sets the vertical position\. Keep one of them$/);

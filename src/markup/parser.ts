@@ -2345,9 +2345,12 @@ export class ASTTransformer {
     const rank = (key: string) => (roles.has(key) ? 10 : 0) + (key === 'at' ? 0 : key in NEIGHBORS ? 1 : 2);
     const offered = Object.keys(attrs).filter((key) => placing(key) && fromStyle(key)).sort((a, b) => rank(a) - rank(b));
     for (const key of offered) {
+      // An element stands in one direction of another: a direction of its own wins over a style's,
+      // whatever axis each one sets.
       const fits = !kept.includes('at') && (key !== 'at' || !kept.length)
         && !kept.some((other) => axes(other).some((one) => axes(key).includes(one)))
-        && !((key === 'x' || key === 'y') && kept.some((other) => other in NEIGHBORS));
+        && !((key === 'x' || key === 'y') && kept.some((other) => other in NEIGHBORS))
+        && !(key in NEIGHBORS && kept.some((other) => other in NEIGHBORS));
       if (fits) kept.push(key);
       else delete attrs[key];
     }

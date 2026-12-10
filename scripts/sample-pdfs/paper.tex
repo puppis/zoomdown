@@ -1,0 +1,39 @@
+% The three-page sample paper, shown as a PDF in the documentation (docs/site/live/paper.pdf)
+% and among the examples (examples/document/paper.pdf). Rebuild both with
+% scripts/sample-pdfs/build.sh.
+\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath}
+\usepackage{lipsum}
+\usepackage[bookmarksnumbered=false]{hyperref}
+
+\title{A document shown by ZoomDown}
+\author{Written for the example}
+\date{November 14, 2026}
+
+\begin{document}
+\maketitle
+
+\section{Pages, first to last}
+
+A PDF opened by ZoomDown is a flat sequence of pages. The player cuts from one page to the next,
+with no camera move, as a classical document is read. Each page is drawn at the resolution of the
+screen wherever the camera rests, so the text stays sharp:
+$\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$. \lipsum*[1]
+
+\lipsum[2]
+
+\section{Bookmarks name the pages}
+
+The outline of the document, where it has one, names the pages in the player's own outline; the
+others are numbered. \lipsum*[4]
+
+\clearpage
+\section{A third page}
+
+\lipsum[7-8]
+\begin{equation}
+  e^{i\pi} + 1 = 0
+\end{equation}
+\lipsum[10]
+
+\end{document}

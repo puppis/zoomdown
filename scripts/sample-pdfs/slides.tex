@@ -1,0 +1,40 @@
+% The three-page sample of slides typeset elsewhere, shown as a PDF in the documentation
+% (docs/site/live/slides.pdf) and in the tour (examples/tour/assets/slides.pdf).
+% Rebuild both with scripts/sample-pdfs/build.sh.
+\documentclass[11pt]{article}
+\usepackage[paperwidth=16cm,paperheight=9cm,left=1.1cm,right=1.1cm,top=1.105cm,bottom=0.8cm]{geometry}
+\usepackage{amsmath}
+\usepackage[bookmarksnumbered=false]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+
+% A slide's title, also its bookmark.
+\newcommand{\slidetitle}[1]{\pdfbookmark[0]{#1}{#1}{\LARGE\bfseries #1\par}}
+
+\begin{document}
+
+\slidetitle{Slides typeset elsewhere}
+{\large A PDF of three pages, opened by ZoomDown as it is.\par}
+\vspace{9.6pt}
+
+Each page is a slide. The player cuts from one to the next, the bookmarks of the document name
+the pages, and the text stays sharp at any size because each page is drawn at the density of the
+screen.
+
+\newpage
+\slidetitle{A formula}
+\vspace{8pt}
+
+The Gaussian integral, as LaTeX set it:
+\[ \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi} \]
+and Euler's identity, $e^{i\pi} + 1 = 0$, in the running text.
+
+\newpage
+\slidetitle{The last page}
+\vspace{8pt}
+
+Everything the player does works here too: the spotlight and the laser, the pen, the whiteboard,
+recording a talk and printing. Press the left arrow to go back.
+
+\end{document}
