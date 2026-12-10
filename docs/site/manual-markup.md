@@ -54,16 +54,16 @@ were written flush. Indenting the contents a little further than the fence shows
 
 ````markdown
 ::: slide {#methods}
-  ::: group {#vegas}
-    **Las Vegas**
+  ::: group {#theory}
+    **In theory**
 
-    - always correct
+    - theory and practice agree
   :::
 :::
 ````
 
 Here the text is a paragraph and a list. As in Markdown, a line four spaces further in than its
-fence is code: `    **Las Vegas**` under a fence at the margin is shown as written, in the code
+fence is code: `    **In theory**` under a fence at the margin is shown as written, in the code
 font. The same holds for `::: notes`, `::: component` and `::: styles` blocks.
 
 ### Former spellings
@@ -1015,15 +1015,15 @@ included slides, other layouts.
 
 ````markdown
 ::: grid {columns=2 gap=1 step=1}
-  ::: group {#vegas}
-    **Las Vegas**
+  ::: group {#theory}
+    **In theory**
 
-    - always correct
+    - theory and practice agree
   :::
-  ::: group {#carlo}
-    **Monte Carlo**
+  ::: group {#practice}
+    **In practice**
 
-    - always terminates
+    - they do not
   :::
 :::
 ````

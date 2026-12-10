@@ -1045,15 +1045,15 @@ A group is placed like any element, next to another or at a point, and arrows, b
 
 ````markdown {#layouts-source at=left-baseline:(0.65,1.725) width=9.1 font-size=17}
 ::: grid {#pair columns=2 gap=0.8 step=1}
-  ::: group {#vegas}
-    **Las Vegas**
+  ::: group {#theory}
+    **In theory**
 
-    - always correct
+    - theory and practice agree
   :::
-  ::: group {#carlo}
-    **Monte Carlo**
+  ::: group {#practice}
+    **In practice**
 
-    - always terminates
+    - they do not
   :::
 :::
 
@@ -1065,15 +1065,15 @@ A stack goes down, up, right or left
 ````
 
 ::: grid {#pair columns=2 gap=0.8 width=8.6 x=10.6 y=1.725 step=1}
-  ::: group {#vegas}
-    **Las Vegas**
+  ::: group {#theory}
+    **In theory**
 
-    - always correct
+    - theory and practice agree
   :::
-  ::: group {#carlo}
-    **Monte Carlo**
+  ::: group {#practice}
+    **In practice**
 
-    - always terminates
+    - they do not
   :::
 :::
 

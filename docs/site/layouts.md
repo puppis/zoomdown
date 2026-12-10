@@ -16,20 +16,20 @@ elements inside take no place of their own, since the layout places them.
 ```zoomdown
 ::: slide {#two-columns width=16 height=4}
 
-## Randomized algorithms
+## Theory and practice
 
 :::: columns
 ::: column
-**Las Vegas**
+**In theory**
 
-- always correct
-- fast on average
+- theory and practice agree
+- the talk ends on time
 :::
 ::: column
-**Monte Carlo**
+**In practice**
 
-- always fast
-- usually correct
+- they do not
+- the questions take a while
 :::
 ::::
 
