@@ -97,17 +97,16 @@ Section and page titles as the sidebar shows them; the file name stays when the 
   section each; jumping between a line and its place on the slide.
 - **desktop** "The desktop app": installing, the first-start warnings, updates, menus.
 
-### 3. Common uses
+### 3. Common uses (now the last page of Getting started)
 - **existing-slides** (new) "Presenting slides you already have": a PDF as it is (open, present,
   draw, record); several PDFs as the chapters of one talk (a title slide with one tile per
   chapter, the camera zooming into each); a few slides of your own around a PDF; a Slajdomat
   presentation. Short recipes, no detail. Takes over documents.md, which is removed.
 
-### 4. How ZoomDown works
+### 4. How ZoomDown works (now the first page of Presenting)
 - **concepts** "Slides, child slides and clicks": a deck is text; slides and their canvas;
   top-level slides one after another; child slides shown as tiles and visited by the camera;
-  the order of visits; clicks that show things; why going back is instant (the deck is prepared
-  when it opens); the preview reloads as you edit. Pictures and two small live decks.
+  the order of visits; clicks that show things. Pictures and two small live decks.
 
 ### 5. Presenting
 - **player** "Presenting a deck": move through a deck; the outline; full screen; point with the

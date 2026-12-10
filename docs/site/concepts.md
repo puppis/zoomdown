@@ -115,15 +115,3 @@ Details have all the room they need. {step=2}
 When a slide has steps of its own and child slides, its own steps come first, and its children
 are visited after them. Slides and child slides, in the section Writing slides, shows how to
 change that order.
-
-## Why going back is instant
-
-When a deck opens, ZoomDown runs through the whole presentation once, very quickly, and
-remembers what every step looks like. This is why:
-
-- ← goes back at once, playing the last animation backwards;
-- the outline (the O key) jumps to any slide;
-- a link can point to any step of a deck.
-
-It is also why a change to the file shows only once it is saved: the preview then reads the deck
-again and goes back to where you were.

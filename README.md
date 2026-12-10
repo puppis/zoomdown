@@ -92,8 +92,8 @@ Vim and JetBrains IDEs add highlighting and keys for the preview.
 ## Documentation
 
 The documentation is published at <https://puppis.github.io/zoomdown/>. Its guide covers
-getting started, common uses (PDFs, Slajdomat), how ZoomDown works, presenting
-and exporting, writing slides, placing elements, diagrams, steps and animation, and going further
+getting started (with PDFs and Slajdomat slides you already have), presenting and
+exporting, writing slides, placing elements, diagrams, steps and animation, and going further
 (extending a deck, slides written in TypeScript, a deck inside a web page). Four reference manuals
 follow, to look things up with the search box: the
 [markup](https://puppis.github.io/zoomdown/manual-markup.html), the
