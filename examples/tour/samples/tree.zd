@@ -1,0 +1,21 @@
+::: slide {#talk}
+## A talk in two parts
+[[include: #first preview]]
+[[include: #second preview]]
+:::
+
+::: slide {#first}
+## First child
+The next → goes straight to its sibling.
+:::
+
+::: slide {#second}
+## Second child
+This one has a child of its own.
+[[include: #detail preview]]
+:::
+
+::: slide {#detail width=8}
+### A detail
+The camera zooms back out to the second child, then to the talk.
+:::

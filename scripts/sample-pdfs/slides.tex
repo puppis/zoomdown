@@ -1,9 +1,10 @@
-% The three-page sample of slides typeset elsewhere, shown as a PDF in the documentation
+% The three-page sample of slides typeset elsewhere (a lecture figure, a formula, a last page), shown as a PDF in the documentation
 % (docs/site/live/slides.pdf) and in the tour (examples/tour/assets/slides.pdf).
 % Rebuild both with scripts/sample-pdfs/build.sh.
 \documentclass[11pt]{article}
 \usepackage[paperwidth=16cm,paperheight=9cm,left=1.1cm,right=1.1cm,top=1.105cm,bottom=0.8cm]{geometry}
 \usepackage{amsmath}
+\usepackage{tikz}
 \usepackage[bookmarksnumbered=false]{hyperref}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
@@ -14,13 +15,29 @@
 
 \begin{document}
 
-\slidetitle{Slides typeset elsewhere}
-{\large A PDF of three pages, opened by ZoomDown as it is.\par}
-\vspace{9.6pt}
+\slidetitle{Binary search trees}
+\vspace{2pt}
 
-Each page is a slide. The player cuts from one to the next, the bookmarks of the document name
-the pages, and the text stays sharp at any size because each page is drawn at the density of the
-screen.
+\begin{minipage}[t]{0.47\linewidth}
+\vspace{0pt}
+Every key in the left subtree is smaller than the key of the node, and every key in the right
+subtree is larger.
+
+\medskip
+Searching for 6 follows one path from the root: $8 \to 3 \to 6$.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}
+\vspace{4pt}
+\centering
+\begin{tikzpicture}[level distance=1.05cm,
+  level 1/.style={sibling distance=2.7cm}, level 2/.style={sibling distance=1.3cm},
+  every node/.style={circle, draw, thick, minimum size=0.62cm, inner sep=0pt},
+  found/.style={fill=orange!35}]
+\node[found] {8}
+  child {node[found] {3} child {node {1}} child {node[found] {6}}}
+  child {node {10} child[missing] child {node {14}}};
+\end{tikzpicture}
+\end{minipage}
 
 \newpage
 \slidetitle{A formula}
@@ -34,7 +51,11 @@ and Euler's identity, $e^{i\pi} + 1 = 0$, in the running text.
 \slidetitle{The last page}
 \vspace{8pt}
 
-Everything the player does works here too: the spotlight and the laser, the pen, the whiteboard,
-recording a talk and printing. Press the left arrow to go back.
+Each page of a PDF is a slide, and the text and the figures stay sharp at any size, because each
+page is drawn again at the density of the screen.
+
+\medskip
+Press $\rightarrow$ to go on: the presentation leaves the PDF and continues. $\leftarrow$ turns
+back to the page before.
 
 \end{document}
