@@ -110,7 +110,7 @@ export const ACTIONS: ActionInfo[] = [
   { name: 'color5', label: 'Draw in yellow', group: 'deck' },
   { name: 'pointer', label: 'Switch between laser and spotlight', group: 'deck' },
   { name: 'whiteboard', label: 'Show or hide the whiteboard', group: 'deck' },
-  { name: 'saveBoard', label: 'Save the whiteboard next to the deck', group: 'deck' },
+  { name: 'saveBoard', label: 'Save the whiteboard', group: 'deck' },
   { name: 'camera', label: 'Camera: in a corner, full frame, off', group: 'deck' },
   { name: 'screen', label: 'Share the screen, so that other programs are filmed', group: 'deck' },
   { name: 'record', label: 'Start or stop recording', group: 'deck' },

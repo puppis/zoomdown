@@ -181,6 +181,8 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 .zd-app dialog.print select { max-width: 100%; }
 .zd-app dialog.settings input[type=text] { font: inherit; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground); min-width: 260px; }
 .zd-app dialog.export .row .note { margin: 0; }
+.zd-app dialog.settings.export { width: min(700px, 92vw); }
+.zd-app dialog.settings .field .check + .check { padding-top: 0; }
 /* Camera, Screen and Record turn red while they are at work (the camera on, the screen filmed, a recording running). */
 .zd-app .record-button[aria-pressed=true], .zd-app .camera-button[aria-pressed=true], .zd-app .screen-button.held { background: #d22; color: #fff; border-color: #d22; }
 .zd-app .record-button[aria-pressed=true]:hover, .zd-app .camera-button[aria-pressed=true]:hover, .zd-app .screen-button.held:hover { background: #b11; }
@@ -240,6 +242,10 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 /* The gear is a glyph: larger type than the labels, at the same button height. */
 .zd-app footer .group .settings-button { font-size: 20px; line-height: 1; padding: 4px 9px; }
 .zd-app dialog.settings { border: 1px solid var(--border); border-radius: 14px; padding: 0; width: min(640px, 92vw); max-height: 88vh; color: var(--foreground); background: var(--background); }
+/* The header and the buttons stay in view; only what lies between them scrolls, and only when the window is too short for it. */
+.zd-app dialog.settings:not(.main)[open] { display: flex; flex-direction: column; overflow: hidden; max-height: 94vh; }
+.zd-app dialog.settings:not(.main) > * { flex: none; }
+.zd-app dialog.settings:not(.main) > section { flex: 0 1 auto; min-height: 0; overflow: auto; }
 .zd-app dialog.settings::backdrop { background: rgba(0, 0, 0, 0.45); }
 .zd-app dialog.settings header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); }
 .zd-app dialog.settings h2 { margin: 0; font-size: 18px; }
@@ -274,7 +280,7 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 .zd-app dialog.settings .device-test .note { flex-basis: 100%; margin: 0; }
 .zd-app dialog.settings .close { font-size: 20px; line-height: 1; padding: 2px 8px; }
 /* A dialog's fields: the label on the left; on the right the control, with a hint in plain words under it that follows the choice. */
-.zd-app dialog.settings .field { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 4px 16px; align-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+.zd-app dialog.settings .field { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 4px 16px; align-items: start; padding: 10px 0; border-top: 1px solid var(--border); }
 .zd-app dialog.settings .field[hidden] { display: none; }
 .zd-app dialog.settings section > .field:first-child { border-top: 0; padding-top: 0; }
 .zd-app dialog.settings .field > .field-label { font-size: 14px; font-weight: 600; padding-top: 6px; }
@@ -284,12 +290,15 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 .zd-app dialog.settings .field .check { display: flex; align-items: center; gap: 8px; font-size: 14px; padding-top: 5px; }
 .zd-app dialog.settings .field-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .zd-app dialog.settings .field-hint:empty { display: none; }
+/* A hint that follows a choice keeps the height of its longest text: the texts lie on one another, the others hidden. */
+.zd-app dialog.settings .field-hint.stable { display: grid; }
+.zd-app dialog.settings .field-hint.stable > span { grid-area: 1 / 1; }
+.zd-app dialog.settings .field-hint.stable > span.spare { visibility: hidden; }
 .zd-app dialog.settings .field-hint strong { color: var(--foreground); }
 /* A dialog's opening words, above its fields. */
 .zd-app dialog.settings .intro { margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
-/* What a dialog is doing, or what went wrong, just above its buttons. */
-.zd-app dialog.settings .status { margin: 12px 0 0; font-size: 13px; line-height: 1.45; }
-.zd-app dialog.settings .status:empty { display: none; }
+/* What a dialog is doing, or what went wrong, just above its buttons: its line is kept, so the dialog does not grow when a message comes. */
+.zd-app dialog.settings .status { margin: 12px 0 0; font-size: 13px; line-height: 1.45; min-height: 1.45em; }
 /* A dialog's buttons, at its foot, the main one last and marked. */
 .zd-app dialog.settings .buttons { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--border); }
 .zd-app dialog.settings button.primary { font-weight: 600; background: var(--foreground); color: var(--background); border-color: var(--foreground); }

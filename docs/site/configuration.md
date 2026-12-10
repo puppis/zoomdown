@@ -114,7 +114,7 @@ layout:
 The default fonts come with ZoomDown: Latin Modern, the fonts of LaTeX, so text and formulas look
 alike, and a deck that keeps them looks the same on every computer. Inter, in the example, does
 not come with ZoomDown. It must be installed on the computer that shows the deck, or its files
-kept in a `fonts` folder next to the deck, as
+kept in a `fonts` folder inside the deck's folder, as
 [Use a font that is not installed](extending.html#use-a-font-that-is-not-installed) explains.
 Where the font is missing, the text falls back to Latin Modern, and its lines may wrap in other
 places.

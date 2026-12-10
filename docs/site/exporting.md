@@ -31,7 +31,7 @@ Four tools work with a deck, and they cannot all do the same things:
 - an **exported deck** (the HTML file or the folder) opened in a browser;
 - the **`zoomdown build`** command, which only exports and shows nothing.
 
-The first two can write files next to the deck. An exported deck cannot, and that makes most of
+The first two can save files with the deck. An exported deck cannot, and that makes most of
 the differences:
 
 | | Desktop app | `zoomdown serve` | Exported deck | `zoomdown build` |
@@ -39,7 +39,7 @@ the differences:
 | Present and navigate: keys, outline, laser, pen, whiteboard | yes | yes | yes | – |
 | Save the whiteboard | yes | yes | – | – |
 | Draw from a tablet | yes | with `--host` | – | – |
-| Record a talk | saved next to the deck | saved next to the deck | downloaded at the end | – |
+| Record a talk | saved with the deck | saved with the deck | downloaded at the end | – |
 | A PDF | yes | yes | yes | – |
 | A single HTML file | yes | yes | – | yes |
 | A folder for a web server | yes | yes | – | yes |
@@ -98,9 +98,8 @@ zoomdown build talk/slides.zd -o out
 The folder holds an `index.html` and the files it needs. Copy the whole folder to a website,
 such as a course page or GitHub Pages, and share the address of its `index.html`. A browser cannot
 play the folder from your disk with a double-click: it needs a web server, which is why the
-single HTML file exists. To check the folder before publishing it, serve it from your computer,
-as the [command line manual](manual-command.html#a-folder-for-a-web-server) shows, and open the
-address it prints.
+single HTML file exists. To check the folder before publishing it, open it with the desktop app
+(File, Open Deck), or with `zoomdown serve out/talk`: both show an exported folder as it is.
 
 The folder also takes along the deck's recorded talks, so that visitors see the **Talk** button
 and can play them on the deck. To publish the deck without them, tick **Leave out the recorded

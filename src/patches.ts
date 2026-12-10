@@ -26,14 +26,21 @@ function withNeutralDisplay<T>(mobject: Mobject, measure: () => T): T {
   }
   if (groups.length === 0) return measure();
   const saved = groups.map((group) => group.matrix.clone());
-  for (const group of groups) group.matrix.identity();
+  // A display group's matrix is set by hand (no automatic update), and Three.js recomputes a world
+  // matrix only when it is flagged: without the flag the measurement would read the matrices of the
+  // last render, in world coordinates, as soon as one has been drawn.
+  for (const group of groups) {
+    group.matrix.identity();
+    group.matrixWorldNeedsUpdate = true;
+  }
   try {
     return measure();
   } finally {
     groups.forEach((group, index) => {
       group.matrix.copy(saved[index]);
-      // The measurement may have pushed the neutral matrix into the world matrices; restore the
-      // group's own at once (callers read it) and let the next render refresh the subtree.
+      // The measurement pushed the neutral matrix into the world matrices; restore the group's own
+      // at once (callers read it) and let the next render refresh the subtree.
+      group.matrixWorldNeedsUpdate = true;
       group.updateWorldMatrix(true, false);
       group.matrixWorldNeedsUpdate = true;
     });

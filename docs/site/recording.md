@@ -13,9 +13,9 @@ upload or to send, you **render** the talk: ZoomDown turns it into an ordinary v
 A typical lecture goes like this:
 
 1. Open the deck in the desktop app, press **R**, and give the lecture.
-2. Press **R** again to stop. The talk is saved in a folder `recordings/` next to the deck.
-3. If the program ffmpeg is installed, the app renders the talk by itself, as an MP4 video in the
-   same folder. Otherwise, render it with the Export dialog, as a WebM video.
+2. Press **R** again to stop. The talk is saved in the deck's `recordings/` folder.
+3. If the program ffmpeg is installed, the app automatically turns the talk into an MP4 video in
+   the same folder. Otherwise, render it with the Export dialog, as a WebM video.
 4. Upload the video, or publish the deck with its talks (see Exporting, the next page).
 
 ## Record a talk
@@ -47,8 +47,8 @@ To take a deck and its talks to another computer, copy the deck's whole folder, 
 `recordings/` folder inside: a talk plays only with its deck.
 
 A deck exported as a web page cannot write files, so there the talk is downloaded as a `.zip`
-file when you stop recording. To play it later, put the file, as it is, into a folder
-`recordings/` next to the deck's own `.zd` file, and open the deck in the desktop app or with
+file when you stop recording. To play it later, put the file, as it is, into a `recordings/`
+folder in the deck's folder, where its `.zd` file is, and open the deck in the desktop app or with
 `zoomdown serve`: the Talk button lists it.
 
 ## Continue a talk later
@@ -56,7 +56,7 @@ file when you stop recording. To play it later, put the file, as it is, into a f
 A stopped recording can be continued later, even on another day: the Record dialog offers the
 saved talks to continue, and the new part is added at the end of the same talk. You may edit the
 deck in between, as long as the slides already shown stay where they were. Continuing needs the
-desktop app or `zoomdown serve`, which keep the talk next to the deck; a talk downloaded from an
+desktop app or `zoomdown serve`, which keep the talk with the deck; a talk downloaded from an
 exported deck cannot be continued.
 
 ## Play a talk back
@@ -102,7 +102,7 @@ and ZoomDown chooses the first when it can:
 
 - **In the background, as MP4.** This needs the free program [ffmpeg](https://ffmpeg.org)
   installed on the computer, and the deck shown by the desktop app or `zoomdown serve`. The video
-  is made faster than the talk lasted, in `recordings/`. The desktop app even does this by itself
+  is made faster than the talk lasted, in `recordings/`. The desktop app does this automatically
   as soon as a recording stops; the setting "Make a video when recording stops", under
   **Recording**, turns that off.
 - **In real time, as WebM.** Everywhere else, the page makes the video while the talk plays once.

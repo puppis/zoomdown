@@ -131,7 +131,7 @@ The manual lists the other attributes, such as the range of the value axis and t
 ## Data from a spreadsheet
 
 A spreadsheet program saves a table as a CSV file: one row per line, the values separated by
-commas. Save it next to the deck file, for instance as `data.csv`:
+commas. Save it in the deck's folder, for instance as `data.csv`:
 
 ```text
 Month,Visits,Signups

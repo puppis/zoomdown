@@ -10,8 +10,8 @@ the file is one.
 
 ## Show a picture
 
-A picture usually comes from a file next to the deck. Put it in a folder beside the deck file,
-for instance a folder `figures` in the folder `talk` of [Getting started](getting-started.html):
+A picture usually comes from a file in the deck's folder, or in a folder inside it, for instance
+a folder `figures` in the folder `talk` of [Getting started](getting-started.html):
 
 ```text
 talk/

@@ -323,7 +323,7 @@ Both work on any deck, a PDF included. A plain click on a slide never moves the 
 
 [whiteboard notes, kept through the talk]{at=top:#feat-pen-board.bottom dy=0.15 font-size=15 color=muted}
 
-**Saving.** ⌘S, or Ctrl+S on Windows and Linux, saves the whiteboard next to the deck in the desktop app or with `zoomdown serve`; this tour, on the web, cannot save files. A tablet can be the pen too: see the closer look, Presenting. {at=left-baseline:(0.65,10.05) width=18.7 font-size=17 color=muted}
+**Saving.** ⌘S, or Ctrl+S on Windows and Linux, saves the whiteboard in the desktop app or with `zoomdown serve`; this tour, on the web, cannot save files. To draw with a tablet, see Presenting, in the feature reference. {at=left-baseline:(0.65,10.05) width=18.7 font-size=17 color=muted}
 :::
 
 ::: slide {#feat-recording width=20}
@@ -355,7 +355,7 @@ Both work on any deck, a PDF included. A plain click on a slide never moves the 
 [[arrow: #feat-rec-file -> #feat-rec-replay, #feat-rec-out1, color=GRAY]]
 [[arrow: #feat-rec-file -> #feat-rec-video, #feat-rec-out2, color=GRAY]]
 
-**Here, on the web:** R records (the browser asks for the microphone first), the talk is downloaded when you stop, and ▶ Talk plays it back. **In the desktop app or with `zoomdown serve`:** the talk is saved next to the deck, a video is made by itself where ffmpeg is installed, and X also exports the deck as a web page. {at=left-baseline:(0.65,9.75) width=18.7 font-size=17}
+**Here, on the web:** R records (the browser asks for the microphone first), the talk is downloaded when you stop, and ▶ Talk plays it back. **In the desktop app or with `zoomdown serve`:** the talk is saved with the deck, a video is made automatically if ffmpeg is installed, and X also exports the deck as a web page. {at=left-baseline:(0.65,9.75) width=18.7 font-size=17}
 :::
 
 ::: slide {#feat-math width=20}
@@ -835,7 +835,7 @@ These are the notes of this slide, written in a `::: notes` block. They appear o
 1. **Set up** once: the settings (`,`), Recording, Detect devices; choose the microphone and the camera. {#rec-1 at=left-baseline:(0.65,2.0) width=9.2 font-size=17}
 2. **Check**: Hear a 3-second sample plays your voice back; silence means no voice in the talk. {width=9.2 font-size=17}
 3. **Record** with `R`: the Record button turns red, and the header shows the time. Present as usual. {width=9.2 font-size=17}
-4. **Stop** with `R`. The desktop app and `zoomdown serve` save the talk in `recordings/`, next to the deck; this tour on the web downloads it as a `.zip` file. {width=9.2 font-size=17}
+4. **Stop** with `R`. The desktop app and `zoomdown serve` save the talk in the deck's `recordings/` folder; this tour, on the web, downloads it as a `.zip` file. {width=9.2 font-size=17}
 5. **Replay** with ▶ Talk, in the footer: `Space` pauses, ← and → jump, `Esc` leaves. {width=9.2 font-size=17}
 6. **Render a video** from the list of talks: an MP4 file where ffmpeg is installed, else a WebM file made while the talk plays once, as in this browser. {width=9.2 font-size=17}
 
@@ -1131,11 +1131,7 @@ Without a position, elements follow one another from the top. `below=#h` or `rig
 
 [[dot: #corner at=center:(0.65,5.025) radius=0.1 color=RED]]
 
-[Nudged with dx and dy]{#nudge-ghost below=#img left-aligned=#img color=GRAY opacity=0.35}
-
 [Nudged with dx and dy]{#nudge below=#img left-aligned=#img dx=0.4 dy=0.2}
-
-[gray: where it stood before dx and dy]{below=#nudge left-aligned=#nudge buff=0.15 font-size=14 color=muted}
 
 [Ends at x = 19.35]{#rb x=19.35 y=6.225 anchor=right-baseline color=ORANGE}
 
@@ -1197,7 +1193,7 @@ heading: color=BLUE_E
 
 `at=` puts a point of an element on a point of another: here the yellow text's top-left corner on the rectangle's bottom-right corner, the red dot. {#styles-key at=left-baseline:(0.65,9.4) width=18.7 font-size=19}
 
-A style names a set of settings once, in the deck's settings or in a `::: styles` block between slides, and `.callout` applies it. A style named after a role, such as `heading`, applies by itself: every heading of this tour is blue that way. {#styles-more at=left-baseline:(0.65,10.3) width=18.7 font-size=16 color=muted}
+A style names a set of settings once, in the deck's settings or in a `::: styles` block between slides, and `.callout` applies it. A style named after a role, such as `heading`, applies automatically: every heading of this tour is blue that way. {#styles-more at=left-baseline:(0.65,10.3) width=18.7 font-size=16 color=muted}
 :::
 
 ::: slide {#groups width=20}
@@ -1245,23 +1241,51 @@ A group is placed like any element, next to another or at a point, and arrows, b
 
 [[docs: id=layouts page=layouts.html]]
 
-````markdown {#layouts-source at=left-baseline:(0.65,1.725) width=9.1 font-size=15}
-::: grid {#pair columns=2 gap=0.8}
-**In theory**
+````markdown {#layouts-grid-source at=top-left:(0.65,1.95) width=9.1 font-size=15}
+::: grid {#cells columns=2 gap=0.8}
+**First cell**, top left
 
-**In practice**
+**Second cell**, top right
 
-theory and practice agree
+**Third cell**, row two
 
-they do not
+**Fourth cell**, beside it
+:::
+````
+
+[a grid: cells in rows and columns, filled row by row]{x=10.6 y=2.2 anchor=left-baseline font-size=16 color=muted}
+
+::: grid {#cells columns=2 gap=0.8 width=8.6 x=10.6 y=2.5}
+**First cell**, top left
+
+**Second cell**, top right
+
+**Third cell**, row two
+
+**Fourth cell**, beside it
 :::
 
+[[line: (0.65,5.2) -> (19.35,5.2), #layouts-rule-1, color=muted, stroke-width=1]]
+
+````markdown {#layouts-stack-source at=top-left:(0.65,5.45) width=9.1 font-size=15}
 ::: stack {direction=right gap=0.5}
 [[circle: #s1 radius=0.35]]
 [[rectangle: #s2 width=1 height=0.5]]
 one after another
 :::
+````
 
+[a stack: elements one after another, here going right]{x=10.6 y=5.7 anchor=left-baseline font-size=16 color=muted}
+
+::: stack {#shapes-row direction=right gap=0.5 align=center x=10.6 y=6.05}
+[[circle: #s1 radius=0.35 color=BLUE_E]]
+[[rectangle: #s2 width=1 height=0.5 color=GREEN_E]]
+one after another
+:::
+
+[[line: (0.65,7.2) -> (19.35,7.2), #layouts-rule-2, color=muted, stroke-width=1]]
+
+````markdown {#layouts-multicol-source at=top-left:(0.65,7.45) width=9.1 font-size=15}
 ::: multicol {columns=3}
 - reflexive
 - symmetric
@@ -1269,37 +1293,17 @@ one after another
 :::
 ````
 
-[a grid: cells in rows and columns]{x=10.6 y=1.85 anchor=left-baseline font-size=16 color=muted}
+[a multicol: one list, over three columns]{x=10.6 y=7.7 anchor=left-baseline font-size=16 color=muted}
 
-::: grid {#pair columns=2 gap=0.8 width=8.6 x=10.6 y=2.15}
-**In theory**
-
-**In practice**
-
-theory and practice agree
-
-they do not
-:::
-
-[a stack, going right]{x=10.6 y=4.75 anchor=left-baseline font-size=16 color=muted}
-
-::: stack {#shapes direction=right gap=0.5 align=center x=10.6 y=5.0}
-[[circle: #s1 radius=0.35 color=BLUE_E]]
-[[rectangle: #s2 width=1 height=0.5 color=GREEN_E]]
-one after another
-:::
-
-[a multicol: one list, over three columns]{x=10.6 y=6.55 anchor=left-baseline font-size=16 color=muted}
-
-::: multicol {#props columns=3 width=8.6 x=10.6 y=6.8}
+::: multicol {#props columns=3 width=8.6 x=10.6 y=8.0}
 - reflexive
 - symmetric
 - transitive
 :::
 
-Which one: a `::: grid` for cells in rows and columns, a `::: stack` for things one after another, `::: columns` for columns of text side by side, and a `::: multicol` for one text flowing over several columns. Each element inside keeps its own name and its own click. {#layouts-key at=left-baseline:(0.65,9.35) width=18.7 font-size=18}
+A `::: grid` puts its paragraphs in cells, row by row: with two columns, the third cell begins the second row. A `::: stack` puts elements one after another, and a `::: multicol` flows one text over several columns. {#layouts-key at=left-baseline:(0.65,9.6) width=18.7 font-size=17}
 
-`columns=2` makes two equal columns, and `columns="2fr 1fr"` a wide one and a narrow one. {#layouts-more at=left-baseline:(0.65,10.65) width=18.7 font-size=15 color=muted}
+`columns="2fr 1fr"` makes a wide column and a narrow one, and `::: columns` sets columns of text side by side. Each element inside keeps its own name and its own click. {#layouts-more at=left-baseline:(0.65,10.65) width=18.7 font-size=15 color=muted}
 :::
 
 ::: slide {#config width=20}
@@ -1394,7 +1398,7 @@ The block between `---` lines at the top of a deck holds its settings: the title
 
 [→ 2]{#stage-2 x=13.5 y=2.65 anchor=baseline font-size=18}
 
-[→ 3 by itself]{#stage-3 x=15.1 y=2.65 anchor=baseline font-size=18}
+[→ 3, no click]{#stage-3 x=15.1 y=2.65 anchor=baseline font-size=18}
 
 [→ 4]{#stage-4 x=16.9 y=2.65 anchor=baseline font-size=18}
 
@@ -1414,7 +1418,7 @@ The block between `---` lines at the top of a deck holds its settings: the title
 
 `step=1` shows an element at the first click, and `hide=3` hides it at the third. `[[show: …]]` and `[[hide: …]]` change an element again at a later click. Everything with the same number happens together. {#fragments-key at=left-baseline:(0.65,9.35) width=18.7 font-size=19}
 
-Then two directives change the clicks themselves: `[[next: step=2]]` goes on by itself after click 2, and `[[skip-next: step=4]]` leaves out the click after click 4, so the numbers and the presses part ways. {#fragments-more at=left-baseline:(0.65,10.45) width=18.7 font-size=16 color=muted}
+Then two directives change the clicks themselves: `[[next: step=2]]` goes on to step 3 without a click, and `[[skip-next: step=4]]` leaves out the click after click 4, so the numbers and the presses part ways. {#fragments-more at=left-baseline:(0.65,10.45) width=18.7 font-size=16 color=muted}
 :::
 
 ::: slide {#focus width=20}
@@ -1644,7 +1648,7 @@ procedure gcd(a, b)
 ```
 ````
 
-[The file languages/pseudo.json, next to the deck, defines the language pseudo:]{#listings-json-label below=#listings-source left-aligned=#listings-source buff=0.35 width=9.1 font-size=16 color=muted}
+[The deck's file languages/pseudo.json defines the language pseudo:]{#listings-json-label below=#listings-source left-aligned=#listings-source buff=0.35 width=9.1 font-size=16 color=muted}
 
 ```json {#listings-json below=#listings-json-label left-aligned=#listings-json-label buff=0.15 width=9.1 font-size=16}
 { "keywords": ["procedure", "while", "do", "return", "mod"],

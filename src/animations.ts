@@ -9,7 +9,6 @@ import {
   ShrinkToCenter, Uncreate, VMobject, Wiggle, Write, type Mobject,
   easeInOutSine, easeInSine, easeOutSine, linear, rushFrom, rushInto, smooth, thereAndBack,
 } from 'manim-web';
-import type { Vec3 } from './geometry';
 import { FIXED_COLORS } from './bridges';
 
 /** An easing: progress in, eased progress out, both from 0 to 1. */
@@ -64,7 +63,8 @@ interface OpacityState { opacity: number; fill: number }
 
 /** Interpolate position, rotation, scale, opacity and color from the state at `begin()`. */
 export class PropertyAnimation extends Animation {
-  private _startCenter: Vec3 = [0, 0, 0];
+  /** The shift applied so far, in the slide's units: each step adds the difference, never measuring where the element is. */
+  private _shifted: [number, number] = [0, 0];
   private _rotated = 0;
   private _scaled = 1;
   private _opacities = new Map<Mobject, OpacityState>();
@@ -77,7 +77,7 @@ export class PropertyAnimation extends Animation {
 
   override begin(): void {
     super.begin();
-    this._startCenter = this.mobject.getCenter();
+    this._shifted = [0, 0];
     this._rotated = 0;
     this._scaled = 1;
     this._opacities.clear();
@@ -94,7 +94,9 @@ export class PropertyAnimation extends Animation {
     const t = this.targets;
     const mobject = this.mobject;
     if (t.shift) {
-      mobject.moveTo([this._startCenter[0] + t.shift[0] * alpha, this._startCenter[1] + t.shift[1] * alpha, this._startCenter[2]]);
+      const want: [number, number] = [t.shift[0] * alpha, t.shift[1] * alpha];
+      mobject.shift([want[0] - this._shifted[0], want[1] - this._shifted[1], 0]);
+      this._shifted = want;
     }
     if (t.rotate) {
       const want = t.rotate * alpha;

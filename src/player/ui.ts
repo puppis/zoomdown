@@ -161,6 +161,17 @@ function fieldHint(text = ''): HTMLParagraphElement {
 }
 
 /**
+ * Show `text` in a hint that follows a choice, as tall as the longest of the texts the other
+ * choices would show (`others`): the texts lie on one another, the others hidden, so the dialog
+ * keeps its size, and never starts scrolling, as the choice changes.
+ */
+function showHint(hint: HTMLElement, text: string, others: readonly string[]): void {
+  const spare = [...new Set(others)].filter((other) => other && other !== text);
+  hint.classList.toggle('stable', spare.length > 0);
+  hint.replaceChildren(el('span', { text }), ...spare.map((other) => el('span', { class: 'spare', 'aria-hidden': 'true', text: other })));
+}
+
+/**
  * A row of the settings: its name, with a hint in plain words under it, on the left and its control
  * on the right. A checkbox row is one label, so a click anywhere on it toggles the box.
  */
@@ -1079,7 +1090,7 @@ export class PlayerUI {
     const strokes = this._boardInk.strokes.filter((stroke) => !fading.has(stroke.id));
     try {
       const { file, removed } = await saveBoard(deck, { strokes, pan: { ...this._boardTarget } });
-      if (strokes.length) this.notice(`Whiteboard saved next to the deck, in ${file} (${strokes.length} ${strokes.length === 1 ? 'stroke' : 'strokes'})`);
+      if (strokes.length) this.notice(`Whiteboard saved in ${file} (${strokes.length} ${strokes.length === 1 ? 'stroke' : 'strokes'})`);
       else this.notice(removed ? `The whiteboard is empty: ${file} is removed` : 'The whiteboard is empty: nothing to save');
     } catch (error) {
       this.notice(`The whiteboard could not be saved: ${error instanceof Error ? error.message : String(error)}`);
@@ -1101,7 +1112,7 @@ export class PlayerUI {
     this._broadcast({ type: 'ink', surface: 'board', op: 'replace', strokes: this._boardInk.strokes });
     this._broadcast({ type: 'board', on: this._boardOn, pan: { ...this._boardTarget } });
     const count = board.strokes.length;
-    this.notice(`The whiteboard saved next to the deck is back (${count} ${count === 1 ? 'stroke' : 'strokes'}); ${this._settings.bindings.whiteboard.map(describeCombo)[0] ?? 'the Whiteboard button'} shows it`);
+    this.notice(`The saved whiteboard is back (${count} ${count === 1 ? 'stroke' : 'strokes'}); ${this._settings.bindings.whiteboard.map(describeCombo)[0] ?? 'the Whiteboard button'} shows it`);
   }
 
   // ---------------------------------------------------------------------
@@ -1735,7 +1746,7 @@ export class PlayerUI {
       try {
         await session.open();
       } catch (error) {
-        this.notice(`The talk cannot be saved next to the deck (${(error as Error).message}): it will be downloaded instead`);
+        this.notice(`The talk cannot be saved with the deck (${(error as Error).message}): it will be downloaded instead`);
         session = null;
       }
     }
@@ -1806,8 +1817,8 @@ export class PlayerUI {
         ? 'The browser asks which screen to share when the recording starts; from then on, other programs are filmed whenever you switch to them.'
         : 'Not recorded until you share the screen: press S, now or during the talk. From then on, they are filmed whenever you switch to them.'];
     const stop = stored
-      ? 'Pause stops for a while, and the pause is left out. R again stops: the talk is saved next to the deck, in the recordings folder, as you talk, and you can continue it later.'
-      : 'Pause stops for a while, and the pause is left out. R again stops: the talk is downloaded as a zip file, to put in a recordings folder next to the deck. Until this page closes, ▶ Talk plays it back.';
+      ? "Pause stops for a while, and the pause is left out. R again stops: the talk is saved in the deck's recordings folder as you talk, and you can continue it later."
+      : "Pause stops for a while, and the pause is left out. R again stops: the talk is downloaded as a zip file, to put in a recordings folder in the deck's folder. Until this page closes, ▶ Talk plays it back.";
     const dialog = el('dialog', { class: 'settings record' });
     const close = el('button', { class: 'close', 'aria-label': 'Close', text: '×' });
     // What to record: a new talk, or more of a saved one (only where the server keeps them).
@@ -1973,10 +1984,10 @@ export class PlayerUI {
     ];
     try {
       download(await zipFiles(entries), `${name}.zip`);
-      this.notice(`${name}.zip downloaded: put it in a recordings folder next to the deck`);
+      this.notice(`${name}.zip downloaded: put it in a recordings folder in the deck's folder`);
     } catch {
       for (const entry of entries) download(entry.blob, entry.name);
-      this.notice('Recording downloaded: put it in a recordings folder next to the deck');
+      this.notice("Recording downloaded: put it in a recordings folder in the deck's folder");
     }
     // The talk stays playable here until the page closes, and a video of it is offered: the bundle is a file only ZoomDown plays.
     this._memoryTalks.set(name, { timeline, files: new Map(entries.slice(0, -1).map((entry) => [entry.name, entry.blob])), urls: new Map() });
@@ -2688,9 +2699,8 @@ export class PlayerUI {
       run.disabled = true;
       rows.replaceChildren();
       status.textContent = '';
-      whatHint.textContent = what.value === 'web'
-        ? 'The whole presentation, to open in any browser, with the player and its tools.'
-        : 'This recorded talk as a video file, which plays anywhere: the slides with your drawings, the camera and the sound.';
+      const whatTexts = ['The whole presentation, to open in any browser, with the player and its tools.', 'This recorded talk as a video file, which plays anywhere: the slides with your drawings, the camera and the sound.'];
+      showHint(whatHint, what.value === 'web' ? whatTexts[0] : whatTexts[1], whatTexts);
       if (what.value === 'web') {
         action = this._webExportRows(rows, status, run, lock, () => cancelled);
         run.disabled = false;
@@ -2743,14 +2753,13 @@ export class PlayerUI {
       el('option', { value: 'folder', text: 'A folder for a website' }),
     );
     const formHint = fieldHint();
-    const nameHint = fieldHint();
     const whereHint = fieldHint();
     form.value = choice.form;
     const notes = el('input', { type: 'checkbox' });
     notes.checked = !choice.notes;
     const talks = el('input', { type: 'checkbox' });
     talks.checked = !choice.talks;
-    const talksHint = fieldHint();
+    const contentsHint = fieldHint();
     const outline = el('input', { type: 'checkbox' });
     // A deck that opens its outline by itself keeps doing so.
     outline.checked = this._deck.showOutline;
@@ -2763,27 +2772,35 @@ export class PlayerUI {
       const previous = where.value || choice.destination;
       where.replaceChildren();
       if (pickers()) where.append(el('option', { value: 'pick', text: 'A place you choose' }));
-      where.append(el('option', { value: 'build', text: 'A build folder next to the deck' }));
+      where.append(el('option', { value: 'build', text: "The deck's build folder" }));
       where.append(el('option', { value: 'download', text: 'The downloads folder' }));
       if (previous && [...where.options].some((option) => option.value === previous)) where.value = previous;
     };
     const describe = () => {
       const name = webExportName(nameInput.value);
       const folder = form.value === 'folder';
-      suffix.textContent = folder ? '' : '.html';
-      formHint.textContent = folder
-        ? 'Several files, to put on a website such as a course page. A double-click on the files does not open the deck: it needs a web server.'
-        : 'Everything in a single file: it opens with a double-click, even without an internet connection, and can be sent by e-mail. Recorded talks are not included.';
-      talksRow.hidden = !folder;
-      talksHint.textContent = talks.checked
-        ? 'The folder holds the deck alone: visitors see no Talk button.'
-        : 'The talks recorded with this deck come along, and visitors can play them on the deck. Tick this for a folder you publish without them.';
-      nameHint.textContent = folder ? 'The name of the folder that holds the files.' : '';
-      whereHint.textContent = where.value === 'pick'
-        ? folder ? `You choose a folder when the export starts; the files go into a new folder ${name} inside it.` : 'You choose where when the export starts.'
-        : where.value === 'build'
-          ? `In a folder called build next to the deck, as ${folder ? `a folder ${name}` : `${name}.html`}. An earlier export with the same name is replaced.`
-          : folder ? `In your downloads folder, packed in one file, ${name}.zip.` : `In your downloads folder, as ${name}.html.`;
+      // A folder's name ends with a slash, a file's with .html: the row keeps its height either way.
+      suffix.textContent = folder ? '/' : '.html';
+      // Each hint keeps the height of its longest text, whatever the choices: the dialog keeps its size.
+      const formTexts = {
+        folder: 'Several files, for a website such as a course page. It needs a web server: a double-click does not open it.',
+        file: 'Everything in one file: it opens with a double-click, even offline, and can be sent by e-mail.',
+      };
+      showHint(formHint, folder ? formTexts.folder : formTexts.file, Object.values(formTexts));
+      // A single file never holds the talks: the row stays, its box off.
+      talks.disabled = !folder;
+      const contentsTexts = {
+        file: 'Your notes stay out of a copy you give to others. A single file never holds the recorded talks.',
+        without: 'Your notes stay out of a copy you give to others. Without the talks, visitors see no Talk button.',
+        with: 'Your notes stay out of a copy you give to others. The talks recorded with this deck come along, for visitors to play.',
+      };
+      showHint(contentsHint, !folder ? contentsTexts.file : talks.checked ? contentsTexts.without : contentsTexts.with, Object.values(contentsTexts));
+      const whereText = (place: string, asFolder: boolean) => place === 'pick'
+        ? asFolder ? `You choose a folder when the export starts; the files go into a new folder ${name} inside it.` : 'You choose where when the export starts.'
+        : place === 'build'
+          ? `In the deck's build folder, as ${asFolder ? `a folder ${name}` : `${name}.html`}. An earlier export with the same name is replaced.`
+          : asFolder ? `In your downloads folder, packed in one file, ${name}.zip.` : `In your downloads folder, as ${name}.html.`;
+      showHint(whereHint, whereText(where.value, folder), ['pick', 'build', 'download'].flatMap((place) => [whereText(place, true), whereText(place, false)]));
       status.textContent = '';
     };
     form.addEventListener('change', () => {
@@ -2796,14 +2813,12 @@ export class PlayerUI {
     nameInput.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') run.click();
     });
-    const talksRow = field('Talks', check(talks, 'Leave out the recorded talks'), talksHint);
     fillWhere();
     describe();
     rows.append(
       field('Form', form, formHint),
-      field('Name', el('div', { class: 'with-suffix' }, nameInput, suffix), nameHint),
-      field('Notes', check(notes, 'Leave out the presenter notes'), fieldHint('Tick this for a copy you give to others: your notes for each slide stay with you.')),
-      talksRow,
+      field('Name', el('div', { class: 'with-suffix' }, nameInput, suffix)),
+      field('Contents', [check(notes, 'Leave out the presenter notes'), check(talks, 'Leave out the recorded talks')], contentsHint),
       field('Outline', check(outline, 'Open the list of slides when the deck starts'), fieldHint(this._deck.showOutline ? 'This deck always opens it.' : 'Whoever opens the deck can always show it with the O key.')),
       field('Save to', where, whereHint),
     );
@@ -2870,7 +2885,7 @@ export class PlayerUI {
         await writeWebExportFile(id, target);
         this.notice(`Exported as ${target.name}`);
       } else if (destination === 'build') {
-        this.notice(`Exported into ${await placeWebExport(id, name)} next to the deck`);
+        this.notice(`Exported into ${await placeWebExport(id, name)}, in the deck's folder`);
       } else {
         // The download streams from the server's copy, which therefore stays (the server removes it within the hour).
         keep = true;
@@ -2903,7 +2918,7 @@ export class PlayerUI {
     if (page) how.append(el('option', { value: 'page', text: 'In this page, while the talk plays (WebM)' }));
     const where = el('select', { 'aria-label': 'Where to save the video' });
     if (picker) where.append(el('option', { value: 'pick', text: 'A place you choose' }));
-    if (folder) where.append(el('option', { value: 'folder', text: 'The recordings folder, next to the deck' }));
+    if (folder) where.append(el('option', { value: 'folder', text: "The deck's recordings folder" }));
     where.append(el('option', { value: 'download', text: 'The downloads folder' }));
     const suffix = el('span', { class: 'note', text: '.webm' });
     const sizeSelect = this._sizeSelect('Size of the video', this._settings.recording.renderHeight);
@@ -2918,18 +2933,24 @@ export class PlayerUI {
       const offline = how.value === 'server';
       suffix.textContent = offline ? '.mp4' : '.webm';
       const frame = frameSize(chosenSize(), frameAspect(chosenAspect(), timeline, this._deckAspect));
-      howHint.textContent = offline
-        ? 'Faster than the talk lasted, and you can go on using the deck meanwhile; the list of talks shows how far it got. An MP4 video plays on every computer, phone and website.'
-        : 'The talk plays once from the start while it is filmed, so this takes as long as the talk. Keep this window visible until it ends. Some websites want an MP4 rather than this WebM video.';
-      whereHint.textContent = where.value === 'folder'
-        ? 'The list of talks finds it there, next to the recording.'
-        : offline
-          ? `The video is first made in the recordings folder next to the deck, then ${where.value === 'pick' ? 'copied where you choose' : 'copied to your downloads'} when it is ready: keep this page open until then.`
-          : where.value === 'pick' ? 'You choose where when the export starts.' : 'In your downloads folder.';
-      sizeHint.textContent = `${frame.width} × ${frame.height} pixels. A larger video is sharper, and takes longer to make.`;
-      shapeHint.textContent = chosenAspect() === 'presented'
-        ? 'The shape of the window you presented in, so everything you saw is in the video, drawings beyond the slides included.'
-        : 'A standard shape, which some websites and players prefer. Drawings made beyond the edges of the slides may be cut off.';
+      // Each hint keeps the height of its longest text, whatever the choices: the dialog keeps its size.
+      const howTexts = {
+        server: 'Faster than the talk lasted, and you can go on using the deck meanwhile; the list of talks shows how far it got. An MP4 video plays on every computer, phone and website.',
+        page: 'The talk plays once from the start while it is filmed, so this takes as long as the talk. Keep this window visible until it ends. Some websites want an MP4 rather than this WebM video.',
+      };
+      showHint(howHint, offline ? howTexts.server : howTexts.page, Object.values(howTexts));
+      const whereText = (place: string, inBackground: boolean) => place === 'folder'
+        ? 'The list of talks finds it there, with the recording.'
+        : inBackground
+          ? `The video is first made in the deck's recordings folder, then ${place === 'pick' ? 'copied where you choose' : 'copied to your downloads'} when it is ready: keep this page open until then.`
+          : place === 'pick' ? 'You choose where when the export starts.' : 'In your downloads folder.';
+      showHint(whereHint, whereText(where.value, offline), ['pick', 'folder', 'download'].flatMap((place) => [whereText(place, true), whereText(place, false)]));
+      showHint(sizeHint, `${frame.width} × ${frame.height} pixels. A larger video is sharper, and takes longer to make.`, []);
+      const shapeTexts = {
+        presented: 'The shape of the window you presented in, so everything you saw is in the video, drawings beyond the slides included.',
+        standard: 'A standard shape, which some websites and players prefer. Drawings made beyond the edges of the slides may be cut off.',
+      };
+      showHint(shapeHint, chosenAspect() === 'presented' ? shapeTexts.presented : shapeTexts.standard, Object.values(shapeTexts));
       status.textContent = '';
     };
     how.addEventListener('change', describe);
@@ -3094,9 +3115,11 @@ export class PlayerUI {
     const status = el('p', { class: 'status', role: 'status' });
     const pagesHint = fieldHint();
     const describe = () => {
-      pagesHint.textContent = pagesSelect.value === 'slides'
-        ? 'One page for each slide, as it looks at its last step: a short handout.'
-        : 'One page for each click, so that the slides build up as they did in the talk.';
+      const texts = {
+        slides: 'One page for each slide, as it looks at its last step: a short handout.',
+        stages: 'One page for each click, so that the slides build up as they did in the talk.',
+      };
+      showHint(pagesHint, pagesSelect.value === 'slides' ? texts.slides : texts.stages, Object.values(texts));
     };
     pagesSelect.addEventListener('change', describe);
     describe();
@@ -3522,7 +3545,7 @@ export class PlayerUI {
       )],
       ['tablet', 'Tablet', el('section', { class: 'tablet', role: 'tabpanel', id: 'zd-settings-tablet' },
         el('h3', { text: 'Tablet' }),
-        el('p', { class: 'note', text: 'A tablet on the same network can show the current slide and let you draw on it with a pencil; the audience sees your strokes here. Choose Show the pairing code and scan it with the tablet. A tablet you trust comes back by itself next time, without the code.' }),
+        el('p', { class: 'note', text: 'A tablet on the same network can show the current slide and let you draw on it with a pencil; the audience sees your strokes here. Choose Show the pairing code and scan it with the tablet. A tablet you trust reconnects automatically next time, without the code.' }),
         this._pairingStatus,
         this._padList,
         pairButton,
@@ -3852,8 +3875,8 @@ export class PlayerUI {
     this._cornerSelect.value = recording.corner;
     this._pipSizeSelect.value = String(recording.size);
     this._recordingStatus.textContent = this._deck.base && recordingStoreAvailable()
-      ? 'Talks are saved next to the deck, in a recordings folder, one file each, as you talk.'
-      : 'Here a talk is downloaded when the recording stops, as a zip file: put it in a recordings folder next to the deck to keep it with the deck.';
+      ? "Talks are saved in the deck's recordings folder, one file each, as you talk."
+      : "Here a talk is downloaded when the recording stops, as a zip file: put it in a recordings folder in the deck's folder to keep it with the deck.";
     this._pointerModeSelect.value = this._settings.pointerMode;
     this._markFadeSelect.value = String(this._settings.markFade ?? 'keep');
     this._renderGestures();

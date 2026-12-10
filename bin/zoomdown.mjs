@@ -12,7 +12,7 @@
  * exporting a deck definition (optionally `--scene Name` for a named export).
  */
 import { promises as fs } from 'node:fs';
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve, relative, basename, extname, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -116,6 +116,33 @@ export function slajdomatManifestPath(path) {
   }
 }
 
+/** The mark every page `zoomdown build` writes carries in its head. */
+export const EXPORT_MARK = '<meta name="generator" content="ZoomDown">';
+
+/**
+ * The page a path names when it is a web page exported by ZoomDown (its folder, or its
+ * index.html), which is shown as it is rather than read as a deck; null otherwise.
+ */
+export function exportedPage(path) {
+  let page = null;
+  try {
+    if (statSync(path).isDirectory()) page = join(path, 'index.html');
+    else if (/\.html?$/i.test(path)) page = path;
+  } catch {
+    return null;
+  }
+  if (!page || !existsSync(page)) return null;
+  try {
+    const handle = openSync(page, 'r');
+    const head = Buffer.alloc(4096);
+    const read = readSync(handle, head, 0, head.length, 0);
+    closeSync(handle);
+    return head.subarray(0, read).toString('utf8').includes(EXPORT_MARK) ? page : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The deck to use for a path: the file itself. A deck's settings are the front matter of its
  * Markdown, so a Markdown file is always the whole deck, whichever way it is opened. A JSON
@@ -124,6 +151,8 @@ export function slajdomatManifestPath(path) {
  */
 export function resolveDeckPath(path) {
   const deckPath = resolve(path);
+  const page = exportedPage(deckPath);
+  if (page) return page;
   const slajdomat = slajdomatManifestPath(deckPath);
   if (slajdomat) return slajdomat;
   if (extname(deckPath).toLowerCase() === '.json') {
@@ -304,6 +333,7 @@ export const MARKUP_EXTENSIONS = ['.zd', '.md', '.markdown'];
  */
 export function deckKind(deckPath) {
   if (basename(deckPath).toLowerCase() === 'manifest.json') return 'slajdomat';
+  if (exportedPage(deckPath)) return 'page';
   const ext = extname(deckPath).toLowerCase();
   if (MARKUP_EXTENSIONS.includes(ext)) return 'markdown';
   if (ext === '.pdf') return 'pdf';
@@ -394,7 +424,8 @@ export async function startPreview(options) {
   const deckParam = `/@fs${deckPath.split(sep).join('/')}`;
   const query = new URLSearchParams({ deck: deckParam });
   if (options.scene) query.set('scene', options.scene);
-  const url = `http://127.0.0.1:${port}/?${query.toString()}`;
+  // An exported page is shown as it is, its own player and files; a deck opens in this checkout's player.
+  const url = kind === 'page' ? `http://127.0.0.1:${port}${encodeURI(deckParam)}` : `http://127.0.0.1:${port}/?${query.toString()}`;
   return { server, url, port, deckPath, kind, watchRoots };
 }
 
@@ -511,6 +542,7 @@ export async function buildDeck(options) {
   const kind = deckKind(deckPath);
   if (!kind) throw new Error(`unsupported deck file ${deckPath}`);
   if (kind === 'slajdomat') throw new Error('A Slajdomat presentation cannot be exported as a web page yet; present it with `zoomdown serve` or the desktop app');
+  if (kind === 'page') throw new Error('This is a web page exported by ZoomDown already: copy its folder as it is');
   const deckDir = dirname(deckPath);
   const outDir = options.output;
   await fs.mkdir(outDir, { recursive: true });
@@ -689,7 +721,7 @@ runDeck(await loadMarkupDeck({
   await fs.writeFile(entryFile, entrySource);
   const htmlFile = join(stageDir, 'index.html');
   await fs.writeFile(htmlFile, `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZoomDown</title></head>
+<html lang="en"><head><meta charset="utf-8">${EXPORT_MARK}<meta name="viewport" content="width=device-width,initial-scale=1"><title>ZoomDown</title></head>
 <body><script type="module" src="./entry.ts"></script></body></html>
 `);
   const buildOut = options.oneFile ? join(stageDir, 'out') : outDir;

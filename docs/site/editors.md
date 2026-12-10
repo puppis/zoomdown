@@ -22,7 +22,7 @@ Vim/Neovim and JetBrains IDEs**, which add a few conveniences. They need the
 | --- | --- |
 | Ctrl+Alt+B | start the preview of the deck you are editing |
 | Ctrl+Alt+J | show, in the preview, the slide and step of the line under the cursor |
-| Ctrl+Alt+P | export the deck as one HTML file, into a `build/` folder next to it |
+| Ctrl+Alt+P | export the deck as one HTML file, into the deck's `build/` folder |
 
   Sublime Text, Emacs and Vim get these keys from their setup, and VS Code from shortcuts you
   paste. In a JetBrains IDE you choose the keys yourself, and Vim in a terminal has its own keys

@@ -403,7 +403,7 @@ moment the talk is over.
   the deck may be missing.
 - **Without the server.** On a deck without the server (an exported deck, or one on a static
   host, such as the online tour) the same bundle is built in memory and downloaded at Stop, to
-  put into a `recordings/` folder next to the deck as it is. It is the talk's only lasting copy,
+  put, as it is, into the deck's `recordings/` folder. It is the talk's only lasting copy,
   and it cannot be continued, not even once it is in `recordings/` and the deck is served again:
   a talk is continued only where it was recorded with the server.
 
@@ -578,7 +578,7 @@ with the choices of the settings):
   opens a tab for the background render, which closes itself when the video is done. The page's
   own render needs its window visible until the talk has played through.
 
-By default a talk is rendered by itself when its recording stops, where ffmpeg is found: the
+By default a talk is rendered automatically when its recording stops, where ffmpeg is found: the
 desktop app starts at once, in the background, while a browser, which may not open a tab without a
 click, offers a button. The setting "Make a video when recording stops", under **Recording**, turns
 this off. The list of talks shows the progress and then plays the video (**Rendered video**). A
@@ -685,14 +685,14 @@ row, *What*, offers this deck as a web page and each recorded talk as a video (s
 - **Name**: the file's or the folder's name: by default the deck's folder, and for a PDF the
   PDF's own name (`paper.pdf` becomes `paper.html`, or a folder `paper/`).
 - **Form**: one HTML file, or a folder for a website, both described below.
-- **Leave out the presenter notes**, for a deck handed to the audience (`--without-notes`).
-- **Leave out the recorded talks**, for the folder form only, which otherwise takes along the
-  talks recorded with the deck (`--without-talks`).
-- **Open the list of slides when the deck starts** (`--show-outline`).
+- **Contents**: **Leave out the presenter notes**, for a deck handed to the audience
+  (`--without-notes`), and **Leave out the recorded talks**, for the folder form only, which
+  otherwise takes along the talks recorded with the deck (`--without-talks`).
+- **Outline**: **Open the list of slides when the deck starts** (`--show-outline`).
 - **Save to**: a place you choose, through the browser's own dialog (Chrome, Edge and the
   desktop app; the first choice where it exists): the file is saved where you say, the folder
-  form becomes a folder of that name inside the folder you pick. Or the `build/` folder next to
-  the deck, as `build/<name>.html` or `build/<name>/`. Or the browser's downloads, the folder
+  form becomes a folder of that name inside the folder you pick. Or the deck's `build/` folder,
+  as `build/<name>.html` or `build/<name>/`. Or the browser's downloads, the folder
   form as a zip.
 
 The frames and dots of slides marked [`debug`](slides.html#see-the-frame-and-the-units-of-a-slide) stay out of every

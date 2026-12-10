@@ -229,7 +229,7 @@ async function openDeck(deckPath) {
     return;
   }
   if (!existsSync(target) || !deckKind(target)) {
-    dialog.showErrorBox('ZoomDown', `Not a deck: ${deckPath}\nOpen a ZoomDown deck (.zd, or .md), a PDF, a slide module or a Slajdomat presentation (its index.html).`);
+    dialog.showErrorBox('ZoomDown', `Not a deck: ${deckPath}\nOpen a ZoomDown deck (.zd, or .md), a PDF, a slide module, a Slajdomat presentation (its index.html), or a web page exported by ZoomDown (its folder).`);
     return;
   }
   const previous = preview;

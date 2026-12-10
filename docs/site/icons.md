@@ -154,7 +154,7 @@ program, in three steps:
 
 1. Turn any text of the drawing into outlines (paths) in your drawing program before you export
    it: text inside an SVG file is not shown, as for pictures.
-2. Save it in a folder called `artworks` next to the deck, as `artworks/rocket.svg`.
+2. Save it in a folder called `artworks` inside the deck's folder, as `artworks/rocket.svg`.
 3. Place it with `[[artwork: …]]`, by the name of the file without `.svg`:
 
 ```markdown

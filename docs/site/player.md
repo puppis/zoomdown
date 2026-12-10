@@ -7,9 +7,9 @@ description: Move through a deck, jump with the outline, go full screen, point w
 
 The **player**, the part of ZoomDown that shows a deck, is the same everywhere: in the desktop
 app, in the browser with `zoomdown serve`, and in a deck exported as a web page. It has the same
-keys and tools everywhere, except for the few that write files next to the deck or need a
-connection from a tablet: saving the whiteboard, keeping recorded talks next to the deck, and
-drawing from a tablet need the desktop app or `zoomdown serve`. This page goes through the
+keys and tools everywhere, except for the few that save files or need a connection from a
+tablet: saving the whiteboard, keeping recorded talks with the deck, and drawing from a tablet
+need the desktop app or `zoomdown serve`. This page goes through the
 tools, from moving to the next slide to drawing from a tablet.
 
 You can try the keys on the deck below: click it first, so that it receives the keys. Press →
@@ -109,8 +109,8 @@ no edges: the arrow keys, the mouse wheel or two fingers on a trackpad move it t
 The whiteboard keeps what you wrote while you move through the deck, so you can come back to it
 during the whole talk.
 
-**⌘S** (Ctrl+S on Windows and Linux) saves the whiteboard in a file next to the deck:
-`slides.whiteboard.json` for a deck `slides.zd`. When the deck opens again, in the app or the
+**⌘S** (Ctrl+S on Windows and Linux) saves the whiteboard, as `slides.whiteboard.json` for a
+deck `slides.zd`. When the deck opens again, in the app or the
 preview, the saved whiteboard is back, and its strokes can still be undone or erased. Saving needs the preview
 (the desktop app or `zoomdown serve`), since a deck exported as a web page cannot write files.
 

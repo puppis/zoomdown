@@ -166,7 +166,9 @@ The tour linked from this documentation is such a file.
 Without `--one-file`, the folder gets `index.html`, `assets/` (the player, split into pieces
 loaded when needed) and `deck/` (your deck and its files as they are). Host or copy the whole
 folder. Browsers need it served over HTTP rather than opened from disk, since the player loads as
-JavaScript modules; any static server works, for example:
+JavaScript modules. `zoomdown serve out/talk`, or the desktop app, shows the exported folder as
+it is (the page carries a mark that tells them it is an export, not a deck); any static server
+works too, for example:
 
 ```bash
 cd out/talk && python3 -m http.server 8000

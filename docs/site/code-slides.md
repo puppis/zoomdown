@@ -120,7 +120,7 @@ fixed seed, and the clock must not decide anything.
 The include of a class takes the same attributes as any include: a position, a size, a step. Each
 include makes a new slide of the class, so one class can be placed several times in a deck.
 
-A folder `slides/` next to the deck is the other way to hold classes: one file per class, named
+A folder `slides/` inside the deck's folder is the other way to hold classes: one file per class, named
 after it, such as `slides/Orbit.ts`. The include then finds the class without the `classes`
 setting.
 
@@ -202,7 +202,7 @@ module may export several decks by name: `--scene Name` picks one.
 
 This is optional: a deck runs the same without it. The `zoomdown` command finds `zoomdown` and
 `manim-web` by itself, but an editor does not. For completion and type checking, put a
-`tsconfig.json` next to the deck that points both names at the ZoomDown folder:
+`tsconfig.json` in the deck's folder that points both names at the ZoomDown folder:
 
 ```json
 {

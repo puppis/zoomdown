@@ -1,9 +1,7 @@
 ::: slide {#appendix}
-[[rectangle: #appendix-tab at=top-left:(0.4,0.2) width=5.2 height=0.75 corner-radius=0.12 color=GOLD_E fill-color=GOLD_E fill-opacity=0.2]]
+## An appendix
 
-[parts/appendix.zd]{at=center:#appendix-tab.center font-size=20}
+This slide is written in a file of its own. `[[import: parts/appendix.zd]]` brings its definition into the deck, and `[[include: #appendix]]` places it inside another slide, as any slide.
 
-## An appendix {y=1.6}
-
-This slide is written in its own file. `[[import: parts/appendix.zd]]` brings its definition into the deck, and `[[include: #appendix]]` places it inside the slide that includes it. {x=0.65 width=14.7 font-size=22}
+[from the file parts/appendix.zd]{.footnote at=left-baseline:(0.65,8.4)}
 :::

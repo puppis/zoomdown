@@ -84,7 +84,7 @@ colors for a light background, and the other way around.
 ## Pseudocode with keywords of your own
 
 Pseudocode has no fixed keywords: every course writes its own. A deck names them in a small file,
-`pseudo.json`, in a folder `languages` next to the deck file:
+`pseudo.json`, in a folder `languages` inside the deck's folder:
 
 ```text
 talk/
