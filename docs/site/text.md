@@ -1,272 +1,263 @@
 ---
-title: Text
-description: Paragraphs, headings, emphasis, colors, code spans, line breaks, lists and links.
+title: Text and lists
+description: Paragraphs and headings, bold and colored words, the size and color of a text, lists, line breaks, links, fonts and text lined up in columns.
 ---
 
 <a class="try" href="tour.html#slide=prose">Open in the tour ↗</a>
 
+Text on a slide is written as in Markdown: paragraphs, headings, lists, **bold** and *italic*.
+This page shows what each looks like on a slide, and how to change the color and the size of a
+text.
+
+## Paragraphs and headings
+
+A paragraph is one or more lines of text, and a blank line ends it. A line that starts with `#`
+is a heading: `#` gives the largest, `##` a smaller one, and so on down to `######`. A heading
+only changes the size of the text.
+
+```zoomdown
+::: slide {#headings}
+# A heading of level 1
+
+## A heading of level 2
+
+### A heading of level 3
+
+A paragraph is plain text. It wraps at the right margin of the slide, however long its line is in the file.
+:::
+```
+
+Each paragraph and each heading is one **element** of the slide. Elements follow one another from
+the top of the slide, in the order they are written. Placing elements, later in this guide, shows
+how to put an element elsewhere.
+
+## Bold, italic and code
+
+Inside a paragraph, `**bold**`, `*italic*` and `` `code` `` work as in Markdown, and `~~text~~`
+strikes text through:
+
+```zoomdown
+::: slide {#emphasis}
+## Bold, italic and code
+
+Some words in **bold**, some in *italic*, some in ***both***.
+
+A name from a program, `visit(slide)`, in the code face.
+
+A ~~mistake~~ struck through.
+:::
+```
+
+## Change the color and size of a text
+
+Braces at the end of a paragraph hold its **attributes**: settings for that element alone, each
+written `name=value` and separated by spaces. You met `step=1` in
+[Your first deck](first-deck.html). `color` changes the color of the text, and `font-size` its
+size:
+
+```zoomdown
+::: slide {#attributes}
+## Attributes
+
+An ordinary paragraph.
+
+A paragraph in red. {color=RED}
+
+A smaller paragraph in gray. {font-size=20 color=GRAY}
+:::
+```
+
+Sizes are in points, as in a word processor. Text is 28 points unless it says otherwise, and a
+level-1 heading 42. A color is one of these:
+
+- a name of the built-in palette: `RED`, `BLUE`, `TEAL`, `GREEN`, `YELLOW`, `GOLD`, `ORANGE`,
+  `PURPLE`, `GRAY` and more, each with shades from `_A`, the lightest, to `_E`, the darkest
+  (`BLUE_A`, `BLUE_E`);
+- a color name of web pages, such as `crimson` or `steelblue`;
+- a hex value such as `#1e7d32`.
+
+The attributes can also follow the paragraph written in square brackets:
+`[A paragraph in red.]{color=RED}` is the same as `A paragraph in red. {color=RED}`.
+
+## Give an element a name
+
+`#` and a name among the attributes names the element, as `::: slide {#name}` names a slide:
+
 ```markdown
-Paragraphs wrap to `width`. Use **bold**, *italic*, ***both***, `inline code`
-and inline math $e^{i\pi}+1=0$.
-
-[Colored spans]{color=ORANGE} take palette names, [CSS colors]{color=#4ADE80}
-or hex values, and [nest **emphasis** and $\sqrt{2}$]{color=YELLOW}.
-
-First line.\\
-Second line after an explicit break.
-
-- Bullet items are prose with a marker
-  - Nested items indent, and wrap with a hanging indent
-    1. Numbered lists nest too
-- Headings set size only: `#` to `######`
-
-### A level-3 heading {color=TEAL}
-
-Links like [this one](https://vite.dev) are clickable.
+The main result. {#result color=BLUE}
 ```
 
-## Blocks
+Other parts of the slide use the name to refer to the element. Later pages place a text below
+another one, draw an arrow to it or show it at a click, all by its name. Names follow the rules of
+slide names, and no two elements of a slide share one. An element that nothing refers to needs
+no name.
 
-Paragraphs, headings (`#` to `######`), bullet and numbered lists and fenced code blocks are
-supported. Blank lines separate elements: each paragraph, heading, list item, image, formula and
-listing is one element with its own attributes. Headings only change the typography; nesting
-comes from includes.
+The name of an element or of a slide is also called its **id**. Later pages write `#id` where any
+such name can go.
 
-As in LaTeX, a blank line between two texts makes a paragraph break, with a little more space
-than between two lines: their baselines are `layout.paragraph-spacing` interlines apart (1.5 by
-default), where the interline is the distance between two lines of one paragraph. A text and
-another block (a table, an image, a shape) keep the same space between them.
+## Colored and underlined words
 
-## Lists
+Square brackets followed by braces, inside a paragraph, color only the words between the
+brackets. Compare a whole paragraph in color with a few words in color:
 
-Items start with `-`, `*` or `+`, or with a number and `.` or `)`; indenting an item by two or
-more spaces nests it under the previous one, to any depth. Each item is one element: its marker
-sits in a column of `layout.list-indent` (0.6 units, wider when a number needs it), its prose
-wraps to the rest of the width with a hanging indent, and nested items are shifted by one column
-per level. Markers are `•`, `–` and `◦` by depth; numbered items show their own number with
-its delimiter, so a list may start at any value. Items written line after line follow one
-another as lines, one interline apart; blank lines between items are allowed and space them as
-paragraphs. Attributes in braces work on an item as on any paragraph; an explicit `x` is the left
-edge of the list, nested items keep their indentation to its right.
+```zoomdown
+::: slide {#colored-words}
+## Colored words
 
-A block indented under an item after a blank line continues the item, as in Markdown: a
-paragraph, a formula between `$$`, a listing, an image or a table, each an element of its own,
-starts where the item's text starts, past its bullet or number:
+The whole paragraph is teal. {color=TEAL}
 
-```zoomdown {height=5}
-::: slide {#item-blocks width=16 height=5}
-
-1. Each node sends its identifier to both neighbors.
-
-   The largest identifier survives each round:
-
-   $$ \max(\mathit{id}_{p-1}, \mathit{id}_p, \mathit{id}_{p+1}) $$
-
-2. The survivors start the next round.
-
+Only [these words]{color=TEAL} are teal, and [these]{color=ORANGE} are orange.
 :::
 ```
 
-HTML comments are discarded and raw HTML is shown as text. Soft line breaks in the source are
-joined; an explicit break takes two trailing spaces, a backslash before the newline, or `\\`.
-
-## Indented lines
-
-After a `\\` break, the spaces that start the next source line indent it, each by a plain space
-of the font and a tab to the next multiple of four, without the `&nbsp;` that would otherwise keep
-them. A long indented line wraps
-within the rest of the width and its lines keep the indent:
-
-```zoomdown {height=4}
-::: slide {#indented width=16 height=4}
-
-Upon receiving a message *m* from a neighbour: \\
-    if *m* is new: \\
-        store *m* and forward it to every other neighbour, which then does the same \\
-    otherwise ignore it
-{x=1 y=0.8 width=9 font-size=22}
-
-:::
-```
-
-Spaces after a line end without `\\` collapse into one, as Markdown has it. In a block with
-`&&` columns they only align the source; in a list item they count from the column of the item's
-text, so a continuation aligned under it is not indented. An indent leaves a quarter of the width
-at least.
-
-Spaces that keep their width indent the start of any line, a paragraph's or a list item's
-first one too: `&nbsp;`, `&ensp;` and `&emsp;`, or the characters themselves (a no-break, en or
-em space), and a formula of space alone. A phantom is as wide as what it hides, so
-`$\phantom{\Rightarrow}$ or` under `$\Rightarrow$ either` starts *or* under *either*; other space,
-such as `$\quad$` or `$\hspace{2em}$`, is as wide as it is typeset. So is the space a formula
-starts or ends with, as in `$\qquad\Downarrow$` or `$x \quad$ for`, and the space TeX puts next
-to an empty group there: `$m \in {}$ channel` keeps the thick space after the relation, and
-`${}= b$` the one before it. A plain space after such a
-start counts, as between words, and the lines a line that starts with space wraps to start under
-its first word, as after a `\\` indent. Plain spaces after a list marker still only separate it
-from the text. A list of pseudocode keeps its indentation:
-
-```zoomdown {height=4}
-::: slide {#pseudocode width=16 height=4}
-
-::: group {x=1 y=0.3 anchor=top-left width=14 font-size=22}
-1. **if** ($a < b$) {
-2. &emsp;&emsp;forward $M$ to $L_i$
-3. } **else** {
-4. $\phantom{MM}$find $p$ and forward $M$ to $p$
-5. }
-:::
-
-:::
-```
-
-## Columns
-
-Pieces of text align across lines with `&&` between them, as in a table without rules or in a
-LaTeX `align`: in a block of two lines or more that contains `&&`, every line of the source is a
-row and `&&` ends a
-cell, each column is as wide as its widest cell, and a cell starts where the columns before it
-end, plus a gap of one em. A text of one line has nothing to align: there `&&` is two ampersands,
-as in `[while (a && b)]` or a label `p@1 "e && f"`. Spaces around `&&` are free, so the source
-itself can be aligned:
-
-```zoomdown {height=4}
-::: slide {#columns width=16 height=4}
-
-This is a         && test             && (be careful) \\
-                  && the second column && and then the third
-                  &&                   && the third again
-**Name**          && *Value*           && $x^2$
-{x=1 y=1 font-size=22}
-
-:::
-```
-
-A row with fewer cells leaves the rest empty, and an empty cell (a line that starts with `&&`,
-or two `&&` in a row) skips a column. A row without `&&` is one cell of the first column and
-counts toward its width, as in LaTeX, so a long line of prose in such a block pushes the other
-columns to its right; keep such lines in a block of their own. Cells do not
-wrap: a block wider than its width shrinks as a whole, as a single overlong word does, so give a
-wide one a `width`. Styles, formulas, code and links work inside cells. A literal double
-ampersand is written `\&&`; a single `&` is ordinary text everywhere. `\\` still breaks a row,
-which lets two rows share a source line.
-
-### Rows of their own: `::: align`
-
-The columns above are those of one block, which is one element: it has one `step`, one color, one
-place. A `::: align` block lines up the columns of several: all the texts with `&&` in it, its
-**rows**, share their columns, and each remains an element of the slide like any other, with
-attributes of its own.
-
-```zoomdown {height=5}
-::: slide {#aligned-rows width=16 height=5 flow-top=0.6}
-
-::: align
-**message complexity** && = && number of messages {step=1}
-**time complexity**    && = && length of a maximal chain of events \\
-                       &&   && (local events may not count) {step=2}
-**space complexity**   && = && memory used *per node* {step=3 color=TEAL}
-:::
-
-The flow goes on below. {step=4}
-
-:::
-```
-
-- In it a text of one line has columns too. A line that ends with `{attributes}` ends its row, so
-  the next line is the next row, one line below; a blank line between two rows separates them as
-  paragraphs, or a `buff` of their own. Lines without attributes after them, up to a blank line,
-  make one row of several lines, as in any block.
-- A column is as wide as its widest cell in any row, whatever their sizes; `gap=` sets the space
-  between the columns (an em by default), and rows shrink together when the widest does not fit. A
-  text without `&&`, a formula, a picture, a list between two rows is laid out as anywhere, and does
-  not change the columns.
-- What the block writes is its rows' unless they write it: `::: align {step=+}` reveals them one by
-  one (with [sequential steps](fragments.html#sequential-steps)), `color`, `font-size`, `font`,
-  `width`, `opacity`, `enter` and the other attributes of text go to each, `buff` to each after the
-  first, and a position (`x`, `y`, `at`, `below=#id`, …) to the first, under which the others flow;
-  an `x` alone is every row's. Classes fill in the same attributes.
-- A slide may hold several, each with columns of its own, and so may a [group](groups.html).
-
-## Inline styling
-
-Bold, italic, nested emphasis, code spans and inline math (`$…$`) can be combined freely. A
-paragraph with inline math stays one element: prose and formulas share one baseline, and the
-paragraph wraps to its width as a whole.
-
-Colors are written as `[text]{color=…}` or `[text]{color=…}` (not both). A color is a
-palette name (`BLUE`, `RED`, `TEAL`, `ORANGE`, `YELLOW`, `GOLD`, `GRAY`, `GREEN`, `PURPLE`, each with
-`_A` to `_E` variants, listed in [the manual](manual-markup.html#color-names)), a CSS name, a hex value or `rgb(…)`. Nested emphasis and math inherit the span's
-color. A color-only span stays inline; any other attribute makes the bracketed text a positioned
-element of its own, which then must be a whole block.
-
-`~~text~~` strikes text through, and `[text]{underline=true}` underlines it without making it a
-link; an inline span takes `color` and `underline` together. HTML entities keep spaces Markdown
-would collapse: `&nbsp;` (never breaking the line), `&ensp;`, `&emsp;` and `&thinsp;`, as in
-`WWW,&nbsp;&nbsp;Wikipedia`.
+`[a word]{underline=true}` underlines a word without making it a link. Words in brackets take
+`color` and `underline` only: any other attribute belongs to the whole paragraph, at its end.
 
 ## Subscripts and superscripts
 
-Text takes a subscript between single tildes and a superscript between carets, as in Pandoc:
+A subscript goes between single tildes and a superscript between carets: `H~2~O`, `CO~2~`, the
+`1^st^` round. A variable with an index, such as `$x_i$`, is better written as a formula, the
+subject of the next page.
 
-```zoomdown {height=2}
-::: slide {#scripts width=16 height=2}
+## Lists
 
-H~2~O and CO~2~, the 1^st^ and 2^nd^ round, T~max\ load~, **x^2^** and *y~i~* {x=1 y=1 font-size=28}
+A line that starts with `-` is an item of a bulleted list, and one that starts with `1.` an item
+of a numbered list. An item indented by two spaces under another one is nested in it:
 
+```zoomdown
+::: slide {#lists}
+## Lists
+
+- A point
+- Another point
+  - A detail, indented by two spaces
+  - Another detail
+- A last point
+
+1. First
+2. Second
 :::
 ```
 
-A script is 0.7 as large as its text and lowered 0.15 em or raised 0.363 em, as LaTeX's
-`\textsubscript` and `\textsuperscript` set it, and it keeps the style around it, bold, italic
-or a color. It holds no space: a space written `\ ` is a no-break one, so `T~max\ load~` is one
-subscript. A tilde or a caret with a space, a bracket, a formula or code before the next one stays
-as it is, so `~5 ms`, `2^n and 3^m` and a link such as `[example.org/~me](https://example.org/~me)`
-read as before, and `\~` or `\^` is always a literal one. Two tildes still strike text through.
-Emphasis works inside a script, `y~*i*~`; a formula does not, so a variable with a subscript is
-written as a formula, `$L_i$`, and a word with one either way: `send~i~` sets the index upright in
-the text font, `$\mathit{send}_i$` in the formula's italic. A listing whose formulas are typeset reads
-`~…~` and `^…^` too ([Formulas in pseudocode](code.html#formulas-in-pseudocode)).
+Each item shows the number written in front of it, so a list may start at `3.`. Each item is also
+an element of its own, with attributes at the end of its line: `- A point {step=1}` shows that
+item at the first click.
+
+A paragraph indented under an item, after a blank line, continues the item. It starts where the
+item's text starts, past the bullet or the number:
+
+```markdown
+1. Each node sends its name to both neighbors.
+
+   The largest name survives each round.
+
+2. The survivors start the next round.
+```
+
+The same works for a formula, a code listing, an image or a table indented under an item.
+
+## Line breaks and indented lines
+
+A line break in the file is only a space on the slide: the text wraps where the slide needs it.
+`\\` at the end of a line breaks the line there. Spaces at the start of the line after a `\\`
+indent it, which suits short algorithms:
+
+```zoomdown
+::: slide {#breaks}
+## Line breaks
+
+These two lines
+are one line on the slide.
+
+A line that ends with two backslashes \\
+breaks there.
+
+On receiving a message *m*: \\
+    if *m* is new, forward it \\
+    otherwise ignore it
+:::
+```
+
+Two spaces at the end of a line, or a single backslash, also break it, as in Markdown.
 
 ## Links
 
-`[label](https://…)` renders an underlined label that opens the page in a new tab; `mailto:` and
-relative URLs work too. Links are clickable while their slide is the one on screen, not in a
-parent's preview of it.
-
-Any element can be a link as a whole: `href=` on a paragraph, heading, image, formula, shape,
-icon, arrow, brace, box, blob, table, chart or group opens its URL in a new tab when the element
-is clicked. The element's look does not change. Targets inside the deck, `#slide=id` and
-`#step=N`, move to that stop instead, on a click or a double-click. While the pen is on, links
-are inert, so a drag over a tile still draws, and the dot a tap would leave is taken back.
+`[a label](https://example.org)` shows an underlined label. A click on it opens the page in a new
+tab of the browser. `href` makes a whole element a link, without changing its look:
 
 ```markdown
-[[icon: document #paper at=center:(8,4.5) size=1.2 label="the paper" href=https://arxiv.org/abs/1234.56789]]
+The paper is on [arXiv](https://arxiv.org).
 
-::: group {#team x=12 y=4.5 href=https://example.org/team}
-Our team
+Our team's page. {href=https://example.org/team}
+
+Back to the [results](#slide=results).
+```
+
+A link to `#slide=name` moves the presentation to that slide instead of opening a page. Links work
+on the slide the camera is on, not in a tile.
+
+## Change the font
+
+Text is set in Latin Modern Roman, the font of LaTeX, and code in Latin Modern Mono. `font`
+picks another font for one text: `Zeyada`, a handwriting font that comes with ZoomDown, or any
+font installed on the computer that shows the deck:
+
+```zoomdown
+::: slide {#faces}
+## Fonts
+
+The usual font, Latin Modern Roman, as in LaTeX.
+
+A note written by hand. {font=Zeyada font-size=40}
 :::
 ```
 
-## Typography defaults
+The font and the sizes of a whole deck are deck settings, explained in Deck settings later in
+this guide.
 
-By default prose is set in **Latin Modern Roman** and code spans in **Latin Modern Mono**, the
-OpenType versions of the Computer Modern family LaTeX uses, both bundled with the player; formulas
-use MathJax's TeX fonts, and a `font-size` means the same em for all three, so a paragraph with
-code and formulas inside it looks like one LaTeX paragraph without any tuning. A character those
-fonts lack, such as `$☞$`, is drawn in the prose face, where TeX would set it, a script's smaller. `layout.font` and
-`layout.code-font` replace the faces (`"Georgia"`, `"Fira Code"`, …) while keeping the size
-calibration.
+## Line up text in columns
 
-Body text uses `layout.font-size` (28 by default) and headings `layout.heading-size` (42),
-shrinking slightly per level. Any element can override its size with
-`font-size=` and its color with `color=`, or through a [style](styles.html). A paragraph, heading,
-arrow label or brace label can also pick its own face with `font=`: any font the page has, or the
-bundled handwriting face **Zeyada**, which pairs with [hand-drawn shapes](sketch.html)
-(`[A note]{font=Zeyada font-size=36}`).
+`&&` between pieces of text lines them up in columns, as in a table without lines. In a block of
+two lines or more, each line of the file is a row, and each `&&` starts the next column:
 
-Lines of a paragraph are as far apart as the font reaches above and below its baseline, plus
-`layout.line-gap`. `layout.line-height` sets that distance in ems instead, as CSS's `line-height`,
-and `line-height=` sets it for one text: a face with a tall natural interline, such as EB
-Garamond's, can so be set as tightly as a design asks (`layout: line-height: 1.15`). Paragraphs
-stay `layout.paragraph-spacing` interlines apart.
+```zoomdown
+::: slide {#columns}
+## Columns
+
+**Name** && **Role**    && **Since**
+Alice    && sends       && 2019
+Bob      && receives    && 2021
+:::
+```
+
+Each column is as wide as its widest piece. The spaces around `&&` do not matter, so the file can
+be lined up too. In a single line, `&&` is just two ampersands, as in `a && b`.
+
+### Line up several paragraphs
+
+A block like the one above is a single element: one color, one click. A `::: align` block lines up
+the columns of several paragraphs instead, and each keeps its own attributes:
+
+```zoomdown
+::: slide {#align}
+## Rows with their own colors
+
+::: align
+**messages** && = && how many messages are sent {color=BLUE}
+**time**     && = && the longest chain of messages {color=TEAL}
+:::
+
+The two rows share their columns.
+:::
+```
+
+A row that ends with braces, as here, ends there: the next line starts a new row. Rows without
+braces are separated by a blank line. A color or a size on the `::: align` line goes to every row
+that does not set its own.
+
+All the options: [Paragraphs and headings](manual-markup.html#paragraphs-and-headings),
+[Inline markup](manual-markup.html#inline-markup), [Lists](manual-markup.html#lists),
+[::: align](manual-markup.html#align), [Colors](manual-markup.html#colors),
+[Color names](manual-markup.html#color-names),
+[Fonts and sizes](manual-markup.html#fonts-and-sizes), [Line height](manual-markup.html#line-height) and [Links](manual-markup.html#links) in the markup
+manual.

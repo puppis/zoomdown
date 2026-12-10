@@ -1,146 +1,141 @@
 ---
-title: A deck inside a page
-description: Mounting the player in an element of a larger page, the handle that drives it from the page's own script, and the features it can leave out.
+title: A deck inside a web page or a notebook
+description: Show a deck inside a web page of your own with one HTML element or from a script, write the deck inside the page, leave out parts of the player, drive the deck from the page's own buttons, and show decks in a Jupyter notebook.
 ---
 
-The player can be one element of a page of your own instead of the whole page: a lecture's notes
-with the deck in a box between two paragraphs, a course site with one deck per chapter, a
-documentation page that shows a figure live. `mountDeck` puts a deck inside an element, and
-returns a handle the page's own script drives it with. Nothing else about the page changes: its
-title, fonts, colors and scrolling stay yours, and the keys reach the deck only after a click on
-it. Everything the player does in a page of its own works in the box too, the pen, the whiteboard,
-the spotlight, fullscreen, the settings and the slides' own links included, at the same sharpness:
-the canvas follows the element's size and the screen's pixel density, and the text is redrawn
-whenever the box is resized.
+The player does not have to fill a page of its own. It can be one part of a web page you write:
+lecture notes with a deck between two paragraphs, a course site with one deck per chapter, an
+article with a live figure. It can also show decks in a Jupyter notebook. This documentation is
+made that way: each live example is a deck inside the page.
 
-## Mounting
+A deck inside a page keeps everything the player does: the pen, the laser, the whiteboard, full
+screen. The rest of the page stays as it is, with its own fonts, colors and scrolling. The arrow
+keys reach the deck only after a click on it, so until then they scroll the page as usual.
 
-```ts
-import { mountDeck } from 'zoomdown';
+## Show a deck in a web page with one HTML element
 
-const deck = await mountDeck(document.querySelector('#lecture'), '/decks/lecture/slides.zd', {
-  features: { camera: false, screen: false, record: false },
-});
-```
-
-The first argument is the element: give it a size with your own CSS (a height, or an
-`aspect-ratio`), since the player fills it. The second is the deck: the URL of a `.zd` file
-(or a deck's `.md`) or of a PDF, or a deck definition made with `defineDeck`, `loadMarkupDeck`, `markupDeck` or
-`pdfDeck`. `loadMarkupDeck({ url })` reads the Markdown, its front matter, the files it extends,
-its slide classes (through the browser's own `import`, so a bundler is not required for them)
-and its themes before the player starts; it is the way to open a deck by URL, and a URL given to
-`mountDeck` goes through it. `markupDeck({ source })` applies the front matter of text given
-inline, but refuses `extends`, `theme` and `classes`, which need `loadMarkupDeck`. Options given
-in code win over the front matter ([Configuration](configuration.html#settings-given-in-code)).
-The options of `mountDeck`:
-
-| Option | Meaning |
-| --- | --- |
-| `features` | The features to leave out, as `{ camera: false }`. Each one hides its controls and makes its keys inert. See below. |
-| `start` | The stop shown first: an index from 0, or the name of a slide. Otherwise the deck's own start. |
-| `useLocation` | Follow `#step=` in the page's URL and write it on every stop, as the standalone player does. Off by default, so the page keeps its URL. |
-| `log` | Progress messages in the console while the deck prepares. Off by default. |
-
-The player keeps the deck's own colors inside its box and uses a light or a dark color scheme
-accordingly, whatever the page around it does. Several decks can share a page; each has its own
-handle, and each reads the keys only while it has the focus.
-
-## Features
-
-A page that embeds a deck often has no use for a camera or a recorder, and may want nothing but
-the slides. These can be left out, one by one, and the footer shows only what is left:
-
-| Feature | What goes with it |
-| --- | --- |
-| `outline` | The slide outline and its ☰ button. |
-| `pen` | The color swatches, drawing with the pen or the highlighter, undo, redo and clear. |
-| `whiteboard` | The whiteboard and its scrolling keys. |
-| `camera` | The camera in a corner or in full frame. |
-| `screen` | Filming the screen. |
-| `record` | Recording a talk and playing recorded talks back. |
-| `print` | The PDF printout. |
-| `export` | The Export button and dialog: the deck as a web page, where a preview server builds it, and recorded talks as videos. |
-| `fullscreen` | The Fullscreen button and its keys. |
-| `settings` | The ⚙ button and the settings dialog. |
-
-Navigation, the spotlight and laser, the slides' links and live pages are always there. The
-settings themselves (pen, keys, rendering) are shared with the standalone player in the same
-browser, so a key bound once holds everywhere; a page that hides the settings dialog keeps the
-defaults, or whatever the viewer set elsewhere.
-
-## Without a bundler: the `<zoom-down>` element
+Two lines of HTML are enough:
 
 ```html
 <script type="module" src="https://puppis.github.io/zoomdown/zoomdown/zoomdown.js"></script>
 
-<zoom-down src="talk/slides.zd" without="camera record"></zoom-down>
+<zoom-down src="talk/slides.zd"></zoom-down>
+```
 
-<zoom-down without="camera record screen" title="Inline">
+The first line loads the player, once per page. The second shows a deck: `src` is the address of
+a `.zd` file or of a PDF, relative to the page. The deck is as wide as the space around it, and as
+tall as it needs to be. A height written on the element itself, `style="height: 400px"`, is kept
+instead.
+
+The player loaded here comes from this documentation site. To keep a copy next to your own pages,
+run `npm run build:standalone` in the ZoomDown folder: it writes the player to `dist/standalone/`.
+Put that folder on your site and point the first line at its `zoomdown.js`.
+
+## Write the deck inside the page
+
+The markup of a deck can also be written in the page itself. It goes inside a
+`<script type="text/markdown">` element, whose text the browser keeps exactly as it is written:
+
+```html
+<zoom-down>
 <script type="text/markdown">
 ::: slide {#hello}
 # Written inside the page
+
+This deck has no file of its own.
 :::
 </script>
 </zoom-down>
 ```
 
-A page without a build step loads the self-contained player, one module with the engine, the
-fonts and the stylesheet inside (`npm run build:standalone` writes it to `dist/standalone/`, and
-the documentation site serves a copy at the address above; MathJax and pdf.js follow as
-separate files only when a deck needs them). The `<zoom-down>` element then shows a deck:
-`src` names a deck's `.zd` file (or `.md`), read with its front matter, or a PDF, or the Markdown is written
-inside the element, in a `<script type="text/markdown">` child, which the browser keeps
-verbatim; Markdown written inside may have front matter too. The
-element is as wide as its container and 16:9 unless the page sizes it. Its attributes are the
-options of `mountDeck`: `without="camera record"` leaves features out, `start` names the first
-stop, `title` the deck, `outline` opens the outline, `use-location` lets the deck write
-`#step=` in the page's URL, `background` and `foreground` set the canvas and text colors. The handle is `element.handle` once the element's `ready` promise
-resolves (a `deck` event fires then too), and setting `element.source` to new Markdown shows
-another deck in place. The module also exports everything the package does, so a page can
-`import { mountDeck } from '…/zoomdown.js'` as well.
+A deck written in the page, and a PDF, take the colors of the page around them: its background and
+its text color. A deck from a `.zd` file keeps its own colors. The attributes `background` and
+`foreground` choose the colors instead.
 
-## Driving the deck
+## Leave out parts of the player
 
-The handle exposes the deck's position and the player's actions, for buttons, a table of
-contents or a script of the page's own:
+A page that shows a small example has no use for the camera or the recorder. `without` names the
+parts to leave out, and their buttons and keys go with them:
 
-```ts
-deck.length;                  // how many stops
-deck.index;                   // the stop shown, from 0
-deck.slides;                  // [{ name, key, depth, first }], in outline order
-
-await deck.next();            // the next stop, played
-await deck.previous();
-await deck.home();            // the first stop
-await deck.replay();          // this stop again
-await deck.goTo(12);          // a stop by index, shown settled
-await deck.goTo('Results');   // the first stop of a slide, by name or Markdown id
-await deck.goTo(12, true);    // played from its start rather than shown settled
-deck.speed = 1.5;
-
-deck.toggleDrawing();         // or toggleDrawing(true) / (false)
-deck.toggleWhiteboard();
-deck.toggleOutline();
-await deck.fullscreen();      // the box alone goes fullscreen
-
-const off = deck.on('stop', ({ index, slide, step, total }) => { /* the deck moved */ });
-deck.on('state', ({ state }) => { /* paused, playing, looping, finished */ });
-off();                        // stop listening
-
-deck.destroy();               // take the deck out of the page and free its resources
+```html
+<zoom-down src="talk/slides.zd" without="camera screen record"></zoom-down>
 ```
 
-A `goTo` with a slide name that does not exist rejects, so a typo in a table of contents shows up
-in the console. The underlying objects remain reachable as `deck.player`, `deck.ui`, `deck.stage`
-and `deck.navigation` for anything the handle does not cover. A page that is itself written as a
-single-page application calls `destroy()` when it removes the element, which releases the canvas
-and the listeners.
+| Name | What goes |
+| --- | --- |
+| `outline` | the outline of the slides and its ☰ button |
+| `pen` | the pen, its colors, undo, redo and clear |
+| `whiteboard` | the whiteboard |
+| `camera` | the camera picture |
+| `screen` | filming the screen |
+| `record` | recording a talk and playing talks back |
+| `print` | the PDF printout |
+| `export` | the Export button, which saves the deck as a web page or a talk as a video |
+| `fullscreen` | the full screen button and its key |
+| `settings` | the ⚙ button and the settings |
 
-## In a notebook
+Moving through the deck, the laser and the spotlight, and the links on the slides are always there.
+
+The element takes a few more attributes:
+
+| Attribute | Meaning |
+| --- | --- |
+| `src` | the deck: a `.zd` file or a PDF |
+| `without` | the parts to leave out, as above |
+| `start` | the first step shown: a number from 0, or the name of a slide |
+| `title` | the title of the deck |
+| `outline` | open the outline at the start |
+| `use-location` | write the step in the page's address, as a player in a page of its own does |
+| `background`, `foreground` | the colors of the background and of the text |
+
+## Put a deck in a page from a script
+
+A page built with a bundler, such as Vite, can import the player and place a deck from its own
+script, with `mountDeck`:
+
+```ts
+import { mountDeck } from 'zoomdown';
+
+const deck = await mountDeck(document.querySelector('#lecture'), '/decks/lecture/slides.zd', {
+  features: { camera: false, record: false },
+});
+```
+
+The first argument is the element that holds the deck. Give it a size in your own style sheet (a
+height, or an `aspect-ratio`): the player fills it. The second is the deck, the address of a
+`.zd` file or of a PDF. The options leave out features, as `without` does, and `start` names the
+first step. Several decks can share a page: each one answers the keys after a click on it.
+
+## Drive the deck from the page
+
+`mountDeck` returns a **handle**, an object through which the page moves the deck, for buttons of
+its own or a table of contents:
+
+```ts
+await deck.next();            // the next step, played
+await deck.previous();        // the step before
+await deck.goTo('Results');   // the first step of a slide, by its name or its id
+deck.toggleOutline();         // open or close the outline
+
+deck.on('stop', ({ index, slide }) => {
+  console.log(`step ${index} of ${deck.length}, on the slide ${slide}`);   // counted from 0
+});
+```
+
+A `<zoom-down>` element has the same handle: `const deck = await element.ready` gives it once
+the deck is shown. When a page removes a deck, `deck.destroy()` frees what the player used.
+
+## Show decks in a Jupyter notebook
+
+A small Python file, `zoomdown_nb.py`, shows decks in a notebook. It is in the folder
+`docs/site/` of ZoomDown: copy it next to your notebook. Then, in a first cell:
 
 ```python
 import zoomdown_nb
 ```
+
+From then on, a cell that starts with `%%deck` holds the markup of a deck, and nothing else. Running
+the cell shows the deck under it:
 
 ```markdown
 %%deck
@@ -149,21 +144,22 @@ import zoomdown_nb
 :::
 ```
 
-`docs/site/zoomdown_nb.py` is a small helper for Jupyter. Once imported, a cell that starts
-with `%%deck` holds the Markdown of a deck and nothing else, and its output shows the deck:
-the player is loaded from the documentation site (or from the URL in the `ZOOMDOWN_BUNDLE`
-environment variable) and the deck wears the notebook's colors. Options follow on the magic
-line: `--without camera,record`, `--title "A name"`, `--start 2`, `--outline`, `--height 500px`.
-`%deck paper.pdf` shows a PDF or a deck's `.zd` file by its address, and from code
-`deck(markdown)` and `deck(src="…")` return the same display objects. It works in JupyterLab,
-the classic notebook and JupyterLite alike. The documentation's own notebooks, such as
-[Your first deck, stage by stage](first-deck.html), are built this way: the site renders the
-cells with their decks, and the "Open in JupyterLite" badge opens the same notebook in the
-browser, where the cells can be edited and run again.
+The line `%%deck` takes options: `--without camera,record`, `--title "A name"`, `--start 2`,
+`--outline`, `--height 500px`. `%deck paper.pdf`, on one line, shows a PDF or a `.zd` file. The
+player comes from this documentation site, so the notebook needs the internet; the environment
+variable `ZOOMDOWN_BUNDLE` can name another copy. It works in JupyterLab, in the classic notebook
+and in JupyterLite. The notebooks of this documentation, such as [Your first deck, step by
+step](first-deck.html), are written this way.
 
-## An example
+## A complete example page
 
-The checkout has a page that does all of this: `examples/embed/index.html`, served by the
-development server at `/examples/embed/index.html`. It mounts the tour in a resizable box
-between paragraphs, with buttons and a slide menu of its own below it, and a second, smaller deck
-with most features left out.
+The ZoomDown folder has a page that does all of this: `examples/embed/index.html`. With `npm run
+dev`, open `http://localhost:5173/examples/embed/index.html`. It places a deck in a box you can
+resize, with buttons and a list of slides of its own under it, and a second, smaller deck with most
+parts left out.
+
+## All the details
+
+The [API manual](api.html) describes [mountDeck](api.html#mountdeck), its
+[options](api.html#mountdeckoptions) and the [handle](api.html#deckhandle) it returns, with every
+method and event.

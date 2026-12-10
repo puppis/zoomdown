@@ -1,5 +1,5 @@
 ---
-title: Reference
+title: The markup at a glance
 description: Every container, element, directive and attribute of the dialect, grouped by topic, with the page that explains each.
 ---
 
@@ -7,31 +7,31 @@ The dialect in one place, in the order of the documentation: the structure of a 
 content of a slide, diagrams, layout, motion, and the names that attributes accept. Each group
 links to the page with the explanations and examples.
 
-This page is the short reference, one line per construct. [The markup language, in full](manual-markup.html) lists every attribute with its values, defaults and rules, [The API, in full](api.html) every export of the package, and the [index](manual-index.html) both alphabetically; the search box at the top of every page finds any name.
+This page is the short reference, one line per construct. The [markup manual](manual-markup.html) lists every attribute with its values, defaults and rules, the [API manual](api.html) every export of the package, and the [index](manual-index.html) both alphabetically; the search box at the top of every page finds any name.
 
 ## Document structure
 
-[Slides and the forest](slides.html) · [Styles](styles.html) · [Groups](groups.html)
+[Slides and child slides](slides.html) · [Styles and classes](styles.html) · [Groups](groups.html)
 
 | Syntax | Purpose |
 | --- | --- |
 | `::: slide {#id attrs} … :::` | a slide; attrs: `title`, `width`, `height`, `flow-top`, `flow-left`, `start-here`, `only-this`, `transition`, `preview`, `debug` |
 | `[[include: #slide, placement, step, verdict, start-here, only-this, force-return, skip-return, transition, preview, debug]]` | a child slide placed in this one; `subslide: #id` is the same; without a position, right after another include, it goes on its row; `verdict="…"` writes a line under the tile ([Rows and grids of tiles](slides.html#rows-and-grids-of-tiles)) |
-| `[[include: ClassName, placement, step, …]]` | a code-authored child ([Code-authored slides](code-slides.html)) |
-| `[[pdf: file.pdf #id, placement, step, preview, …]]` | a PDF placed in the slide: its pages as children, cut through one after the other ([PDFs, flat decks and forests](documents.html#a-pdf-inside-a-slide)) |
+| `[[include: ClassName, placement, step, …]]` | a code-authored child ([Slides written in TypeScript](code-slides.html)) |
+| `[[pdf: file.pdf #id, placement, step, preview, …]]` | a PDF placed in the slide: its pages as children, cut through one after the other ([Presenting slides you already have](existing-slides.html#put-several-pdfs-together-in-one-talk)) |
 | `[[import: path.zd]]` | splices a Markdown file in, between slides or inside one |
-| `[[name: key=value …]]`, `::: name {…} … :::`, `::: component name {key=default} … :::` | uses a component, markup defined once in a block or in `components/name.zd`, filling its `{{key}}` placeholders, `{{content}}` and slots ([Extending a deck](extending.html#components)) |
+| `[[name: key=value …]]`, `::: name {…} … :::`, `::: component name {key=default} … :::` | uses a component, markup defined once in a block or in `components/name.zd`, filling its `{{key}}` placeholders, `{{content}}` and slots ([Reusing markup and extending a deck](extending.html#write-a-piece-of-markup-once-components)) |
 | `::: styles … :::` | style definitions, `name: attributes` per line, at the top of the file |
 | `::: notes {step=N} … :::` | the presenter's notes of a slide, or of one step, shown on the companion tablet only ([Presenter notes](slides.html#presenter-notes)) |
 | `::: element {attrs} … :::` | attributes for a table; a formula takes them after its closing `$$`, a listing on its opening fence, any other block at its end |
 | `::: group {#id attrs} … :::` | a group of elements in local coordinates |
-| `::: align {gap, buff, step, hide, placement, text attributes} … :::` | texts with `&&` that share their columns, each an element with attributes of its own ([Rows of their own](text.html#rows-of-their-own-align)) |
+| `::: align {gap, buff, step, hide, placement, text attributes} … :::` | texts with `&&` that share their columns, each an element with attributes of its own ([Rows of their own](text.html#line-up-several-paragraphs)) |
 | `::: grid {columns, column-width, gap, justify, align, placement} … :::` | anything in rows and columns, included slides among them; `span=N` on a cell ([Layouts](manual-markup.html#layouts)) |
 | `::: stack {direction, gap, align, wrap, placement} … :::` | one after another, down, right, up or left; going right, what gives no width shares the rest of the width ([Default widths](manual-markup.html#default-widths)) |
 | `::: columns {gap, align} ::: column {width} … ::: … :::` | columns side by side, each a flow of its own, `width` in units, `%` or `fr` |
 | `::: multicol {columns, gap, height, balance} … :::` | one flow cut into balanced columns |
-| `::: timeline {processes, length, width, spacing, a position} … :::` | a space-time diagram: `p@1 -> q@3 "m"`, `q@2 "e"`, `p: name`, and elements naming points `p@t` ([Space-time diagrams](shapes.html#space-time-diagrams)) |
-| `::: graph {a position, scale, labels} … :::` | nodes `A (x,y) [shape] ["label"]` and edges `A -> B "3"`, in the graph's frame ([Graphs](shapes.html#graphs), [the frame of a diagram](shapes.html#the-frame-of-a-diagram)) |
+| `::: timeline {processes, length, width, spacing, a position} … :::` | a space-time diagram: `p@1 -> q@3 "m"`, `q@2 "e"`, `p: name`, and elements naming points `p@t` ([Space-time diagrams](graphs.html#space-time-diagrams-with-timelines)) |
+| `::: graph {a position, scale, labels} … :::` | nodes `A (x,y) [shape] ["label"]` and edges `A -> B "3"`, in the graph's frame ([Graphs](graphs.html#draw-a-graph-nodes-and-edges), [the frame of a diagram](graphs.html#where-a-graph-stands-on-the-slide)) |
 | `<!-- … -->` | discarded |
 
 Attributes are space- or comma-separated `key=value` pairs; quoted values may contain spaces and
@@ -39,7 +39,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 
 ## Content of a slide
 
-[Text](text.html) · [Mathematics](math.html) · [Images and video](images.html) · [Code listings](code.html) · [Tables and charts](tables-charts.html)
+[Text and lists](text.html) · [Formulas](math.html) · [Images and videos](images.html) · [Code listings](code.html) · [Tables and charts](tables-charts.html)
 
 | Syntax | Element |
 | --- | --- |
@@ -53,7 +53,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | ```` ```lang {attrs} ```` | code listing |
 | `\| a \| b \|` rows with a `\| --- \| --- \|` delimiter | table (attributes through a `::: element {…}` container) |
 | ```` ```chart {attrs} ```` with rows of `label, v1, v2`, or `src=data.csv` | bar, line or pie chart, or a chart type of the deck's own; rows from the fence or from a CSV or JSON file |
-| `[[iframe: url, #id, width, height, poster, title, stroke-width, placement, step]]` | a live web page, borderless unless `stroke-width` is set ([Live pages](live-pages.html)) |
+| `[[iframe: url, #id, width, height, poster, title, stroke-width, placement, step]]` | a live web page, borderless unless `stroke-width` is set ([Web pages inside a slide](live-pages.html)) |
 
 | Attribute | On | Meaning |
 | --- | --- | --- |
@@ -70,18 +70,18 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 
 ## Diagrams
 
-[Shapes, connections and attachments](shapes.html) · [Icons](icons.html) · [Boxes and blobs](enclosures.html) · [Hand-drawn shapes](sketch.html)
+[Shapes, connections and attachments](shapes.html) · [Icons and artwork](icons.html) · [Boxes and blobs](enclosures.html) · [Hand-drawn shapes](sketch.html)
 
 | Directive | Form |
 | --- | --- |
 | `rectangle`, `ellipse` | `#id width height fill-color fill-opacity …` (`rectangle` also `corner-radius`) |
 | `circle`, `dot` | `#id radius …` (dot: radius optional) |
-| any shape | `label="…" label-side=center\|above\|below\|left\|right label-buff label-color font-size sublabel="…" sublabel-side sublabel-buff sublabel-color sublabel-font-size` ([Labels](shapes.html#labels)) |
+| any shape | `label="…" label-side=center\|above\|below\|left\|right label-buff label-color font-size sublabel="…" sublabel-side sublabel-buff sublabel-color sublabel-font-size` ([Labels](shapes.html#write-text-in-or-beside-a-shape)) |
 | `polygon`, `polyline` | `#id points="(x,y) (x,y) …" …` |
 | `arc` | `#id x y radius angle [start-angle] …` |
 | `icon` | `[[icon: name #id size label label-color label-side fill-color fill-opacity stroke-width …]]` (names under [Names](#names)) |
-| `artwork` | `[[artwork: name #id size label …]]`: `name.svg` or `name.js`/`.ts` from the deck's artworks folders, with any attributes the module reads ([Icons](icons.html#artworks-of-your-own)) |
-| any other name | `[[name: #id placement …]]`: a directive of the deck's own, drawn by `directives/name.ts` with the attributes it reads ([Extending a deck](extending.html#directives)) |
+| `artwork` | `[[artwork: name #id size label …]]`: `name.svg` or `name.js`/`.ts` from the deck's artworks folders, with any attributes the module reads ([Icons and artwork](icons.html#symbols-of-your-own)) |
+| any other name | `[[name: #id placement …]]`: a directive of the deck's own, drawn by `directives/name.ts` with the attributes it reads ([Reusing markup and extending a deck](extending.html#small-programs-directives-effects-camera-transitions-chart-types)) |
 | `arrow`, `line` | `[[arrow: #a -> #b, #id, buff, buff-start, buff-end, offset, label="…", label-color, label-pos=0…1, label-buff, label-side=above\|below, label-width, slanted=true, dashed=true, halo-bridge=true\|color, halo-width, tip=triangle\|open\|none, tip-length, tip-width, bend=degrees, loop=above\|below\|left\|right, looseness, wavy=waves, amplitude, via="+(x,y) …", color, stroke-width, step, hide]]` with `#id`, `#id.anchor` or `(x,y)` endpoints |
 | `brace` | `[[brace: #target …, #id, side, buff, label, label-color, font-size, font]]` (one target or several) |
 | `box`, `blob` | `[[box: #a #b …, #id, buff, corner-radius, fill-color, fill-opacity]]`, `[[blob: #a #b …, #id, buff, smoothness, fill-color, fill-opacity]]` |
@@ -100,7 +100,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 
 ## Layout
 
-[Positioning](positioning.html) · [Groups](groups.html) · [Styles](styles.html)
+[Placing elements](positioning.html) · [Groups](groups.html) · [Styles and classes](styles.html)
 
 | Attribute | On | Meaning |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 
 ## Motion and interaction
 
-[Fragments and steps](fragments.html) · [Animations](animations.html) · [Focus-only decorations](focus.html)
+[Fragments and steps](fragments.html) · [Animations](animations.html) · [Focus-only decorations](fragments.html#show-something-only-when-its-slide-fills-the-screen)
 
 | Directive | Form |
 | --- | --- |
@@ -141,8 +141,8 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `tremble`, `tremble-amplitude`, `tremble-rate` | shapes, icons, connections, attachments, math, groups, tables, charts | `true`, `N` or `N-M`: vibration over a range of steps, its size and frequency |
 | `focus-only` | static elements | visible only while the slide is focused |
 | `debug` | slides, includes, subslides; `slide: debug` in the styles for all | a frame around the slide and faint dots at its coordinates, while it is being designed; never in an export |
-| `start-here`, `only-this`, `transition`, `preview` | slides, includes, subslides | opening stop, partial rendering, `zoom`, `cut` or a camera transition of the deck's own, content shown before the first visit; written bare, a flag means `=true` ([Slides and the forest](slides.html#flags)) |
-| `force-return`, `skip-return` | includes, subslides | zooming back to the parent after this child, or leaving it straight for the next stop (by default a child returns only before a step of the parent and after the last child); written bare, `=false` changes nothing ([Leaving a child](slides.html#leaving-a-child)) |
+| `start-here`, `only-this`, `transition`, `preview` | slides, includes, subslides | opening stop, partial rendering, `zoom`, `cut` or a camera transition of the deck's own, content shown before the first visit; written bare, a flag means `=true` ([Flags of slides and children](manual-markup.html#flags-of-slides-and-children)) |
+| `force-return`, `skip-return` | includes, subslides | zooming back to the parent after this child, or leaving it straight for the next stop (by default a child returns only before a step of the parent and after the last child); written bare, `=false` changes nothing ([Leaving a child](slides.html#go-straight-on-or-zoom-back-out-after-a-child)) |
 
 ## Names
 

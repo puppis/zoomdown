@@ -1,97 +1,118 @@
 ---
-title: Hand-drawn shapes
-description: sketch=true renders shapes, icons, arrows, lines, braces, boxes and blobs as if drawn by hand, with hatched or solid fills, through Rough.js.
+title: Hand-drawn style
+description: Draw shapes, icons, arrows, braces, boxes, blobs, tables and charts as if by hand, with hatched or solid fills, more or less rough, and with handwritten text.
 ---
 
 <a class="try" href="tour.html#slide=sketch">Open in the tour ↗</a>
 
-```markdown
-[[rectangle: #hr at=center:(1.5,7.5) width=3.4 height=1.8 color=BLUE_E fill-opacity=0.5 sketch=true]]
-[[circle: #hc right-of=#hr buff=1.5 radius=0.9 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
-[[polygon: #hp points="(8.5,8.4) (10,6.5) (11.5,8.4)" color=ORANGE fill-opacity=1 fill-style=solid roughness=2 sketch=true]]
-[[arrow: #hr -> #hc, #ha, sketch=true]]
-[[brace: #hp, #hb, side=bottom, label="by hand", sketch=true]]
+A diagram drawn by hand looks informal, like a sketch on a whiteboard. In ZoomDown any shape can be
+drawn that way: `sketch=true` gives it a slightly wobbly outline, and fills it with hatching
+instead of a flat color.
+
+```zoomdown
+::: slide {#crisp-and-sketched width=16 height=3.3}
+::: grid {columns=4 justify=center align=center}
+[[rectangle: width=2.6 height=1.6 color=BLUE fill-opacity=0.4]]
+[[rectangle: width=2.6 height=1.6 color=BLUE fill-opacity=0.4 sketch=true]]
+[[circle: radius=1 color=GREEN_E fill-opacity=0.4]]
+[[circle: radius=1 color=GREEN_E fill-opacity=0.4 sketch=true]]
+:::
+:::
 ```
 
-Any [shape](shapes.html), [icon](icons.html), connection or attachment (braces, [boxes and
-blobs](enclosures.html)) takes `sketch=true` and is then drawn as if by hand: a slightly wobbly outline traced twice, and a fill made of hatching lines instead of a flat
-color. The geometry comes from [Rough.js](https://roughjs.com/); ZoomDown turns its strokes into
-ordinary vector objects, so hand-drawn shapes animate, fade, transform, serve as anchors and
-endpoints, and export exactly like crisp ones.
+The first rectangle and the first circle are drawn exactly, the second ones by hand. Everything
+else stays the same: a hand-drawn shape is placed, joined by arrows and enclosed exactly like the
+exact one.
 
-## Attributes
+## What can be drawn by hand
 
-| Attribute | Default | Meaning |
-| --- | --- | --- |
-| `sketch` | `false` | `true` draws the element by hand |
-| `roughness` | 1 | amount of wobble: 0 is nearly exact, 2 and above visibly careless |
-| `bowing` | 1 | how much straight lines bend |
-| `fill-style` | `hachure` | `hachure`, `solid`, `zigzag`, `cross-hatch`, `dots`, `dashed` or `zigzag-line` (the `dot` shape defaults to `solid`) |
-| `hachure-angle` | -41 | angle of the hatching lines, in degrees |
-| `hachure-gap` | 4 × the outline width | distance between hatching lines, in logical units |
-| `fill-weight` | half the outline width | width of the hatching lines, like `stroke-width` |
-| `seed` | from the element's ID and source line | the random offsets; the same seed always gives the same drawing |
+`sketch=true` works on shapes, icons, arrows and lines, braces, boxes and blobs, and on tables and
+charts too. The drawing is made by the [Rough.js](https://roughjs.com/) library.
 
-`color`, `stroke-width`, `fill-color` and `fill-opacity` keep their meaning: the fill opacity
-becomes the opacity of the hatching lines (or of the solid fill), and it is preserved through
-fades and element `opacity`. Without `fill-opacity` a shape is an outline only, as before. The
-tuning attributes are accepted without `sketch=true` and then have no effect, which lets a style
-define the look once and elements opt in.
+```zoomdown
+::: slide {#sketched-parts width=16 height=3}
+[[icon: database #db size=1.4 sketch=true]]
+[[rectangle: #app right-of=#db buff=6 width=3 height=1.4 label="app" sketch=true]]
+[[arrow: #app -> #db, sketch=true]]
+:::
+```
 
-## What changes by hand
+## Hatched and solid fills
 
-- **Rectangles** keep their `corner-radius`; **arcs** with a fill are drawn as pie slices.
-- **Arrows** get a hand-drawn shaft and a small filled triangular tip; **lines** a single wobbly stroke.
-- **Braces** become one stroke along the brace's curve, on the requested `side`, labels included;
-  **boxes** are hand-drawn rectangles around their targets and **blobs** hand-drawn curves.
-- **Icons** are sketched part by part: the silhouette gets the hatching, the details stay strokes.
-- `tremble=` suits hand-drawn elements particularly well: the wobbly outline then quivers like a
-  line in an animated sketch (see [Animations](animations.html#tremble)).
-- A hand-drawn shape used as a `move-along` path moves the follower along the exact geometry,
-  not along the wobble.
-- The wobble is defined in the slide's logical units, so it scales with the slide when the camera
-  zooms, like a drawing would.
+A hand-drawn shape is filled when it has a `fill-opacity`, as an exact one is. The fill is made of
+hatching lines, unless `fill-style` asks for another pattern: `solid`, `cross-hatch`, `zigzag`,
+`dots`, `dashed` or `zigzag-line`.
 
-## Handwriting
+```zoomdown
+::: styles
+circle: radius=0.8 color=ORANGE fill-opacity=0.6 sketch=true
+:::
 
-A handwriting face completes the look: the player bundles **Zeyada** (SIL Open Font License),
-and `font=Zeyada` on a paragraph, heading, arrow label or brace label sets it, usually with a
-larger `font-size` since handwriting faces are small on the em. A `body: font=Zeyada font-size=34`
-style applies it to every paragraph.
+::: slide {#fill-styles width=16 height=3.3}
+::: grid {columns=4 justify=center align=center}
+[[circle: sublabel="hachure"]]
+[[circle: fill-style=cross-hatch sublabel="cross-hatch"]]
+[[circle: fill-style=dots sublabel="dots"]]
+[[circle: fill-style=solid sublabel="solid"]]
+:::
+:::
+```
+
+A dot is filled solid unless it says otherwise. `hachure-angle` turns the hatching lines,
+`hachure-gap` spaces them, and `fill-weight` makes them thicker.
+
+## More or less rough
+
+`roughness` sets how much the lines wobble: 1 by default, 0 almost exact, 2 and more visibly
+careless. `bowing` sets how much straight lines bend (1 by default).
+
+```zoomdown
+::: slide {#roughness width=16 height=3.3}
+::: grid {columns=3 justify=center align=center}
+[[rectangle: width=3 height=1.4 sketch=true roughness=0.3 sublabel="roughness=0.3"]]
+[[rectangle: width=3 height=1.4 sketch=true sublabel="roughness=1"]]
+[[rectangle: width=3 height=1.4 sketch=true roughness=2.5 sublabel="roughness=2.5"]]
+:::
+:::
+```
+
+A hand-drawn shape looks the same every time the deck opens. Its wobble depends on its name and on
+the line where it is written, so it changes when lines are added above it. `seed=7`, or any other
+whole number, keeps one drawing whatever happens around it.
+
+## Handwritten text
+
+ZoomDown comes with a handwriting font, Zeyada. `font=Zeyada` sets it on a paragraph, a heading,
+or the label of a shape, an arrow or a brace. Handwriting looks small, so give it a larger
+`font-size`:
+
+```zoomdown
+::: slide {#handwriting width=16 height=3}
+[[rectangle: width=6 height=1.6 sketch=true label="a note on the side" font=Zeyada font-size=44]]
+:::
+```
 
 ## A whole deck by hand
 
-Styles apply by role, so one line turns every shape, connection and attachment of a deck into a
-sketch, and elements can still opt out:
+A style turns every element of a kind into a sketch at once. The style `shape` reaches every shape
+and icon, `connection` every arrow and line, and `attachment` every brace, box and blob. One
+element can still opt out with `sketch=false`.
 
-```markdown
+```zoomdown
 ::: styles
-shape: sketch=true roughness=1.2
+shape: sketch=true
 connection: sketch=true
-attachment: sketch=true
-dot: sketch=false
 :::
 
-[[rectangle: #exact at=center:(8,4.5) width=2 height=1 sketch=false]]
+::: slide {#whole-deck width=16 height=3}
+[[circle: #a radius=0.7 label="A"]]
+[[circle: #b right-of=#a buff=6 radius=0.7 label="B" sketch=false]]
+[[arrow: #a -> #b, label="by hand"]]
+:::
 ```
 
-The same works from the front matter (`styles: { shape: sketch=true }`); see [Styles](styles.html).
+The circle B is exact, and the rest of the slide is drawn by hand. The styles `table` and `chart`
+do the same for tables and charts.
 
-## From code
-
-Code-authored slides get the same drawings through the `sketch` helper, in logical units:
-
-```ts
-import { sketch, engine } from 'zoomdown';
-
-const cloud = sketch.ellipse(4, 2, { color: engine.BLUE_E, fillColor: engine.BLUE_E, fillOpacity: 0.4, seed: 3 });
-const pointer = sketch.arrow([-3, -2], [0, -1], { color: engine.RED, strokeWidth: 3 });
-const traced = sketch.of(new engine.Circle({ radius: 1 }), { color: engine.GOLD_E, roughness: 1.5 });
-```
-
-`sketch.rectangle(width, height, options, cornerRadius)`, `circle(radius)`, `ellipse(width, height)`,
-`polygon(points)`, `polyline(points)`, `arc(center, radius, startAngle, angle)`, `line(start, end)`,
-`arrow(start, end, options, tipLength, tipWidth)`, `brace(length, depth)`, `path(svgPathData)` and
-`of(vmobject)` return engine `VGroup`s; `sketchDrawable(drawable, options)` converts any Rough.js
-drawable. Options mirror the attributes in camelCase (`fillStyle`, `hachureAngle`, `hachureGap`,
-`fillWeight`, `seed`); `sketchSeed(text)` derives a stable seed from a string.
+A hand-drawn shape takes no gradient. All the attributes of the hand-drawn style are in the markup
+manual: [Hand-drawn rendering](manual-markup.html#hand-drawn-rendering-sketch).

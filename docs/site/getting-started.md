@@ -1,169 +1,123 @@
 ---
-title: Getting started
-description: Get ZoomDown as a desktop app or from the sources, open a deck, present it, export it to a folder or a single file, and set up your editor.
+title: Install ZoomDown and open a deck
+description: Get the desktop app or the zoomdown command, open a PDF or a deck, move through it, and write a first slide that updates every time you save.
 ---
 
-[A quick tour](features.html) showed what ZoomDown does; this page gets it onto your computer
-and a deck of yours into it. There are two ways in: the desktop app, which needs nothing else,
-and the sources, which bring the `zoomdown` command and the live development page.
+There are two ways to get ZoomDown. The **desktop app** is a program like any other: download
+it, open it, and choose a file. The **`zoomdown` command** does the same from a terminal and shows
+decks in your usual browser. Both show the same decks in the same way, so pick the one you are
+more comfortable with.
 
-## The desktop app
+## Install the desktop app
 
-Download the build for your system from the
-[releases](https://github.com/puppis/zoomdown/releases): a `.dmg` for macOS, an `.AppImage` or
-`.deb` for Linux, an installer or a portable `.exe` for Windows. The app is the player and the
-preview server in a window of its own: open a deck (a `.zd` file) or a PDF from the File menu,
-by dropping it on the app, or by double-clicking it, since the installers make the app the one
-that opens `.zd` files, and present as in the browser.
-The builds are not signed by a registered developer, so each system warns once the first time;
-[The desktop app](desktop.html) says what to click, and what the app's menus offer.
+Download the file for your system from the
+[releases page](https://github.com/puppis/zoomdown/releases):
 
-## From the sources
+- **macOS**: the `.dmg`. Open it and drag ZoomDown to Applications.
+- **Windows**: the installer `ZoomDown.Setup…exe`, or the portable `ZoomDown…exe`, which runs
+  without installing.
+- **Linux**: the `.AppImage` (make it executable, then run it) or the `.deb` package.
 
-You need Node.js 20.19 or newer (or 22.12 or newer; odd-numbered releases such as 21.x fail
-inside the build with `crypto.hash is not a function`) and a browser with WebGL 2. Nothing else:
-no Python, no LaTeX, no video tools; formulas render through MathJax and the fonts are bundled.
+The app is not signed by a registered developer, so the system warns you the first time you open
+it. On macOS, open System Settings ▸ Privacy & Security and choose **Open Anyway** (on Sonoma and
+earlier, right-click the app and choose **Open**). On Windows, choose **More info**, then **Run
+anyway**. After that the app opens normally, and it tells you when a new version is out.
+
+## Or install the zoomdown command
+
+The command needs [Node.js](https://nodejs.org) 22.12 or newer (20.19 or newer also works). In a
+terminal:
 
 ```bash
 git clone https://github.com/puppis/zoomdown.git ZoomDown
 cd ZoomDown
-npm install        # dependencies, and this documentation into docs/html/
-npm run dev        # the development page, with the tour deck
-npm link           # optional: the `zoomdown` command, from any folder
+npm install
+npm link
 ```
 
-`npm run dev` serves `http://localhost:5173/`, which opens the tour deck; `?deck=` selects
-another: `/?deck=path/to/slides.zd`, `/?deck=path/to/paper.pdf`, or
-`/?deck=examples/tree-deck&scene=Demo` for a code-authored deck. The page reloads when a deck
-file changes and comes back to the stop you were looking at.
+The last line makes the `zoomdown` command available in every folder. The
+[command line manual](manual-command.html#installing-the-command) has the details, should
+something go wrong.
 
-`npm link` puts a `zoomdown` command on your path that runs the checkout as it is (so `git pull`
-updates it; `npm unlink -g zoomdown` removes it). Without it, `node bin/zoomdown.mjs` from the
-checkout does the same. If a shell or an editor answers `command not found`, npm's global `bin`
-folder (`npm prefix -g` prints its parent) is not on that program's `PATH`; the editor setups
-below find the command on their own, and [Editors](editors.html) covers the rest.
+## Open a PDF
 
-## Open a deck
+The quickest way to see ZoomDown at work is a PDF you already have, slides or a paper.
+
+- In the **desktop app**, choose File ▸ Open Deck, or drop the PDF on the app's window.
+- With the **command**, type `zoomdown serve` followed by the file's name:
 
 ```bash
-zoomdown serve talk/slides.zd          # also paper.pdf
-zoomdown serve talk/slides.zd --host   # reachable on the network, for a tablet
+zoomdown serve lecture.pdf
 ```
 
-The preview opens the deck in your browser at `http://127.0.0.1:8000/` (or the next free port,
-printed in the terminal), reloads it every time you save the deck or a file it loads, and keeps
-your position. The argument is a
-`.zd` file (its settings in its front matter; a deck's `.md` too), a PDF, a JS/TS module exporting a deck, or a
-[Slajdomat presentation](documents.html#a-slajdomat-presentation)'s folder. Ctrl+C stops the server; it also stops by itself when the
-program that started it, an editor's build panel say, ends.
+The command opens the PDF in your browser. It keeps running while you look at the PDF: press
+Ctrl+C in the terminal to stop it. Each page of the PDF is now a slide.
 
-A deck written in an earlier spelling of the markup is refused, each former spelling with a
-message that gives the new one ([Former spellings](manual-markup.html#former-spellings)), and the
-command line rewrites it:
+## Move through a presentation
 
-```bash
-zoomdown migrate talk/slides.zd talk/parts/*.zd ../course.yaml --from 0.8.22
-```
+The part of ZoomDown that shows a deck is called the **player**. It is the same in the desktop
+app and in the browser. A few keys are enough to present:
 
-It rewrites a deck with its parts and the YAML it extends, reads every deck before and after, and
-writes nothing unless each makes the same document. `--from` names the release the deck was
-written for, so that what changed meaning since is rewritten too: since 0.9.0 coordinates start
-at the slide's top-left corner with `y` downward, and the points a graph's or a timeline's lines
-write are in its own frame. Run it once on a deck: it cannot tell a deck it already rewrote.
+| Key | What it does |
+| --- | --- |
+| → or Space | the next step |
+| ← | the step before |
+| O | show or hide the outline, a list of the slides to jump to |
+| F | full screen; Esc leaves it |
 
-## Present it
+Each press of → is one **step** of the presentation. A step shows the next slide, or the next
+thing on the current slide. The buttons at the bottom of the window do the same and more. The pen,
+the whiteboard, the camera and recording are explained in the section Presenting.
 
-The preview, the exports and the app all play a deck with the same player, so what you try here
-is what the audience sees. `→` or Space advances and `←` goes back; `O` opens the outline, `F`
-the fullscreen view and `,` the settings, where every key and gesture can be changed. Hold Shift
-for the spotlight (`L` makes it a laser), press `D` to draw and `W` for the whiteboard, `C` for
-the camera, `R` to record a talk, `P` to print the deck and `X` to export it. [The player](player.html) describes
-each tool, and chapters 4 to 6 of the [tour](tour.html#slide=feat-spotlight) show them live.
+## Write your first deck
 
-## Export it
-
-```bash
-zoomdown build talk/slides.zd -o out/talk             # a folder: index.html, assets/, deck/
-zoomdown build talk/slides.zd -o out/talk --one-file  # one HTML file, every asset inside
-```
-
-**Export** in the player's footer (X) does the same from the deck you are looking at, into a
-folder you pick, the `build/` folder next to the deck or the downloads. The folder is hosted or
-copied as a whole; the single file opens by double-click and needs no server. Both run the deck's program when they load, so a changed deck needs a new export. The
-player's Print button writes a PDF with a page per stage or per slide.
-[Exporting a deck](exporting.html) has the options.
-
-## Write a first deck
-
-A deck is a Markdown file with the extension `.zd`, and nothing more is needed to start; the
-title and other settings go in its front matter, between `---` lines at the top, when you want
-them. The extension marks the file as a deck: the system opens it with the desktop app, and the
-[editor setups](editors.html) give it the dialect's highlighting and shortcuts while leaving other
-Markdown alone. A deck written before `.zd`, as `slides.md`, still opens everywhere; renaming it
-(and its imported parts) is all it takes to move it over.
+A deck of your own is a text file with the extension `.zd`. Make a folder, `talk`, and in it a
+file `slides.zd` with any text editor:
 
 ```markdown
----
-title: First deck
----
+::: slide {#hello}
+# Hello
 
-::: slide {#start width=20}
-# My first deck
-
-Slides are `::: slide` containers; this one has a 20 × 11.25 canvas.
-
-[[include: #details at=center:(14,7.625) width=9 preview=true]]
-:::
-
-::: slide {#details}
-## Details
-
-[Shown on the first click]{#a step=1}
-
-[And on the second]{#b step=2}
+This is my first slide.
 :::
 ```
 
-Every slide has an `#id`; the slides nothing includes are visited first to last; `width` on a
-slide sets its canvas, and `x`, `y`, `width` on an include place a child inside its parent. The
-notebook [Your first deck, stage by stage](first-deck.html) builds such a deck one cell at a
-time, with the result under each cell, and lets you edit it in the browser. A deck folder grows
-from there:
+`::: slide {#hello}` starts a slide, and the `:::` line ends it. The name after `#` tells the
+slides apart; it can be any word. Between the two lines, the slide is ordinary Markdown: `#`
+makes a heading, and a line of text makes a paragraph.
 
-```text
-talk/
-├── slides.zd        the slides, in the Markdown dialect; its front matter holds the title,
-│                    colors, typography, presenter options, styles, macros
-├── assets/          images, videos, pages referenced from slides.zd
-├── parts/           optional: more markup, spliced in with [[import: path.zd]]
-├── artworks/        optional: artworks of your own, name.svg or name.ts, for [[artwork: name]]
-├── components/, directives/, fonts/, effects/, …  optional: markup used many times, directives, fonts, effects, camera transitions, chart types, languages, code themes, themes, slide classes
-├── code-slides.ts   optional: Slide classes used by [[include: Name]]
-└── recordings/      talks recorded by the player (one zip bundle each), when the deck is served
+Open the file as you opened the PDF: File ▸ Open Deck in the desktop app, or
+
+```bash
+zoomdown serve talk/slides.zd
 ```
 
-Paths in `slides.zd` resolve relative to it, then in the folders `paths` names
-in the front matter, so figures shared between talks can stay in one place. The optional folders
-extend the player by name, one file each; [Extending a deck](extending.html) lists them.
+Now add a second slide below the first, and save the file:
 
-## Set up your editor
+```zoomdown
+::: slide {#hello}
+# Hello
 
-Any editor will do: save the deck, or a file it loads, and the preview reloads where you were.
-The `editors/` folder of the repository has ready-made setups for **VS Code, Sublime Text, Emacs,
-Vim/Neovim and JetBrains IDEs**: they bind the preview, the jump from a source line to its stop
-and the single-file export to shortcuts, let the player open a stop's source line in the editor
-(E, or ⇧⌘ + click on an element), and highlight the dialect inside Markdown. None of them saves
-the deck for you. [Editors](editors.html) explains each one.
+This is my first slide.
+:::
 
-## Next steps
+::: slide {#second}
+# A second slide
 
-- [Concepts](concepts.html): what a slide, a viewport and a stop are, and how a deck is
-  recorded once and replayed.
-- After the two notebooks, [PDFs, flat decks and forests](documents.html) and
-  [Slides and the forest](slides.html) start the topic-by-topic part of the documentation, in
-  the sidebar's order, from the content of a slide to the reference manuals.
-- The [tour](tour.html) shows every topic live, and each documentation page opens its chapter
-  with the "Open in the tour" badge.
-- The reference manuals, [the markup language in full](manual-markup.html) and
-  [the API in full](api.html), list every construct, attribute and export; the search box at
-  the top of every page finds any name in the documentation.
+It comes after the first one. Click this deck and press →.
+:::
+```
+
+The box above is a real presentation, like every deck in this documentation: click it, then
+press → and ←. The text that writes it is under it.
+
+The presentation of your file reloads by itself every time you save, and stays on the slide you
+were looking at. So you can keep the file in your editor on one side and the presentation on the
+other, and watch each change appear. This live view is called the **preview**.
+
+## What comes next
+
+The next two pages make writing easier: [Write decks in your editor](editors.html) sets up your
+editor to show the preview with a key, and [The desktop app](desktop.html) describes the app's
+menus. Then [Presenting slides you already have](existing-slides.html) shows what you can do with
+a PDF or with Slajdomat slides before writing anything yourself.

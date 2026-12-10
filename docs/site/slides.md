@@ -1,107 +1,177 @@
 ---
-title: Slides and the forest
-description: Slide containers, canvas sizes, includes, visit order, start and preview flags, placeholders.
+title: Slides and child slides
+description: The deck file, the size and title of a slide, child slides shown as tiles, the order in which the camera visits them, presenter notes and decks split into several files.
 ---
 
 <a class="try" href="tour.html#slide=tree">Open in the tour ↗</a>
 
-## Slide containers
+A deck is a list of slides, and a slide can show other slides inside it. This page is about the
+slides themselves: how large they are, which slide appears inside which, and in what order the
+camera visits them. What goes on a slide, such as text, formulas and images, comes in the pages
+after this one.
+
+## The deck file
+
+A deck is a text file with the extension `.zd`. It holds slides, one after another, each written
+between `::: slide {#name}` and `:::`:
 
 ```markdown
-::: slide {#overview title="Lecture overview" width=20}
-# Introduction
-
-[[include: #chapter at=center:(14,6.625) width=8 angle=0.1 step=2]]
+::: slide {#welcome}
+# Welcome
 :::
 
-::: slide {#chapter}
-## A chapter
+::: slide {#plan}
+## The plan
 :::
 ```
 
-- Every slide is a `::: slide {#id} … :::` container. IDs start with a letter or underscore and
-  continue with letters, digits, `_`, `.` or `-`; they are unique in the document.
-- Definition order and heading levels never determine nesting; only includes do.
-- A deck is a **forest**: the slides that nothing includes are its roots, visited first to last
-  with cuts between them, and every other slide belongs to the tree of one root. Most decks are
-  a single tree; a deck whose slides include none of the others is a
-  [flat document](documents.html), as the pages of a PDF are. Unknown references, cycles and
-  including the same slide twice are errors. To show the same content twice, define it twice
-  under different IDs.
-- `title="…"` names the slide in the outline; otherwise its first heading, then its ID, is used.
+The word after `#` is the slide's name. It starts with a letter (or `_`) and goes on with letters,
+digits, `-`, `_` or `.`. Every slide has a name, and no two slides share one. The deck uses the name to
+refer to the slide, as in `[[include: #plan]]` below. A link to the deck that ends in
+`#slide=plan` opens it at that slide.
 
-## Canvas size
+Text between `<!--` and `-->` is a comment: it is not shown. At the top of the file, a block
+between two `---` lines may hold settings for the whole deck, such as its title. A deck needs no
+settings to start. Deck settings, later in this guide, explains them.
 
-`width` and `height` on a slide set its canvas. The default is 16 × 9 (or
-`layout.default-slide-size`); one dimension infers the other from the default proportions, two
-choose a different aspect ratio.
+## Slides shown one after another
 
-```markdown
-::: slide {#wide width=32}        → 32 × 18
-::: slide {#square width=10 height=10}
+When no slide shows another inside it, the slides are shown in the order they are written, one
+per screen. The player goes from one to the next with a cut, as a PDF viewer turns a page. Each
+slide keeps its own clicks:
+
+```zoomdown
+::: slide {#one}
+# One
+
+The first slide.
+:::
+
+::: slide {#two}
+# Two
+
+The second slide. Its last line waits for a click.
+
+Here it is. {step=1}
+:::
+
+::: slide {#three}
+# Three
+
+The last slide.
+:::
 ```
 
-`flow-top` and `flow-left` set where the slide's flow starts: the `y` of the top of the first
-flowing block and the `x` of the flow's left edge, which are their distances from the top and
-left edges. Both default to
-`layout.margin` and leave the canvas and its coordinates as they are
-([Positioning](positioning.html#flow)).
+## The size of a slide
 
-```markdown
-::: slide {#rounds flow-top=6.27 flow-left=0.11}   → text starts 6.27 below the top edge
+Every slide is a canvas 16 units wide and 9 high. `width` and `height` on the slide change it.
+With one of the two, the other follows the usual proportions: `width=32` makes a canvas 32 × 18.
+With both, the slide takes another shape: `width=10 height=10` makes it square.
+
+When you present, the camera fits the whole slide to the screen. So a larger canvas makes
+everything on it look smaller. The same text looks half as large on a slide 32 units wide as on
+one 16 units wide:
+
+```zoomdown
+::: slide {#usual}
+## A slide 16 units wide
+
+The usual size.
+:::
+
+::: slide {#large width=32}
+## A slide 32 units wide
+
+The same text looks half as large.
+:::
 ```
 
-## Includes
+Give a slide more room when it has to hold more, such as a row of child slides.
+
+## The title of a slide in the outline
+
+The outline is the list of slides that the player opens with O. It names each slide by its first
+heading, or by its name when it has no heading. `title` gives it another name:
 
 ```markdown
-[[include: #diagram at=center:(12.5,6.5) width=9 angle=0.08]]
-[[include: #notes below=#heading left-aligned=#heading width=6 step=1]]
+::: slide {#results title="Results of the survey"}
+## What we found
+:::
 ```
 
-An include places the referenced slide's viewport in the current canvas. `x`, `y` are the top-left
-corner of the viewport (or the point named by `anchor=`; `at=center:(4.5,-2)` centers it there),
-`width`/`height` its size (one dimension keeps
-the child's aspect ratio, two letterbox it), `angle` rotates it in radians. Without `width` and
-`height` the viewport is at most six units wide. Includes accept the relative constraints, `at=`,
-`dx`/`dy` and `.class` styles of [Positioning](positioning.html), and are references themselves,
-by the id of the slide they include: `[[include: #b below=#a]]` puts one under another. Written
-with a class name instead of a `#id`, an include places a [code-authored child](#code-authored-children).
+## A slide inside another slide
 
-An include referring to an **undefined** slide draws a red placeholder rather than failing, and
-the placeholder is never a stop, so a deck keeps running while a slide is still unwritten.
+`[[include: #name]]`, on a line of its own, shows the slide called `name` inside the current
+slide, as a small picture: a **tile**. The current slide is the **parent**, the slide in the tile
+its **child**. When its turn comes, the camera zooms into the tile, goes through the child's own
+clicks, and zooms back out.
+
+```zoomdown
+::: slide {#talk}
+# A talk
+
+The tile below is a child slide. Press → to visit it.
+
+[[include: #detail preview]]
+:::
+
+::: slide {#detail}
+## A detail
+
+The camera zooms in here, then back out.
+:::
+```
+
+The include goes where it is written, below the text before it, like a paragraph. The tile is
+6 units wide unless `width` says otherwise: `[[include: #detail width=8]]` makes it 8 units wide,
+and its height follows the child's proportions. `preview` shows the child in its tile before the
+visit, as in [Your first deck](first-deck.html). A section below says more.
+
+Three things to know about children:
+
+- The child is written as a slide of its own, anywhere in the file. Once included, it is no
+  longer shown on its own, only inside its parent.
+- A slide appears in one tile only. To show the same content twice, write it twice, under two
+  names.
+- An include whose slide does not exist yet draws a red placeholder, so the deck keeps playing
+  while you write the missing slide.
 
 ## Rows and grids of tiles
 
-An include written right after another include, with no position of its own (no `x`, `y`, `at`
-nor relative constraint), goes on the same row: right of it, top-aligned, `buff` apart
-(`layout.gap` by default), and as wide as it unless it gives a `width` or `height` itself.
-The tiles that give no size share the flow's width with the others, none wider than the 6 units
-of a tile alone: three in a row on a 16-wide slide are each about 4.7 wide, and the row ends at
-the right margin ([Default widths](manual-markup.html#default-widths)).
-What does not flow, written between them, does not break the row: directives, arrows and lines,
-pictures and drawings, the parts of a graph or a timeline, and anything placed by a point, by `at=`
-or against another element, such as a label placed over a group of tiles. A block that flows
-(a paragraph without a position) ends the row.
+Includes written one after another go side by side, in a row. The tiles keep their usual width of
+6 units while they fit. When they do not, they share the width of the slide. On a slide 16 units
+wide, two tiles fit, and three share the width:
 
-```markdown
-[[include: #bitcoin x=0.3 y=3.6 anchor=top-left width=2.6]]
-[[include: #double-spending buff=0.6]]
-[[include: #pow buff=0.6]]
+```zoomdown
+::: slide {#chapters}
+## Three chapters
+
+[[include: #first preview]]
+[[include: #second preview]]
+[[include: #third preview]]
+:::
+
+::: slide {#first}
+# First
+:::
+
+::: slide {#second}
+# Second
+:::
+
+::: slide {#third}
+# Third
+:::
 ```
 
-A [`::: grid`](manual-markup.html#grid) lays includes out in rows and columns: its top-left corner
-where its position says, each include as wide as its column unless it gives a size of its own,
-`gap` apart, and each row under the tallest cell of the row before, a cell's verdict included
-(measured from the verdict's line box, so the rows step evenly whatever its letters reach).
-`columns=3 column-width=3.5` makes three columns 3.5 wide; `columns=3` alone shares the available
-width between them. The includes inside take no position of their own. The grid's `step` and
-`hide` reach every include and verdict that has none of its own: with sequential steps the first
-tile is visited at its `step`, the verdicts go at its `hide`. A grid holds anything, not only
-includes ([Layouts](manual-markup.html#layouts)), and was once written `::: tiles {cols=3 width=3.5
-buff=0.5}`, which `zoomdown migrate` rewrites.
+A paragraph written between two includes ends the row: the next include starts a new one below
+it. A tile that gives a `width` keeps it, and the tiles after it in the row take the same width.
+
+To arrange tiles in several rows, put them in a `::: grid` block, which Rows, columns and grids
+explains later in this guide:
 
 ```markdown
-::: grid {columns=3 column-width=3.5 gap=0.5 x=1 y=1.5}
+::: grid {columns=3}
 [[include: #mining]]
 [[include: #forks]]
 [[include: #attacks]]
@@ -109,174 +179,179 @@ buff=0.5}`, which `zoomdown migrate` rewrites.
 :::
 ```
 
-### The line under a tile
+## Several top-level slides with children
 
-`verdict="…"` on an include writes a line under its tile, centered, wrapped at the tile's width,
-that appears at the click after the tile's visit: what the child taught, once it has been seen.
-It is a text of the parent, `#child-verdict`, styled by the deck's `verdict` style (color, size,
-`width`, and a position that replaces the place under the tile); its text may hold emphasis and
-formulas. The include passes `verdict_<attribute>` to its verdict, for one tile: `verdict-width=4.4`,
-`verdict-at=left:#LAST.right`, `verdict-class=note`; under its tile, a verdict hangs from its first
-line box, so the verdicts of a row share a baseline whatever their letters; `::: grid {verdict-width=4.4}` passes it to
-the verdict of every include it holds that does not set it. With sequential steps, an element written after the include comes with the include's visit, as it
-came with a verdict line written there before: turning a verdict line into `verdict=` can move the
-next element without a step of its own one click earlier; give it `step=+` to keep it after the
-verdict. The visits of a slide whose tiles have verdicts are numbered first, so the verdicts'
-clicks come after them; with [sequential steps](fragments.html#steps-that-follow-the-source) the
-verdicts stand outside the count, the element after an include counting from its visit.
+The slides that no other slide includes are the **top-level slides**. They are shown one after
+another, with a cut between them, and each one can have children of its own. A talk often has a
+single top-level slide that includes all the others. A list of plain slides is the other
+extreme. In between, each top-level slide can be a chapter with its own details:
 
-```markdown
-[[include: #bitcoin x=0.3 y=3.6 anchor=top-left width=2.6 verdict="a public ledger of transactions"]]
-[[include: #double-spending buff=0.6 verdict="a shared ledger is not enough"]]
-```
+```zoomdown
+::: slide {#lecture}
+# Lecture
 
-## Visit order
+[[include: #part-a preview]]
+[[include: #part-b preview]]
+:::
 
-Children without `step` are visited in source order after all numbered steps of the parent.
-`step=N` interleaves a visit with the parent's fragments: the parent's changes of step N play
-first, then the child is visited. When a child ends, the camera goes straight to the next sibling
-when nothing happens in between, and zooms back to the parent when the parent has a step of its
-own before the next child, and after the last one; the parent then resumes with its previous
-state, and children keep their final appearance as previews. `skip-return` on a child's include
-keeps the camera on it even then, and `force-return` brings it back even before a sibling that
-follows at once ([Leaving a child](#leaving-a-child)).
+::: slide {#part-a}
+## Part A
+:::
 
-```markdown
-[Shown first]{#a step=1}
-[[include: #left at=center:(4,6.5) width=7 step=1]]     ← visited after the reveal of step 1
-[Shown next]{#b step=2}
-[[include: #right at=center:(12,6.5) width=7]]            ← visited after step 2
-```
+::: slide {#part-b}
+## Part B
+:::
 
-## Flags
+::: slide {#exercises}
+# Exercises
 
-| Attribute | On | Effect |
-| --- | --- | --- |
-| `start-here=true` | slide, include, subslide | open playback at this slide (at most one in a deck) |
-| `only-this=true` | slide, include, subslide | draw and play only the slides that say so, while editing; nothing of any other is drawn, but for a frame around each child of a slide that is. A slide with `start-here` must be among them, and an export is as partial as the preview, without the frames |
-| `force-return` | include, subslide | zoom back to the parent after this child even when a sibling follows at once; `=false` changes nothing |
-| `skip-return` | include, subslide | leave this child straight for the next stop, without zooming back to the parent, even when the parent has a step next or it is the last child; `=false` changes nothing |
-| `transition=cut` | slide, include, subslide | arrive at this slide without a camera animation; `transition=zoom` restores the zoom under a `cut` deck; any other name is a camera transition of the deck's own ([Extending a deck](extending.html#camera-transitions)) |
-| `preview=true` | slide, include, subslide | show the child's content before its first visit instead of fading it in on entry, as the tiles of the tour's front page do |
-| `debug=true` | slide, include, subslide | draw the slide for its design: see [Designing a slide](#designing-a-slide) |
-
-A flag written bare means `=true`: `[[include: #proof preview]]`.
-
-### Leaving a child
-
-By default a child returns to its parent only when it has to: when the parent has a step of its own
-before the next child, and after the last child. Between two children visited one after the other
-the camera goes straight from sibling to sibling, and it comes back once at the end.
-
-The parent may decide otherwise for one child, on the include (or subslide) that places it:
-`force-return` brings the camera back to the parent after that child even when a sibling follows
-at once, and `skip-return` never brings it back, so the deck goes on from inside the child. The
-choice is the parent's, so `::: slide` refuses both:
-
-```markdown
-[[include: #first at=center:(4,6.5) width=6 step=1 force-return]]   ← back to the parent after it
-[[include: #second at=center:(12,6.5) width=6 step=2]]
-[[include: #proof at=center:(8,9.5) width=4 skip-return]]            ← the deck goes on from inside it
-```
-
-Written bare, as they are meant to be, they force their choice; `=false` changes nothing and
-leaves the default: `skip-return=false` does not make the camera zoom back, nor does
-`force-return=false` keep it in the child. Both written bare contradict each other and
-are refused. `force-return`, the former name of `force-return`, is refused with a message
-that names the new one.
-
-## Designing a slide
-
-`debug` on a slide draws a frame around its canvas and barely visible dots at its coordinates, so
-that `x=`, `y=` and the edges of the slide can be read off the screen while it is laid out:
-
-```markdown
-::: slide {#results width=20 debug}
-## Results
-
-[Accuracy went up by 12 %]{#gain x=1 y=4.625 step=1}
+A second top-level slide, reached with a cut.
 :::
 ```
 
-The dots stand at whole coordinates from the origin at the top-left corner of the slide, larger
-along its top and left edges and largest every five units. Only the slide the camera is on shows its guides: its dots,
-its frame, and the frames of its children, which mark their tiles; they fade as the camera moves
-away, so that the grids and the frames of nested slides never overlap. With `only-this` on some
-slides, those alone have dots, and the frames are theirs and their children's.
+The outline lists the top-level slides, with the children of each under it.
 
-To have the guides on every slide, say so once, in the `slide` style, whose attributes every slide
-takes unless it writes its own (`debug=false` leaves one slide out):
+## Change the order of visits
 
-```markdown
-::: styles
-slide: debug
+As [Slides, child slides and clicks](concepts.html) explained, the clicks on a slide with children
+first show the slide's own elements that have a `step`, in order. Then the camera visits the
+children, one by one, in the order they are written.
+
+`step` on an include brings the visit forward: `[[include: #answer step=2]]` visits the child
+right after the parent's second step. Here the clicks show the question, zoom into the answer,
+zoom back out, and show the conclusion:
+
+```zoomdown
+::: slide {#plan}
+## A question
+
+What is the answer? {step=1}
+
+[[include: #answer step=2 preview]]
+
+Now we know. {step=3}
+:::
+
+::: slide {#answer}
+## The answer
 :::
 ```
 
-In the front matter that is `styles: { slide: debug }`, and in a file of settings the decks of a
-course extend, it serves them all. Nothing needs to be removed before a deck goes out: exports,
-printouts and videos never draw the frame and the dots. They are there only in the preview and in
-the desktop app, so take the line out before presenting from one of those.
+Without `step=2`, the answer would be visited last, after "Now we know" appears. After a visit,
+the tile keeps showing the child as it was at its last click.
 
-To read a coordinate or a size exactly, hold Control in the player: the pointer shows its
-coordinates in the slide, and a drag gives the corner, width and height of a rectangle ([Measuring](player.html#measuring)).
+## Show a child before its visit
 
-The `slide` style sets `width` and `height`, `flow-top`, `flow-left`, `transition` and `preview` for
-every slide in the same way.
+A tile is empty until the camera first comes to it: the child fades in as the camera zooms in,
+and stays in its tile afterward. `preview` on the include shows the child in its tile from the
+start instead. Here the left tile has it and the right one does not:
 
-## Cuts instead of zooms
+```zoomdown
+::: slide {#two-tiles}
+## Two tiles
 
-Every camera move is a zoom, with one exception: a root of the forest (a page of a PDF, a slide
-nothing includes) is reached with a cut from outside its own tree, as the next page of a document
-is; zooming back out to a root from its own children is a move like any other. A slide's
-`transition` says how the camera arrives at it, whichever slide it comes from, and overrides the
-rule in both directions, a cut into a zoomed deck or a zoom into a cut one: `transition=cut` on a slide (or on the include that places it) replaces the view
-at once when the camera moves into that slide, `transition=zoom` on a root pans to it from its
-neighbor; fades of focus-only decorations still play. The move out of a slide is the next
-destination's business: back to the parent, it follows the parent's setting. To present a whole
-deck with cuts, set `presenter: { transition: cut }` in the front matter; individual slides can
-then ask for `transition=zoom` again, and a module of the deck's own by name
-([Extending a deck](extending.html#camera-transitions)).
+[[include: #shown preview]]
+[[include: #hidden]]
+:::
+
+::: slide {#shown}
+## Shown from the start
+:::
+
+::: slide {#hidden}
+## Shown at the visit
+:::
+```
+
+A child can also show only part of itself before the visit, such as its title. Steps and
+animation, later in this guide, explains how.
+
+## Go straight on or zoom back out after a child
+
+After a visit, the camera does one of two things:
+
+- it goes straight to the next child, when nothing happens on the parent in between;
+- it zooms back out to the parent, when the parent has a click of its own before the next child,
+  and after the last child.
+
+Two attributes on the include change this for one child:
+
+- `force-return` brings the camera back to the parent after this child, even when the next child
+  follows at once.
+- `skip-return` never brings it back: the presentation goes on from inside this child, to the
+  next child or the next top-level slide.
+
+Here the camera comes back to the overview between the two parts:
+
+```zoomdown
+::: slide {#overview}
+## Overview
+
+[[include: #part-1 force-return preview]]
+[[include: #part-2 preview]]
+:::
+
+::: slide {#part-1}
+## Part 1
+:::
+
+::: slide {#part-2}
+## Part 2
+:::
+```
+
+The two cannot be used together. They go on the include, not on the `::: slide` line: the parent
+decides how the camera leaves each of its children.
+
+## Arrive at a slide without zooming
+
+The camera zooms into a child and back out, and cuts from one top-level slide to the next: the
+next slide simply replaces the one before. `transition=cut` on a slide, or on the include that
+shows it, makes the camera arrive at that slide at once, without moving. `transition=zoom` on a
+top-level slide does the opposite: the camera glides over to it from the slide before, instead of
+cutting.
+
+```markdown
+[[include: #proof transition=cut]]
+```
+
+A deck can also use cuts everywhere. Deck settings, later in this guide, explains how.
 
 ## Presenter notes
 
+A `::: notes` block inside a slide holds what you want to remember while you present. It is
+never shown on the slide:
+
 ```markdown
-::: slide {#results width=20}
+::: slide {#results}
 ## Results
 
 ::: notes
-Thank the team first. The figure is from the March run; the April one looked the same.
+Thank the team first.
 :::
 
-[Accuracy went up by 12 %]{#gain x=1 y=4.625 step=1}
+Accuracy went up by 12 %. {step=1}
 
 ::: notes {step=1}
-*Twelve* on the held-out set; say it is 9 on the public one if asked.
+Twelve on the held-out set, nine on the public one.
 :::
 :::
 ```
 
-A `::: notes` block inside a slide holds the presenter's notes for it, in ordinary Markdown:
-emphasis, lists, code, links. `::: notes {step=N}` ties a block to one step. The notes are never
-laid out on the canvas, printed, or shown to the audience: they appear on the
-[companion tablet](player.html#a-tablet-as-a-drawing-pad), under the picture of the slide,
-whenever a stop settles, the slide's own notes first and the current step's after them. Formulas
-in notes stay as written. The notes travel with the deck, so a deck handed to the audience is
-exported with `--without-notes`, which leaves them out ([Exporting a deck](exporting.html#options)).
+The notes appear on a paired tablet, under the picture of the slide
+([Draw from a tablet](player.html#draw-from-a-tablet) explains the tablet). A block with `step=1`
+holds the notes for the first click. The tablet shows the notes of the slide first, then those of
+the current click. Notes are written in Markdown, so they can hold emphasis and lists.
 
-## Code-authored children
-
-```markdown
-[[include: Orbit at=center:(8,7.5) width=4 step=5]]
-```
-
-`[[include: Name]]`, a class name instead of a `#id`, instantiates a `Slide` subclass exported by
-the module named by `classes` in the front matter; see [Code-authored slides](code-slides.html). It
-takes the same placement attributes as an include.
+Notes travel with the deck. When you export a deck for the audience, leave them out with the
+checkbox of the Export dialog, or with `zoomdown build --without-notes`.
 
 ## Splitting a deck into files
 
 <a class="try" href="tour.html#slide=imports">Open in the tour ↗</a>
+
+A long deck can live in several files. `[[import: file.zd]]`, on a line of its own, takes the
+lines of another file and puts them in its place, as if they were written there:
 
 ```markdown
 ::: slide {#intro}
@@ -287,16 +362,42 @@ takes the same placement attributes as an include.
 [[import: parts/appendix.zd]]
 ```
 
-`[[import: path.zd]]` splices another Markdown file into the document before it is parsed.
-`[[name: key=value …]]` does the same with a component, markup defined once with
-`{{placeholders}}` and used many times ([Extending a deck](extending.html#components)).
-Between slides the file contributes slides and `::: styles` blocks; inside a slide it contributes
-elements and directives, as if its lines were written there. Paths are relative to the importing
-file (so a file in `parts/` imports its neighbours by bare name), imported files may import
-others, and import lines inside fenced code are left alone. Error messages name the imported
-file and the line within it. Asset paths (images, videos, pages) in an imported file keep
-resolving relative to the main document, like everything else. A file that is not next to the
-importing one is looked for in the folders `paths` names in the front matter, in their order.
+Between slides, the file brings slides. Inside a slide, it brings elements of that slide. The
+path is relative to the file that imports, and an imported file may import others. The preview
+reloads when any of the files is saved, and an export includes them all.
 
-Exports embed the imported files, so a built deck needs no server to resolve them; the
-preview server reloads when any of them is saved.
+## Settings that help while you write
+
+Three attributes on a slide help while you work on a deck. None of them is meant for the talk
+itself.
+
+### Start the presentation at one slide
+
+`start-here` on a slide opens the deck at that slide instead of the first one. At most one slide
+of a deck may have it.
+
+### Draw only the slides you are working on
+
+`only-this` on some slides draws and plays only those. In a large deck the preview then reloads
+faster. Their children that do not have it appear as empty frames. Remove it before you export:
+an export would be just as partial.
+
+### See the frame and the units of a slide
+
+`debug` on a slide draws a frame around its canvas and a faint dot at every whole unit, counted
+from the top-left corner:
+
+```markdown
+::: slide {#results width=20 debug}
+## Results
+:::
+```
+
+The dots help to choose sizes, such as the width of a tile. Exports, printouts and videos never
+show them, but the preview and the desktop app do, so remove `debug` before you present from one
+of those.
+
+All the options: [::: slide](manual-markup.html#slide), [[[include]]](manual-markup.html#include),
+[Flags of slides and children](manual-markup.html#flags-of-slides-and-children),
+[debug](manual-markup.html#debug), [::: notes](manual-markup.html#notes) and
+[[[import]]](manual-markup.html#import) in the markup manual.

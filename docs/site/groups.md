@@ -1,101 +1,130 @@
 ---
 title: Groups
-description: Several elements laid out in their own coordinates and handled as one element of the slide.
+description: Several elements made into one: placed, shown and moved together, with coordinates of their own.
 ---
 
 <a class="try" href="tour.html#slide=groups">Open in the tour ↗</a>
 
-```markdown
-::: group {#automaton x=10 y=5 step=1}
-[[circle: #q0 at=center:(0,0) radius=0.6 color=BLUE]]
-[$q_0$]{at=#q0.center anchor=center}
-[[circle: #q1 at=center:(3,0) radius=0.6 color=BLUE]]
-[$q_1$]{at=#q1.center anchor=center}
-[[arrow: #q0 -> #q1, #t, label="$a$"]]
+A group makes several elements into one. You place the group, and everything in it comes along.
+Groups are handy for a formula with its caption, a small drawing made of parts, or a block of text
+that you want to move as a whole.
+
+## Make several elements into one
+
+```zoomdown
+::: slide {#group width=16 height=4}
+
+The theorem of Pythagoras relates the three sides of a right triangle. {#intro width=7}
+
+::: group {right-of=#intro}
+$$ a^2 + b^2 = c^2 $$ {#formula}
+
+[the theorem of Pythagoras]{below=#formula color=BLUE}
 :::
 
-[[box: #automaton, #gbox, buff=0.3, color=GREEN, step=2]]
-
-::: group {#legend below=#automaton left-aligned=#automaton buff=0.9}
-[[dot: #k1 at=center:(0,0) color=BLUE]]
-[a state]{at=#k1.right anchor=left-baseline dx=0.2}
-:::
-```
-
-A `::: group {#id …}` container holds elements, shapes, connections, attachments, nested groups
-and includes, each with steps of its own if it likes, and directives, which play on the slide's
-timeline.
-
-## Local coordinates
-
-Members are laid out in the group's own coordinates: flow starts at the local origin, explicit
-coordinates and `at=` are local, `y` downward from the origin as on a slide. Inside the group,
-`#TOP`, `#TOPLEFT` and `#TOPRIGHT` name the top of its frame, `width` wide (the members' wrapping
-width); a group that gives a `height` has `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER` and the
-bottom corners too. `scale=` sets the size of one of its units in the slide's, about its origin:
-`scale=0.5` draws a diagram written in its own units half as large.
-
-Members may reference the members of their group and of the groups inside it. They may reference
-what is outside the group too, when the group stands by its origin at a point given before its
-members are placed: `x` and `y`, or `at=` a point or an element, with no other anchor, no
-relative placement, no `scale` and no `angle`. The group is then made after what its members
-reference, its members placed against it:
-
-```markdown
-[[rectangle: #server x=1 y=6 width=3 height=1.5]]
-
-::: group {#client x=10 y=5}
-[[circle: #c at=center:(0,0) radius=0.5]]
-[[arrow: #c -> #server, label="request"]]
-[the client's request]{below=#server left-aligned=#server}
 :::
 ```
 
-Elements outside a group may reference its members, at any depth, by their ids
-(`[caption]{below=#member}`): they wait for the group to be placed and see each member where the
-group put it.
-Member IDs without an explicit `#id` are prefixed with the group ID (`automaton.element-2`).
+`::: group` opens the group and `:::` closes it. Inside, elements are written as on a slide: here
+a formula, and a caption placed under it. Then the whole group is placed once, right of the
+paragraph.
 
-## One element of the slide
+A group is placed like any element: in the flow when it says nothing about its place, or in any
+of the ways of [Placing elements](positioning.html). Other elements can be placed next to it, by
+its name.
 
-The group is then a single element: `x`, `y` place its `origin` (the local `(0,0)`) unless
-`anchor=` names a bounding-box point such as `center`; relative constraints, `at=`, `dx`/`dy`, `width` (the
-members' wrapping width), `opacity`, `step`, `hide`, `focus-only` and `enter`/`exit` apply to the
-whole. A group can be an `at=` or relative reference, an arrow endpoint, a brace or box target, and
-the target of an [animation](animations.html).
+## Coordinates inside a group
 
-## Steps, directives and includes inside
+Inside a group, positions are measured from the group's own top-left corner, called its **origin**:
+`x=0 y=0` is the origin, wherever the group stands. `x` and `y` on the group itself place its
+origin on the slide.
 
-A member takes `step`, `hide`, `enter`, `exit`, `play` and the timing options as any element: it
-shows in its group at its step, the group staying one element of the slide, and hides at its
-`hide`. One whose step is not later than the group's shows with the group; none shows while the
-group is hidden. With sequential steps the members count on from the group's step, and the
-elements after the group go on from the last of theirs. Directives may target members, and may
-be written inside the group: they play on the slide's timeline. `focus-only` is the group's alone.
+```zoomdown
+::: slide {#local width=16 height=4}
 
-An include in a group stands in its frame and moves, turns and fades with it; the camera finds
-its view where it is when the slide is visited, once the group shows, and it shows no preview
-before the group does. A slide written in code stands at its slide's top level.
+::: group {x=1 y=1}
+[A]{x=0 y=0 color=BLUE}
 
-```markdown
-::: group {#network x=4 y=2 step=1}
-[[circle: #a at=center:(0,0) radius=0.4]]
-[[circle: #b at=center:(3,0) radius=0.4 step=2]]
-[[arrow: #a -> #b, step=3]]
-[[include: #routing at=top:#b.bottom width=3 step=4]]
-[[animate: #b, step=5, dy=1]]
+[B]{x=3 y=0 color=RED}
+
+[A at x=0 and B at x=3]{x=0 y=1}
 :::
 
-[[animate: #network, step=6, x=8]]
+::: group {x=9 y=2}
+[A]{x=0 y=0 color=BLUE}
+
+[B]{x=3 y=0 color=RED}
+
+[the same, elsewhere]{x=0 y=1}
+:::
+
+:::
 ```
 
-`font-size`, `font`, `color` and `line-height` on a group pass to its members, nested groups
-included, that take them and do not set their own, as CSS inherits them; a shape takes the color
-only. A list in one size needs no style on every item:
+The two groups hold the same elements at the same coordinates. Placed at two points of the slide,
+they show the same thing twice.
+
+The elements of a group that have no place of their own follow one another from its origin down,
+as on a slide.
+
+### Draw a group smaller or larger: scale
+
+`scale` changes the size of everything in a group. With `scale=0.5`, the group is drawn half as
+large, and its origin stays where it is. So a drawing can be written in large, comfortable units
+and still fit in a small place:
 
 ```markdown
-::: group {#models below=#in-practice font-size=22.5 step=2}
+::: group {x=10 y=1 scale=0.5}
+[A]{x=0 y=0 color=BLUE}
+
+[B]{x=3 y=0 color=RED}
+:::
+```
+
+## The width of a group
+
+The texts of a group wrap at the group's `width`. Without one, they wrap at the width of the
+slide's flow, which may be too wide for a group placed beside something else:
+
+```markdown
+::: group {right-of=#intro width=5}
+**A remark**
+
+A longer sentence, which wraps five units from the left edge of the group.
+:::
+```
+
+## Show a group on a click
+
+`step=1` on a group shows all of it at the first click. The elements inside can have steps of
+their own: each one shows in its group at its click, never before the group itself.
+
+```markdown
+::: group {step=1}
+$$ a^2 + b^2 = c^2 $$ {#formula}
+
+[the theorem of Pythagoras]{below=#formula step=2}
+:::
+```
+
+The formula shows at the first click, with the group. The caption shows at the second click.
+
+## The same text settings for every element of a group
+
+`font-size`, `font` and `color` on a group pass to every element in it that does not set its own. A list in a smaller size needs no attribute on each item:
+
+```markdown
+::: group {font-size=22 color=BLUE}
 - Client-server
 - Peer-to-peer
 :::
 ```
+
+## Refer to the elements of a group
+
+Elements outside a group can be placed next to the elements inside it, by their names:
+`[a caption]{below=#formula}` works even when `#formula` is in a group. The other way round, an
+element inside a group usually refers only to the elements of its group; the manual says when it
+can do more.
+
+The markup manual has every option of a group: [::: group](manual-markup.html#group).

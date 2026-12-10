@@ -29,15 +29,17 @@ const standaloneDir = join(root, 'dist', 'standalone');
  * page's `##` headings are its subsections.
  */
 const NAV: Array<{ title: string; blurb: string; pages: string[] }> = [
-  { title: 'Features overview', blurb: 'What ZoomDown does, shown live: a PDF, plain slides, a tree of slides, the spotlight and the pen, the camera and recording, formulas, diagrams and animations.', pages: ['index', 'features'] },
-  { title: 'Getting started', blurb: 'Install, open and export a deck, set up your editor, the desktop app, and what a slide, a viewport and a stop are.', pages: ['getting-started', 'concepts', 'editors', 'desktop'] },
-  { title: 'Presenting', blurb: 'The player and its tools: keys, spotlight and laser, the pen and the whiteboard, the camera, recording a talk, printing the deck, exporting it to a folder or a single file.', pages: ['player', 'exporting'] },
-  { title: 'Writing slides', blurb: 'Two notebooks to try: a first deck built stage by stage, and the content of a slide; then a PDF or a Slajdomat presentation shown as it is and a file of plain slides, the forest of slides, and prose, formulas, images, listings, tables and charts in detail.', pages: ['first-deck', 'content', 'documents', 'slides', 'text', 'math', 'images', 'code', 'tables-charts'] },
-  { title: 'Diagrams', blurb: 'Shapes, arrows, icons and enclosures, crisp or hand-drawn: a notebook to try them, then every kind in detail.', pages: ['diagrams', 'shapes', 'icons', 'enclosures', 'sketch'] },
-  { title: 'Layout and style', blurb: 'Where things go and how they look: a notebook to try flow, anchors, constraints, groups and style sheets, then each in detail, and the front matter that configures a deck.', pages: ['layout', 'positioning', 'groups', 'styles', 'configuration'] },
-  { title: 'Motion and interaction', blurb: 'What happens on each click: a notebook to try steps, animations, focus-only decorations and links, then fragments, animations, focus and live web pages in detail.', pages: ['motion', 'fragments', 'animations', 'focus', 'live-pages'] },
-  { title: 'Advanced', blurb: 'Slides written in TypeScript, a deck inside a page of your own, the folders that extend the player, and the complete reference of the dialect.', pages: ['code-slides', 'embedding', 'extending', 'reference'] },
-  { title: 'Reference manuals', blurb: 'Every construct of the markup language with every attribute, every export of the package, and an alphabetical index of both; the search box at the top finds any name.', pages: ['manual-markup', 'api', 'manual-index'] },
+  { title: 'Introduction', blurb: 'What ZoomDown is, and a gallery of what it can do, each shown by a live presentation.', pages: ['index', 'features'] },
+  { title: 'Getting started', blurb: 'Install the desktop app or the command, open a PDF or a deck, write a first slide, and set up your editor.', pages: ['getting-started', 'editors', 'desktop'] },
+  { title: 'Common uses', blurb: 'Present slides you already have: a PDF, several PDFs as the chapters of one talk, slides made with Slajdomat.', pages: ['existing-slides'] },
+  { title: 'How ZoomDown works', blurb: 'The few ideas behind every presentation: slides, slides inside slides, the order of visits, and clicks.', pages: ['concepts'] },
+  { title: 'Presenting', blurb: 'The tools of the player (laser, pen, whiteboard, camera, tablet), recording a talk, and what a deck can become: a PDF, a web page, a video.', pages: ['player', 'recording', 'exporting'] },
+  { title: 'Writing slides', blurb: 'A first deck step by step; then slides and child slides, text, formulas, images and videos, code, tables and charts, web pages, and a notebook to try them.', pages: ['first-deck', 'slides', 'text', 'math', 'images', 'code', 'tables-charts', 'live-pages', 'content'] },
+  { title: 'Placing elements', blurb: 'Where elements go and how they look: placing them, rows, columns and grids, groups, styles, the settings of a deck, and a notebook to try them.', pages: ['positioning', 'layouts', 'groups', 'styles', 'configuration', 'layout'] },
+  { title: 'Diagrams', blurb: 'Shapes, arrows and lines, graphs and timelines, icons, boxes, braces and blobs, the hand-drawn style, and a notebook to try them.', pages: ['shapes', 'arrows', 'graphs', 'icons', 'enclosures', 'sketch', 'diagrams'] },
+  { title: 'Steps and animation', blurb: 'What happens at each click: showing things one at a time, animations, and a notebook to try them.', pages: ['fragments', 'animations', 'motion'] },
+  { title: 'Going further', blurb: 'Reusing markup and extending a deck, slides written in TypeScript, and a deck inside a web page or a notebook.', pages: ['extending', 'code-slides', 'embedding'] },
+  { title: 'Reference manuals', blurb: 'For looking things up with the search box: every construct of the markup, the markup on one page, every tool of the player, every command, the API, and an index.', pages: ['manual-markup', 'reference', 'manual-player', 'manual-command', 'api', 'manual-index'] },
 ];
 
 /** Pages the build writes itself rather than reading from docs/site/: the API manual's body and the index of constructs. */
@@ -167,14 +169,20 @@ function parsePage(name: string, source: string): Page {
   return { name, title: meta.title ?? name, description: meta.description ?? '', html, headings, entries, tour };
 }
 
-/** The alphabetical index of the manuals: every `###` entry of the markup and API manuals, by first letter. */
+/**
+ * The alphabetical index of the manuals, by first letter: every `###` entry of the markup and API
+ * manuals, and every `##` and `###` heading of the player and command line manuals.
+ */
 function indexPage(pages: Map<string, Page>): Page {
   const items: Array<{ text: string; key: string; href: string; where: string }> = [];
-  for (const [name, where] of [['manual-markup', 'markup'], ['api', 'API']] as const) {
+  for (const [name, where] of [['manual-markup', 'markup'], ['api', 'API'], ['manual-player', 'player'], ['manual-command', 'command']] as const) {
     const page = pages.get(name);
     if (!page) continue;
-    for (const entry of page.entries) {
-      const key = entry.text.replace(/^(\[\[|:::\s*\{?\.?|\.)/, '').replace(/[^A-Za-z0-9].*$/, '').toLowerCase() || entry.text.toLowerCase();
+    const entries = name === 'manual-player' || name === 'manual-command' ? [...page.headings, ...page.entries] : page.entries;
+    for (const entry of entries) {
+      const key = name === 'manual-player' || name === 'manual-command'
+        ? entry.text.replace(/^(zoomdown\s+|the\s+|a\s+)/i, '').toLowerCase()
+        : entry.text.replace(/^(\[\[|:::\s*\{?\.?|\.)/, '').replace(/[^A-Za-z0-9].*$/, '').toLowerCase() || entry.text.toLowerCase();
       items.push({ text: entry.text, key, href: `${name}.html#${entry.id}`, where });
     }
   }
@@ -187,7 +195,7 @@ function indexPage(pages: Map<string, Page>): Page {
   }
   const html = [...letters.entries()].map(([letter, list]) => `<section class="index-letter"><h2 id="letter-${letter === '#' ? 'other' : letter.toLowerCase()}">${letter}</h2><ul>${list.map((item) => `<li><a href="${item.href}">${escapeHtml(item.text)}</a> <span class="index-where">${item.where}</span></li>`).join('')}</ul></section>`).join('\n');
   const headings = [...letters.keys()].map((letter) => ({ id: `letter-${letter === '#' ? 'other' : letter.toLowerCase()}`, text: letter }));
-  return { name: 'manual-index', title: 'Index of constructs', description: 'Every construct and attribute of the markup manual and every export of the API manual, alphabetically, with a link to its entry.', html, headings, entries: [], tour: null };
+  return { name: 'manual-index', title: 'Index of constructs', description: 'Every construct and attribute of the markup manual, every tool of the player, every command and every export of the API, alphabetically, with a link to its entry.', html, headings, entries: [], tour: null };
 }
 
 /** The search index: every section of every page (an h2 or h3 with the text under it), as the page's script searches it. */

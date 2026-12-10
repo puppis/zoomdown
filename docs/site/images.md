@@ -1,68 +1,80 @@
 ---
-title: Images and video
-description: SVG and raster images, animated PNG and GIF, and video files played through the browser.
+title: Images and videos
+description: Pictures from a file or a web address and their size, animated pictures that play at a click, and videos with or without sound.
 ---
 
 <a class="try" href="tour.html#slide=images">Open in the tour ↗</a>
 
-```markdown
-![Vector artwork](assets/slides.svg){#svg at=center:(1.5,7.1) width=4}
+A picture is written as in Markdown, `![a description](file)`. The same line shows a video when
+the file is one.
 
-![Plays once when revealed](assets/orbit.png){#once at=center:(8,7.1) width=3 play=once step=1}
+## Show a picture
 
-![Loops until the next click](assets/orbit.png){#loop right-of=#once buff=1.5 width=3 play=loop step=2 hide=3}
+```zoomdown
+::: slide {#picture}
+## A picture
 
-![A recording](assets/clip.mp4){#movie width=7.5 play=once step=4}
+![An orbit](live/orbit.png){width=3}
+:::
 ```
 
-## Images
+The file comes between the parentheses: a path relative to the deck file, such as
+`figures/plot.png`, or a web address. The words between the square brackets describe the picture,
+as in Markdown; they are not shown. Like a paragraph, the picture goes below the element before
+it.
 
-An image occupies a block of its own, is centered on `x`, `y` (or placed by `anchor=`, `at=`
-and the relative constraints), and is sized with `width` (`height` scales it to fit). Paths
-resolve relative to the Markdown file, then in the folders `paths` names in the front matter
-([Configuration](configuration.html)); `data:` URIs and absolute URLs work too.
+`width=3` makes the picture 3 units wide, and its height follows its proportions. `height`
+sets the height instead. Without either, a picture takes the whole width of the slide, margins
+aside, so give it a size.
 
-- **SVG** files keep nested transforms and inherited styles, and draw their shapes in document
-  order, a stroke after a fill lying over it. `<text>` inside an SVG is not rendered: outline text
-  before exporting.
-- **Clip paths and masks** of an SVG are applied to its shapes when the file loads, so that they
-  stay sharp at any zoom and cost nothing while slides move. A clip path lets through what its
-  shapes cover; a mask what its light shapes cover (its opaque ones with `mask-type:alpha`, as
-  Figma exports them), less its dark ones. Strokes and fills wholly inside keep their curves;
-  anything wholly outside goes; a fill across the border, and a stroke nearer the border than half
-  its width, are cut along it, as finely sampled polygons. A stroke masked by its own shape, the
-  way Figma keeps a stroke inside or outside its shape, keeps the half on the visible side. A
-  mask is read by its shapes alone: one that is at least half light or opaque counts as shown, a
-  gradient as its color. Clip paths and masks in `objectBoundingBox` units are not applied, and
-  their content is drawn in full with a warning. A file that uses `xlink:href` without declaring
-  the prefix, as fragments cut out of a larger export often do, loads all the same.
-- **Raster** files may be PNG, JPEG, GIF or WebP.
+## Picture formats: PNG, JPEG, GIF, WebP and SVG
 
-## Animated images
+PNG, JPEG, GIF, WebP and SVG files work. An SVG file is drawn as shapes, so it stays sharp at any
+zoom: it is the best choice for diagrams drawn in another program.
 
-Multi-slide **APNG** and **GIF** files accept `play=`:
+> **Tip** Text inside an SVG file is not shown. Before you export a drawing as SVG, turn its text
+> into outlines (paths) in your drawing program.
 
-| Value | Behaviour |
-| --- | --- |
-| `play=once` | one complete cycle at the file's frame durations, keeping the last frame |
-| `play=loop` | the reveal is its own stop that advances automatically into a browser loop; the next click leaves the loop |
+## Animated GIF, PNG and WebP pictures
 
-A hidden animated image shown again restarts at its first frame; images sharing a step play
-together, finite ones before loops. Single-slide files cannot request playback.
+An animated GIF, PNG or WebP shows its first frame, as a still picture, until `play` asks it
+to play:
 
-## Video
+- `play=once` plays it once when it appears, and keeps its last frame;
+- `play=loop` plays it over and over until the next click.
 
-A video file (`.mp4`, `.m4v`, `.webm`, `.ogv`, `.ogg`, `.mov`) uses the same syntax and plays through the
-browser's decoder:
+Here the picture appears at the first click and plays once:
 
-- `play=once` plays one pass as its own stop; `play=loop` keeps looping until the next click;
-  without `play` the first frame is shown as a still.
-- Videos start **muted** so that playback is never blocked by autoplay rules; `muted=false`
-  turns the sound on (the first click of the deck counts as the gesture browsers require).
-- Playback follows the clip's clock: the speed control resyncs rather than slows the video, and
-  backward navigation jumps over a video instead of rewinding it.
-- A clip the browser cannot play, because the file is missing or the codec is not built in
-  (Chromium builds without H.264 are common on Linux), is left blank and named in the console;
-  the deck loads all the same. WebM clips play in every browser.
-- `--one-file` exports embed videos as data URIs, which grows the file quickly; prefer the folder
-  export for decks with long videos.
+```zoomdown
+::: slide {#animated}
+## An animated picture
+
+Click to see the orbit.
+
+![An orbit](live/orbit.png){width=3 play=once step=1}
+:::
+```
+
+## Play a video
+
+A file ending in `.mp4`, `.webm`, `.mov`, `.m4v`, `.ogv` or `.ogg` is a video. It is written as
+a picture and takes the same `play`:
+
+```markdown
+![The experiment](assets/experiment.mp4){width=8 play=once step=1}
+```
+
+Without `play`, the video shows its first frame. Videos start without sound, since browsers may
+refuse to play a video with sound before a click; `muted=false` turns the sound on.
+
+A few things to know about videos:
+
+- A video plays at its own pace. Going back with ← skips over it instead of playing it
+  backward.
+- A browser plays only the formats it knows. WebM videos play in every browser; some browsers on
+  Linux cannot play MP4. A video the browser cannot play stays blank, and the rest of the deck
+  works.
+- An export as a single HTML file holds the videos inside it, which makes the file large. For a
+  deck with long videos, export a folder instead.
+
+All the options: [Images and video](manual-markup.html#images-and-video) in the markup manual.

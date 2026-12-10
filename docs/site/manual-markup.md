@@ -1,5 +1,5 @@
 ---
-title: The markup language, in full
+title: Markup manual
 description: Every construct of the dialect and every attribute it takes, with values, defaults and the rules the parser enforces; the reference to search when the guide has shown the idea.
 ---
 
@@ -166,6 +166,8 @@ listings. Formulas take the size of the text they sit in.
 `mailto:…`, `#…` (a stop of this deck, as the player writes it in the address bar: `#slide=id`,
 `#step=N`), `/…` or a relative path. Anything else is rejected.
 
+A link responds only on the slide the camera is on, not in a tile.
+
 ## Document structure
 
 ### ::: slide
@@ -197,6 +199,8 @@ Rules: a slide identifier is unique; every slide is included by at most one othe
 nothing includes are the **roots**, visited first to last with a cut between them, and a deck
 with one root is a tree. `root` in the front matter names the root of a single tree and is an
 error on a forest. Including a slide that is not defined makes a red placeholder.
+
+The order of the slides in the file and the levels of their headings never make one slide the child of another: only includes do. Top-level slides lie side by side, so `transition=zoom` on one makes the camera glide to it from the one before; the move back out to a parent follows the parent's `transition`.
 
 ### [[include]]
 
@@ -233,6 +237,8 @@ A child may be included once in the whole deck. A `[[include: Name]]` with a cla
 without `#`, takes the same attributes; the class comes from the module `classes` names in the front matter or
 from `slides/Name.ts`, and a dotted name (`helpers.Orbit`) walks namespaces.
 
+The red placeholder of an undefined slide is never a step. After its visit, a child stays in its tile as it was at its last step. A class named by an include must be constructible without arguments; each include makes its own instance.
+
 ### [[pdf]]
 
 ```markdown
@@ -266,7 +272,7 @@ include that places it, or on a code-authored child.
 canvas, in `presenter.slide-border-color` and `slide-border-width`, seen while the camera is on the slide
 or on its parent; and faint **dots** at its coordinates, under its content, seen while the camera is
 on it. Both fade as the camera moves away, so only one slide's dots, its frame and its children's
-frames are seen at a time. A dot stands at each pair of whole coordinates, the origin in the middle of the canvas;
+frames are seen at a time. A dot stands at each pair of whole coordinates, counted from the slide's top-left corner (from its center in a slide written in code);
 the dots on the axes are larger, and those at multiples of five largest. A canvas more than 64
 units wide has one dot every 2, 5, 10, … units. The dots take the deck's text color.
 
@@ -295,8 +301,8 @@ heading: color=BLUE_E
 ```
 
 A style block sits at the top level, before or between slides, one `name: attributes` line per
-style. Names are identifiers; the attributes are any the styled construct takes, except `id`
-and `class`. The same names may be defined under `styles` in the front matter, as attribute
+style. Names are identifiers; the attributes are any the styled construct takes, except `id`;
+a class (`.name`) among them makes the style build on that one. The same names may be defined under `styles` in the front matter, as attribute
 strings or maps; the `::: styles` definition wins. How styles are applied is under
 [Style roles and classes](#style-roles-and-classes).
 
@@ -356,9 +362,11 @@ Notes for step 2 only.
 ```
 
 Notes blocks inside a slide hold the presenter's notes. They are never laid out: they go to
-the [companion tablet](player.html#a-tablet-as-a-drawing-pad), under the picture, the slide's
+the [companion tablet](manual-player.html#a-tablet-as-a-drawing-pad), under the picture, the slide's
 notes first and the current step's after them. `step=N` is the only attribute. `zoomdown build
 --without-notes` leaves them out of an export.
+
+Formulas in notes are shown as written, not typeset.
 
 ### [[import]]
 
@@ -372,6 +380,8 @@ adds slides and style blocks, inside a slide it adds elements and directives. Th
 relative to the importing file, then searched in the `paths` folders; it may be quoted. Imports
 nest eight levels deep and may not form a cycle. Errors in an imported file name the file and
 its line. Asset paths in an imported file resolve relative to the main document.
+
+An import line inside a fenced code block is left alone.
 
 ### Comments
 
@@ -434,12 +444,16 @@ or icon:
 | `H~2~O`, `x^2^` | a subscript and a superscript of text, as in Pandoc: 0.7 as large, lowered 0.15 em or raised 0.363 em, as LaTeX's `\textsubscript` and `\textsuperscript`; it holds no space but an escaped one (`T~max\ load~`, a no-break space) and no formula, code or bracket, takes emphasis inside (`y~*i*~`) and the style around it (`**x^2^**`); `\~` and `\^` are literal |
 | `&nbsp;`, `&ensp;`, `&emsp;`, `&thinsp;` | a space that keeps its width: no-break, half an em, an em, thin; Markdown collapses runs of plain spaces, and a no-break space never breaks a line; at the start of a line, a paragraph or a list item, such spaces (as entities or characters) and a formula of space alone indent it: `$\phantom{X}$` as wide as `$X$`, `$\quad$` and `$\hspace{…}$` as wide as they are typeset |
 | `\\` | a hard line break; the spaces that start the next source line indent it, each a plain space of the font and a tab to the next multiple of four (not in a block with `&&` columns; in a list item, counted from the item's text), and the lines it wraps to keep the indent; a lone newline inside a paragraph is a space |
-| `&&` | a column separator: in a block of two lines or more that contains one (in a single line it is two ampersands), every source line is a row and the cells align in columns across the rows, each as wide as its widest cell, an em apart ([Columns](text.html#columns)); the texts of a [`::: align`](#align) block share their columns, those of one line too; `\&&` is a literal |
+| `&&` | a column separator: in a block of two lines or more that contains one (in a single line it is two ampersands), every source line is a row and the cells align in columns across the rows, each as wide as its widest cell, an em apart ([Columns](text.html#line-up-text-in-columns)); the texts of a [`::: align`](#align) block share their columns, those of one line too; `\&&` is a literal |
 
 A `[text]{…}` inside text is an inline span and takes `color` and `underline` only; a paragraph
 that is one span and nothing else, `[Caption]{#c x=2}`, is that paragraph with those attributes; a
 block's attributes otherwise go at its end, after its text. A strike or an underline covers the
 spaces between its words, not inline formulas. Raw HTML is not interpreted; its entities are.
+
+Two spaces at the end of a line, or a backslash right before its end, also break the line; an indent leaves at least a quarter of the width for the text. Emphasis and formulas inside a colored span take its color.
+
+In a block of `&&` columns, a row with fewer cells leaves the rest empty; an empty cell (a line starting with `&&`, or two `&&` in a row) skips a column; a row without `&&` is one cell of the first column and counts toward its width; cells do not wrap, so a block too wide shrinks as a whole; `\\` also ends a row.
 
 ### Line height
 
@@ -468,6 +482,8 @@ Each level indents by `layout.list-indent` (0.6) and wraps within what remains o
 blank line between items keeps the list together. A block indented under an item after a blank
 line continues it: a paragraph, display math (`$$…$$`), a listing, an image or a table starts
 where the item's text starts, past the bullet or number, as an element of its own.
+
+A numbered item shows the number written before it: lists are never renumbered.
 
 ### ::: align
 
@@ -526,10 +542,12 @@ $$ {step=2}
 ```
 
 `$$` on one line or around several lines is a math element; its attributes follow the closing `$$`,
-on its line. It is centered like other blocks in the
-flow. It must not be empty. It takes the text attributes except `font`. Its color is `color=`
+on its line. It stands at the left edge of the flow, like other
+blocks. It must not be empty. It takes the text attributes except `font`. Its color is `color=`
 or the text color; `\color` and similar commands inside the formula are honored. The macros of
 the front matter apply.
+
+Formulas are typeset by MathJax with its `ams`, `newcommand` and `configmacros` packages; `\textcolor` and `\color` take the `dvipsnames` names, CSS names and the deck's colors; `\boldsymbol` and `\bm` give bold italic unless the deck defines them; a `\newcommand` inside a formula holds in that formula only; a macro's argument is a `{group}`, a command or a single character.
 
 ### Images and video
 
@@ -547,11 +565,13 @@ common attributes except `font`, plus:
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
 | `width` | units | the available width | the displayed width; `height` instead scales to a height, both distort nothing (the first given wins) |
-| `play` | `once`, `loop` | | play a video, an animated GIF, APNG or WebP, or a multi-page TIFF when the element appears: once, or until the slide is left |
-| `muted` | `true`, `false` | | videos only: silence the sound |
+| `play` | `once`, `loop` | | play a video, an animated GIF, APNG or WebP, or a multi-page TIFF when the element appears: once, or in a loop until the next click |
+| `muted` | `true`, `false` | `true` | videos only: silence the sound |
 
 Without `play=`, a video shows its poster frame and an animated image its first frame.
 `play=` on a still image is an error.
+
+Text (`<text>`) inside an SVG is not drawn. An SVG's clip paths and masks are applied when it loads, except those in `objectBoundingBox` units, whose content is drawn in full with a warning. A hidden animated image shown again restarts; pictures appearing at one step play together, those played once before loops. Going back jumps over a video. A video the browser cannot play stays blank and is named in the console.
 
 ### Code listings
 
@@ -578,6 +598,8 @@ as subscripts and superscripts, as in text (`\$`, `\~` and `\^` are those charac
 `math=false` keeps them all code); see [Formulas in pseudocode](code.html#formulas-in-pseudocode).
 A fence named `chart` is a chart, not a listing;
 `zoomdown` fences exist only in this documentation.
+
+A formula in a listing takes the color of the code it starts in (the comment color in a comment) and the deck's macros; an unclosed `$` on its line is an error; the lines keep one spacing, the font's or the tallest formula's. A character the code font lacks is drawn in another face.
 
 ### Tables
 
@@ -618,6 +640,8 @@ hand-drawn attributes, and:
 | `header-color`, `header-opacity` | color, 0 to 1 | the rule color at 0.12 | background of the header row |
 | `stripe-opacity` | 0 to 1 | 0 | background of every second body row, in the rule color |
 | `width` | units | the available width | the width the table must fit in; columns shrink and wrap beyond it |
+
+Where row and column rules cross, the row rules lie on top.
 
 ### Charts
 
@@ -688,7 +712,9 @@ labels below, and:
 
 Common to all: `color` (the stroke, `layout.color` by default), `stroke-width` (2, in engine
 units: one hundredth of a logical unit), `fill-color` (the stroke color by default),
-`fill-opacity` (0 unless noted), `opacity`. `x`, `y` place the center (or the `anchor`);
+`fill-opacity` (0 unless noted), `opacity`. `x`, `y` place the top-left corner of the shape's box, as for
+any element (an arc's are the center of its circle), or the point `anchor` names; `at=center:(x,y)`
+places it by its center;
 polygons, polylines and arcs stay at their own coordinates unless positioned.
 
 A shape's `label` is written in its middle (`label-side=center`) or beside it (`above`, `below`,
@@ -753,14 +779,14 @@ labels, `label-pos`, `slanted`, dashes, hand-drawn strokes and `halo-bridge` fol
 | `label-color` | color | `color` | the label alone, in a color other than the stroke's |
 | `label-pos` | 0 to 1 | 0.5 | where along the edge the label sits, from its start (0) to its end (1), as `pos` in TikZ |
 | `label-buff` | units | 0.1 | the distance between the edge and the label's lines; labels are measured by their font, so labels with and without descenders share a baseline |
-| `stroke-width` | engine units | 2 | |
+| `stroke-width` | engine units | 4 on an arrow, 2 on a line | |
 | `dashed` | `true`, `false` | `false` | draw the line, or the arrow's shaft, in dashes that begin and end it; they grow longer with `stroke-width`, the tip stays solid, and a hand-drawn connection gets hand-drawn dashes |
-| `halo-bridge` | `true`, `false`, a color | `false` | pass over the arrows and lines written before it that it crosses, as elements draw in source order: each is broken beside it by a patch in the deck's background (`true`) or in the color named; paths that join the same element, end close together (`layout.halo-bridge-tolerance`), meet in a T or cross at a narrow angle are left alone |
+| `halo-bridge` | `true`, `false`, a color | `false` | pass over the arrows and lines written before it that it crosses, as elements draw in source order: each is broken beside it by a patch in the deck's background (`true`) or in the color named; paths that join the same element, end close together (`layout.halo-bridge-tolerance`), meet in a T or cross at a narrow angle are left alone. Crossings so near an end that the gap would reach it are left alone. A hand-drawn path is bridged where its strokes cross, an arrow along its shaft and never its tip, and a bridge shows, hides and fades with its path |
 | `halo-width` | engine units | `stroke-width` + 12 | the width of the halo around the line, the gap it leaves in the paths it crosses; requires `halo-bridge` |
 | `tip` | `triangle`, `open`, `none` | `triangle` | an arrow's tip: a filled triangle over the end of the shaft; two strokes in the arrow's color and width meeting at its point, which the shaft reaches; or none. Arrows only |
 | `tip-length`, `tip-width` | units, positive | for the stroke width, at most a quarter of the arrow | the tip's length along the arrow, and how far it spreads on each side of the line (half its width); a size given is kept however short the arrow, the other following in the tip's proportions (a third for a triangle, 0.7 for an open tip). Arrows only |
 | `bend` | degrees | | an arc leaving at that angle to the line between the ends and arriving at the mirrored one, as TikZ's `bend left` (negative bends right) |
-| `loop` | `above`, `below`, `left`, `right`, degrees | | a loop from an element back to itself (`from` and `to` the same element), on the side named or toward that angle (0 right, 90 above) |
+| `loop` | `above`, `below`, `left`, `right`, degrees | | a loop from an element back to itself (`from` and `to` the same element), on the side named or toward that angle (0 right, 90 above), leaving 35 degrees to one side of its direction and returning 35 degrees to the other |
 | `looseness` | positive number | 1 | how far a bend or a loop reaches; requires `bend` or `loop` |
 | `wavy` | positive number of waves | | a regular wave along the straight line, growing from it over the first quarter wave and settling back over the last; a wavy arrow keeps the ends of the straight one, and its tip points the same way |
 | `amplitude` | units | 0.1 | how far the wave reaches from the line, to the left of the way first (negative: to the right); requires `wavy` |
@@ -788,6 +814,8 @@ box. The targets come first, then `#id` and the attributes.
 | `color`, `stroke-width`, `opacity`, `step`, `hide`, `run-time`, `lag`, `href` | | | as for connections |
 | the hand-drawn attributes, `tremble` | | | |
 
+Braces, boxes and blobs are laid out after the other elements, so they may name elements written after them, and cannot be the reference of a position.
+
 ### [[box]] and [[blob]]
 
 ```markdown
@@ -811,6 +839,8 @@ and an icon's label count separately).
 Targets must be text, image, math, code, shapes, icons or groups of the same scope or of a group
 inside it (a member of a group may be targeted from outside the group, not the reverse). The listed ids are the attachment's
 `target`, which is not written as an attribute.
+
+A blob follows the arrows and lines that join two of its targets, with a band as wide as the targets it joins. Targets that no edge joins and whose margins do not meet get separate loops. A circle, a dot or an ellipse is enclosed by its own round outline. A blob has no holes: targets around an empty middle give one outline. At `smoothness=1` the disc's radius is 2 × `buff`, which also joins margins up to 4 × `buff` apart. Like braces, boxes and blobs are laid out after the other elements, so they may name elements written after them, and cannot be the reference of a position.
 
 ### [[icon]] and [[artwork]]
 
@@ -850,8 +880,10 @@ around separately. The icon's style role is `icon-<name>`.
 
 Any `[[name: …]]` the dialect does not know is drawn by `directives/name.ts` of the deck. It
 takes the common attributes, which position and animate it, and any attribute of its own; see
-[Extending a deck](extending.html#directives). Without the module, the deck fails to build
+[Reusing markup and extending a deck](extending.html#small-programs-directives-effects-camera-transitions-chart-types). Without the module, the deck fails to build
 with a message naming the folder.
+
+The module receives the attributes as strings, with underscores in their names (`fill-color` is `attributes.fill_color`); drawing a graph's node, it receives the node's name as `id`.
 
 ### [[iframe]]
 
@@ -859,7 +891,7 @@ with a message naming the folder.
 [[iframe: https://example.org/demo #demo at=center:(11,4.5) width=8 height=4.5 title="A live page" poster=assets/demo.png]]
 ```
 
-A live web page inside the slide; see [Live pages](live-pages.html) for how it behaves while
+A live web page inside the slide; see [Web pages inside a slide](live-pages.html) for how it behaves while
 the camera moves. The URL comes first and must be `http(s)://`, a root-relative or relative
 path, or a `.html` file. `width` and `height` are required.
 
@@ -929,7 +961,7 @@ passes `<role>_<attribute>` to them as an anonymous class, which fills in only w
 under what a line writes (`message-buff=0.09`,
 `process-font-size=20`, `node-radius=0.2`). An include passes `verdict_<attribute>` to its verdict
 (`verdict-width`, `verdict-at`, `verdict-class`), and a `::: grid` to the verdicts of all the includes it holds. See
-[Space-time diagrams](shapes.html#space-time-diagrams) and [Graphs](shapes.html#graphs).
+[Space-time diagrams](graphs.html#space-time-diagrams-with-timelines) and [Graphs](graphs.html#draw-a-graph-nodes-and-edges).
 
 ### ::: group
 
@@ -1176,9 +1208,11 @@ placed against the next one are passed over. A text block with only `x` stands i
 own, filled by the flow from where it stands; written right after a block placed by a point (`y`
 or `at=` a point, by its left edge) and right of that block's right edge, it starts a column
 beside it instead, its top at that block's top, and the blocks after it go on in its column
-(see [Columns side by side](positioning.html#after-a-placed-block)). An explicit `y` or a vertical alignment sets the
+(see [Columns side by side](positioning.html#start-a-column-of-text-at-a-point)). An explicit `y` or a vertical alignment sets the
 height, keeping the flow's left edge; a direction (`below`, `above`, `left-of`, `right-of`, or a
 diagonal one such as `below-right-of`) or `at` places the element entirely.
+
+A horizontal alignment on a block that flows down (`left-aligned=#q`) keeps it under the block before, aligned with `#q`, and the blocks after it go on at that edge. A column started beside another heads the next one, so a row of columns needs a position only on the first: `{y=5.25 width=3.6}`, then `{x=4.35 width=3.6}`, `{x=8.45 width=3.6}`. `buff` alone does nothing at the start of the flow.
 
 ### Coordinates and anchors
 
@@ -1214,8 +1248,8 @@ of its canvas, `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT` and `#BOTTOMRIGHT` its cor
 its center, in any reference and in `at=` (with a box anchor: `at=top-right:#RIGHTMOST.top`). Beside
 an edge or a corner an element stands `layout.margin` from it unless `buff` says otherwise, beside a
 corner against the side of the slide the two share; aligned with an edge, it is against it; at a
-corner (`at=#TOPRIGHT`), it fills the corner. The names are reserved, and an element inside a group
-cannot reference them. See [The edges of the slide](positioning.html#the-edges-of-the-slide).
+corner (`at=#TOPRIGHT`), it fills the corner. The names are reserved; inside a group they name the
+group's frame (see [::: group](#group)). See [The edges of the slide](positioning.html#place-an-element-against-the-edges-of-the-slide).
 
 `#LAST`, in any reference, names the element written just before in the same slide or group
 (arrows, lines, attachments and subslides passed over; at the top level an include counts, as the
@@ -1224,6 +1258,8 @@ each one; with nothing before it, it is an error, and `LAST` is no id. `#id.text
 item's text without its bullet or number (on anything else, the element itself) and takes
 anchors after it: `left-aligned=#LAST.text`, `at=top-left:#item.text.bottom-left`,
 `[[box: #item.text, #b]]`.
+
+A reference may name an element written later, or one shown at a later step. With `at=`, an edge's anchors are its middle (`#TOP`, `#TOP.center`) and its ends (`#TOP.left`, `#BOTTOM.right`). `.text` is read at the end of a reference, before an anchor, so an id of your own should not end in `.text`.
 
 ### at=
 
@@ -1246,6 +1282,8 @@ or an attachment.
 
 `dx` and `dy` shift the element after every other placement, in units, `dy` downward as `y`
 grows; they require a coordinate, an `at` or a relative reference.
+
+Elements placed against a shifted element, or `at=` one of its anchors, see it shifted.
 
 ### Turning
 
@@ -1274,12 +1312,14 @@ height after layout, sizes charts and children, and is a dimension of rectangles
 `step=N` on an element, a group or a connection makes it appear at click `N` of its slide;
 omitted or `step=0`, it is part of the initial content; `step=-1` makes it the caption of a
 child slide, faded in at a click of the parent just before the click that visits the child,
-with no `enter=`, see [Before the visit](fragments.html#before-the-visit-step-1).
+with no `enter=`, see [Before the visit](fragments.html#show-a-child-slide-s-title-before-its-visit).
 `hide=M` makes it disappear at click `M`, which must be later than its appearance. Numbers are local to the slide and need not be
 consecutive: a lone `step=4` is one click. Changes sharing a number play together, then the
 slide pauses; a step that also visits children plays the parent's changes first. Children are
 visited at their `step` or, without one, after the last numbered step in source order. Elements
 are drawn in source order, whichever click shows each.
+
+A fade in ends at the element's own opacity (from `opacity=` or its style), however often it is shown. A `step=-1` caption appears at a step of the parent of its own; jumping straight into the child brings it in with the rest; on a top-level slide or a `preview` child it is the same as no step.
 
 ### Sequential steps
 
@@ -1290,7 +1330,7 @@ a step, and `hide=+` is the click after the element's own step. A child without 
 at the click after the element before it. Captions (`step=-1`) and `focus-only` decorations
 without a step are left out of the count, and a group's members count on from the group's step,
 what follows the group going on from the last of theirs. `+` is refused without
-sequential steps. See [Steps that follow the source](fragments.html#steps-that-follow-the-source).
+sequential steps. See [Steps that follow the source](fragments.html#number-the-clicks-by-the-order-of-the-text).
 
 ### [[show]] and [[hide]]
 
@@ -1323,6 +1363,8 @@ animated. `preview` on a slide, an include or a subslide shows the child's conte
 first visit, instead of fading it in on entry; the presenter's `reveal-on-entry: false` does so
 for every slide.
 
+A focus-only element is drawn behind the slide's other elements, keeps its place in the layout, can be referenced by others, and also fades when the camera moves into a child.
+
 ### [[next]] and [[skip-next]]
 
 `[[next: step=N]]` advances to the following stop by itself once step `N` and the child visits
@@ -1354,6 +1396,8 @@ property is required.
 | `color` | color | the final color |
 | `run-time`, `lag`, `rate` | | timing, see below |
 
+A child's tile is empty until its first visit unless its include says `preview`, so a tile moved before its visit needs `preview` for the move to be seen.
+
 ### [[effect]]
 
 ```markdown
@@ -1365,6 +1409,8 @@ Plays a named effect (the `name`, written first) on a visible element without ch
 `draw`, `wave`, or an effect of the deck's own (`effects/<name>.ts`; names may hold digits and
 hyphens). `color` and `scale` tune the effects that take them; `step`, `run-time`, `lag` and
 `rate` as for the others.
+
+`indicate` enlarges the element and colors it (yellow), then restores it; `circumscribe` draws a yellow rectangle around it that fades; `wiggle` rocks it; `flash` bursts yellow lines from its center; `focus` closes gray rings on it; `wave` runs a wave through it. `scale` sets how much `indicate` and `wiggle` enlarge, the radius of `flash` and the height of `wave`.
 
 ### [[transform]]
 
@@ -1388,6 +1434,8 @@ Moves an element along a shape (`circle`, `arc`, `polyline`, `polygon`, `ellipse
 `rectangle`); `rotate=true` turns it along the path. Attributes: `step`, `path` (required,
 `#shape`), `rotate`, `run-time`, `lag`, `rate`.
 
+The element moves to the start of the outline and follows it; a circle's outline starts at its rightmost point and runs counterclockwise. The path is a shape: an arrow or a line cannot be one.
+
 ### Timing: run-time, lag, rate
 
 | Attribute | Values | Default | Meaning |
@@ -1401,11 +1449,13 @@ Moves an element along a shape (`circle`, `arc`, `polyline`, `polygon`, `ellipse
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
 | `tremble` | `true`, `false`, `N`, `N-M` | | vibrate the element's geometry: from its appearance on, from step `N` on, or from `N` until `M` (which must follow `N` and come before `hide`) |
-| `tremble-amplitude` | units | | the size of the vibration; requires `tremble` |
-| `tremble-rate` | per second, positive | | its frequency; requires `tremble` |
+| `tremble-amplitude` | units | 0.04 | the size of the vibration; requires `tremble` |
+| `tremble-rate` | per second, positive | 12 | its frequency; requires `tremble` |
 
 Only vector geometry trembles: shapes, connections, attachments, icons and artworks, formulas,
 groups, tables and charts.
+
+A trembling step loops like `play=loop` until the next click; ← passes over it.
 
 ## Appearance
 
@@ -1426,6 +1476,8 @@ otherwise.
 | `fill-weight` | nonnegative | | the thickness of hatch lines |
 | `seed` | integer | from the element | the random seed |
 
+The defaults of the tuning attributes: `hachure-angle` −41, `hachure-gap` 4 × the outline width, `fill-weight` half the outline width. They are accepted without `sketch=true` and then do nothing, so a style can set the look once. With a fill, a hand-drawn arc is a pie slice. Icons are sketched part by part: the bodies hatched, the details as strokes. The wobble is in slide units and grows with the zoom.
+
 ### Style roles and classes
 
 A style is a named attribute set. It applies through `.name` tokens (or `class="a b"`) on
@@ -1442,6 +1494,10 @@ attributes win; then its classes, the last written first; then its roles, the mo
 first. `id` and `class` are never copied from a style. A class that no style defines is an
 error. A `::: styles` block wins over `styles` in the front matter, which wins over a
 theme.
+
+Icons and artworks also take the role `shape`; the roles `timeline` and `graph` style the blocks themselves. A style may name classes among its attributes and builds on them (`note: .footnote color=RED`); it builds only on styles defined before it, else "names an unknown style"; in a later `::: styles` block a style that names itself builds on its earlier definition.
+
+A style fills in only what fits the element: an attribute its kind does not take is left out; a placement from a style only fills in what the element's own placement leaves free; `buff` only where a direction or the flow uses it; `dx` and `dy` only on a placed element. Label options (`label-pos`, `label-side`, `slanted`, `label-color`) in a style are ignored on elements without a label; written on such an element they are an error.
 
 ### Color names
 
@@ -1493,12 +1549,14 @@ styles:
 | `theme` | name or list | themes applied under the deck's own settings |
 | `extends` | path | a `.zd` or `.md` file (its front matter) or a `.yaml`/`.yml` file (all settings) this one builds on, below |
 | `paths` | folder or list of folders | searched, after the Markdown's own folder, for imports, images, videos, pages and data files |
-| `artworks`, `fonts`, `effects`, `transitions`, `charts`, `languages`, `code-themes`, `themes`, `slides`, `directives`, `components` | folder or list of folders | the deck's library, besides the folder of the same name next to the Markdown (`code-themes/` for `code-themes`); see [Extending a deck](extending.html) |
+| `artworks`, `fonts`, `effects`, `transitions`, `charts`, `languages`, `code-themes`, `themes`, `slides`, `directives`, `components` | folder or list of folders | the deck's library, besides the folder of the same name next to the Markdown (`code-themes/` for `code-themes`); see [Reusing markup and extending a deck](extending.html) |
+
+Every way of opening a deck (the preview, the desktop app, an export, a page of your own) reads the same settings. Single quotes keep a color like `'#0F172A'` from being read as a comment.
 
 ### extends
 
 `extends: ../course.yaml` takes the settings of another file under the file's own: `layout`,
-`presenter`, `macros` and `styles` merge entry by entry, the file's own entries winning; the
+`presenter`, `macros`, `styles` and `colors` merge entry by entry, the file's own entries winning; the
 folder settings add up, the file's own first; every other setting is replaced by the file's
 own. Paths resolve against the file that names them. An extended file may extend another; a
 cycle is an error. Options given in code to `loadMarkupDeck` or `markupDeck` win over the front
@@ -1550,7 +1608,9 @@ the folders the settings above list: `artworks/` (`name.svg`, `name.ts`), `fonts
 (`Family.woff2` and `-Bold`, `-Italic`, `-BoldItalic`), `effects/`, `transitions/`, `charts/`,
 `directives/`, `slides/` (modules), `languages/` (`lang.json`), `code-themes/` (`name.json`),
 `themes/` (`name.zd`), `components/` (`name.zd`; for both, a `name.md` is found too). The `paths` folders are
-searched last for every kind. [Extending a deck](extending.html) describes each file format.
+searched last for every kind. [Reusing markup and extending a deck](extending.html) describes each file format.
+
+`artworks/` also takes `name.js` and `name.mjs`. Fonts may also be `.woff`, `.ttf` or `.otf`. A language profile holds the keys of the API's `Language` plus `aliases`, other fence names for it. A code theme maps `keyword`, `type`, `string`, `comment`, `number`, `directive`, `attribute` and `plain` to colors; classes it leaves out keep the default colors.
 
 ### Theme files
 

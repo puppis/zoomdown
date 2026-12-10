@@ -1,58 +1,99 @@
 ---
-title: Mathematics
-description: Inline and display formulas, containers for formula attributes, macros and colored LaTeX.
+title: Formulas
+description: Formulas inside a sentence and on a line of their own, written in LaTeX, with colors, sizes and commands of your own.
 ---
 
 <a class="try" href="tour.html#slide=math">Open in the tour ↗</a>
 
-```markdown
-Inline math shares the baseline: $\int_0^1 x^2\,dx = \tfrac13$.
+Formulas are written in LaTeX, between dollar signs, as in a LaTeX document. ZoomDown typesets
+them with MathJax and draws them as shapes, so they stay sharp at any zoom.
 
-$$
-\sum_{k=0}^{n} \binom{n}{k} = 2^n
-$$
+## A formula inside a sentence or on its own line
 
+`$…$` puts a formula inside a sentence. `$$…$$` puts it on a line of its own:
 
-$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$ {#pythagoras x=8.6 y=4.9 font-size=34 step=2}
+```zoomdown
+::: slide {#formulas}
+## Two kinds of formulas
 
+Inside a sentence: $\int_0^1 x^2\,dx = \tfrac13$, on the line of the text.
 
-Macros from the front matter: $\N \subset \R$, $\pair{x}{y} \in \R^2$.
+$$ \sum_{k=0}^{n} \binom{n}{k} = 2^n $$
+
+A formula on its own line is an element, like a paragraph.
+:::
 ```
 
-- **Inline math** uses single dollars and is laid out on the text baseline, wrapping with the
-  paragraph. A literal dollar is `\$`.
-- **Display math** uses `$$` on its own lines, or `$$ … $$` on one line, and is one element.
-  Its attributes (position, size, step) follow the closing `$$`: `$$ x^2 $$ {#f x=-3 step=2}`.
-- Formulas render through MathJax with the `ams`, `newcommand` and `configmacros` packages.
-  `macros` in the front matter defines commands for the whole deck, written as in MathJax: an
-  expansion, or a list of the expansion and its number of arguments, `#1` to `#9` in the
-  expansion; a third item makes the first argument optional, with that default, given in
-  brackets as in LaTeX's `\newcommand`. Single quotes keep the backslashes as written, and keep
-  a default such as `'2'` text:
+A formula inside a sentence sits on the line of the text, takes its size and its color, and
+wraps with the paragraph. To write a dollar sign in text, write `\$`.
 
-  ```yaml
-  macros:
-    N: '\mathbb{N}'
-    R: '\mathbb{R}'
-    pair: ['\langle #1, #2 \rangle', 2]
-    norm: ['\lVert #2 \rVert_{#1}', 2, '2']
-  ```
+A formula on its own line is an element of the slide, below the element before it. `$$` may also
+stand on lines of their own around a longer formula. Its attributes go right after the closing
+`$$`, on the same line:
 
-  `$\pair{x}{y}$` gives ⟨x, y⟩, `$\norm{v}$` the 2-norm and `$\norm[\infty]{v}$` the other.
-  `\boldsymbol` and `\bm` are there too, as bold italic (`\mathbfit`), unless the deck
-  defines them.
-  An argument is a `{group}`, a command or a single character, as in TeX, and macros may use one
-  another. They hold in every formula of the deck; a `\newcommand` inside a formula holds in that
-  formula only. A formula LaTeX cannot read, such as one with an unknown command or a missing
-  argument, stops the deck with the line and the reason.
+```markdown
+$$ E = mc^2 $$ {font-size=40}
 
-- `\textcolor{…}{…}` and `{\color{…} …}` accept dvipsnames (`Orange`, `Cerulean`, `OliveGreen`,
-  …) and CSS colors.
-- A formula's `font-size` is calibrated to the prose size: `$x$` in a 28-point paragraph has the
-  same em as the surrounding words, as in a LaTeX document.
-- `width=` limits a formula's width (it is scaled down to fit), `height=` scales it, `font-size=`
-  sets the base size, `anchor=top-left` positions a tall aligned formula by its top edge instead of
-  its baseline.
+$$
+\begin{aligned}
+(a+b)^2 &= (a+b)(a+b) \\
+        &= a^2 + 2ab + b^2
+\end{aligned}
+$$ {step=1}
+```
 
-> **Note** Math glyphs are vector shapes, so formulas work with every animation and effect,
-> including `write`, `transform` and `circumscribe`.
+The environments of LaTeX's `amsmath` package, such as `aligned` and `cases`, are available.
+
+## Colors in a formula
+
+`color` on a formula colors all of it. Inside the formula, `\textcolor{name}{…}` and
+`{\color{name} …}` color a part:
+
+```zoomdown
+::: slide {#math-colors}
+## Colors
+
+$$ a^2 + b^2 = c^2 $$ {color=TEAL}
+
+$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
+:::
+```
+
+Inside a formula, the color names are those of LaTeX's `dvipsnames` (`Orange`, `Cerulean`,
+`OliveGreen`, …) and the color names of web pages.
+
+## The size of a formula
+
+A formula has the size of the text it sits in: `$x$` in a paragraph of 28 points is as large as
+the letters around it. `font-size` gives a formula on its own line a size of its own. A formula
+wider than the slide shrinks to fit, and `width=6` keeps it at most 6 units wide.
+
+## Commands of your own
+
+A deck can define LaTeX commands for all its formulas. They go in the deck settings, the block
+between two `---` lines at the very top of the deck file, under `macros`:
+
+```markdown
+---
+macros:
+  N: '\mathbb{N}'
+  R: '\mathbb{R}'
+  pair: ['\langle #1, #2 \rangle', 2]
+---
+
+::: slide {#sets}
+$\N \subset \R$ and $\pair{x}{y} \in \R^2$.
+:::
+```
+
+A command is its name and what it stands for. One that takes arguments is a list: what it stands
+for, with `#1`, `#2`, … for the arguments, and how many arguments it takes. The single quotes keep
+the backslashes as they are written. `\newcommand` inside a formula works too, but only in that
+formula.
+
+A formula that LaTeX cannot read, for instance one with an unknown command, is an error: the
+preview shows its line and the reason.
+
+All the options: [Display math](manual-markup.html#display-math),
+[Inline markup](manual-markup.html#inline-markup) and the `macros` setting under
+[Settings](manual-markup.html#settings) in the markup manual.

@@ -1,83 +1,163 @@
 ---
-title: Configuration
-description: The front matter of a deck's Markdown: every setting, the layout and presenter options, settings shared with extends, and the command line.
+title: Deck settings
+description: The block at the top of a deck: its title, the size of its slides, colors, fonts, spacing, formula macros, styles, and a settings file shared by several decks.
 ---
 
 <a class="try" href="tour.html#slide=config">Open in the tour ↗</a>
 
-## Front matter
+Some settings belong to the whole deck rather than to one slide: its title, the size of its slides,
+its colors and its fonts. They sit at the very top of the deck file, between two lines of three
+dashes. A deck without them has the default settings.
 
-A deck is its `.zd` file (or, for a deck written before `.zd`, its `.md` file). Its settings sit at the top, as YAML between a first line `---`
-and the next `---` (or `...`):
+## The settings block at the top of a deck
 
 ```markdown
 ---
-title: ZoomDown tour
-classes: code-slides.ts
-viewport: 16x9
+title: Graph algorithms
 layout:
-  font-size: 26
-  heading-size: 40
-  code-size: 19
-presenter:
-  transition-time: 0.8
-  show-slide-borders: false
-macros:
-  N: '\mathbb{N}'
-  R: '\mathbb{R}'
-  pair: ['\langle #1, #2 \rangle', 2]
-styles:
-  footnote: font-size=18 color=GRAY
+  font-size: 24
 ---
 
-::: slide {#tour width=44}
-…
+::: slide {#intro}
+# Graph algorithms
+:::
 ```
 
-The front matter's lines are left blank when the slides are parsed, so every line keeps its
-number, in error messages and for `zoomdown jump`. Every way of opening the deck (the command
-line, the desktop app, a page that mounts it, a notebook) reads the same settings, and the
-default title is the same everywhere; a file without front matter has the defaults. YAML single
-quotes keep backslashes as written, so a macro is `'\mathbb{N}'`, not `"\\mathbb{N}"`; they
-also keep a color such as `'#0F172A'` from being read as a comment. `deck.json` is no longer
-read: its settings move into the front matter, without `markup`, and `imports` is written
-`classes`.
+The block starts on the first line of the file, with `---`, and ends at the next `---`. Each line
+holds one setting: its name, a colon and its value. A setting that holds other settings, such as
+`layout`, has them on the lines below it, indented by two spaces. This way of writing settings is
+called YAML. In the manual this block is called the front matter.
 
-| Setting | Kind | Default | Meaning |
-| --- | --- | --- | --- |
-| `title` | text | the name of the folder holding the Markdown (`tour` for `tour/slides.zd`) | the page title and outline root label |
-| `root` | text | none | the root slide ID, when you want it checked explicitly; an error on a forest |
-| `background` | text | white | canvas background color |
-| `viewport` | `16x9` (also `16:9`) or `{ width: 16, height: 9 }` | 16 × 9 | proportions the camera fits (the stage reveals surrounding canvas when it has room) |
-| `show-outline` | true or false | false | open the outline at start |
-| `theme` | a name or a list of names | none | themes under the deck's own `styles`, `layout`, `presenter`, `background` and `viewport`: `themes/<name>.zd`, see [Extending a deck](extending.html#themes) |
-| `layout` | map | below | typography and spacing, below |
-| `presenter` | map | below | timing and camera policy, below |
-| `colors` | map | none | named colors (`ok: '#1e7d32'`, `ink: BLUE_E`) that every color attribute, style, inline span and formula (`\textcolor{ok}{…}`) of the deck may name |
-| `macros` | map | none | LaTeX macros for every formula, in MathJax's form: an expansion, or `[expansion, number of arguments]`, or `[expansion, number of arguments, default of an optional first argument]` (see [Mathematics](math.html)) |
-| `styles` | map | none | named styles applied by `.class` tokens and roles, a name to an attribute string or a map, see [Styles](styles.html) |
-| `classes` | path | none | module exporting `Slide` classes for `[[include: Name]]`, relative to the file |
-| `extends` | path | none | a deck's `.zd` (or `.md`) file or a YAML file whose settings this one builds on, below |
-| `paths` | folder or list of folders | none | folders searched, after the Markdown file's own, for the files it names: imported Markdown, images, videos, pages; as in `[../shared, figures]` |
-| `artworks` | folder or list of folders | `artworks/` | folders with artworks of the deck's own, `name.svg` or `name.js`/`.ts`, for `[[artwork: name]]`; an `artworks/` folder next to the Markdown is searched anyway, then the `paths`; see [Icons](icons.html#artworks-of-your-own) |
-| `components`, `directives`, `fonts`, `effects`, `transitions`, `charts`, `languages`, `code-themes`, `themes`, `slides` | folder or list of folders | the folder of the same name | folders with components, directive modules, fonts, effect modules, camera transitions, chart modules, language profiles, code themes, themes and slide classes of the deck's own; the folder of the same name (`code-themes/` for `code-themes`) next to the Markdown is searched anyway, then the `paths`; see [Extending a deck](extending.html) |
+The setting `layout` holds the fonts, sizes and spaces of the slides. Despite its name, it has
+nothing to do with the layouts of [Rows, columns and grids](layouts.html).
 
-Paths (`classes`, `extends` and the folders) are relative to the file that names them. An
-unknown setting is an error that lists the allowed ones.
+A setting with a wrong name is an error, and the message lists the names allowed. The preview
+reloads when you save, as for any change to the deck.
 
-## Shared settings
+## The title of a deck
 
-`extends: path` builds on another file's settings: a `.zd` (or `.md`) file, whose front matter is used,
-or a `.yaml`/`.yml` file, which is all settings. Settings shared by several talks live there once:
+`title` names the deck: the browser tab and the outline show it. Without a title, the deck is named
+after the folder that holds it.
+
+## The size and shape of the slides
+
+Slides are 16 units wide and 9 high, the shape of a wide screen, unless they say otherwise. Two
+settings change this for the whole deck:
+
+- `default-slide-size`, under `layout`, is the size of every slide that gives none;
+- `viewport` is the shape of the picture the player shows, `16x9` unless it says otherwise.
+
+A deck for an old 4:3 projector sets both:
+
+```markdown
+---
+viewport: 4x3
+layout:
+  default-slide-size: [12, 9]
+---
+```
+
+A slide that gives only a `width`, or only a `height`, keeps the proportions of the default size.
+
+## Colors of the text, the background and color names
+
+```markdown
+---
+background: '#FFF8E7'
+layout:
+  color: '#1E293B'
+colors:
+  ok: '#1E7D32'
+  bad: '#C0392B'
+---
+```
+
+- `background` is the color behind the slides, white unless it says otherwise.
+- `color` under `layout` is the color of the text, and of the lines of shapes that give no color.
+- `colors` gives names to colors of your own. Every color attribute of the deck may then use them,
+  `color=ok`, and so may formulas: `$\textcolor{bad}{x}$`.
+
+Write a color that starts with `#` between single quotes. Without them, the rest of the line would
+be read as a comment.
+
+## Fonts and text sizes
+
+```markdown
+---
+layout:
+  font: Inter
+  font-size: 24
+  heading-size: 40
+  code-size: 20
+---
+```
+
+- `font` is the font of the text. `code-font` is the font of code.
+- `font-size` is the size of the text, 28 by default. `heading-size` is the size of a level-one
+  heading, 42 by default; the deeper levels are a little smaller. `code-size` is the size of code
+  listings.
+
+The default fonts come with ZoomDown: Latin Modern, the fonts of LaTeX, so text and formulas look
+alike. Another font must be installed on the computer that shows the deck, or kept in a `fonts`
+folder next to the deck.
+
+## Margins and spacing
+
+Three settings under `layout` change the space around and between elements:
+
+- `margin` is the distance between the flow and the edges of a slide: 0.65 units by default.
+- `gap` is the space between two elements that are not text, such as two pictures, and between
+  two elements placed next to each other when `buff` does not say otherwise: 0.35 units by default.
+- `paragraph-spacing` is how far apart two paragraphs are, measured in lines of text: 1.5 by
+  default.
+
+## Commands for formulas: macros
+
+`macros` defines LaTeX commands for every formula of the deck, as
+[Commands of your own](math.html#commands-of-your-own) showed.
+
+## Styles for the whole deck
+
+`styles` defines styles, as a `::: styles` block does:
+
+```markdown
+---
+styles:
+  footnote: font-size=18 color=GRAY
+  heading: color=BLUE_E
+---
+```
+
+When a `::: styles` block in the deck defines the same name, the block wins.
+
+## Settings for presenting
+
+`presenter` holds the settings of the player. Two of them are often changed:
+
+- `transition-time` is how many seconds each move of the camera takes: 0.7 by default.
+- `transition: cut` makes the camera arrive at every slide at once, without moving, as
+  `transition=cut` does for one slide in [Slides and child slides](slides.html#arrive-at-a-slide-without-zooming).
+
+`show-outline: true`, outside `presenter`, opens the outline when the deck starts.
+
+```markdown
+---
+show-outline: true
+presenter:
+  transition-time: 1
+---
+```
+
+## Share settings between several decks
+
+The talks of a course often share their settings. Write them once in a file of their own, and name
+it with `extends` in each deck:
 
 ```yaml
-# course.yaml, next to the talks' folders
-theme: lecture
-themes: themes
-paths: shared
+# course.yaml, in the folder that holds the folders of the talks
 layout:
-  font-size: 26
   font: Inter
+  font-size: 26
 macros:
   N: '\mathbb{N}'
 ```
@@ -88,114 +168,15 @@ extends: ../course.yaml
 title: Week 3
 layout:
   font-size: 24
-macros:
-  R: '\mathbb{R}'
 ---
 ```
 
-- `layout`, `presenter`, `macros` and `styles` merge entry by entry, and the file's own entries
-  win: week 3 has `font-size: 24`, `font: Inter` and both macros.
-- Folder settings add up, the file's own folders first.
-- Every other setting is replaced by the file's own.
-- Paths resolve against the file that names them: `themes` and `shared` above are folders next
-  to `course.yaml`.
-- An extended file may extend another in turn; a cycle is an error.
+Week 3 takes every setting of `course.yaml`, and its own settings win. The settings that hold
+others, such as `layout` and `macros`, are combined one entry at a time: week 3 has the font Inter
+in size 24. The file named by `extends` can also be another deck, whose settings are then used.
 
-## Settings given in code
+A set of styles shared by several decks can also be a theme, explained in
+[Reusing markup and extending a deck](extending.html#change-the-look-of-a-whole-deck-with-a-theme).
 
-`loadMarkupDeck` and `markupDeck` take the settings as options too
-([A deck inside a page](embedding.html)), and what code gives wins over the front matter:
-`layout`, `presenter`, `macros` and `styles` merge entry by entry, the options' entries winning,
-and the options' folders come before the front matter's.
-
-## layout
-
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `font-size` | 28 | body text size |
-| `heading-size` | 42 | level-1 heading size; deeper levels shrink slightly |
-| `code-size` | 80 % of `font-size` | listing size |
-| `color` | `#000000` | text and default stroke color (black on the default white canvas) |
-| `font` | Latin Modern Roman (bundled) | prose font family; the LaTeX text face by default, so prose and formulas share one design; a family in the deck's `fonts/` folder is loaded from there |
-| `code-font` | Latin Modern Mono (bundled) | inline code and listings; the LaTeX typewriter face, sized to pair with the text face |
-| `code-theme` | the deck's text color decides | token colors of listings, `code-themes/<name>.json`, see [Extending a deck](extending.html#languages-and-code-themes) |
-| `margin` | 0.65 | distance of the flow from the canvas edges; a slide's `flow-top` and `flow-left` move its start |
-| `gap` | 0.35 | distance between flowing blocks that are not text, and default `buff` |
-| `line-gap` | 0.12 | extra space between wrapped lines |
-| `line-height` | unset | the distance between the baselines of two lines of prose in ems, replacing the font's reach plus `line-gap` |
-| `paragraph-spacing` | 1.5 | the distance between the baselines of two paragraphs, in interlines |
-| `list-indent` | 0.6 | marker column of list items and indentation per nesting level |
-| `halo-bridge-tolerance` | 0.2 | arrows and lines whose ends lie closer than this never bridge one another (`halo-bridge`) |
-| `animation-time` | 0.35 | duration of fades |
-| `default-slide-size` | `[16, 9]` | canvas of slides without `width`/`height` |
-| `text-anchor` | `left-baseline` | default anchor of text, formulas and listings placed by a point: any anchor; `top-left` places them by their top-left corner, as the flow and `flow-top` measure |
-| `steps` | `explicit` | `sequential`: steps follow the source, an element without `step` taking the step of the element before it and `step=+` the click after, see [Steps that follow the source](fragments.html#steps-that-follow-the-source) |
-
-## presenter
-
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `transition-time` | 0.7 | seconds of each camera move; 0 jumps |
-| `transition` | `zoom` | `cut` replaces the view at once between slides, like turning PDF pages; the name of a module in the deck's `transitions/` folder moves the camera its own way; a slide's own `transition=` overrides it for the moves into that slide |
-| `padding` | 1 | camera width multiplier around a focused slide |
-| `pause-on-entry` | true | stop after entering a slide, before its first step |
-| `pause-on-return` | true | stop after returning to a parent |
-| `show-slide-borders` | false | draw every slide's canvas border (design aid) |
-| `slide-border-color`, `slide-border-width` | `#FC6255`, 3 | border style |
-| `show-slide-grid` | false | draw a coordinate grid, with numbers, on the focused slide, exports included; the [`debug`](slides.html#designing-a-slide) flag draws lighter dots, and never in an export |
-| `reverse-playback` | true | play stops backwards on the left key |
-| `reveal-on-entry` | true | children start invisible and fade in when first entered; `false` shows every slide's content from the start; `preview=true` on an include does it for one child |
-
-## Command line
-
-```bash
-node bin/zoomdown.mjs serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--scene Name] [--watch PATH]...
-node bin/zoomdown.mjs build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--scene Name]
-node bin/zoomdown.mjs jump <file> <line>
-```
-
-`<deck>` is a `.zd` file (or a deck's `.md`), a PDF, a JS/TS module exporting a deck definition, or a
-[Slajdomat presentation](documents.html#a-slajdomat-presentation) by its folder, `index.html` or `manifest.json`; another `.json`
-path is refused, with a message saying to move its settings into the front matter. Both
-commands read the front matter, with the files it extends. `serve` serves the deck's folder, the
-folders its settings name and those of the files it extends, and reloads the preview for what the
-deck loads, not for the folders that hold it: the deck and the whole chain of files it extends,
-every file its pages open or look for (imports, components, themes, images, directives, fonts),
-anything in its library folders (`artworks/`, `fonts/`, `directives/`, …), and any `--watch`
-path; the list is read anew at each reload. Another deck beside a shared settings file, a README
-or a stray file reloads nothing.
-
-A reload follows a save, whether the editor writes the file in place, renames a new copy over it
-or moves the old one away as a backup; what is not saved is not shown. The page comes back at the
-slide and step you were on. What a program writes rather than you reloads nothing: exports (any
-`build` or `dist` folder below the deck's or another served folder), `node_modules`, `.git` and
-`recordings/`; nor does anything reload while the player is writing an export. The deck itself and
-the files it extends reload wherever they are kept, also below folders of those names. Front matter
-saved half-written leaves the preview watching the files the deck extended before, so the next save
-of any of them reloads it.
-
-`--watch PATH` (repeatable) adds a file or a folder to what reloads it,
-`--host` also listens on the network for a tablet, and `--editor` names the editor (`emacs`,
-`sublime`, `code`, `vim`, `jetbrains`, … or a command with `{file}` and `{line}`;
-`ZOOMDOWN_EDITOR` is the default) that the player's E key and ⇧⌘ + click open source lines
-with. `jump` moves the running preview to the stop of a source line, and `build` exports the deck,
-both as last saved: `build` writes `index.html`, `assets/` and `deck/` into the folder, or
-`offline.html` with `--one-file`; `--without-notes` leaves the presenter's `::: notes` out of
-either. Code decks in `--one-file` mode embed the code but not images they load themselves.
-
-## Development page
-
-`npm run dev` serves `index.html`, which reads `?deck=` (a `.zd` or `.md` file, a PDF or a module
-path, also `/@fs/absolute/path`) and `&scene=` for named exports, and opens
-`examples/tour/slides.zd` when `deck` is omitted. Files under `examples/` trigger a reload on
-change, and `zoomdown jump` and the inverse search work there too (set `ZOOMDOWN_EDITOR` before
-`npm run dev`).
-
-## Package scripts
-
-| Script | Does |
-| --- | --- |
-| `npm run dev` | development page |
-| `npm test`, `npm run typecheck` | unit tests, TypeScript |
-| `npm run docs` | rebuild this documentation into `docs/html/` |
-| `npm run serve -- <deck>` | the editing preview |
+The markup manual lists every setting and every key of `layout` and `presenter`:
+[The front matter](manual-markup.html#the-front-matter).

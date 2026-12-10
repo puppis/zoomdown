@@ -1,107 +1,227 @@
 ---
 title: Animations
-description: Move, rotate, scale, recolor and fade elements, play named effects, morph one element into another, follow paths, make geometry tremble, and move child viewports.
+description: Move, turn, scale, recolor or fade an element on a click, draw attention to it, turn one element into another, move it along a path, make it tremble, set the speed, play animations one after another, and move the tile of a child slide.
 ---
 
 <a class="try" href="tour.html#slide=animations">Open in the tour ↗</a>
 
-```markdown
-[[animate: #ball, step=1, x=14.5, run-time=1.2, rate=ease-in-out, anchor=center]]
-[[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
-[[effect: indicate #before, step=3, color=GOLD_E]]
-[[transform: #before -> #after, step=4, run-time=1]]
-[[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
-[[animate: #satellite, step=6, at=center:(15.5,8.1), angle=-0.3, run-time=1.5]]
-[[include: #satellite at=center:(13.5,8.1) width=4 step=7 preview=true]]
+Steps show and hide elements. An **animation** changes an element that is already on the slide: it
+moves it, turns it, changes its color, or turns it into another element. Each animation is a line
+in double brackets. The line names the element by its name and says at which step it plays.
+
+## Move an element on a click
+
+```zoomdown
+::: slide {#roll}
+## A rolling ball
+
+[[circle: #ball radius=0.5 color=BLUE fill-opacity=0.5]]
+
+[[animate: #ball step=1 dx=8]]
+:::
 ```
 
-Animation directives play at a numbered step together with the fades of that step. They share
-`run-time`, `lag` and `rate`; targets must be visible at that step, and a target may be changed
-only once per step.
+At the first click, the ball moves 8 units to the right. `dx` moves an element to the right (to
+the left when negative), and `dy` moves it down (up when negative).
 
-## animate
+An animation can also say where the element ends up, rather than how far it goes:
 
-`[[animate: #id, step=N, …]]` interpolates toward a target state:
+- `x=12` and `y=5` move the element's top-left corner to that point of the slide.
+  `anchor=center` on the line moves its center there instead.
+- `at=center:#goal` moves its center onto the center of the element named `goal`, as `at=` does
+  in [Placing elements](positioning.html#put-a-point-of-an-element-on-a-point-of-another-at).
 
-| Attribute | Meaning |
+## Turn, scale, recolor or fade an element
+
+The same `[[animate]]` line changes more than the place of an element:
+
+```zoomdown
+::: slide {#square}
+## A square that changes
+
+[[rectangle: #box width=2 height=2 color=BLUE]]
+
+[[animate: #box step=1 angle=0.8]]
+[[animate: #box step=2 scale=1.5 color=RED]]
+[[animate: #box step=3 opacity=0.3]]
+:::
+```
+
+| Attribute | The element |
 | --- | --- |
-| `x`, `y` | move the element's anchor (`anchor=` picks another point) |
-| `at=` | move the anchor onto another element's anchor or a point, as in [Positioning](positioning.html) |
-| `dx`, `dy` | add an offset to the move |
-| `angle` | rotate by that many radians about the center |
-| `scale` | scale by that factor about the center |
-| `opacity`, `color` | final values |
+| `angle=0.8` | turns about its center, by an angle in radians (3.14 is half a turn), counterclockwise |
+| `scale=1.5` | grows to one and a half times its size, about its center (`0.5` halves it) |
+| `color=RED` | takes another color |
+| `opacity=0.3` | becomes see-through: 0 is invisible, 1 is solid |
 
-The ID may name an **included slide**: its viewport then moves, rotates or scales, and the whole
-subtree follows, as in the tour where a child is slid and tilted before it is visited. A child is
-invisible until its first visit, so give its include `preview=true` when it is animated earlier:
-the move is then seen, instead of the child appearing already moved when it is entered.
+One line may change several things at once, as at step 2 above. An element takes one animation
+per step, and only while it is shown.
 
-## effect
+## Draw attention to an element
 
-`[[effect: name #id, step=N, …]]` plays an engine effect without changing visibility:
+An **effect** draws the eye to an element for a moment and leaves it as it was:
 
-`indicate`, `wiggle`, `circumscribe`, `flash`, `focus`, `grow`, `shrink`, `write`, `create`,
-`uncreate`, `draw`, `wave`. `color` and `scale` tune the ones that take them. Any other name is
-an effect of the deck's own, `effects/<name>.ts` next to the Markdown, a module that returns an
-animation of the engine; the tour's `pulse` is one. [Extending a deck](extending.html#effects)
-shows how to write one.
+```zoomdown
+::: slide {#look}
+## Look here
 
-## transform
+The **key** idea of the talk {#idea}
 
-`[[transform: #a -> #b, step=N]]` morphs a visible element into a hidden one, which becomes the
-visible element afterwards, so later `hide`/`show` directives address the new element. Give the
-target `step=N` for the transform's own step: the morph then reveals it instead of a fade. Works
-best between formulas and shapes. `copy=true` moves a copy of the element into the target instead,
-and the element stays where it is, still shown. A copy does not change the element, so the same step
-may also transform it elsewhere, copy it again or hide it:
-
-```markdown
-[[transform: #runs -> #runs-case1, step=2, copy=true]]
+[[effect: indicate #idea step=1]]
+[[effect: circumscribe #idea step=2]]
+[[effect: wiggle #idea step=3]]
+:::
 ```
 
-## move-along
-
-`[[move-along: #id, step=N, path=#shape]]` moves an element along a shape, a circle, an arc, a
-polyline, a polygon, a rectangle or an ellipse; `rotate=true` turns it along the path.
-
-## tremble
-
-`tremble=` is an attribute of shapes, [icons](icons.html), connections, attachments (braces,
-[boxes and blobs](enclosures.html)), formulas, groups, tables and charts rather than a directive: it makes the
-points of the element's vector geometry vibrate, a few times per second jumping to new nearby
-positions, with nearby points moving together so that outlines quiver like a line in an animated
-sketch. The geometry is exact again whenever the vibration stops.
-
-| Value | Trembles |
+| Effect | What happens |
 | --- | --- |
-| `tremble=true` | from the element's appearance on |
-| `tremble=N` | from step N on |
-| `tremble=N-M` | from step N until step M, like `step=N hide=M` |
+| `indicate` | the element grows a little and turns yellow, then goes back |
+| `circumscribe` | a yellow rectangle is drawn around it, then fades |
+| `wiggle` | it rocks back and forth |
+| `flash` | yellow lines burst out from its center |
+| `focus` | gray rings close in on it |
+| `wave` | a wave runs through it |
 
-`tremble-amplitude` (0.04 logical units by default) sets the largest displacement and
-`tremble-rate` (12 per second) how often the points jump. Several elements may tremble at once,
-and `tremble` pairs naturally with `sketch=true`.
+`color=` changes the color of an effect: `[[effect: indicate #idea step=1 color=RED]]`. The
+manual lists a few more effects.
 
-A trembling stop behaves like `play=loop`: the step's fades and animations play once, the deck
-advances by itself into a looping clip, and the next click leaves the loop. The left key jumps
-over such loops instead of playing them backwards.
+## Turn one element into another
 
-```markdown
-[[blob: #a #b, #focus, buff=0.4, color=RED, sketch=true, step=2, tremble=2-4]]
-[[icon: server #api at=center:(8,4.5) tremble=true tremble-amplitude=0.06]]
+`[[transform: #a -> #b step=N]]` turns the element `#a` into the element `#b`: its shape bends,
+little by little, into the shape of the other. Give `#b` the same step, so that it appears through
+the transformation:
+
+```zoomdown
+::: slide {#expand}
+## Expanding a square
+
+$$ (a+b)^2 $$ {#before}
+
+$$ a^2 + 2ab + b^2 $$ {#after at=center:#before step=1}
+
+[[transform: #before -> #after step=1]]
+:::
 ```
 
-## Rates
+At the first click the formula changes into its expansion, in place. Afterward `#before` counts as
+hidden and `#after` as shown. Transformations look best between formulas and between shapes.
 
-`rate=` takes `smooth` (default), `linear`, `rush-into`, `rush-from`, `there-and-back`,
-`ease-in`, `ease-out`, `ease-in-out`.
+With `copy=true`, a copy of `#a` turns into `#b`, and `#a` itself stays where it is.
 
-## Sequencing
+## Move an element along a path
 
-Changes of one step run in parallel; `lag` staggers them and `run-time` sets each duration.
-`[[next: step=N]]` chains steps without clicks. Group members cannot be animated individually;
-animate the [group](groups.html).
+`[[move-along: #a step=N path=#shape]]` moves an element along the outline of a shape: a circle,
+an arc, an ellipse, a rectangle, a polygon or a polyline.
 
-> **Note** Every directive compiles to an engine animation played by the same machinery as the
-> fades, so clips, snapshots, outline jumps, replay and reverse playback treat them alike.
+```zoomdown
+::: slide {#planet}
+## Around the sun
+
+[[circle: #orbit at=center:#CENTER radius=2.5 color=GRAY]]
+
+[[dot: #planet at=center:#orbit.right radius=0.25 color=BLUE]]
+
+[[move-along: #planet step=1 path=#orbit run-time=3]]
+:::
+```
+
+A circle's outline starts at its rightmost point, so the planet is placed there before it moves.
+`rotate=true` also turns the element so that it faces the way it goes.
+
+## Make a drawing tremble
+
+`tremble=` makes the lines of a drawing quiver, as in an animated sketch. It is an attribute of
+the element, not a line of its own:
+
+```zoomdown
+::: slide {#server}
+## A server under load
+
+[[icon: server #api size=2 tremble=1-2]]
+
+Too many requests! {step=1 hide=2 color=RED}
+
+Back to normal. {step=2}
+:::
+```
+
+`tremble=1-2` trembles from step 1 until step 2. `tremble=1` trembles from step 1 on, and
+`tremble=true` from the moment the element appears. Like a looping picture, a trembling element
+keeps moving until the next click.
+
+Shapes, arrows and lines, icons, formulas, tables, charts and groups can tremble. It goes well
+with the hand-drawn style.
+
+## Set the speed of an animation
+
+An animation lasts as long as a fade, about a third of a second, unless it says otherwise.
+`run-time=` sets its length in seconds, and `lag=` delays its start, as for fades. `rate=` sets
+how the speed changes on the way:
+
+```zoomdown
+::: slide {#rates}
+## Two ways to move
+
+[[dot: #smooth radius=0.3 color=BLUE]]
+
+[[dot: #steady radius=0.3 color=RED]]
+
+[[animate: #smooth step=1 dx=12 run-time=2]]
+[[animate: #steady step=1 dx=12 run-time=2 rate=linear]]
+:::
+```
+
+The blue dot starts slowly, speeds up and slows down at the end: that is the default, `smooth`.
+The red one keeps the same speed all the way, with `rate=linear`. The other rates are
+`ease-in`, `ease-out`, `ease-in-out`, `rush-into`, `rush-from` and `there-and-back`.
+
+## Play animations one after another
+
+All the animations of a step play at the same time. To play them one after another with a
+single click, either delay the later ones with `lag=`, or put them on steps of their own and let
+the slide go on by itself with `[[next]]`:
+
+```zoomdown
+::: slide {#corner}
+## Right, then down
+
+[[circle: #ball radius=0.4 color=BLUE fill-opacity=0.5]]
+
+[[animate: #ball step=1 dx=6]]
+[[animate: #ball step=2 dy=3]]
+[[next: step=1]]
+:::
+```
+
+One click moves the ball right and then down. Two moves of the same element need two steps,
+since an element takes one animation per step.
+
+## Move the tile of a child slide
+
+`[[animate]]` can also move, turn or scale the tile of a child slide: give it the name of the
+child slide. Everything inside the tile moves with it.
+
+```zoomdown
+::: slide {#moving}
+## A tile on the move
+
+[[include: #inside width=5 preview]]
+
+[[animate: #inside step=1 dx=8 angle=0.2]]
+:::
+
+::: slide {#inside}
+## The child slide
+
+It moved with its tile.
+:::
+```
+
+The first click slides and tilts the tile, and the second visits the child where the tile now
+stands. `preview` matters here: without it the tile would be empty before the visit, and the move
+would not be seen.
+
+## All the options
+
+The markup manual lists every animation with all its attributes: [Steps and
+motion](manual-markup.html#steps-and-motion), from `[[animate]]` to `tremble`.

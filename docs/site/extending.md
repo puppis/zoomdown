@@ -1,243 +1,200 @@
 ---
-title: Extending a deck
-description: Folders next to the Markdown that add to the player by name, without touching it: components, directives, fonts, effects, camera transitions, chart types and data, languages, code themes, themes, artworks and slide classes.
+title: Reusing markup and extending a deck
+description: Components for markup you write again and again, and the folders next to a deck that add fonts, themes, colors for listings, artworks and small programs of its own (directives, effects, camera transitions, chart types, slide classes), shared between several talks.
 ---
 
-A deck extends the player by putting files in folders next to its Markdown. Each folder holds
-one kind of thing, one file per name, and the name is what the Markdown says: `[[card: …]]`
-uses `components/card.zd`, `[[gauge: …]]` draws with `directives/gauge.ts`, `[[effect: pulse …]]`
-plays `effects/pulse.ts`, `transition=swoop` moves the camera with `transitions/swoop.ts`,
-`type=donut` draws with `charts/donut.ts`, `` ```zig `` colors with `languages/zig.json`, and
-`font: Inter` loads `fonts/Inter.woff2`. Nothing registers
-anything: a name that is not built in is looked up in the folders when the deck is built, and a
-name no folder has is an error that names the folders (or, for a font, a family left to the
-browser). The preview watches these folders, and the exports carry them: modules are bundled,
-files copied into the folder export or embedded in the single file.
+As a deck grows, the same pieces come back: the same box around a definition, the same layout of
+a slide. Sometimes a deck also needs something ZoomDown does not have: a font, colors for the
+listings of a language, a new kind of drawing. This page shows how to write a piece of markup once
+and use it many times, and how a deck adds what it needs, without changing ZoomDown.
+
+## Write a piece of markup once: components
+
+A **component** is a piece of markup with a name and a few blanks to fill. It is defined once,
+in a `::: component` block, and used as often as needed. Each use fills the blanks in its own way:
+
+```markdown
+::: component definition
+**Definition ({{term}}).** {{content}}
+:::
+
+::: slide {#graphs}
+## Graphs
+
+::: definition {term="graph"}
+A set of nodes, and edges between pairs of nodes.
+:::
+
+::: definition {term="tree" step=1}
+A graph that is connected and has no cycles.
+:::
+:::
+```
+
+The blanks are written in double braces. `{{term}}` takes the value the use gives, `term="tree"`,
+and `{{content}}` takes the lines the use holds. So the second use becomes the paragraph
+"**Definition (tree).** A graph that is connected and has no cycles." The other attributes of a
+use, such as `step=1`, a name or a place, go to what the component makes.
+
+- A use can also be one line, like a directive: `[[definition: term="tree" content="A connected
+  graph without cycles."]]`.
+- A blank can have a default, given in braces after the name: `::: component definition
+  {term="Term"}`. A use that gives no value and has no default is a mistake that the preview
+  points out.
+- A component may hold whole slides as well as a few elements.
+
+A component block can stand anywhere in the deck, before or between the slides. To share
+components between several decks, put each one in a file of its own, `components/definition.zd`,
+in a folder next to the deck.
+
+## Add files of your own in folders next to the deck
+
+That `components/` folder is one of several. Next to its `.zd` file, a deck can have folders that
+add to what ZoomDown offers. Each folder holds one kind of thing, one file per name, and the deck
+uses it by that name. Nothing needs to be registered: when the deck uses a name that ZoomDown does
+not know, it looks for a file of that name in the folder of that kind.
 
 ```text
 talk/
 ├── slides.zd
-├── components/      card.zd             [[card: id=one title="…"]]
-├── directives/      gauge.ts            [[gauge: #g level=0.7]]
-├── fonts/           Inter.woff2, Inter-Bold.woff2, Inter-Italic.woff2, Inter-BoldItalic.woff2
-├── effects/         pulse.ts            [[effect: pulse #id, step=N]], enter=pulse
-├── transitions/     swoop.ts            transition=swoop
-├── charts/          donut.ts            ```chart {type=donut src=data.csv}
-├── languages/       zig.json            ```zig
-├── code-themes/     sepia.json          layout: { code-theme: sepia }
-├── themes/          lecture.zd          theme: lecture
-├── artworks/        rocket.svg, gate.ts [[artwork: rocket]], [[artwork: gate]]
-└── slides/          Orbit.ts            [[include: Orbit]]
+├── components/   definition.zd       ::: definition {…}
+├── fonts/        Inter.woff2         font: Inter
+├── themes/       lecture.zd          theme: lecture
+├── languages/    pseudo.json         ```pseudo
+├── code-themes/  sepia.json          code-theme: sepia
+├── artworks/     rocket.svg          [[artwork: rocket #r]]
+├── directives/   gauge.ts            [[gauge: #load level=0.7]]
+├── effects/      pulse.ts            [[effect: pulse #box step=1]]
+├── transitions/  swoop.ts            transition=swoop
+├── charts/       donut.ts            ```chart {type=donut}
+└── slides/       Orbit.ts            [[include: Orbit]]
 ```
 
-The standard folders are found on their own. The front matter names further ones under the same
-keys (`components`, `directives`, `fonts`, `effects`, `transitions`, `charts`, `languages`,
-`code-themes`, `themes`, `artworks`, `slides`), relative to the file that names them, so a library
-shared between talks lives once: `effects: ../shared/effects`, or the same line in a file the
-talks extend ([Configuration](configuration.html#shared-settings)). The `paths` folders are
-searched last for every kind. Modules may import `manim-web` and `zoomdown` as
-[code-authored slides](code-slides.html) do, and need no `node_modules` of their own.
+The first six folders hold plain files: markup, fonts, settings and pictures. The last five hold
+small programs, explained further down. A name that no folder has is a mistake, and the preview
+names the folders it looked in. A font is the exception: it is then looked for on the computer.
+The preview reloads when a file in these folders changes, and the exports take the files along.
 
-## Components
+## Use a font that is not installed
+
+Put the font files in `fonts/`, named after the family: `Inter.woff2`, and for the variants
+`Inter-Bold.woff2`, `Inter-Italic.woff2` and `Inter-BoldItalic.woff2` if you have them
+(`.woff`, `.ttf` and `.otf` files work too). Then name the family in the deck settings:
 
 ```markdown
-::: component card {note="A detail follows."}
-::: slide {#{{id}} width=20}
-## {{title}}
-
-[{{note}}]{#{{id}}-note x=1 y=8.625 font-size=22 color=GRAY}
-
-[[include: #{{id}}-detail at=center:(14,6.625) width=8 preview=true]]
-:::
-:::
-
-[[card: id=intro title="Where we start"]]
-[[card: id=method title="How it works" note="Three steps, one slide each."]]
+---
+layout:
+  font: Inter
+---
 ```
 
-A component is markup written once and used many times: a `::: component name {key=default …}`
-block anywhere in the document (or an imported file), or the file `components/name.zd`
-(`components/name.md` is found too), which holds such a block or the body alone. `[[name: key=value
-…]]` on a line of its own, or a `::: name {…}` container whose lines fill `{{content}}`, is
-replaced by the component's lines before anything is parsed, with every `{{key}}` filled from the
-use, else from the definition's default; a key with neither is an error that names the
-component. The use's other attributes (an `#id`, classes, a position, steps) go on the body's
-element, or on a group holding a body of several, whose ids are then its own. A component may
-hold whole slides, as above, or a few elements inside one; it may use imports and other
-components. Errors inside a component name the block and its line. Components need no code: they
-are the way to repeat a slide skeleton, a framed child with its caption, or a footer.
+`font=Inter` on one element uses it there only, and `code-font` under `layout:` sets the font of
+listings. The exports carry the files, so the deck keeps its look on a computer that never
+installed the font.
 
-## Directives
+## Change the look of a whole deck with a theme
 
-```ts
-// directives/gauge.ts
-import { Arc, Line, VGroup, type Mobject } from 'manim-web';
-import type { DirectiveOptions } from 'zoomdown';
-
-export default async function gauge({ attributes, color, text }: DirectiveOptions): Promise<Mobject[]> {
-  const level = Number(attributes.level ?? 0.5);
-  const dial = new Arc({ radius: 1, startAngle: Math.PI, angle: -Math.PI, color });
-  const needle = new Line({ start: [0, 0, 0], end: [-Math.cos(Math.PI * level), Math.sin(Math.PI * level), 0], color });
-  const label = await text(attributes.label ?? `${Math.round(level * 100)} %`, 20);
-  label.nextTo(dial, [0, -1, 0], 0.2);
-  return [new VGroup(dial, needle), label];
-}
-```
+A **theme** holds the look of a deck apart from its slides: colors, sizes and fonts. It is a file
+in `themes/` with a `::: styles` block, written as in a deck:
 
 ```markdown
-[[gauge: #load at=center:(12,4.5) level=0.7 label="load" step=2]]
+::: styles
+heading: color=BLUE_E
+footnote: font-size=20 color=GRAY
+layout: font=Inter font-size=30
+:::
 ```
 
-A directive of the deck's own is any `[[name: …]]` the dialect does not know: it is drawn by
-`directives/name.ts`, a module exporting a function (`default`, or `directive`) that receives the
-directive's attributes, their names with underscores (`fill-color=RED` is `attributes.fill_color`), its `name` (so one module may serve several), the deck's typography (`font-size`, `width`, `color`, `foreground`, `layout`,
-the hand-drawn options under `sketch`) and three helpers, `text` for inline markup in the deck's
-font (a string: anything else, an attribute the directive was not given say, is reported with the
-directive's line), `icon` for a built-in icon and `artwork` for one of the deck's own, and returns a
-mobject or a list of them. Drawing a graph's node (`A (0,0) [[name: …]]`), it receives the node's
-name as its `id`. The result is an element like any other: `x`, `y`, the relative positions, `step`,
-`enter`, `exit`, `class` and the animation directives all apply to its `#id`, and the attributes
-the module reads (`level`, `label`) are free. Where artworks are symbols, directives are the
-diagram vocabulary that needs data: a gauge, a timeline, a gate with its inputs.
+With this file saved as `themes/lecture.zd`, the line `theme: lecture` in the deck settings
+applies it. Every heading of the deck turns blue, and the class `.footnote` becomes small and
+gray. A line `layout:` sets what `layout:` sets in the deck settings, here the font and the size
+of the text. What the deck sets itself wins over its theme, so one deck can still differ from the
+others.
 
-## Fonts
+## Colors for code listings: new languages and code themes
 
-`layout.font`, `layout.code-font` and `font=` on an element name a family. A family that is not
-bundled is looked for in the fonts folders as `Family.woff2` (or `.woff`, `.ttf`, `.otf`), with
-the variants `Family-Bold`, `Family-Italic` and `Family-BoldItalic` when the folder has them, and
-loaded before any text is laid out, so the layout measures the right face. A family no folder has
-is used as a system font, as before. Fonts are files, not modules: the one-file export embeds
-them, so a deck keeps its typography on a machine that never installed the font.
+A file in `languages/` adds a language that ZoomDown does not color, such as the pseudocode of a
+course: [Pseudocode with keywords of your own](code.html#pseudocode-with-keywords-of-your-own)
+showed one. Every key such a file may hold is in the markup manual, under
+[Library folders](manual-markup.html#library-folders).
 
-## Effects
+The colors of listings can change too. A file in `code-themes/` gives a color to each kind of word:
+
+```json
+{ "keyword": "#884400", "string": "#A0522D", "comment": "#8B8378" }
+```
+
+Saved as `code-themes/sepia.json`, it applies to every listing of a deck with `code-theme: sepia`
+under `layout:` in the deck settings.
+
+## Pictures of your own as artworks
+
+An SVG file in `artworks/`, such as `artworks/rocket.svg`, is placed like an icon with
+`[[artwork: rocket #r size=2]]`, as [Symbols of your own](icons.html#symbols-of-your-own) showed.
+A file `artworks/rocket.ts` instead draws the symbol with a small program, of the kind the next
+section describes.
+
+## Small programs: directives, effects, camera transitions, chart types
+
+Some things cannot be written in markup: a new kind of drawing, a new way of moving the camera.
+For these, a deck can hold small programs, written in TypeScript (or JavaScript). Each is a file
+with one function in it. ZoomDown calls the function when the deck uses its name.
+
+| File | The deck writes | The function |
+| --- | --- | --- |
+| `directives/gauge.ts` | `[[gauge: #load level=0.7]]` | draws a new kind of element, from the attributes of the line |
+| `effects/pulse.ts` | `[[effect: pulse #box step=1]]`, or `enter=pulse` | returns an animation of the element |
+| `transitions/swoop.ts` | `transition=swoop` on a slide or an include | says where the camera is at each moment of a move |
+| `charts/donut.ts` | `type=donut` on a chart | draws a chart from its rows |
+| `slides/Orbit.ts` | `[[include: Orbit]]` | a whole slide written in code |
+
+Here is the effect `pulse`, which makes an element swell and shrink back:
 
 ```ts
 // effects/pulse.ts
 import { thereAndBack, type Mobject } from 'manim-web';
 import { PropertyAnimation, type EffectOptions } from 'zoomdown';
 
-export default function pulse(target: Mobject, { scale = 1.3, color: _color, ...timing }: EffectOptions) {
-  return new PropertyAnimation(target, { scale }, { ...timing, rateFunc: thereAndBack });
+export default function pulse(target: Mobject, options: EffectOptions) {
+  const scale = options.scale ?? 1.3;
+  return new PropertyAnimation(target, { scale }, { duration: options.duration, rateFunc: thereAndBack });
 }
 ```
 
-An effect module exports a function (`export default`, or a named `effect`) that receives the
-target and the directive's options (`color`, `scale`, and the timing: `run-time` as `duration`,
-`rate` as `rateFunc`) and returns an animation of the engine: one of its own classes, a
-`PropertyAnimation` as above, or a composition of built-in effects. `[[effect: pulse #id, step=N]]`
-plays it like a built-in; the name may use letters, digits, `_` and `-`, so `effects/fly-in.ts` is
-`[[effect: fly-in …]]`. The same modules serve as **enter and exit styles**: `enter=fly-in` on an
-element, or on a `[[show: …]]`, plays the effect when the element appears, `exit=fly-in` when it
-leaves, so a deck defines how its things come and go once. Effects load when the deck is built,
-before any step plays.
+The function receives the element and the options of the line (`scale=`, `color=`, the length),
+and returns an animation made with manim-web, the drawing and animation engine ZoomDown is built
+on. The next page, Slides written in TypeScript, introduces that engine. An effect also serves as
+a way to appear or to go: `enter=pulse` plays it when the element appears.
 
-## Camera transitions
+The element a directive draws is an element like any other: it takes a name, a place, a step
+and animations. The programs need no installation of their own: `manim-web` and `zoomdown` come
+from ZoomDown itself. The exports bundle them with the deck.
 
-```ts
-// transitions/swoop.ts
-import { smooth } from 'manim-web';
-import type { CameraState } from 'zoomdown';
+What each function receives and returns is in the API manual: [directives](api.html#directiveoptions),
+[effects](api.html#effectoptions), [camera transitions](api.html#cameratransition),
+[chart types](api.html#chartmodule) and [artworks](api.html#artworkmodule).
 
-// The camera widens on the way, as if lifting off before landing on the next slide.
-export default function swoop(start: CameraState, target: CameraState, alpha: number): CameraState {
-  const t = smooth(alpha);
-  const lift = Math.sin(Math.PI * alpha) * Math.max(start.width, target.width) * 0.6;
-  return {
-    center: [start.center[0] + (target.center[0] - start.center[0]) * t, start.center[1] + (target.center[1] - start.center[1]) * t, 0],
-    width: start.width + (target.width - start.width) * t + lift,
-  };
-}
-```
+## Share one library between several talks
 
-`transition=` on a slide or an include, and `presenter: { transition: … }` in the front matter
-for the whole deck, take `zoom`, `cut`, or the name of a module in `transitions/`: a function that receives the
-camera's start and target (center and width) and how far the move is, 0 to 1 linear in time, and
-returns where the camera is; it eases as it likes. A slide's transition governs every move into
-that slide, from wherever the camera comes; the move out of it belongs to the next destination.
-The move keeps `transition-time`. Transitions load when the deck is built.
-
-## Chart types
-
-```ts
-// charts/donut.ts
-import { type ChartData, type ChartOptions, type LabelFactory, CHART_COLORS } from 'zoomdown';
-import { Annulus, VGroup } from 'manim-web';
-
-export default function donut(data: ChartData, options: ChartOptions, label: LabelFactory): VGroup { /* … */ }
-```
-
-A chart module exports a function (`default`, or `chart`) that receives the parsed data (rows,
-series, labels), the fence's options (`width`, `height`, `colors`, `values`, `min`, `max`, `grid`
-and the rest) and a label factory that makes text in the deck's font and color, and returns the
-drawing. `type=donut` on a chart fence selects it; the function may ignore options it has no use
-for. [Tables and charts](tables-charts.html#from-code) has the data shape.
-
-The rows of any chart, built in or not, may come from a file instead of the fence: `src=data.csv`
-(or `.tsv`, or `.json`) names a file next to the Markdown or in the `paths` folders, and the fence
-stays empty. CSV is read as the fence would be, header row detected or forced with `header=`;
-JSON is `{ "categories": [...], "series": [{ "name": "…", "values": [...] }] }`, the Chart.js
-shape `{ "labels", "datasets": [{ "label", "data" }] }`, or an array of rows. The exports copy or
-embed the file, so data stays out of the slides and one chart module serves many talks.
-
-## Languages and code themes
-
-```json
-// languages/zig.json
-{ "keywords": ["fn", "pub", "const", "var", "return", "if", "else", "while", "for"], "types": ["u8", "u32", "i64", "void", "bool"],
-  "lineComment": ["//"], "strings": ["\""], "aliases": ["ziglang"] }
-```
-
-A language profile is a JSON file with the lists the tokenizer uses: `keywords`, `types`,
-`lineComment`, `blockComment` (pairs), `strings`, `tripleStrings`, the flags `commands` (TeX
-`\name`), `variables` (`$name`), `flags` (`--name`) and `keys` (`"name":`), `math` (`$…$` is
-a formula and `~…~`, `^…^` a subscript and a superscript, typeset in the listing, as for
-pseudocode), and `mode` (`markup` or `tags`) for
-line-oriented syntaxes.
-`aliases` adds other fence names for the same profile. Any fence name the player does not know
-is looked for as `languages/<name>.json`, once per deck.
-
-```json
-// code-themes/sepia.json
-{ "keyword": "#884400", "type": "#556B2F", "string": "#A0522D", "comment": "#8B8378", "number": "#B8860B" }
-```
-
-A code theme maps token classes (`keyword`, `type`, `string`, `comment`, `number`, `directive`,
-`attribute`, and `plain` for everything else) to colors; `layout: { code-theme: sepia }` in the
-front matter applies `code-themes/sepia.json` to every listing. Classes the theme leaves out keep
-the color the deck's text color gives them.
-
-## Themes
+The folders do not have to sit next to the deck. In the deck settings, a key with the name of the
+kind lists other folders to search, relative to the deck:
 
 ```markdown
-<!-- themes/lecture.zd -->
-::: styles
-heading: color=BLUE_E
-body: font-size=30
-footnote: font-size=18 color=GRAY
-layout: font-size=30 heading-size=44 font="Inter"
-presenter: transition-time=1 pause-on-return=false
-deck: background=#0F172A viewport=16x9
-:::
+---
+effects: ../shared/effects
+fonts: ../shared/fonts
+---
 ```
 
-A theme is a deck's look kept apart from its slides: a Markdown file whose `::: styles` blocks (or
-every line, when it has no block) define [styles](styles.html), with four reserved names for the
-settings that are not styles: `layout:` takes the keys of `layout` in the front matter,
-`presenter:` those of `presenter`, `deck:` takes `background=` and `viewport=16x9`, and `colors:`
-names colors (`colors: ok=#1e7d32 bad=#c0392b`), under the deck's own.
-`theme: lecture` in the front matter applies `themes/lecture.zd` (or `themes/lecture.md`); a list `[lecture, wide]`
-applies several, later ones over earlier. The deck's own `styles`, `layout`, `presenter`,
-`background` and `viewport` win over the theme key by key, and its `::: styles` block over
-everything. Since styles cover the roles (`heading`, `body`, `code`, `chart`, `table`, …) and any
-class, and the theme sets typography, timing and colors with them, a theme restyles a deck
-without touching its slides.
-Themes are read before the player starts, so a page of your own that names one uses
-`loadMarkupDeck` ([Embedding](embedding.html)) rather than `markupDeck`.
+The keys are `components`, `fonts`, `themes`, `languages`, `code-themes`, `artworks`,
+`directives`, `effects`, `transitions`, `charts` and `slides`. Written in a settings file that
+several decks extend, as in
+[Share settings between several decks](configuration.html#share-settings-between-several-decks),
+the same lines serve a whole course.
 
-## Artworks and slide classes
+## All the details
 
-[Artworks](icons.html#artworks-of-your-own) of the deck's own, `name.svg` or a module, live in
-`artworks/` and are placed with `[[artwork: name …]]`. Slide classes for `[[include: Name]]` are
-usually gathered in the module `classes` names; a `slides/` folder is the alternative, one
-`Name.ts` per class, exporting it by name or as the default: a class the module does not have is
-looked for there. The two mix freely, and an export bundles both.
+The markup manual describes the folders in [Library folders](manual-markup.html#library-folders),
+themes in [Theme files](manual-markup.html#theme-files) and components in [::: component and its
+uses](manual-markup.html#component-and-its-uses). The [API manual](api.html) has the functions
+that the programs of a deck export.

@@ -1,49 +1,148 @@
 ---
-title: Code-authored slides
-description: Slides written in TypeScript with the complete animation engine, used alone or placed as subslides of Markdown decks.
+title: Slides written in TypeScript
+description: A slide written as a TypeScript class with manim-web, the engine ZoomDown draws with; placing it in a markup deck, what its two methods do, its coordinates, its own child slides, a whole deck written in code, and type checking in an editor.
 ---
 
 <a class="try" href="tour.html#slide=code-slides">Open in the tour ↗</a>
 
-## Placing a code-authored slide in a Markdown deck
+Markup covers most slides. Some slides need a program instead: a simulation, a drawing computed
+from data, an animation with many moving parts. Such a slide can be written in TypeScript, with
+**manim-web**, the drawing and animation engine ZoomDown is built on. A slide written in code
+sits in a markup deck like any child slide, and a whole deck can be written in code as well.
 
-```markdown
-[[include: Orbit at=center:(13,5.9) width=8 step=1]]
-```
+## A first slide in TypeScript
 
-```typescript
+A slide written in code is a class. This one draws a circle and a dot, and moves the dot once
+around the circle:
+
+```ts
+// code-slides.ts, next to the deck
 import { BLUE, Circle, Dot, MoveAlongPath, YELLOW, linear } from 'manim-web';
 import { Slide, type SlideContext } from 'zoomdown';
 
 export class Orbit extends Slide {
+  path!: Circle;
+  dot!: Dot;
+
   override build(ctx: SlideContext) {
-    const path = new Circle({ radius: 2.5, color: BLUE });
-    const dot = new Dot({ point: [2.5, 0, 0], color: YELLOW });
-    ctx.add(path, dot);
-    Object.assign(ctx.objects, { path, dot });
+    this.path = new Circle({ radius: 2.5, color: BLUE });
+    this.dot = new Dot({ point: [2.5, 0, 0], color: YELLOW });
+    ctx.add(this.path, this.dot);
   }
+
   override async construct(ctx: SlideContext) {
-    const { dot, path } = ctx.objects;
-    await ctx.play(new MoveAlongPath(dot, { path }), { runTime: 2, rateFunc: linear });
+    await ctx.play(new MoveAlongPath(this.dot, { path: this.path }), { runTime: 2, rateFunc: linear });
     ctx.stop();
   }
 }
 ```
 
-The front matter names the module with `classes: code-slides.ts`; a `slides/` folder next to the
-Markdown, one `Name.ts` per class, is searched for the names that module lacks
-([Extending a deck](extending.html#artworks-and-slide-classes)). The class must be constructible
-without arguments and return a fresh slide; qualified names (`helpers.Orbit`) traverse
-namespaces. Each occurrence creates its own instance, with the same placement attributes as an
-include. A slide's natural canvas defaults to 16 × 9; pass `{ size: [20, 12] }` or
-`width`/`height` to `super()` to change it.
+The dot starts at the point `(2.5, 0)`, the right end of the circle: in code, `(0, 0)` is the
+center of the slide, as explained below. The class has two methods:
 
-A deck may live anywhere on disk: `zoomdown` and `manim-web` (and the engine's other
-dependencies) in a deck's own modules resolve against the checkout that runs the `zoomdown`
-command or the development page, so a `code-slides.ts` next to your deck needs no
-`node_modules` of its own, and the deck and the player share one copy of the engine. For type
-checking and completion in an editor, which do not go through the command, put a `tsconfig.json`
-next to the deck that points the two names at the checkout:
+- `build` makes what the slide shows. `ctx.add` puts objects on the slide.
+- `construct` is what the slide plays. `await ctx.play(...)` plays animations, all those of one
+  call at the same time. `ctx.stop()` ends a step: the presentation waits there for a click.
+  `await ctx.wait(1)` holds still for a second.
+
+Both run once, when the deck opens: this is when ZoomDown prepares every step, so that going back
+is instant. A program must therefore do the same thing every time it runs. Random numbers need a
+fixed seed, and the clock must not decide anything.
+
+## Put a slide written in code in a markup deck
+
+The deck settings name the file that holds the classes, and an include names the class, without
+`#`:
+
+```markdown
+---
+classes: code-slides.ts
+---
+
+::: slide {#sky}
+## The night sky
+
+[[include: Orbit width=8]]
+:::
+```
+
+The include takes the same attributes as any include: a position, a size, a step. Each include
+makes a new slide of the class, so one class can be placed several times in a deck.
+
+A folder `slides/` next to the deck is the other way to hold classes: one file per class, named
+after it, such as `slides/Orbit.ts`. The include then finds the class without any setting.
+
+`zoomdown` and `manim-web` need no installation next to the deck: ZoomDown provides both, wherever
+the deck is on the disk.
+
+## Coordinates in a slide written in code
+
+A slide written in code uses the coordinates of manim-web, not those of the markup: the point
+`(0, 0)` is the center of the slide, and `y` grows upward. A slide 16 units wide and 9 high goes
+from -8 to 8 across, and from -4.5 at the bottom to 4.5 at the top.
+
+```ts
+// in build, with Text imported from 'manim-web'
+const title = new Text({ text: 'An orbit', fontSize: 36, color: ctx.foreground });
+title.moveTo([0, 3.5, 0]);   // near the top of the slide
+ctx.add(title);
+```
+
+Text in manim-web is white unless it says otherwise, so give it the deck's text color,
+`ctx.foreground`, as above.
+
+A slide written in code is 16 by 9 units, like a slide written in markup. To change its size, pass
+one to the constructor of the class:
+
+```ts
+constructor() {
+  super(null, { size: [20, 12] });
+}
+```
+
+## Child slides of a slide written in code
+
+A slide written in code can show other slides inside it, as tiles. `build` places them with
+`addChild`, at a center and a width in the parent's coordinates:
+
+```ts
+override build(ctx: SlideContext) {
+  this.addChild(new Orbit(), { center: [4, 0, 0], width: 6 });
+}
+```
+
+The camera visits the children after the program of the parent, in the order they were added. To
+visit a child in the middle of the program, write `construct` as `async *construct` and
+`yield ctx.visit(child)` where the visit should happen.
+
+## A whole deck written in TypeScript
+
+A deck can be a module too. It exports what `defineDeck` makes: a title, and a function that
+returns the top slide.
+
+```ts
+// sky.ts
+import { defineDeck, Slide } from 'zoomdown';
+import { Orbit } from './code-slides';
+
+export default defineDeck({
+  title: 'The night sky',
+  deck: () => {
+    const top = new Slide('Overview');
+    top.addChild(new Orbit(), { center: [-4, 0, 0], width: 7 });
+    return top;
+  },
+});
+```
+
+`zoomdown serve sky.ts` opens it like any deck, and `zoomdown build` exports it like any deck. A
+module may export several decks by name: `--scene Name` picks one.
+
+## Completion and type checking in an editor
+
+The `zoomdown` command finds `zoomdown` and `manim-web` by itself, but an editor does not. For
+completion and type checking, put a `tsconfig.json` next to the deck that points both names at
+the ZoomDown folder:
 
 ```json
 {
@@ -58,67 +157,15 @@ next to the deck that points the two names at the checkout:
 }
 ```
 
-## The Slide API
+## Objects and animations to use in code
 
-| Member | Role |
-| --- | --- |
-| `build(ctx)` | runs once during preparation: create objects, add them with `ctx.add`, place children with `this.addChild` |
-| `construct(ctx)` | runs on entry: `await ctx.play(...)`, `await ctx.wait(s)`, `ctx.stop(options)`; an `async *` generator may `yield ctx.visit(child)` |
-| `addChild(child, { center, width, height, angle, strokeColor, strokeOpacity, strokeWidth, onlyThis, startHere, forceReturn, skipReturn, transition, preview, debug })` | place a child viewport in this canvas; `forceReturn` and `skipReturn` override the default way back from it when true, and `false` changes nothing (`returnToParent: true`, `false` or `null` sets the choice outright) |
-| options `onlyThis`, `startHere`, `transition`, `preview`, `debug`, `size`, `build`, `program` | the same flags as the markup attributes (`debug` unset follows the parent); callbacks instead of subclassing. `forceReturn` and `skipReturn` are the parent's to say: give them to `addChild`, as markup gives them to the include |
+manim-web has text and formulas, shapes, images, groups, and many animations: `FadeIn`,
+`Transform`, `Rotate`, `MoveAlongPath`, `Indicate`, `Write`, and `Succession` to chain them, among
+others. ZoomDown adds a few of its own, such as `PropertyAnimation`, which moves, turns, scales and
+recolors in one go, and `sketch`, which draws shapes in the hand-drawn style.
 
-Engine text defaults to white, so give it the deck's text color explicitly, `color: ctx.foreground`
-(black on the default white canvas), unless the slide chooses its own colors.
+## All the details
 
-Coordinates are the slide's own: the engine's world space *is* the slide's local space, so
-`moveTo`, `nextTo`, `shift` and `.animate` behave as in any scene, from the slide's center with
-`y` upward as manim-web has them (a deck's markup measures from the top-left corner, `y`
-downward). Child viewports are ordinary
-animatable objects: moving one moves its whole subtree.
-
-## The SlideContext API
-
-| Method | Effect |
-| --- | --- |
-| `add`, `remove`, `replace`, `clear` | local scene membership |
-| `play(...animations, { runTime, rateFunc })` | play engine animations in parallel |
-| `wait(seconds)` | hold while updaters run |
-| `stop({ loop, autoNext, notes, playbackRate })` | end a clip (a click) |
-| `visit(child)` | yield this from a generator to visit a child now |
-| `skipNext()`, `autoAdvance()` | the equivalents of `skip_next` and `next` |
-| `toEdge(mob, direction, { buff })`, `toCorner`, `toWorld`, `toLocal` | canvas-relative placement |
-| `touch(mob)` | report a mutation made outside animations so snapshots record it |
-| `objects` | a free map for sharing objects between `build` and `construct` |
-| `foreground` | the deck's text color, for engine objects created in code |
-
-Programs run exactly once per page load during recording; keep them deterministic.
-
-## Code-only decks
-
-```typescript
-import { defineDeck, Slide } from 'zoomdown';
-
-export default defineDeck({
-  title: 'Minimal',
-  presenter: { transitionTime: 0.8 },
-  background: '#000000',
-  deck: () => {
-    const root = new Slide('Overview', { build: (ctx) => { /* … */ } });
-    root.addChild(new Topic('Left'), { center: [-4, 0, 0], width: 7 });
-    return root;
-  },
-});
-```
-
-A module exporting a deck definition (default export or named exports chosen with `scene=`) runs
-on the dev page with `/?deck=path/to/module` and builds with the command line like any deck.
-Markdown decks can be created from code too: `loadMarkupDeck({ url, layout, presenter, styles, … })`.
-
-## Available engine objects
-
-The package re-exports the rendering engine as the `engine` namespace (or import from
-`manim-web` directly): text, formulas, shapes, images, video, groups, value trackers, updaters and
-the animation classes (`FadeIn`, `Transform`, `Rotate`, `MoveAlongPath`, `Indicate`, `Write`,
-`AnimationGroup`, `Succession`, …). The project adds `PropertyAnimation`, `DelayedAnimation`,
-`RasterImage`/`RasterMovie`, `VideoClip`/`VideoPlay`, `makeEffect` and the `sketch` helper for
-[hand-drawn shapes](sketch.html) (`sketch.rectangle(…)`, `sketch.arrow(…)`, `sketch.of(vmobject)`, …).
+The [API manual](api.html) describes every member of [Slide](api.html#slide) and of
+[SlideContext](api.html#slidecontext), the options of [addChild](api.html#addchildoptions), and
+[defineDeck](api.html#definedeck).
