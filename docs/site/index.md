@@ -40,8 +40,13 @@ After the last part, the camera zooms back out to the overview.
 
 ## How this guide is organized
 
-The guide goes in order, from installing ZoomDown to writing your own slides. The reference
-manuals at the end describe every option, for looking things up with the search box.
+The guide is meant to be read in order, from top to bottom: each page builds only on the pages
+before it. It starts with installing ZoomDown and presenting slides you already have. Then it
+explains the ideas behind a presentation and the tools for presenting. After that, it teaches how
+to write your own slides, from text to diagrams and animations.
+
+The reference manuals at the end are not meant to be read in order. They describe every option,
+for looking things up with the search box at the top of each page.
 
 <!-- nav-map -->
 
