@@ -210,11 +210,11 @@
     }
   },
   "overrides": {
+    "tar": "^8.0.2",
+    "cross-spawn": "^7.1.1",
+    "@electron/asar": "^4.3.4",
     "app-builder-lib": {
-      "minimatch": "^11.0.1",
-      "@electron/asar": {
-        "minimatch": "^3.0.4"
-      },
+      "minimatch": "^11.0.10",
       "electron-builder-squirrel-windows": {
         "minimatch": "^3.1.1"
       },
@@ -222,10 +222,15 @@
         "minimatch": "^5.0.1"
       },
       "@electron/universal": {
-        "minimatch": "^11.0.1",
+        "minimatch": "^11.0.10",
         "dir-compare": {
           "minimatch": "^3.0.5"
         }
+      }
+    },
+    "temp": {
+      "rimraf": {
+        "glob": "^14.0.6"
       }
     }
   }
