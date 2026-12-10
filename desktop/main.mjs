@@ -6,7 +6,7 @@
  * permission prompts for the camera and the microphone, and a screen picker for filming.
  * Started with a deck (from the command line, or from the system by double-click or drop) it
  * opens that deck; started bare it asks for one in the folder used last, and the first time it
- * offers to copy the tour deck to a folder of the user's, out of the app.
+ * offers to download the tour deck into a folder of the user's.
  *
  *   ZoomDown [slides.zd | paper.pdf | deck.ts] [--local] [--port N] [--editor NAME] [--watch PATH] [--scene Name]
  *
@@ -20,13 +20,13 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { startPreview, parseArgs, resolveDeckPath, deckKind } from '../bin/zoomdown.mjs';
 import { FOLDER as RECORDINGS } from '../bin/recordings.mjs';
 import { listJobs, resumeRenders } from '../bin/render.mjs';
-import { copyTour, tourDeck, TOUR_FOLDER } from './tour.mjs';
+import { compareVersions, downloadTour, tourDeck, tourInfo, TOUR_FOLDER, TOUR_SITE } from './tour.mjs';
 import { Updater, LATEST_RELEASE, probeInstall } from './update.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, '..');
-/** The tour deck inside the app: the source of the copies, never opened in place. */
-const TOUR_SOURCE = join(packageRoot, 'examples', 'tour');
+/** Where the tour is downloaded from: the documentation site, unless ZOOMDOWN_TOUR_SITE names another (a local build of it, for tests). */
+const TOUR_FROM = process.env.ZOOMDOWN_TOUR_SITE || TOUR_SITE;
 const DOCS = 'https://puppis.github.io/zoomdown/';
 const REPOSITORY = 'https://github.com/puppis/zoomdown';
 const FLAGS = new Set(['--host', '--local', '--port', '--editor', '--watch', '--scene']);
@@ -336,37 +336,74 @@ async function chooseDeck(folder = readStore().folder) {
 }
 
 /**
- * Copy the tour deck, with its examples, into a folder the user chooses, and open the copy;
- * whether one was opened. A copy already there is opened as it is, or its deck files written
- * afresh (talks recorded in it stay).
+ * Download the tour deck, with its examples, from the documentation site into a folder the user
+ * chooses, and open it; whether one was opened. The app does not carry the tour: it always gets
+ * the one the site shows. A copy already there is opened as it is, or its deck files downloaded
+ * afresh (talks recorded in it stay). A tour written for a newer ZoomDown than this app is
+ * downloaded only when the user says so, after the offer of an update.
  */
 async function offerTour() {
   const chosen = await modal(dialog.showOpenDialog(win ?? undefined, {
     title: 'Choose a folder for the tour deck',
-    message: `The tour and its examples are copied to a "${TOUR_FOLDER}" folder inside the one you choose, where you can read and edit them and record talks.`,
+    message: `The tour and its examples are downloaded from the ZoomDown website into a "${TOUR_FOLDER}" folder inside the one you choose, where you can read and edit them and record talks.`,
     defaultPath: app.getPath('documents'),
     properties: ['openDirectory', 'createDirectory'],
-    buttonLabel: 'Copy Here',
+    buttonLabel: 'Download Here',
   }));
   if (chosen.canceled || !chosen.filePaths[0]) return false;
-  let deck;
-  try {
-    deck = copyTour(TOUR_SOURCE, chosen.filePaths[0]);
-  } catch (error) {
-    if (error.code !== 'EEXIST') {
-      dialog.showErrorBox('ZoomDown', `The tour could not be copied:\n${error.message}`);
-      return false;
-    }
+  const parent = chosen.filePaths[0];
+  const target = join(parent, TOUR_FOLDER);
+  let replace = false;
+  if (existsSync(target)) {
     const { response } = await modal(dialog.showMessageBox(win ?? undefined, {
       type: 'question',
       message: 'A copy of the tour is there already',
-      detail: `${error.target}\n\nOpen it as it is, or write the deck's files afresh over it? Talks recorded in it stay either way.`,
-      buttons: ['Open It', 'Write Afresh', 'Cancel'],
+      detail: `${target}\n\nOpen it as it is, or download the deck's files afresh over it? Talks recorded in it stay either way.`,
+      buttons: ['Open It', 'Download Afresh', 'Cancel'],
       defaultId: 0,
       cancelId: 2,
     }));
     if (response === 2) return false;
-    deck = response === 1 ? copyTour(TOUR_SOURCE, chosen.filePaths[0], { replace: true }) : tourDeck(error.target);
+    if (response === 0) {
+      await openDeck(tourDeck(target));
+      return Boolean(current);
+    }
+    replace = true;
+  }
+  const fetch = (url, init) => net.fetch(url, init);
+  const failed = (error) => dialog.showErrorBox('ZoomDown', `The tour could not be downloaded:\n${error.message}\n\nCheck the internet connection and try again.`);
+  let info;
+  try {
+    info = await tourInfo({ site: TOUR_FROM, fetch });
+  } catch (error) {
+    failed(error);
+    return false;
+  }
+  if (compareVersions(info.version, VERSION) > 0) {
+    const update = Boolean(updater?.enabled);
+    const { response } = await modal(dialog.showMessageBox(win ?? undefined, {
+      type: 'warning',
+      message: 'The tour is newer than this app',
+      detail: `The tour is written for ZoomDown ${info.version}, and this app is ZoomDown ${VERSION}: parts of it may not show. Update the app first, or download the tour anyway.`,
+      buttons: update ? ['Check for Updates', 'Download Anyway', 'Cancel'] : ['Download Anyway', 'Cancel'],
+      defaultId: 0,
+      cancelId: update ? 2 : 1,
+    }));
+    if (update && response === 0) {
+      void updater.check({ manual: true });
+      return false;
+    }
+    if (response === (update ? 2 : 1)) return false;
+  }
+  let deck;
+  win?.setProgressBar(2);
+  try {
+    deck = await downloadTour(parent, { replace, info, scratch: join(app.getPath('temp'), 'zoomdown-tour'), site: TOUR_FROM, fetch });
+  } catch (error) {
+    failed(error);
+    return false;
+  } finally {
+    win?.setProgressBar(-1);
   }
   await openDeck(deck);
   return Boolean(current);
@@ -382,8 +419,8 @@ async function start() {
     const { response } = await modal(dialog.showMessageBox({
       type: 'none',
       message: 'Welcome to ZoomDown',
-      detail: 'Open a deck of yours (a .zd file, a PDF or a slide module), or copy the tour deck with its examples to a folder of yours and start from there.',
-      buttons: ['Open a Deck…', 'Copy the Tour…', 'Quit'],
+      detail: 'Open a deck of yours (a .zd file, a PDF or a slide module), or download the tour deck with its examples into a folder of yours and start from there.',
+      buttons: ['Open a Deck…', 'Download the Tour…', 'Quit'],
       defaultId: 1,
       cancelId: 2,
     }));
@@ -429,7 +466,7 @@ function buildMenu() {
             : [{ label: 'No recent decks', enabled: false }],
         },
         { type: 'separator' },
-        { label: 'Copy the Tour Deck…', click: () => void offerTour() },
+        { label: 'Download the Tour Deck…', click: () => void offerTour() },
         { type: 'separator' },
         { label: 'Reload Deck', accelerator: 'CmdOrCtrl+Shift+R', click: () => win?.webContents.reload() },
         { label: 'Reveal Deck Folder', enabled: Boolean(current), click: () => { if (current) shell.showItemInFolder(current); } },

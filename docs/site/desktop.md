@@ -16,10 +16,12 @@ double-click, a File menu with recent decks, and nothing else to install.
 - Dropping a file on the app's window opens it.
 - Double-clicking a `.zd` file opens it in the app (see below).
 
-The very first time it starts, the app offers to copy the **tour deck**, a presentation of
-ZoomDown's features, into a folder of yours, and opens it. **File ▸ Copy the Tour Deck…** does the
-same later. The copy is a folder `zoomdown-tour` inside the folder you chose, and its deck is the
-file `slides.zd` there: open that file in your editor to change it and to learn from it.
+The very first time it starts, the app offers to download the **tour deck**, a presentation of
+ZoomDown's features, into a folder of yours, and opens it. **File ▸ Download the Tour Deck…** does
+the same later. The tour comes from the ZoomDown website, so it is always the one the website
+shows; when it is written for a newer ZoomDown than the app, the app says so first and offers its
+update. The copy is a folder `zoomdown-tour` inside the folder you chose, and its deck is the file
+`slides.zd` there: open that file in your editor to change it and to learn from it.
 
 The tour is long. To start a deck of your own instead, make a folder with a file `slides.zd`
 holding one slide, as in [Write your first deck](getting-started.html#write-your-first-deck),

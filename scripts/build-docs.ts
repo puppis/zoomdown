@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { languageFor, tokenizeCode } from '../src/markup/tokens';
+import { packTour } from '../desktop/tour.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -556,6 +557,12 @@ async function main(): Promise<void> {
     await fs.copyFile(join(stage, 'offline.html'), join(outDir, 'tour.html'));
     await fs.rm(stage, { recursive: true, force: true });
     console.log('Exported the tour deck to docs/html/tour.html');
+    // The same tour as a folder to copy: the desktop app downloads tour.zip, after reading in
+    // tour.json the version of ZoomDown it is written for and the zip's checksum.
+    const { version } = JSON.parse(await fs.readFile(join(root, 'package.json'), 'utf8')) as { version: string };
+    const info = await packTour(join(root, 'examples', 'tour'), join(outDir, 'tour.zip'), version);
+    await fs.writeFile(join(outDir, 'tour.json'), `${JSON.stringify(info, null, 2)}\n`);
+    console.log(`Packed the tour deck into docs/html/tour.zip (${info.files} files, ${Math.round(info.bytes / 1024)} KB)`);
   }
 }
 

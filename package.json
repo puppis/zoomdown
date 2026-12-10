@@ -111,13 +111,10 @@
       "desktop/**/*",
       "bin/**/*",
       "src/**/*",
-      "examples/tour/**/*",
       "index.html",
       "pad.html",
       "tsconfig.json",
       "package.json",
-      "!examples/tour/recordings/**",
-      "!examples/tour/build/**",
       "!desktop/sign.mjs",
       "!**/*.map"
     ],

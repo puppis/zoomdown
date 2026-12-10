@@ -97,8 +97,8 @@ zoomdown build talk/slides.zd -o out
 
 The folder holds an `index.html` and the files it needs. Copy the whole folder to a website,
 such as a course page or GitHub Pages, and share the address of its `index.html`. A browser cannot
-play the folder from your disk with a double-click: it needs a web server, which is why the
-single HTML file exists. To check the folder before publishing it, open it with the desktop app
+play the folder from your disk with a double-click (the page then says so): it needs a web server,
+which is why the single HTML file exists. To check the folder before publishing it, open it with the desktop app
 (File, Open Deck), or with `zoomdown serve out/talk`: both show an exported folder as it is.
 
 The folder also takes along the deck's recorded talks, so that visitors see the **Talk** button

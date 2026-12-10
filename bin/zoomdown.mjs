@@ -116,6 +116,13 @@ export function slajdomatManifestPath(path) {
   }
 }
 
+/** What an exported folder shows when it is opened from the disk, where browsers will not run it. */
+const FROM_DISK = '<div style="max-width:36em;margin:12vh auto;padding:0 24px;font:17px/1.55 system-ui,sans-serif;color:#222">'
+  + '<h1 style="font-size:22px;margin:0 0 12px">This presentation needs a web server</h1>'
+  + '<p>It was exported as a folder for a website, and a browser cannot play such a folder from the disk.</p>'
+  + '<p>Open the folder with ZoomDown instead (the desktop app, File, Open Deck, or <code>zoomdown serve</code> and the folder), or put it on a website.</p>'
+  + '<p>For a presentation that opens with a double-click, export it again as <strong>One HTML file</strong>.</p></div>';
+
 /** The mark every page `zoomdown build` writes carries in its head. */
 export const EXPORT_MARK = '<meta name="generator" content="ZoomDown">';
 
@@ -720,8 +727,11 @@ runDeck(await loadMarkupDeck({
   const entryFile = join(stageDir, 'entry.ts');
   await fs.writeFile(entryFile, entrySource);
   const htmlFile = join(stageDir, 'index.html');
+  // A folder opened from the disk (a double-click on index.html) cannot run: browsers refuse its
+  // scripts there. It says so, rather than staying blank; the single file has everything inside.
+  const fromDisk = options.oneFile ? '' : `<script>if (location.protocol === 'file:') addEventListener('DOMContentLoaded', function () { document.body.innerHTML = ${JSON.stringify(FROM_DISK)}; });</script>`;
   await fs.writeFile(htmlFile, `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">${EXPORT_MARK}<meta name="viewport" content="width=device-width,initial-scale=1"><title>ZoomDown</title></head>
+<html lang="en"><head><meta charset="utf-8">${EXPORT_MARK}<meta name="viewport" content="width=device-width,initial-scale=1"><title>ZoomDown</title>${fromDisk}</head>
 <body><script type="module" src="./entry.ts"></script></body></html>
 `);
   const buildOut = options.oneFile ? join(stageDir, 'out') : outDir;
