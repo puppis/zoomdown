@@ -81,7 +81,7 @@ class Pad {
     this.boardSvg.setAttribute('class', 'boardink');
     this.slideInk = new InkSurface(this.slideSvg, style, 'slide-ink');
     this.boardInk = new InkSurface(this.boardSvg, style, 'board-ink');
-    this.waiting = el('div', { class: 'waiting', text: 'Waiting for the presenter… Open the deck on the computer, with the preview server started with --host.' });
+    this.waiting = el('div', { class: 'waiting', text: 'Waiting for the presenter… Open the deck on the computer: in the desktop app, or with zoomdown serve --host.' });
     this.frame = el('div', { class: 'frame cleared' }, this.image, this.board, this.waiting);
     this.frame.append(this.slideSvg, this.boardSvg);
     const view = el('div', { class: 'view' }, this.frame);
@@ -102,7 +102,7 @@ class Pad {
     const clear = el('button', { text: 'Clear' });
     this.boardButton = el('button', { text: 'Whiteboard', 'aria-pressed': 'false' });
     this.notesButton = el('button', { text: 'Notes', 'aria-pressed': 'true', hidden: '' });
-    this.status = el('span', { class: 'status', text: padLinkAvailable() ? 'Connecting…' : 'Not served by the preview server' });
+    this.status = el('span', { class: 'status', text: padLinkAvailable() ? 'Connecting…' : 'Not connected to a presenting computer' });
     const footer = el('footer', {},
       el('label', {}, 'Tool ', this.toolSelect), el('label', {}, 'Color ', this.colors.element), el('label', {}, 'Tip ', this.sizeSelect),
       undo, redo, clear, this.boardButton, this.notesButton, this.status);
@@ -149,7 +149,7 @@ class Pad {
       }
       this.connected = false;
       this.presenter = null;
-      this.blank('Connection lost', 'The connection to the presenter is lost. Plug the cable back in (or join the network again), then open the new address on this tablet: scan the pairing code the computer offers, or the one in its Settings ▸ Tablet ▸ Show the pairing code.');
+      this.blank('Connection lost', 'The connection to the computer is lost. Plug the cable back in, or join the network again, then scan the pairing code once more: the computer offers it, or shows it under Settings ▸ Tablet ▸ Show the pairing code.');
     });
   }
 
@@ -243,7 +243,7 @@ class Pad {
         this.presenter = message.ok ? from : null;
         if (!message.ok) {
           this.connected = false;
-          this.blank('Waiting to be allowed', `Waiting for the presenter to allow this ${this.device.name}: a prompt on the deck asks, once or for good; the settings (Tablet) list it too.`);
+          this.blank('Waiting to be allowed', `Waiting for the presenter to let this ${this.device.name} in: the computer shows a question, to allow it once or always.`);
         } else if (message.trusted) {
           this.status.textContent = this.connected ? 'Connected, trusted' : this.status.textContent;
         }
@@ -607,5 +607,5 @@ if (code) {
 }
 if (room) new Pad(room, code);
 else {
-  document.body.textContent = 'This page is opened from the pairing code in the player\'s settings (Tablet); a tablet the presenter trusts reopens it from a bookmark afterwards.';
+  document.body.textContent = 'Open this page by scanning the pairing code that the presenting computer shows under Settings ▸ Tablet. A tablet the presenter trusts can open it again from a bookmark.';
 }

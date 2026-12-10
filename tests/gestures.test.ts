@@ -57,7 +57,7 @@ describe('recording a pointer gesture in the settings', () => {
   });
 
   it('takes another button for a click, the main one only for a drag', async () => {
-    set('next stop').click();
+    set('next step').click();
     await press(document.body, { button: 1 });
     expect(saved().advance).toBe('Middle');
     set('drag to draw').click();
@@ -80,9 +80,9 @@ describe('recording a pointer gesture in the settings', () => {
     set('open the source').click();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
     expect(waiting()).toBe(0);
-    set('next stop').click();
-    await press(set('next stop'));
-    expect(shown('next stop')).toBe('Plain click');
+    set('next step').click();
+    await press(set('next step'));
+    expect(shown('next step')).toBe('Plain click');
     expect(shown('drag to draw')).toBe('Off');
   });
 

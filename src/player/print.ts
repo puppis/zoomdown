@@ -22,7 +22,7 @@ export interface PrintPage {
 }
 
 /** Page widths offered, in pixels; the height follows the deck's proportions. */
-export const PRINT_WIDTHS: Array<[number, string]> = [[1920, 'Full HD (1920 px)'], [2560, 'QHD (2560 px)'], [3840, '4K (3840 px)']];
+export const PRINT_WIDTHS: Array<[number, string]> = [[1920, 'Standard (1920 pixels wide)'], [2560, 'Sharp (2560 pixels wide)'], [3840, 'Very sharp (3840 pixels wide)']];
 
 /**
  * The stops to print, in presentation order: the stages the presentation rests on. Returns to a

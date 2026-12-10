@@ -138,7 +138,7 @@ export function installVirtualClock(): VirtualClock {
 }
 
 /** The sizes a video may be rendered at, named as players and sites name them, by the height of a 16:9 frame. */
-export const VIDEO_HEIGHTS: Array<[number, string]> = [[1080, '1080p (Full HD)'], [1440, '1440p (QHD)'], [2160, '2160p (4K)']];
+export const VIDEO_HEIGHTS: Array<[number, string]> = [[1080, 'Full HD (1080 pixels high)'], [1440, 'Sharper (1440 pixels high)'], [2160, '4K (2160 pixels high)']];
 
 /** The frame width for a video of `height` in the proportions `aspect` (width over height), even. */
 export function videoWidthFor(height: number, aspect: number): number {

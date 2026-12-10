@@ -47,9 +47,8 @@ the differences:
 
 Press **P**, or the **Print** button in the footer. A dialog offers two choices:
 
-- **Pages**: every step, or only the last step of each slide. The second makes a short handout
-  with each slide complete.
-- **Resolution**: the width of each page in pixels. Larger is sharper, and makes a larger file.
+- **Pages**: every step, or each slide once, complete. The second makes a short handout.
+- **Sharpness**: how many pixels wide each page is. Sharper pages make a larger file.
 
 The deck then moves through its steps on its own while the pages are made, and the browser
 downloads the PDF. Each page is a picture of the screen at that step, and the slides become the
@@ -60,9 +59,9 @@ bookmarks of the PDF. Pen strokes, the whiteboard and the camera are not printed
 Press **X**, or the **Export** button in the footer. In the dialog, choose:
 
 - this deck as a web page;
-- **One self-contained HTML file** as the form;
-- where to save it: a folder of your choice (in the desktop app, Chrome and Edge), a `build/`
-  folder next to the deck, or the browser's downloads.
+- **One HTML file** as the form;
+- where to save it: a place you choose (in the desktop app, Chrome and Edge), a build folder next
+  to the deck, or your downloads folder.
 
 The export takes a few seconds.
 
@@ -78,7 +77,7 @@ about 15 MB before your own files, so long videos make it large. Recorded talks 
 
 ## Export a folder for a web server
 
-In the Export dialog, choose **A folder of files** as the form. From a terminal, leave out
+In the Export dialog, choose **A folder for a website** as the form. From a terminal, leave out
 `--one-file`:
 
 ```bash
@@ -102,7 +101,7 @@ size and shape.
 
 - An export is a copy. After you change the deck, export it again.
 - A deck can carry notes for the presenter (how to write them is explained in Writing slides).
-  They are part of the export unless the dialog's **Leave the presenter notes out** is ticked, or
+  They are part of the export unless the dialog's **Leave out the presenter notes** is ticked, or
   `zoomdown build` gets `--without-notes`: do that for a deck you hand to the audience.
 - The keys and other settings belong to each viewer's browser, not to the export.
 

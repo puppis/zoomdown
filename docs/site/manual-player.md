@@ -72,7 +72,7 @@ The gear button (or the `,` key) opens the settings dialog: six categories liste
   combination, which may include modifiers; a combination already used in the same group moves to
   the new action.
 - **Advanced**: the playback speed of the animations (0.5× to 2×), the rendering options
-  (antialiasing and the render resolution, applied when the page loads again) and the
+  (smooth edges and the number of pixels, applied when the page loads again) and the
   reverse-playback switch, on by default.
 
 Close at the bottom (or the × in the header, or Esc) closes the dialog; the settings are saved as
@@ -131,7 +131,7 @@ With the default gestures:
   seconds after it is released; holding Shift again before then keeps them, with the new ones.
   The Pointer section of the settings sets that time (from one to ten seconds), or keeps the marks
   as pen strokes are kept. A mark that has faded is gone for good: undo does not bring it back.
-- A click never moves between stops unless you ask for it: the "Click: next stop" gesture is
+- A click never moves between stops unless you ask for it: the "Click: next step" gesture is
   off by default, and recording one in the settings (a key + click, or another mouse button) makes
   it behave like the `→` key.
 - Hold **Control** to [measure](#measuring-coordinates-on-a-slide): the pointer is a crosshair with guides across the
@@ -211,7 +211,7 @@ preview server (`zoomdown serve`, or the desktop app), which writes it without r
 ## Measuring coordinates on a slide
 
 While a slide is laid out, the player reads its coordinates and lengths off the screen. Hold
-**Control** (the "Coordinates in the slide while held" gesture of the [Pointer settings](#settings)):
+**Control** (the "Show coordinates while held" gesture of the [Pointer settings](#settings)):
 the pointer becomes a crosshair, light gray guides cross the whole stage through it, and a label
 beside it gives its `x` and `y` in the slide the camera is on, in that slide's own units, the ones
 `x=`, `y=`, `width=` and `at=(x,y)` take (from its top-left corner, `y` downward), with the
@@ -458,7 +458,7 @@ rest of the session. A live page inside
 a slide counts as leaving too: a click into it gives it the focus and starts the filming, a click
 back on the slides ends it, so that what you do in the page is part of the talk, since the
 timeline keeps the deck's own events only and no player could replay clicks made inside a page.
-"Ask for the screen when a recording starts", under **Recording**, makes a recording ask for the
+"Ask for the screen when recording starts", under **Recording**, makes a recording ask for the
 share as it starts, so that the first leave is filmed without a press of `S`. A filmed
 stretch is a further media file of the talk; in playback and in the exported
 video it fills the frame, whole, and the deck stands still meanwhile. Your voice goes on through
@@ -551,7 +551,7 @@ frames takes most of the time. The desktop app renders in a
 hidden window of its own; a browser opens a tab for it, which closes itself when the video is
 done. By default a talk is rendered by itself when its recording stops: the desktop app starts
 at once, in the background, while a browser, which may not open a tab without a click, offers a
-button. The setting "Render the talk as an MP4 video when a recording stops" under **Recording**
+button. The setting "Make a video when recording stops", under **Recording**,
 turns this off. A render interrupted by quitting the desktop app is taken up again when the deck
 is opened next; stopping the computer right after a talk is therefore safe at any time, since the
 bundle itself is complete the moment the recording stops. A video inside a slide is rendered frame
@@ -567,13 +567,13 @@ meanwhile, which a held share does by itself (see Away from the deck).
 exports, with every choice: its first row, *What*, offers the deck as a web page
 ([Exporting a deck](#exporting-a-deck-as-a-web-page)) and each recorded talk as a video. For a
 talk it asks, in separate rows, how the video is made and
-where the file goes. *Made*: off the clock by the server, as above, where it can;
-or in this page, in real time. *Save to*: a folder of your choice through the browser's own save
+where the file goes. *Made*: in the background with ffmpeg, as above, where it can;
+or in this page, in real time. *Save to*: a place you choose through the browser's own save
 dialog (Chrome and Edge; the first choice where it exists), the `recordings/` folder next to the
 deck, or the browser's downloads. A video the server renders always lands in the `recordings/`
 folder, where the list of talks opens it; chosen for a folder of yours or the downloads, it is
-copied there by this page when the render ends, so the page must stay open until then. The size
-and the proportions rows are the ones described above.
+copied there by this page when the render ends, so the page must stay open until then. The *Size*
+and *Shape* rows are the size and proportions described above.
 
 ### Making the video in the page
 
@@ -604,9 +604,9 @@ stop, with the camera where it rests. Returns to a parent slide after its childr
 nothing new, and stops the presentation runs straight through (automatic advancement, as before
 a looping movie), seen only as the start of the next, are left out. The dialog offers two choices:
 
-- **Pages**: every stage, or only the last stage of each slide, which makes a handout without the
+- **Pages**: every step, or each slide once, complete (at its last step), which makes a handout without the
   intermediate steps. The page counts are shown next to each choice.
-- **Resolution**: the width of each page picture, 1920, 2560 or 3840 pixels; the height follows
+- **Sharpness**: the width of each page picture, 1920, 2560 or 3840 pixels; the height follows
   the deck's proportions. A 16:9 deck prints on a 960 × 540 pt page (the size of a widescreen
   slide), so 2560 pixels are about 190 dpi and 3840 about 290 dpi.
 
@@ -634,10 +634,10 @@ row, *What*, offers this deck as a web page and each recorded talk as a video (s
 
 - **Name**: the file's or the folder's name: by default the deck's folder, and for a PDF the
   PDF's own name (`paper.pdf` becomes `paper.html`, or a folder `paper/`).
-- **Form**: one self-contained HTML file, or a folder of files, both described below.
-- **Leave the presenter notes out**, for a deck handed to the audience (`--without-notes`).
-- **Open the slide outline when the deck starts** (`--show-outline`).
-- **Save to**: a folder of your choice, through the browser's own dialog (Chrome, Edge and the
+- **Form**: one HTML file, or a folder for a website, both described below.
+- **Leave out the presenter notes**, for a deck handed to the audience (`--without-notes`).
+- **Open the list of slides when the deck starts** (`--show-outline`).
+- **Save to**: a place you choose, through the browser's own dialog (Chrome, Edge and the
   desktop app; the first choice where it exists): the file is saved where you say, the folder
   form becomes a folder of that name inside the folder you pick. Or the `build/` folder next to
   the deck, as `build/<name>.html` or `build/<name>/`. Or the browser's downloads, the folder
@@ -656,9 +656,9 @@ talks only.
 
 The stage draws on a WebGL canvas whose context is created once, so the two rendering options
 in the settings (Advanced) take effect when the page is loaded again; the dialog offers a reload.
-**Antialiasing** smooths the edges of shapes and lines with multisampling; it is on by default and
+**Smooth edges** (antialiasing) smooths the edges of shapes and lines with multisampling; it is on by default and
 is the costliest option on Firefox, whose WebGL on macOS runs on an older graphics stack than
-Chrome's. **Render resolution** is the number of device pixels per CSS pixel: the screen's own
+Chrome's. **Pixels** (the render resolution) is the number of device pixels per CSS pixel: the screen's own
 (up to 2×) by default, 1× for fewer pixels and faster frames, or 2× to supersample a
 low-resolution screen, which sharpens text and lines there at the price of four times the pixels.
 The drawing buffer is not preserved between frames, which spares a copy per frame; printing and

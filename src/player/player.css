@@ -274,6 +274,35 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 .zd-app dialog.settings .device-test .meter > span.loud { background: #e0a030; }
 .zd-app dialog.settings .device-test .note { flex-basis: 100%; margin: 0; }
 .zd-app dialog.settings .close { font-size: 20px; line-height: 1; padding: 2px 8px; }
+/* A dialog's fields: the label on the left; on the right the control, with a hint in plain words under it that follows the choice. */
+.zd-app dialog.settings .field { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 4px 16px; align-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+.zd-app dialog.settings section > .field:first-child { border-top: 0; padding-top: 0; }
+.zd-app dialog.settings .field > .field-label { font-size: 14px; font-weight: 600; padding-top: 6px; }
+.zd-app dialog.settings .field > .field-control { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.zd-app dialog.settings .field select, .zd-app dialog.settings .field input[type=text] { max-width: 100%; }
+.zd-app dialog.settings .field .with-suffix { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.zd-app dialog.settings .field .check { display: flex; align-items: center; gap: 8px; font-size: 14px; padding-top: 5px; }
+.zd-app dialog.settings .field-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.zd-app dialog.settings .field-hint:empty { display: none; }
+.zd-app dialog.settings .field-hint strong { color: var(--foreground); }
+/* A dialog's opening words, above its fields. */
+.zd-app dialog.settings .intro { margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+/* What a dialog is doing, or what went wrong, just above its buttons. */
+.zd-app dialog.settings .status { margin: 12px 0 0; font-size: 13px; line-height: 1.45; }
+.zd-app dialog.settings .status:empty { display: none; }
+/* A dialog's buttons, at its foot, the main one last and marked. */
+.zd-app dialog.settings .buttons { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--border); }
+.zd-app dialog.settings button.primary { font-weight: 600; background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+.zd-app dialog.settings button.primary:hover { opacity: 0.88; }
+.zd-app dialog.settings button.primary:disabled { opacity: 0.45; }
+/* A short list of what a dialog will do, one line each. */
+.zd-app dialog.settings ul.summary { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.45; }
+.zd-app dialog.settings ul.summary li > strong:first-child { display: block; }
+.zd-app dialog.settings ul.summary .warning { color: #b45309; }
+@media (max-width: 560px) {
+  .zd-app dialog.settings .field { grid-template-columns: 1fr; }
+  .zd-app dialog.settings .field > .field-label { padding-top: 0; }
+}
 .zd-app dialog.settings .row { display: flex; align-items: center; gap: 8px; }
 .zd-app dialog.settings .note { font-size: 13px; opacity: .75; margin: 6px 0 10px; }
 .zd-app dialog.settings ul { margin: 0; padding-left: 18px; font-size: 14px; }
@@ -282,6 +311,8 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 .zd-app dialog.settings .binding-group { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 16px 0 4px; }
 .zd-app dialog.settings .binding-group:first-child { padding-top: 4px; }
 .zd-app dialog.settings .binding.gesture { grid-template-columns: 1fr auto; }
+.zd-app dialog.settings .binding .setting-hint { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.zd-app dialog.settings section > .bindings + button, .zd-app dialog.settings section > .bindings + .row { margin-top: 14px; }
 .zd-app dialog.settings .binding.capturing { background: rgba(127, 127, 127, 0.12); }
 .zd-app dialog.settings .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .zd-app dialog.settings .chip { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 999px; }
