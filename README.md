@@ -27,8 +27,8 @@ no video tools.
 
 The **[tour](https://puppis.github.io/zoomdown/tour.html)** is a presentation about ZoomDown, made
 with ZoomDown: each slide shows a feature next to the text that writes it. The
-**[documentation](https://puppis.github.io/zoomdown/)** is meant to be read in order, from
-installing ZoomDown to writing your own slides, and ends with reference manuals to look things up.
+**[documentation](https://puppis.github.io/zoomdown/)** goes from installing ZoomDown to writing
+your own slides, and ends with reference manuals to look things up.
 
 ## Get it
 
@@ -91,8 +91,8 @@ Vim and JetBrains IDEs add highlighting and keys for the preview.
 
 ## Documentation
 
-The documentation is published at <https://puppis.github.io/zoomdown/>. Its guide is read from
-top to bottom: getting started, common uses (PDFs, Slajdomat), how ZoomDown works, presenting
+The documentation is published at <https://puppis.github.io/zoomdown/>. Its guide covers
+getting started, common uses (PDFs, Slajdomat), how ZoomDown works, presenting
 and exporting, writing slides, placing elements, diagrams, steps and animation, and going further
 (extending a deck, slides written in TypeScript, a deck inside a web page). Four reference manuals
 follow, to look things up with the search box: the
