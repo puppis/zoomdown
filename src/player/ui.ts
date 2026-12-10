@@ -379,7 +379,7 @@ export class PlayerUI {
   /** The deck being exported as a web page: the server builds it, then this page delivers it. */
   private _webExporting = false;
   /** The last choices made for the web page in the Export dialog, kept for the session. */
-  private _webChoice: { form: WebPageForm; notes: boolean; destination: string | null } = { form: 'file', notes: true, destination: null };
+  private _webChoice: { form: WebPageForm; notes: boolean; talks: boolean; destination: string | null } = { form: 'file', notes: true, talks: true, destination: null };
   private _printing = false;
   /** The last choices made in the print dialog, kept for the session. */
   private _printChoice: { pages: PrintPages; width: number } = { pages: 'stages', width: 2560 };
@@ -1330,13 +1330,14 @@ export class PlayerUI {
   // ---------------------------------------------------------------------
 
   /**
-   * Film the screen from now on, or stop; a recording in progress takes it in a lane of its own,
-   * beside the camera. Starting films the share still held from before without asking; with
-   * none, it asks the browser which screen or window to share (its picker, which a page can
-   * neither skip nor fill in, opens on the kind of surface chosen last time). Stopping keeps the
-   * share held for the next time, until it is ended from the browser's own bar; the next start
-   * then asks again. The Screen button is red exactly while a share is held, and the header
-   * says when the screen is filmed; there is no notice.
+   * Hold a screen share, or let it go, as the Screen button and the S key do. Holding one asks the
+   * browser which screen or window to share (its picker, which a page can neither skip nor fill
+   * in, opens on the kind of surface chosen last time). Holding a share films nothing by itself:
+   * while it is held, the screen is filmed exactly while the presenter is away from the deck
+   * (another application, window or tab), and a recording in progress takes the filmed screen in
+   * a lane of its own; coming back to the deck stops the filming. Letting the share go ends a
+   * filming under way. The Screen button is red exactly while a share is held, and the header
+   * says Screen while the screen is filmed.
    */
   async toggleScreen(): Promise<void> {
     if (this._playback) return;
@@ -2747,6 +2748,9 @@ export class PlayerUI {
     form.value = choice.form;
     const notes = el('input', { type: 'checkbox' });
     notes.checked = !choice.notes;
+    const talks = el('input', { type: 'checkbox' });
+    talks.checked = !choice.talks;
+    const talksHint = fieldHint();
     const outline = el('input', { type: 'checkbox' });
     // A deck that opens its outline by itself keeps doing so.
     outline.checked = this._deck.showOutline;
@@ -2768,8 +2772,12 @@ export class PlayerUI {
       const folder = form.value === 'folder';
       suffix.textContent = folder ? '' : '.html';
       formHint.textContent = folder
-        ? 'Several files, to put on a website such as a course page. The recorded talks come along, so visitors can play them. A double-click on the files does not open the deck: it needs a web server.'
+        ? 'Several files, to put on a website such as a course page. A double-click on the files does not open the deck: it needs a web server.'
         : 'Everything in a single file: it opens with a double-click, even without an internet connection, and can be sent by e-mail. Recorded talks are not included.';
+      talksRow.hidden = !folder;
+      talksHint.textContent = talks.checked
+        ? 'The folder holds the deck alone: visitors see no Talk button.'
+        : 'The talks recorded with this deck come along, and visitors can play them on the deck. Tick this for a folder you publish without them.';
       nameHint.textContent = folder ? 'The name of the folder that holds the files.' : '';
       whereHint.textContent = where.value === 'pick'
         ? folder ? `You choose a folder when the export starts; the files go into a new folder ${name} inside it.` : 'You choose where when the export starts.'
@@ -2783,23 +2791,26 @@ export class PlayerUI {
       describe();
     });
     where.addEventListener('change', describe);
+    talks.addEventListener('change', describe);
     nameInput.addEventListener('input', describe);
     nameInput.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') run.click();
     });
+    const talksRow = field('Talks', check(talks, 'Leave out the recorded talks'), talksHint);
     fillWhere();
     describe();
     rows.append(
       field('Form', form, formHint),
       field('Name', el('div', { class: 'with-suffix' }, nameInput, suffix), nameHint),
       field('Notes', check(notes, 'Leave out the presenter notes'), fieldHint('Tick this for a copy you give to others: your notes for each slide stay with you.')),
+      talksRow,
       field('Outline', check(outline, 'Open the list of slides when the deck starts'), fieldHint(this._deck.showOutline ? 'This deck always opens it.' : 'Whoever opens the deck can always show it with the O key.')),
       field('Save to', where, whereHint),
     );
     queueMicrotask(() => nameInput.select());
     return () => {
-      this._webChoice = { form: form.value as WebPageForm, notes: !notes.checked, destination: where.value };
-      return this._exportWebPage(webExportName(nameInput.value), form.value as WebPageForm, !notes.checked, outline.checked, where.value as 'pick' | 'build' | 'download', status, lock, cancelled);
+      this._webChoice = { form: form.value as WebPageForm, notes: !notes.checked, talks: !talks.checked, destination: where.value };
+      return this._exportWebPage(webExportName(nameInput.value), form.value as WebPageForm, !notes.checked, form.value === 'folder' && talks.checked, outline.checked, where.value as 'pick' | 'build' | 'download', status, lock, cancelled);
     };
   }
 
@@ -2808,7 +2819,7 @@ export class PlayerUI {
    * chosen (asked first, while the click still counts for the browser), the deck's build/
    * folder, or the downloads. Resolves true when the dialog may close.
    */
-  private async _exportWebPage(name: string, form: WebPageForm, notes: boolean, outline: boolean, destination: 'pick' | 'build' | 'download', status: HTMLElement, lock: (on: boolean) => void, cancelled: () => boolean): Promise<boolean> {
+  private async _exportWebPage(name: string, form: WebPageForm, notes: boolean, withoutTalks: boolean, outline: boolean, destination: 'pick' | 'build' | 'download', status: HTMLElement, lock: (on: boolean) => void, cancelled: () => boolean): Promise<boolean> {
     const file = this._deck.file;
     if (!file || this._webExporting) return false;
     let folder: FileSystemDirectoryHandle | null = null;
@@ -2842,7 +2853,7 @@ export class PlayerUI {
     let id: string | null = null;
     let keep = false;
     try {
-      id = await startWebExport(file, { form, notes, outline });
+      id = await startWebExport(file, { form, notes, outline, withoutTalks });
       const started = performance.now();
       const result = await waitForWebExport(id, () => {
         status.textContent = `Making the web page… ${Math.round((performance.now() - started) / 1000)} s. Keep this window open.`;
@@ -4205,8 +4216,10 @@ export class PlayerUI {
   }
 
   /**
-   * The keys 1 to 4 are the footer's color swatches (1 is the deck's own color): a color turns
-   * drawing on in that color, and the color in use turns drawing off again.
+   * Pick the pen color of the footer's swatch `index`, numbered from 1 as the keys 1 to 5 pick
+   * them, not from 0: 1 Default (the deck's text color), 2 red, 3 blue, 4 green, 5 yellow. A color
+   * turns drawing on in that color, and the color in use turns drawing off again; another number
+   * does nothing.
    */
   pickPenColor(index: number): void {
     const entry = PEN_COLORS[index - 1];

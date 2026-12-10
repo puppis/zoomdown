@@ -7,36 +7,50 @@ ZoomDown makes presentations in which slides can sit inside other slides. While 
 the camera zooms into a slide inside another one, shows it, and zooms back out. The audience
 always sees where a detail belongs in the whole talk.
 
-You write a presentation as a text file, in Markdown with a few additions: headings, lists,
-formulas, pictures, diagrams, animations, and slides inside slides. You can also present slides
-you already have, such as a PDF, as they are.
+A presentation, which ZoomDown calls a **deck**, is written as a text file, in Markdown with a few
+additions: headings, lists, formulas, pictures, diagrams, animations, and slides inside slides.
+You can also present slides you already have, such as a PDF, as they are.
 
-Presentations play in a browser or in the desktop app. While presenting you can point with a
-laser, draw with a pen, write on a whiteboard, show your camera, and record the whole talk. A
-presentation can become a PDF, a web page that anyone can open, or a video.
+Decks play in a browser or in the desktop app. While presenting you can point with a laser, draw
+with a pen, write on a whiteboard, show your camera, and record the whole talk. A deck can also
+become a PDF, a web page that anyone can open, or a video.
 
-```zoomdown code=closed
-::: slide {#welcome}
-# A talk that zooms
+Click the presentation below, then press → on the keyboard, or the → button under the slide, to
+zoom into each part of a short lesson:
 
-Click here, then press → to zoom into each part.
+```zoomdown code=closed caption="A lesson in two parts: the overview shows both, and the camera zooms into each in turn."
+::: slide {#lesson}
+# Sorting a list, in two parts
 
-[[include: #part-one preview]]
-[[include: #part-two preview]]
+[[include: #insertion preview width=7]]
+[[include: #merge preview]]
 :::
 
-::: slide {#part-one}
-# Part one
+::: slide {#insertion width=8 height=6}
+# 1. Insertion sort {color=BLUE_D}
 
-Each part is a slide of its own, with all the room it needs.
+Take each item in turn and move it left to its place.
+
+$$ \text{about } n^2 \text{ steps} $$
 :::
 
-::: slide {#part-two}
-# Part two
+::: slide {#merge width=8 height=6}
+# 2. Merge sort {color=GREEN_D}
 
-After the last part, the camera zooms back out to the overview.
+Sort each half of the list, then merge the two halves.
+
+$$ \text{about } n \log n \text{ steps} $$
 :::
 ```
+
+## Where to start
+
+- **You have slides as a PDF**: [open the PDF](getting-started.html#open-a-pdf) and present it, or
+  [put several PDFs together in one talk](existing-slides.html#put-several-pdfs-together-in-one-talk).
+- **You want to write your own slides**: [install ZoomDown](getting-started.html), then
+  [write your first deck](getting-started.html#write-your-first-deck).
+- **You want to record a lecture**: [record a talk](recording.html), then
+  [turn it into a video](recording.html#turn-a-talk-into-a-video).
 
 ## How this guide is organized
 
@@ -60,6 +74,13 @@ direction: its slides are written as text, whereas Slajdomat draws them in a gra
 (Figma).
 
 The sources are at [github.com/puppis/zoomdown](https://github.com/puppis/zoomdown), and this
-site and the tour are published from there. Showing a deck needs a browser with WebGL 2, which
-every current browser has. Installing the `zoomdown` command from the sources needs Node.js 22.12
-or newer (20.19 or newer also works). Nothing else: no LaTeX, no Python, no video tools.
+site and the tour are published from there. What you need depends on what you do:
+
+- **Watching a deck**, such as the tour or an exported deck: a browser with WebGL 2, which Chrome,
+  Edge, Firefox and Safari have had since 2021.
+- **Writing and presenting with the desktop app**: nothing else. The app brings everything,
+  formulas included, so there is no LaTeX or Python to install.
+- **Installing the `zoomdown` command** instead of the app: Git, and Node.js with npm, version
+  20.19 or a later 20, or any version from 22.12 on ([Install ZoomDown](getting-started.html#or-install-the-zoomdown-command)).
+- **Making videos of recorded talks**: an MP4 video needs the free program ffmpeg on the
+  computer; without it, the browser makes a WebM video ([Turn a talk into a video](recording.html#turn-a-talk-into-a-video)).

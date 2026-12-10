@@ -39,11 +39,12 @@ While a recorded talk plays, Space or K pause and resume it, `←` and `→` see
 The footer has four groups: the previous/next buttons with the stop counter; the pen colors and
 the Whiteboard button; the Camera, Screen, Record, Pause and Talk buttons; and, at the
 right, Print, Fullscreen, Export and the settings gear. A progress bar runs along its top edge. Camera,
-Screen and Record turn red while they are at work. The header shows the breadcrumb of the current
-slide and the state: the player's (Playing, Paused, Rewinding), then whatever is on, as in
-"Paused | Whiteboard | Camera | Recording". In fullscreen, where header and footer are hidden, a
-dot in the top right corner of the slides stands in: green while the camera is on, red while the
-screen is filmed.
+Screen and Record turn red while they are at work: Camera while the camera is on, Screen while a
+screen share is held, Record while a talk is recorded. The header shows the breadcrumb of the
+current slide and the state: the player's (Playing, Paused, Rewinding), then whatever is on, as in
+"Paused | Whiteboard | Camera | Recording". In fullscreen, header and footer are hidden and the
+player shows no sign of its own: the system's indicators of the camera, the microphone and a
+shared screen are the ones to watch.
 
 ## Settings
 
@@ -237,7 +238,9 @@ immediately, and accepts no gesture other than drawing: a pencil or a finger nev
 scrolls or zooms anything.
 
 1. Serve the deck so that other devices can reach it: `zoomdown serve talk/slides.zd --host`, or
-   `npm run dev -- --host` from the checkout. Pairing needs this server; an exported HTML file
+   `npm run dev -- --host` from the checkout. The desktop app does so from the start, unless it
+   was started with `--local` ([Who can reach the app](desktop.html#who-can-reach-the-app)).
+   Pairing needs this server; an exported HTML file
    opened from disk cannot pair. The server answers to its addresses, to any `.local` name and
    to the computer's own host name; a request under another name is refused, as a guard against
    DNS rebinding.
@@ -246,8 +249,10 @@ scrolls or zooms anything.
    name on the network (`Name.local`, the default) or one of its network addresses (the Wi-Fi, the
    cable, another network). The name finds the computer whatever its address, but it is looked up
    with multicast DNS (Bonjour), which some networks do not pass between devices, eduroam for
-   instance; there, choose an address, which works wherever the two devices share a network. The
-   toggle remembers the kind you chose. "Copy the link" puts the address on the clipboard, which
+   instance; there, choose an address, which works wherever the two devices share a network. If
+   the tablet cannot open the page under the name, choose an address; if it cannot open it under
+   any address either, the network keeps its devices apart, and a USB cable is the way
+   ([Pairing over a USB cable](#pairing-over-a-usb-cable)). The toggle remembers the kind you chose. "Copy the link" puts the address on the clipboard, which
    reaches Safari on an iPad signed in to the same Apple Account (Universal Clipboard).
 3. Scan the code with the tablet's camera (or type or paste the address): the pad page opens there, with the
    current slide and a toolbar for the tool (pen or highlighter), color swatches, tip size, undo,
@@ -366,11 +371,15 @@ camera while it is on (see [The camera](#the-camera); recording never turns it o
 and everything you do on the deck, each on the same clock: the stops you move through and how
 (played forwards, backwards or jumped to), every pen and highlighter stroke as it is drawn (and
 the strokes already there when the recording starts), undo and clear, the whiteboard with its scrolling, the laser or spotlight while it is shown, the
-playback speed and the camera switches. The slides themselves are not filmed. When the browser
-is not allowed the microphone, the talk is recorded all the same, without your voice: a silent
-track takes the microphone's place, so the camera, the filmed screen and the computer's sound are
-kept as usual, and the list of talks shows no microphone for it. A recording is
-therefore one *bundle*, a zip file `recordings/talk-2026-11-13-1030.zip` holding a few files: the
+playback speed and the camera switches. The slides themselves are not filmed.
+
+- **Without the microphone.** When the browser is not allowed the microphone, or none is there,
+  the talk is recorded all the same, without your voice: a silent track takes the microphone's
+  place, so the camera, the filmed screen and the computer's sound are kept as usual, and the list
+  of talks shows no microphone for it. "Hear a 3-second sample" ([Choosing the microphone and the
+  camera](#choosing-the-microphone-and-the-camera)) checks the voice before a talk.
+
+A recording is one *bundle*, a zip file `recordings/talk-2026-11-13-1030.zip` holding a few files: the
 sound or video from the microphone and camera (WebM, or MP4 in Safari; a further file each time
 the camera is turned on or off, since a picture cannot join a media file being written, and when
 the talk is continued after a stop), and a small *timeline* of what happened, naming each stop by
@@ -387,12 +396,19 @@ the desktop app or the development page, the bundle is written in the `recording
 to the deck *while you talk*: each media file begins in it as its capture starts and receives its
 chunks second by second, and **Stop** only adds the timeline and the archive's directory, a few
 kilobytes, so that nothing is copied or compressed afterwards and the computer can be shut the
-moment the talk is over. A talk cut short by a crash, a dead battery or a closed laptop is closed
-from what reached the disk the next time its folder is read, including a draft of the timeline
-kept every ten seconds. Without the server (a deck on a static host, such as the online tour)
-the same bundle is built in memory and downloaded at Stop, to put into a `recordings/` folder
-next to the deck as it is; it is the talk's only lasting copy, since such a talk cannot be
-continued. Until the page closes the talk also stays in the list of talks, to play back and
+moment the talk is over.
+
+- **After a crash.** A talk cut short by a crash, a dead battery or a closed laptop is closed from
+  what reached the disk the next time its folder is read: the media up to the last second, and
+  the timeline from its draft, kept every ten seconds, so the last few seconds of what you did on
+  the deck may be missing.
+- **Without the server.** On a deck without the server (an exported deck, or one on a static
+  host, such as the online tour) the same bundle is built in memory and downloaded at Stop, to
+  put into a `recordings/` folder next to the deck as it is. It is the talk's only lasting copy,
+  and it cannot be continued, not even once it is in `recordings/` and the deck is served again:
+  a talk is continued only where it was recorded with the server.
+
+ On such a deck, until the page closes, the talk also stays in the list of talks, to play back and
 export, and a panel offers to make a video of it at once (**Make the video now**): the page
 composes the recorded tracks into a WebM file while the talk plays once, in real time, and saves
 it where you choose (Chrome and Edge) or in the downloads. The zip keeps the tracks apart for
@@ -400,6 +416,17 @@ ZoomDown; the video plays anywhere. The recording is named after the date and ti
 `talk-2026-11-13-1030`.
 
 ### Filming the screen
+
+Three things are easy to confuse: **holding a screen share** (the browser may capture a screen,
+after you chose one), **filming** the screen (its picture goes into the talk), and **recording**
+the talk. They combine as follows:
+
+| State | How it starts | What shows it | What a recording keeps meanwhile |
+| --- | --- | --- | --- |
+| recording, no share | R | Record red, "Recording" and the time in the header | voice, camera, the deck; nothing outside the deck |
+| recording, share held, on the deck | R, and S once | Record and Screen red; the system's sharing indicator | voice, camera, the deck, and the computer's sound if the share carries it |
+| recording, share held, away from the deck | leaving the deck | as above, and "Screen" in the header | the filmed screen, voice, and the computer's sound |
+| share held, no recording | S | Screen red; the system's sharing indicator | nothing is recorded |
 
 A talk may leave the deck for a while: a demonstration in another
 application, a terminal, a web page. **Screen** in the footer, or `S`, holds a screen share, or
@@ -411,8 +438,7 @@ is held, and the small arrow beside it opens the picker again for another screen
 ending the share from the browser's own bar (Chrome's "Stop sharing", Firefox's and Safari's
 sharing indicators) lets it go as well. The filming itself needs no hand: while a share is held,
 the screen is filmed exactly while you are away from the deck (see below), the header says
-Screen meanwhile, the button looks the same, and the camera stays as you set it. The system's
-own indicator of a captured screen is the one to watch for; the deck adds none. The screen is a
+Screen meanwhile, the button looks the same, and the camera stays as you set it. The screen is a
 lane of its own in the recording, overlapping the camera's files, so playback and the rendered
 video show it full frame with the camera in its corner over it; when the entire screen is filmed
 and the camera's floating window is on it, the recording marks that stretch, and playback and the
@@ -468,8 +494,10 @@ are larger than camera files, about twenty megabytes a minute.
 
 ### Continuing a talk
 
-A stopped recording can be taken up again later, even after closing the
-browser: the Record dialog offers every saved talk to continue, and so does the **Continue recording**
+A talk recorded with the server (`zoomdown serve`, the desktop app or the development page) can be
+taken up again later, even after closing the browser; a talk downloaded from a deck without the
+server cannot ([Pausing, and where a recording is saved](#pausing-and-where-a-recording-is-saved)).
+The Record dialog offers every saved talk to continue, and so does the **Continue recording**
 button in the list of talks. What follows is stamped after the end of the earlier part, with a cut
 marking the seam, and is kept as a further media file in the same bundle (`talk.part2.webm`,
 since a browser cannot append to a finished media file; the bundle itself only ever grows at its
@@ -485,7 +513,8 @@ once for the microphone and camera, after which both lists show the devices by n
 the camera leaves it out altogether). "Test the
 devices" opens the chosen ones as a recording would and shows what they capture: the camera
 picture, and a bar that follows the sound level as you speak; "Hear a 3-second sample" records
-three seconds from the microphone and plays them back, so you hear what the recording will keep.
+three seconds from the microphone and plays them back, so you hear what the recording will keep:
+silence there means a talk without your voice, since a recording goes on without the microphone.
 Changing a device while the test runs switches to it, and the test ends when the dialog closes.
 The same section sets the corner (bottom right by default) and the size of the camera picture,
 which is where it appears while you present and in the exported video, and whether your own
@@ -521,45 +550,56 @@ recording, so that nothing of yours gets mixed with what the timeline replays.
 
 ### Rendering a video of a talk
 
-A talk is a bundle that only ZoomDown plays; a flat video file plays
-anywhere. Where the deck is served by `zoomdown serve`, the desktop app or the development page
-and the computer has [ffmpeg](https://ffmpeg.org), **Render video** in the list of talks, or
-**Export** with the talk chosen and its first way of making the video, renders the talk *off
-the clock*: a page of its own
-replays the timeline on a virtual clock, as fast as the machine draws rather than as long as the
-talk lasted, and sends the server a picture of the deck (the slides or the whiteboard with their
-ink and the pointer, in the deck's proportions) whenever it changes; the server
-then lays the camera, in its corner or full frame, and the filmed screen, whole, over those
-pictures with the recorded sound, straight from the bundle, and writes
-`recordings/<name>.video.mp4` (H.264 and AAC, which every player, phone and site reads). The
-list of talks shows the progress and then plays the video (**Rendered video**). The frame has the proportions
-the deck was *presented* in by default: a recording keeps the shape of the stage, the area of the
-window between header and footer or the whole screen in fullscreen, at its start and after every
-resize, and the video takes the shape that held for longest, so that everything the presenter
-saw is in it, drawings made in the margin beyond the slides and the surroundings of a child slide
-included, as a window of that shape shows them. The deck's own proportions and 16:9 are the
-other choices, for sites and players that want a standard frame, with the warning that drawings
-made beyond the slides may then be cropped; a recording made before the stage's shape was kept
-takes the deck's. The video is 1080p by default, the size of lecture recordings everywhere: 1080
-pixels tall for a 16:9 frame, and for other proportions the frame of the same height, 1440 by
-1080 for 4:3. The Export dialog offers 1440p and 2160p for one video, for text-heavy decks
-watched full screen on sharp monitors or for an archive, at about twice and four times the
-encoding time and file size, and the display's own size for a frame exactly as the presenter's
-screen; the choices under **Recording** in the settings hold for every render. A render takes a fraction of
-the talk's length, how small depending on how much moves in it, since ffmpeg's encoding of the
-frames takes most of the time. The desktop app renders in a
-hidden window of its own; a browser opens a tab for it, which closes itself when the video is
-done. By default a talk is rendered by itself when its recording stops: the desktop app starts
-at once, in the background, while a browser, which may not open a tab without a click, offers a
-button. The setting "Make a video when recording stops", under **Recording**,
-turns this off. A render interrupted by quitting the desktop app is taken up again when the deck
-is opened next; stopping the computer right after a talk is therefore safe at any time, since the
-bundle itself is complete the moment the recording stops. A video inside a slide is rendered frame
-by frame at the time it stood at, and one played with `muted=false` brings its sound into the
-file at its place in the talk. A live page cannot be drawn by the renderer (a browser never lets a
-page copy another page's pixels), so the rendered file shows its place as the deck shows it
-before the page is live; what happened inside it is in the talk only if the screen was filmed
-meanwhile, which a held share does by itself (see Away from the deck).
+A talk is a bundle that only ZoomDown plays; a flat video file plays anywhere. Five choices make
+the video, in the Export dialog with the talk chosen (or **Render video** in the list of talks,
+with the choices of the settings):
+
+- **MP4 or WebM.** Where the deck is served by `zoomdown serve`, the desktop app or the
+  development page and the computer has [ffmpeg](https://ffmpeg.org), the video is made in the
+  background as `recordings/<name>.video.mp4` (H.264 and AAC, which every player, phone and site
+  reads), faster than the talk lasted. Elsewhere the page makes a WebM file while the talk plays
+  once, in real time.
+- **Where it goes.** The background render writes into `recordings/`; the page's own render saves
+  where you choose (Chrome, Edge and the desktop app) or in the downloads.
+- **Size.** 1080p by default, the size of lecture recordings everywhere: 1080 pixels tall for a
+  16:9 frame, and for other proportions the frame of the same height, 1440 by 1080 for 4:3. The
+  Export dialog offers 1440p and 2160p, for text-heavy decks watched full screen on sharp monitors
+  or for an archive, at about twice and four times the encoding time and file size, and the
+  display's own size for a frame exactly as the presenter's screen. The choices under
+  **Recording** in the settings hold for every render.
+- **Shape.** By default the frame has the proportions the deck was *presented* in: a recording
+  keeps the shape of the stage, the area of the window between header and footer or the whole
+  screen in fullscreen, at its start and after every resize, and the video takes the shape that
+  held for longest, so that everything the presenter saw is in it, drawings made in the margin
+  beyond the slides and the surroundings of a child slide included, as a window of that shape
+  shows them. The deck's own proportions and 16:9 are the other choices, for sites and players
+  that want a standard frame, with the warning that drawings made beyond the slides may then be
+  cropped; a recording made before the stage's shape was kept takes the deck's.
+- **Keeping a window open.** The desktop app renders in a hidden window of its own; a browser
+  opens a tab for the background render, which closes itself when the video is done. The page's
+  own render needs its window visible until the talk has played through.
+
+By default a talk is rendered by itself when its recording stops, where ffmpeg is found: the
+desktop app starts at once, in the background, while a browser, which may not open a tab without a
+click, offers a button. The setting "Make a video when recording stops", under **Recording**, turns
+this off. The list of talks shows the progress and then plays the video (**Rendered video**). A
+render interrupted by quitting the desktop app is taken up again when the deck is opened next;
+stopping the computer right after a talk is therefore safe at any time, since the bundle itself is
+complete the moment the recording stops.
+
+**How the background render works.** A page of its own replays the timeline on a virtual clock,
+as fast as the machine draws rather than as long as the talk lasted, and sends the server a
+picture of the deck (the slides or the whiteboard with their ink and the pointer, in the deck's
+proportions) whenever it changes; the server then lays the camera, in its corner or full frame,
+and the filmed screen, whole, over those pictures with the recorded sound, straight from the
+bundle. A render takes a fraction of the talk's length, how small depending on how much moves in
+it, since ffmpeg's encoding of the frames takes most of the time. A video inside a slide is
+rendered frame by frame at the time it stood at, and one played with `muted=false` brings its
+sound into the file at its place in the talk. A live page cannot be drawn by the renderer (a
+browser never lets a page copy another page's pixels), so the rendered file shows its place as
+the deck shows it before the page is live; what happened inside it is in the talk only if the
+screen was filmed meanwhile, which a held share does by itself (see
+[Leaving the deck during a recording](#leaving-the-deck-during-a-recording)).
 
 ### The Export dialog for a talk
 
@@ -598,14 +638,25 @@ plays everywhere.
 
 ## Printing to PDF
 
-**Print** in the footer (or P, also ⌘P / Ctrl+P) writes the deck as a PDF file, one page
-per stage: every stop the presentation passes through, in order, as the screen shows it at that
-stop, with the camera where it rests. Returns to a parent slide after its children, which show
-nothing new, and stops the presentation runs straight through (automatic advancement, as before
-a looping movie), seen only as the start of the next, are left out. The dialog offers two choices:
+**Print** in the footer (or P, also ⌘P / Ctrl+P) writes the deck as a PDF file. The number of
+pages follows one rule:
 
-- **Pages**: every step, or each slide once, complete (at its last step), which makes a handout without the
-  intermediate steps. The page counts are shown next to each choice.
+- **Every step** gives one page per stage: every stop the presentation passes through, in order,
+  as the screen shows it at that stop, with the camera where it rests. Returns to a parent slide
+  after its children, which show nothing new, and stops the presentation runs straight through
+  (automatic advancement, as before a looping movie), seen only as the start of the next, are left
+  out.
+- **Each slide once** keeps, of those pages, the last one of each slide: every slide once, as it
+  looks at its last step, in the order the slides are first shown. Anything hidden before a
+  slide's last step is not on its page.
+
+For a parent with one child that has two steps of its own, **Every step** prints four pages: the
+parent, the child as the camera arrives, the child at its first step and at its second; the way
+back to the parent is left out. **Each slide once** prints two: the parent as it last shows before
+the visit, then the child at its second step. The dialog offers two choices:
+
+- **Pages**: every step, or each slide once, as above. The page counts are shown next to each
+  choice.
 - **Sharpness**: the width of each page picture, 1920, 2560 or 3840 pixels; the height follows
   the deck's proportions. A 16:9 deck prints on a 960 × 540 pt page (the size of a widescreen
   slide), so 2560 pixels are about 190 dpi and 3840 about 290 dpi.
@@ -636,6 +687,8 @@ row, *What*, offers this deck as a web page and each recorded talk as a video (s
   PDF's own name (`paper.pdf` becomes `paper.html`, or a folder `paper/`).
 - **Form**: one HTML file, or a folder for a website, both described below.
 - **Leave out the presenter notes**, for a deck handed to the audience (`--without-notes`).
+- **Leave out the recorded talks**, for the folder form only, which otherwise takes along the
+  talks recorded with the deck (`--without-talks`).
 - **Open the list of slides when the deck starts** (`--show-outline`).
 - **Save to**: a place you choose, through the browser's own dialog (Chrome, Edge and the
   desktop app; the first choice where it exists): the file is saved where you say, the folder

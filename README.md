@@ -20,8 +20,8 @@ always sees where a detail belongs in the whole talk.
 - **Share the result.** A deck becomes a PDF, a single HTML file that opens anywhere, a folder for
   a website, or a video of a recorded talk.
 
-Everything runs in the browser or in the desktop app. Nothing else is needed: no LaTeX, no Python,
-no video tools.
+Everything runs in the browser or in the desktop app: no LaTeX, no Python. Only an MP4 video of a
+talk needs the free program ffmpeg; without it, the browser makes a WebM video.
 
 ## See it
 

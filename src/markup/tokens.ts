@@ -264,7 +264,8 @@ function inlineMarkupTokens(source: string, bold = false): CodeToken[] {
       pushToken(out, text.slice(0, paren + 2), 'plain', bold);
       pushToken(out, text.slice(paren + 2, -1), 'string', bold);
       pushToken(out, ')', 'plain', bold);
-    } else if (text.startsWith('{')) {
+    } else if (text.length > 1 && text.startsWith('{')) {
+      // A whole attribute list; a brace alone (the first of `{{name}}`) stays as written.
       pushToken(out, '{', 'attribute', bold);
       for (const token of attributeTokens(text.slice(1, -1))) pushToken(out, token.text, token.cls === 'plain' ? 'attribute' : token.cls, bold);
       pushToken(out, '}', 'attribute', bold);

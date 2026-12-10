@@ -3,24 +3,30 @@ title: Write decks in your editor
 description: Any text editor works with the preview. Ready-made setups for VS Code, Sublime Text, Emacs, Vim and JetBrains IDEs add highlighting and keys to start the preview, to show the slide of the line you are editing, and to export the deck.
 ---
 
-Any text editor can write a deck. Keep the preview open next to it, as in
+Any text editor can write a deck, with no setup at all. Keep the preview open next to it, as in
 [Write your first deck](getting-started.html#write-your-first-deck), and save whenever you want
-to see a change: the preview reloads and stays where it was.
+to see a change: the preview reloads and stays where it was. If that is all you need, you can
+skip the rest of this page.
 
 The `editors/` folder of ZoomDown has ready-made setups for **VS Code, Sublime Text, Emacs,
-Vim/Neovim and JetBrains IDEs**. They need the [zoomdown command](getting-started.html#or-install-the-zoomdown-command).
+Vim/Neovim and JetBrains IDEs**, which add a few conveniences. They need the
+[zoomdown command](getting-started.html#or-install-the-zoomdown-command).
 
 ## What the editor setups add
 
 - **Highlighting.** The parts of a deck that are not plain Markdown stand out: the `:::` lines
   that start and end slides, the `[[…]]` lines, and the settings in braces.
-- **Three keys**, the same in every editor (⌘⌥ instead of Ctrl+Alt on macOS):
+- **Three commands**, on these suggested keys (⌘⌥ instead of Ctrl+Alt on macOS):
 
 | Key | What it does |
 | --- | --- |
 | Ctrl+Alt+B | start the preview of the deck you are editing |
 | Ctrl+Alt+J | show, in the preview, the slide and step of the line under the cursor |
 | Ctrl+Alt+P | export the deck as one HTML file, into a `build/` folder next to it |
+
+  Sublime Text, Emacs and Vim get these keys from their setup, and VS Code from shortcuts you
+  paste. In a JetBrains IDE you choose the keys yourself, and Vim in a terminal has its own keys
+  as well, for terminals that do not pass Ctrl+Alt on: each section below says which.
 
 - **The way back.** In the preview, the **E** key opens the line of the current step in your
   editor, and **⇧⌘ + click** on a word, a formula or a picture (Shift + Ctrl + click on Windows and
@@ -34,7 +40,9 @@ keys work on `.zd` files only, so your other Markdown files keep the editor's us
 1. Copy the folder `editors/vscode/zoomdown-markup/` into `~/.vscode/extensions/` and reload the
    window. `.zd` files now open as Markdown with the deck's highlighting.
 2. Copy `editors/vscode/tasks.json` and `editors/vscode/settings.json` into the `.vscode/` folder
-   of the folder you work in.
+   of the folder you work in. If that folder has these files already, do not replace them: add
+   the entries of ZoomDown's files to the ones there (the tasks into the `tasks` list, the
+   settings into the braces).
 3. Paste the entries of `editors/vscode/keybindings.json` into your own shortcuts (Command Palette
    ▸ "Open Keyboard Shortcuts (JSON)").
 
@@ -94,11 +102,18 @@ that many editors can load.
 
 ## When something does not work
 
-- **The editor says `zoomdown: command not found`**, although a terminal finds it. The editor
-  was started from the Dock or a menu and does not see the same programs as your terminal. Start
-  the editor once from a terminal, or write the full path of the command (`which zoomdown` prints
-  it) in the setup: `zoomdown-command` in Emacs, `g:zoomdown_command` in Vim, the `command`
-  setting in Sublime Text, the task in VS Code or the tool in JetBrains.
+- **The editor says `zoomdown: command not found`**, although a terminal finds it. A program
+  finds commands in the folders listed by its `PATH`, a setting it receives when it starts, and
+  an editor started from the Dock or a menu may receive a shorter one than your terminal. Start
+  the editor once from a terminal, or write the full path of the command in the setup:
+  `zoomdown-command` in Emacs, `g:zoomdown_command` in Vim, the `command` setting in Sublime
+  Text, the task in VS Code or the tool in JetBrains. To find that path, type in a terminal
+
+  ```bash
+  which zoomdown
+  ```
+
+  on macOS and Linux, or `(Get-Command zoomdown).Source` in PowerShell on Windows.
 - **The browser cannot connect.** An earlier preview may still be running on the same port, so
   the new one took the next port: the terminal or the editor's panel prints the address to open.
   Stop the earlier preview to free the port.

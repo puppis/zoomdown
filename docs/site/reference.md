@@ -9,6 +9,10 @@ links to the page with the explanations and examples.
 
 This page is the short reference, one line per construct. The [markup manual](manual-markup.html) lists every attribute with its values, defaults and rules, the [API manual](api.html) every export of the package, and the [index](manual-index.html) both alphabetically; the search box at the top of every page finds any name.
 
+In braces after an element, attributes are separated by spaces: `{#name color=RED step=2}`. In a
+directive, the attributes after its first part may also be separated by commas:
+`[[arrow: #a -> #b, label="x", color=RED]]`.
+
 ## Document structure
 
 [Slides and child slides](slides.html) · [Styles and classes](styles.html) · [Groups](groups.html)
@@ -16,12 +20,12 @@ This page is the short reference, one line per construct. The [markup manual](ma
 | Syntax | Purpose |
 | --- | --- |
 | `::: slide {#id attrs} … :::` | a slide; attrs: `title`, `width`, `height`, `flow-top`, `flow-left`, `start-here`, `only-this`, `transition`, `preview`, `debug` |
-| `[[include: #slide, placement, step, verdict, start-here, only-this, force-return, skip-return, transition, preview, debug]]` | a child slide placed in this one; `subslide: #id` is the same; without a position, right after another include, it goes on its row; `verdict="…"` writes a line under the tile ([Rows and grids of tiles](slides.html#rows-and-grids-of-tiles)) |
+| `[[include: #slide, placement, step, verdict, start-here, only-this, force-return, skip-return, transition, preview, debug]]` | a child slide placed in this one (`[[subslide: …]]` is a former spelling, refused with a message: [Former spellings](manual-markup.html#former-spellings)); without a position, right after another include, it goes on its row; `verdict="…"` writes a line under the tile ([Rows and grids of tiles](slides.html#rows-and-grids-of-tiles)) |
 | `[[include: ClassName, placement, step, …]]` | a code-authored child ([Slides written in TypeScript](code-slides.html)) |
 | `[[pdf: file.pdf #id, placement, step, preview, …]]` | a PDF placed in the slide: its pages as children, cut through one after the other ([Presenting slides you already have](existing-slides.html#put-several-pdfs-together-in-one-talk)) |
 | `[[import: path.zd]]` | splices a Markdown file in, between slides or inside one |
 | `[[name: key=value …]]`, `::: name {…} … :::`, `::: component name {key=default} … :::` | uses a component, markup defined once in a block or in `components/name.zd`, filling its `{{key}}` placeholders, `{{content}}` and slots ([Reusing markup and extending a deck](extending.html#write-a-piece-of-markup-once-components)) |
-| `::: styles … :::` | style definitions, `name: attributes` per line, at the top of the file |
+| `::: styles … :::` | style definitions, `name: attributes` per line; outside the slides, before them or between two of them |
 | `::: notes {step=N} … :::` | the presenter's notes of a slide, or of one step, shown on the companion tablet only ([Presenter notes](slides.html#presenter-notes)) |
 | `::: element {attrs} … :::` | attributes for a table; a formula takes them after its closing `$$`, a listing on its opening fence, any other block at its end |
 | `::: group {#id attrs} … :::` | a group of elements in local coordinates |
@@ -49,7 +53,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `H~2~O`, `x^2^` | a subscript and a superscript of text (no spaces inside but `\ `) |
 | `[label](url)` | a link inside prose |
 | `$…$`, `$$ … $$` | inline math (part of a paragraph), display math |
-| `![alt](path){attrs}` | image, animated image or video (`play=once|loop`, `muted`) |
+| `![alt](path){attrs}` | image, animated image or video (`play=once` or `play=loop`, `muted`) |
 | ```` ```lang {attrs} ```` | code listing |
 | `\| a \| b \|` rows with a `\| --- \| --- \|` delimiter | table (attributes through a `::: element {…}` container) |
 | ```` ```chart {attrs} ```` with rows of `label, v1, v2`, or `src=data.csv` | bar, line or pie chart, or a chart type of the deck's own; rows from the fence or from a CSV or JSON file |
@@ -175,7 +179,7 @@ and rates, unsupported link targets, and missing images.
 - Text is rasterized to canvas textures, redrawn at the screen's resolution whenever the camera
   comes to rest (so it may soften briefly during a zoom); math, SVG and
   shapes stay vector.
-- The dry recording happens at page load; large decks take a few seconds.
-- Group members cannot have their own fragments; `transform` works best between vector content.
+- A deck prepares all its steps when it opens; a large deck takes a few seconds.
+- A member of a group shows only while its group shows, and `focus-only` belongs to the group alone; `transform` works best between vector content.
 - Live pages are not drawn by the pen or spotlight and are absent from exported screenshots.
 - The design mode (dragging elements in the browser) is planned; see the roadmap in the repository.

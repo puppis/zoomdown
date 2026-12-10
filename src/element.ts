@@ -8,15 +8,16 @@
  *
  * `src` is a deck's markup file, `.zd` (or `.md`), its settings in its front matter, or a PDF; without it the deck is the
  * Markdown written inside the element, in a `<script type="text/markdown">` child (verbatim) or as its text.
- * `without` leaves features out, `start` names the first stop, `title` the deck, `outline`
+ * `without` leaves features out (names separated by spaces or commas), `start` names the first
+ * stop (an index from 0, or a slide by its id or name, as `DeckHandle.goTo` takes it), `title` the deck, `outline`
  * opens the outline, `use-location` lets the deck write `#step=` in the page's URL (for a page
  * that is one deck). The element is sized by the page; without a size it is as wide as its
  * container and, once the deck is shown, exactly as tall as the player needs for a stage of
  * the deck's own proportions under its header and footer, so that the slides fill the stage
  * with no room around them (a `height` in the element's style is kept instead). A deck written
- * inside the element, and a PDF, take the page's own colours
- * (the element's background and text colour, so a dark page shows a dark deck, and the deck
- * follows when the colour scheme changes) unless `background` and `foreground` say otherwise;
+ * inside the element, and a PDF, take the page's own colors
+ * (the element's background and text color, so a dark page shows a dark deck, and the deck
+ * follows when the color scheme changes) unless `background` and `foreground` say otherwise;
  * a Markdown file keeps its own.
  */
 export * from './index';
@@ -43,7 +44,7 @@ export function featuresWithout(without: string | null): Partial<Record<Feature,
   return flags;
 }
 
-/** A CSS colour as `#rrggbb`, or null for transparency and anything a canvas cannot parse. */
+/** A CSS color as `#rrggbb`, or null for transparency and anything a canvas cannot parse. */
 function hexColor(value: string): string | null {
   if (typeof document === 'undefined') return null;
   const context = document.createElement('canvas').getContext('2d');
@@ -57,7 +58,7 @@ function hexColor(value: string): string | null {
   return /^#[0-9a-f]{6}$/i.test(context.fillStyle) ? context.fillStyle : null;
 }
 
-/** The colours of the page around `element`: the nearest opaque background behind it and its text colour. */
+/** The colors of the page around `element`: the nearest opaque background behind it and its text color. */
 export function pageColors(element: HTMLElement): { background: string; foreground: string } {
   let background: string | null = null;
   for (let node: HTMLElement | null = element; node && !background; node = node.parentElement) {
@@ -74,7 +75,12 @@ export class ZoomDownElement extends HTMLElement {
   private _onScheme: (() => void) | null = null;
   /** The handle of the mounted deck, once `ready` resolves. */
   handle: DeckHandle | null = null;
-  /** Resolves with the handle when the deck is shown, or null when the element was taken out before. */
+  /**
+   * Resolves with the handle when the deck is shown, or null when it could not be shown (the error
+   * goes to the console) or the element was taken out before. A change of `src` or of another
+   * attribute shows the deck again, with a new `ready`; a `deck` event, its `detail` the handle,
+   * follows each deck shown.
+   */
   ready: Promise<DeckHandle | null> = Promise.resolve(null);
   private _source: string | null = null;
   private _generation = 0;
@@ -128,7 +134,7 @@ export class ZoomDownElement extends HTMLElement {
     fit();
   }
 
-  /** While the deck wears the page's colours, a change of colour scheme mounts it again in the new ones. */
+  /** While the deck wears the page's colors, a change of color scheme mounts it again in the new ones. */
   private _followScheme(on: boolean): void {
     const scheme = ZoomDownElement._scheme;
     if (!scheme) return;

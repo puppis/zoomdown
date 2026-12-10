@@ -298,7 +298,7 @@ export class SkipNextSpec {
   constructor(readonly step: number, readonly line = 1, readonly attributes: Attributes = {}) {}
 }
 
-/** The animation directives: `animate`, `effect`, `transform`, `move_along`. */
+/** The animation directives as the parsed document names them: `animate`, `effect`, `transform`, and `move_along` for `[[move-along: …]]` (the underscore belongs to this value only). */
 export type ActionKind = 'animate' | 'effect' | 'transform' | 'move_along';
 
 /** An animation directive at a numbered step: `[[animate: #id ...]]`, `[[effect: name #id ...]]`, … */
@@ -306,7 +306,7 @@ export class ActionSpec {
   constructor(readonly action: ActionKind, readonly target: string, readonly step: number, readonly attributes: Attributes, readonly line = 1) {}
 }
 
-/** Anything a slide holds: elements, includes, code children, visibility events, actions and the next and skip_next commands. */
+/** Anything a slide holds: elements, includes, code children, visibility events, actions and the `[[next: …]]` and `[[skip-next: …]]` commands. */
 export type SlideItem = ElementSpec | IncludeSpec | CodeSlideSpec | EventSpec | ActionSpec | NextSpec | SkipNextSpec;
 
 /** One change played at a step: a fade, a property animation, an effect, a morph or a path motion. */
@@ -328,7 +328,7 @@ export interface StepChange {
   to?: string;
   /** `transform`: morph a copy of the target, which stays shown (`copy=true`). */
   copy?: boolean;
-  /** `move_along`: the shape to follow and whether to rotate along it. */
+  /** `move_along` (`[[move-along: …]]`): the shape to follow and whether to rotate along it. */
   path?: string;
   rotate?: boolean;
 }
@@ -378,7 +378,6 @@ export class SlideSpec {
 /** Named attribute sets applied through roles (`heading`, `body`, …) and `.class` tokens. */
 export type StyleSheet = Record<string, Attributes>;
 
-/** Validated slide definitions, a root ID, an asset-resolution base URL and the style sheet. */
 /**
  * A parsed document: its slides, the root of the tree they form, or, when several slides are
  * included by none, those top-level slides in document order, which playback visits first to
@@ -586,7 +585,7 @@ export const STROKE_ATTRS = new Set(['stroke_width']);
 export const FILL_ATTRS = new Set(['fill_color', 'fill_opacity']);
 /** Hand-drawn rendering of shapes, connections and attachments: `sketch=true` and its tuning knobs. */
 export const SKETCH_ATTRS = new Set(['sketch', 'roughness', 'bowing', 'fill_style', 'hachure_angle', 'hachure_gap', 'fill_weight', 'seed']);
-/** Values of `fill_style`. */
+/** Values of `fill-style=`. */
 export const FILL_STYLE_NAMES = new Set<string>(FILL_STYLES);
 
 /** The element IDs an attachment decorates (`target` holds them separated by spaces). */

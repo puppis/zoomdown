@@ -11,12 +11,12 @@ change the look of all the footnotes, you change one line.
 
 ## Define a style and use it
 
-```zoomdown
+```zoomdown caption="A sentence and a formula, then two smaller gray footnotes."
 ::: styles
 footnote: font-size=18 color=GRAY
 :::
 
-::: slide {#styled width=16 height=4}
+::: slide {#styled width=16 height=4.5}
 
 The sum of the first n numbers:
 
@@ -42,13 +42,13 @@ them set the same attribute, the last one wins. A class that no style defines is
 A style named after a kind of element applies to every element of that kind, with no class to
 write:
 
-```zoomdown
+```zoomdown caption="A blue heading, then a paragraph and a list item in a smaller size."
 ::: styles
 heading: color=BLUE_E
 body: font-size=22
 :::
 
-::: slide {#roles width=16 height=4}
+::: slide {#roles width=16 height=3.6}
 
 ## Every heading is blue
 
@@ -78,24 +78,50 @@ An element can get the same attribute from several places. The closest one wins:
 
 1. what is written on the element itself;
 2. its classes, and among them the last one written;
-3. the style of its kind (`heading`, `body` and the others);
-4. the settings of the deck, explained on the next page.
+3. the styles of its kind, the more specific first: `h2` before `heading`;
+4. the `font`, `font-size` and `color` of the group it is in, seen on the previous page;
+5. the settings of the deck, explained on the next page.
 
-So `[A remark]{.footnote color=RED}` is red, whatever the `footnote` style says.
+So `[A remark]{.footnote color=RED}` is red, whatever the `footnote` style says. Here the styles of
+a kind and a group set the same attributes:
 
-A style gives an element only the attributes that fit it, and leaves out the others.
+```zoomdown caption="In a group written in green, a large red heading and a small green paragraph."
+::: styles
+heading: color=BLUE font-size=36
+h2: color=RED
+:::
+
+::: slide {#wins width=16 height=2.8}
+
+::: group {color=GREEN font-size=22}
+## A heading of level 2
+
+A paragraph of the group.
+:::
+
+:::
+```
+
+The heading is red: `h2` is more specific than `heading`, so its color wins. Its size, 36, comes
+from the `heading` style, which comes before the group. The paragraph has no style of its kind
+here, so it takes the color and the size of the group.
+
+A style gives an element only the attributes that fit it, and leaves out the others without a
+word. A formula takes no `font`, for instance, so a style `hand: font=Zeyada color=BLUE` makes a
+formula blue and leaves its font alone. Written on the formula itself, `font=Zeyada` is an error,
+and so is a class that no style defines.
 
 ## Styles that place elements
 
 A style can hold any attribute, a place too. With `#LAST`, a caption style hangs each caption
 under the element written just before it:
 
-```zoomdown
+```zoomdown caption="Two formulas side by side, each with a small gray caption under it."
 ::: styles
 caption: below=#LAST font-size=18 color=GRAY
 :::
 
-::: slide {#captions width=16 height=3.5}
+::: slide {#captions width=16 height=2.6}
 
 $$ e^{i\pi} + 1 = 0 $$ {#euler}
 

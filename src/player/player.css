@@ -108,7 +108,6 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 .zd-stage .camera.full { inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; z-index: 4; }
 .zd-stage .camera.screen { object-fit: contain; }
 .zd-stage.camera-on .highlights, .zd-stage.camera-on .whiteboard, .zd-stage.camera-on .links, .zd-stage.camera-on .iframes { visibility: hidden; }
-/* A dot in the top right corner of the stage stands in for the buttons and the header in fullscreen: green while the camera is on, red while the screen is filmed, nothing otherwise. It sits where the system puts its own camera light, so that the two overlap rather than stand side by side. */
 /* During a playback the bar takes the whole footer in place of the controls: nothing else can be used meanwhile. */
 .zd-app footer .playback-bar { display: flex; align-items: center; gap: 10px; width: 100%; font-size: 12px; color: var(--foreground); }
 .zd-app footer .playback-bar[hidden] { display: none; }
@@ -276,6 +275,7 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 .zd-app dialog.settings .close { font-size: 20px; line-height: 1; padding: 2px 8px; }
 /* A dialog's fields: the label on the left; on the right the control, with a hint in plain words under it that follows the choice. */
 .zd-app dialog.settings .field { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 4px 16px; align-items: start; padding: 12px 0; border-top: 1px solid var(--border); }
+.zd-app dialog.settings .field[hidden] { display: none; }
 .zd-app dialog.settings section > .field:first-child { border-top: 0; padding-top: 0; }
 .zd-app dialog.settings .field > .field-label { font-size: 14px; font-weight: 600; padding-top: 6px; }
 .zd-app dialog.settings .field > .field-control { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }

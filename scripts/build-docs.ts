@@ -104,31 +104,56 @@ function liveDeck(info: string, source: string): string {
   if (attrs.outline) element.push('outline');
   if (attrs.height) element.push(`style="height: ${escapeHtml(attrs.height)}; aspect-ratio: auto"`);
   const markup = source.replace(/\n$/, '');
-  const inline = attrs.src ? '' : `<script type="text/markdown">\n${markup.replace(/<\/script/gi, '<\\/script')}\n</script>`;
+  const inline = attrs.src ? '' : `<script type="text/markdown">\n${shapedDeck(markup).replace(/<\/script/gi, '<\\/script')}\n</script>`;
   const showCode = !attrs.src && attrs.code !== 'hidden';
   // The markup follows the deck, folded away on request, never beside it: the deck keeps the whole width.
   const code = showCode ? `<details class="markup"${attrs.code === 'closed' ? '' : ' open'}><summary>The markup</summary><pre><code>${highlight(markup, 'markdown')}</code></pre></details>` : '';
+  // A line under the deck says what it shows, for whoever cannot see the canvas; the deck reads it out as its label.
+  if (attrs.caption) element.push(`aria-label="${escapeHtml(attrs.caption)}"`);
   const caption = attrs.caption ? `<figcaption>${escapeHtml(attrs.caption)}</figcaption>` : '';
-  return `<figure class="live">\n<zoom-down ${element.join(' ')}>${inline}</zoom-down>\n${code}${caption}\n</figure>\n`;
+  return `<figure class="live">\n<zoom-down ${element.join(' ')}>${inline}</zoom-down>\n${caption}${code}\n</figure>\n`;
+}
+
+/**
+ * A deck of a single slide, of a size of its own and without settings, shown in a player of the
+ * slide's shape: a short example then takes a short box rather than a 16:9 one with room around
+ * it. The settings go to the copy the player reads; the markup shown keeps them out.
+ */
+function shapedDeck(markup: string): string {
+  if (/^---\s*$/m.test(markup.split('\n')[0] ?? '') || /\[\[(include|pdf|subslide)\b/.test(markup)) return markup;
+  const slides = [...markup.matchAll(/^\s*:::\s*slide\s*\{([^}]*)\}/gm)];
+  if (slides.length !== 1) return markup;
+  const width = /(?:^|\s)width=([\d.]+)/.exec(slides[0][1])?.[1];
+  const height = /(?:^|\s)height=([\d.]+)/.exec(slides[0][1])?.[1];
+  if (!width || !height || Math.abs(Number(width) / Number(height) - 16 / 9) < 0.01) return markup;
+  return `---\nviewport: ${width}x${height}\n---\n${markup}`;
 }
 
 /** A Markdown renderer with heading anchors (collected into `headings`), admonitions and live decks. */
 function makeMarkdown(headings: Page['headings'], entries: Page['entries'] = []): MarkdownIt {
   const md = new MarkdownIt({ html: true, linkify: false, typographer: false, highlight: (code, lang) => highlight(code, languageFor(lang)) });
+  // Anchors are unique on a page: a heading whose anchor is taken (svgDrawing after SvgDrawing) gets -2, -3, …
+  const used = new Set<string>();
+  const anchorOf = (text: string) => {
+    let id = slug(text);
+    for (let n = 2; used.has(id); n++) id = `${slug(text)}-${n}`;
+    used.add(id);
+    return id;
+  };
   md.renderer.rules.heading_open = (tokens, index) => {
     const token = tokens[index];
     const inline = tokens[index + 1];
     const text = inline.children?.map((child) => child.content).join('') ?? '';
-    const id = slug(text);
+    const id = anchorOf(text);
+    token.meta = { ...(token.meta ?? {}), id };
     if (token.tag === 'h2') headings.push({ id, text });
     if (token.tag === 'h3') entries.push({ id, text });
     return `<${token.tag} id="${id}">`;
   };
   md.renderer.rules.heading_close = (tokens, index) => {
     const token = tokens[index];
-    const inline = tokens[index - 1];
-    const text = inline.children?.map((child) => child.content).join('') ?? '';
-    return token.tag === 'h2' || token.tag === 'h3' ? `<a class="anchor" href="#${slug(text)}" aria-label="Link to this section">#</a></${token.tag}>` : `</${token.tag}>`;
+    const id = (tokens[index - 2]?.meta as { id?: string } | undefined)?.id ?? slug(tokens[index - 1].children?.map((child) => child.content).join('') ?? '');
+    return token.tag === 'h2' || token.tag === 'h3' ? `<a class="anchor" href="#${id}" aria-label="Link to this section">#</a></${token.tag}>` : `</${token.tag}>`;
   };
   // Admonitions: a blockquote starting with **Note**, **Tip** or **Warning**.
   const defaultBlockquote = md.renderer.rules.blockquote_open ?? ((tokens, index, options, _env, self) => self.renderToken(tokens, index, options));
@@ -184,6 +209,24 @@ function indexPage(pages: Map<string, Page>): Page {
       items.push({ text: entry.text, key, href: `${name}.html#${entry.id}`, where });
     }
   }
+  // Every attribute the markup manual's tables name, under each section that lists it.
+  const manual = pages.get('manual-markup');
+  if (manual) {
+    const titles = new Map(manual.entries.map((entry) => [entry.id, entry.text]));
+    const seen = new Set<string>();
+    for (const part of manual.html.split(/(?=<h3 id=")/)) {
+      const id = /^<h3 id="([^"]+)"/.exec(part)?.[1];
+      if (!id) continue;
+      for (const row of part.matchAll(/<tr>\s*<td>(.*?)<\/td>/gs)) {
+        for (const code of row[1].matchAll(/<code>([a-z][a-z0-9-]*)<\/code>/g)) {
+          const name = code[1];
+          if (seen.has(`${name} ${id}`)) continue;
+          seen.add(`${name} ${id}`);
+          items.push({ text: `${name} (${titles.get(id) ?? id})`, key: name, href: `manual-markup.html#${id}`, where: 'attribute' });
+        }
+      }
+    }
+  }
   items.sort((a, b) => a.key.localeCompare(b.key) || a.text.localeCompare(b.text));
   const letters = new Map<string, typeof items>();
   for (const item of items) {
@@ -193,7 +236,7 @@ function indexPage(pages: Map<string, Page>): Page {
   }
   const html = [...letters.entries()].map(([letter, list]) => `<section class="index-letter"><h2 id="letter-${letter === '#' ? 'other' : letter.toLowerCase()}">${letter}</h2><ul>${list.map((item) => `<li><a href="${item.href}">${escapeHtml(item.text)}</a> <span class="index-where">${item.where}</span></li>`).join('')}</ul></section>`).join('\n');
   const headings = [...letters.keys()].map((letter) => ({ id: `letter-${letter === '#' ? 'other' : letter.toLowerCase()}`, text: letter }));
-  return { name: 'manual-index', title: 'Index of constructs', description: 'Every construct and attribute of the markup manual, every tool of the player, every command and every export of the API, alphabetically, with a link to its entry.', html, headings, entries: [], tour: null };
+  return { name: 'manual-index', title: 'Index of constructs', description: 'Every construct of the markup manual and every attribute its tables list, every tool of the player, every command and every export of the API, alphabetically, with a link to its entry. The search box finds any other word.', html, headings, entries: [], tour: null };
 }
 
 /** The search index: every section of every page (an h2 or h3 with the text under it), as the page's script searches it. */
@@ -320,7 +363,7 @@ function layout(page: Page, pages: Map<string, Page>, order: string[]): string {
           return `<li><a href="${name}.html"${current ? ' aria-current="page"' : ''}>${escapeHtml(target.title)}</a>${subsections}</li>`;
         }).join('')}</ul>
       </section>`).join('');
-  const body = page.html.replace('<!-- nav-map -->', navMap(pages));
+  const body = page.html.replace('<!-- nav-map -->', () => navMap(pages));
   const outline = page.headings.length
     ? `<nav class="outline" aria-label="On this page"><h4>On this page</h4><ul>${page.headings.map((h) => `<li><a href="#${h.id}">${escapeHtml(h.text)}</a></li>`).join('')}</ul></nav>`
     : '';
@@ -493,7 +536,7 @@ async function main(): Promise<void> {
     const kind = sources.get(name) as 'md' | 'ipynb';
     let source = await fs.readFile(join(sourceDir, `${name}.${kind}`), 'utf8');
     // The API manual's body comes from the sources.
-    if (name === 'api' && source.includes('<!-- api-reference -->')) source = source.replace('<!-- api-reference -->', apiMarkdown());
+    if (name === 'api' && source.includes('<!-- api-reference -->')) source = source.replace('<!-- api-reference -->', () => apiMarkdown());
     pages.set(name, kind === 'md' ? parsePage(name, source) : parseNotebook(name, source));
   }
   if (order.includes('manual-index')) pages.set('manual-index', indexPage(pages));

@@ -734,7 +734,10 @@ interface AsyncLike {
 export class SlideContext extends LocalScene {
   readonly presenter: Presenter;
 
-  /** The deck's text color, for engine objects created in code (engine text defaults to white). */
+  /**
+   * The deck's text color, to give the text made in code, which manim-web draws white unless told
+   * otherwise; see [The color of text in code](code-slides.html#the-color-of-text-in-code).
+   */
   get foreground(): string {
     return this.presenter.foreground;
   }
@@ -956,7 +959,12 @@ export class SlideContext extends LocalScene {
     return this;
   }
 
-  /** Record a presentation stop. Options configure the following clip. */
+  /**
+   * End a step here: during the talk, the presentation waits at this point for a click. In the
+   * preparation pass this closes the clip recorded since the stop before. `options` apply to the
+   * next clip, the one the next click plays (up to the following stop): `loop` replays it until
+   * the viewer moves on, `autoNext` moves on by itself when it ends, `notes` are its notes.
+   */
   stop(options: StopOptions = {}): this {
     this._requireProgram();
     this.presenter.comeBack(this);
@@ -997,7 +1005,10 @@ export class SlideContext extends LocalScene {
     return this;
   }
 
-  /** Return a visit token for a direct child of the active slide. */
+  /**
+   * A visit of `child`, a direct child of this slide, for a generator `construct` to yield:
+   * `yield ctx.visit(child)` visits the child at that point of the program (see `Slide.construct`).
+   */
   visit(child: Slide): Visit {
     this._requireProgram();
     if (child.parent !== this.slide) throw new Error('visit expects a direct child of the active slide');

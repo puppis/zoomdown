@@ -5,16 +5,30 @@ description: Put elements side by side: two columns of text, a row of elements, 
 
 Elements follow one another from the top, one under the other. To put some of them side by side,
 write them inside a **layout**: a block that opens with `:::` and the kind of layout, such as
-`::: grid`, and closes with `:::`, as a slide does. The layout gives a place to each element it holds: in
-columns, in a row or in a grid.
+`::: grid`, and closes with `:::`, as a slide does. The layout gives a place to each element it
+holds: in columns, in a row or in a grid. There are four layouts, one for each need:
+
+| Layout | Use it for |
+| --- | --- |
+| `::: columns` | blocks you write one by one, each in a column of its own: two lists side by side, a text beside a picture |
+| `::: stack` | elements one after another, the same distance apart, such as a picture, a text and a formula in a row |
+| `::: grid` | a regular arrangement in rows and columns, such as four formulas in two rows of two |
+| `::: multicol` | one sequence, such as a long list, that fills a column and goes on in the next one |
 
 A layout is placed like any element: in the flow, next to another element, or at a point. The
 elements inside take no place of their own, since the layout places them.
 
+A layout is a block inside the block of its slide, and `::: columns` holds blocks too, one for
+each column. Every block closes with a line of exactly as many colons as the line that opened it,
+and the innermost block closes first. Three colons always work, but then all the closing lines
+look the same. So this guide follows one rule: inside a slide, a block that holds other blocks
+opens and closes with four colons, `::::`, and every other block with three. A closing line with
+the wrong number of colons is an error, and the message names the two lines.
+
 ## Two columns of text
 
-```zoomdown
-::: slide {#two-columns width=16 height=4}
+```zoomdown caption="Under the heading, two columns side by side: In theory and In practice, each with a short list."
+::: slide {#two-columns width=16 height=4.5}
 
 ## Theory and practice
 
@@ -40,23 +54,47 @@ elements inside take no place of their own, since the layout places them.
 small slide: its elements follow one another from its top, and its text wraps at its width. The
 columns share the width equally, and their tops are in line.
 
-The block of columns opens and closes with four colons, `::::`. This is not needed, but it shows
-which closing line belongs to which block.
+The slide opens with three colons, the block of columns with four, since it holds the columns,
+and each column with three. They close in the opposite order: each column with `:::`, then the
+columns with `::::`, then the slide with `:::`.
 
 ### Columns of different widths
 
 `width` on a column sets its share of the width. `::: column {width=2fr}` takes two parts where a
-column without a width takes one. A width can also be in units (`width=5`) or a percentage of the
-whole (`width=30%`). `gap` on `::: columns` sets the space between two columns: 0.35 units unless
-it says otherwise.
+column without a width takes one. `gap` on `::: columns` sets the space between two columns: 0.35
+units unless it says otherwise.
+
+```zoomdown caption="Two columns 1.2 units apart: the left one 9 units wide, the right one 4.5."
+::: slide {#parts width=16 height=3}
+
+:::: columns {gap=1.2}
+::: column {width=2fr}
+**Two parts.** This column takes two thirds of what the gap leaves: 9 units, and its text wraps
+there.
+:::
+::: column
+**One part.** This column takes the other third: 4.5 units.
+:::
+::::
+
+:::
+```
+
+The parts share what is left once the gaps are taken. Here the block of columns is as wide as the
+flow, 14.7 units (16 less two margins of 0.65). The gap of 1.2 comes off, and the 13.5 units left
+make three parts of 4.5: two for the first column, one for the second.
+
+A width can also be in units (`width=5`) or a percentage (`width=30%`). A percentage is of the whole
+width of the block of columns, gaps included: here, `width=30%` would be 4.41 units. Columns in
+units or percentages take their width first, and the parts share the rest.
 
 ## A row of elements
 
 A **stack** puts the elements it holds one after another, the same distance apart. With
 `direction=right` they make a row. Without it, a stack goes down.
 
-```zoomdown
-::: slide {#row width=16 height=3}
+```zoomdown caption="A picture of an orbit, a sentence and a formula in one row, 1 unit apart, centered on one line."
+::: slide {#row width=16 height=3.3}
 
 ::: stack {direction=right gap=1 align=center}
 ![An orbit](live/orbit.png){width=2}
@@ -83,7 +121,7 @@ the row. Without it, their tops are in line.
 A **grid** puts the elements it holds in rows and columns. `columns=2` makes two columns: the
 first two elements fill the first row, from left to right, the next two the second row, and so on.
 
-```zoomdown
+```zoomdown caption="Four derivatives in a grid of two rows and two columns."
 ::: slide {#derivatives width=16 height=3}
 
 ::: grid {columns=2}
@@ -127,8 +165,8 @@ a step of their own.
 A **multicol** pours its content into columns, as a newspaper does: when one column is full, the
 text goes on at the top of the next one. You do not choose where each column ends.
 
-```zoomdown
-::: slide {#relations width=16 height=3}
+```zoomdown caption="Six properties of a relation in three columns of two."
+::: slide {#relations width=16 height=3.2}
 
 A relation can be:
 
@@ -145,8 +183,12 @@ A relation can be:
 ```
 
 The six items fill three columns of two. A paragraph or a list item is never split between two
-columns. Without a `height`, the columns come out as even as they can. With `height=2`, each column
-is at most 2 units tall, and what does not fit goes on in the next one.
+columns. Without a `height`, the columns come out as even as they can, as tall as they need.
+
+With `height=2`, each column is at most 2 units tall, and what does not fit goes on in the next
+one. When the columns are full, more columns are added on the right, past the width of the
+multicol and maybe past the edge of the slide: give a larger height, or more columns. An item
+taller than the height gets a column of its own and reaches below the others.
 
 With `::: columns` you decide what goes in each column. With `::: multicol` ZoomDown decides.
 
@@ -160,7 +202,7 @@ and the others take equal parts of the rest. In this row, the picture keeps its 
 two paragraphs wrap at half of what remains each:
 
 ```zoomdown
-::: slide {#shared-stack width=16 height=4}
+::: slide {#shared-stack width=16 height=4.3}
 
 ::: stack {direction=right gap=0.6}
 ![An orbit](live/orbit.png){width=3}

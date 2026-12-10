@@ -18,7 +18,27 @@ double-click, a File menu with recent decks, and nothing else to install.
 
 The very first time it starts, the app offers to copy the **tour deck**, a presentation of
 ZoomDown's features, into a folder of yours, and opens it. **File ▸ Copy the Tour Deck…** does the
-same later. The copy is yours to change and to learn from.
+same later. The copy is a folder `zoomdown-tour` inside the folder you chose, and its deck is the
+file `slides.zd` there: open that file in your editor to change it and to learn from it.
+
+The tour is long. To start a deck of your own instead, make a folder with a file `slides.zd`
+holding one slide, as in [Write your first deck](getting-started.html#write-your-first-deck),
+and open it with File ▸ Open Deck.
+
+## Who can reach the app
+
+The app lets other devices on the same network open the deck it shows, so that a tablet can
+serve as a drawing pad and a companion screen (see Presenting a deck, in the section
+Presenting). This means that someone else on the same network, who knows your computer's address,
+can open the deck in a browser too, as a tablet does: watch it, and save a recorded talk or a
+whiteboard into the deck's folder. They cannot read or change other files. On a network you do
+not trust, start the app with the option `--local`, as in
+[Start the app from a terminal](#start-the-app-from-a-terminal), to keep the deck to this
+computer.
+
+The first time, macOS may ask whether ZoomDown may accept incoming connections: answer Allow, or
+the tablet cannot reach the app. The app uses port 8765 when it is free, and its Help menu shows
+its address.
 
 ## Edit while the app shows the deck
 
@@ -77,7 +97,9 @@ In the macOS line, `--editor code` makes the E key open lines in Visual Studio C
 [command line manual](manual-command.html#zoomdown-serve-the-preview).
 
 There is one difference with `zoomdown serve`: the app can be reached from other devices on the
-same network from the start. This lets a tablet serve as a drawing pad, as explained in Presenting
-a deck. The option `--local` keeps the app to this computer. The first time, macOS may ask whether
-ZoomDown may accept incoming connections: answer Allow, or the tablet cannot reach the app. The
-app uses port 8765 when it is free, and its Help menu shows its address.
+same network, as [Who can reach the app](#who-can-reach-the-app) explains, while `zoomdown serve`
+needs `--host` for that. `--local` after the deck keeps the app to this computer:
+
+```bash
+/Applications/ZoomDown.app/Contents/MacOS/ZoomDown path/to/slides.zd --local
+```

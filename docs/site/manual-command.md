@@ -18,10 +18,20 @@ zoomdown migrate <file>... [--from VERSION] [--no-check]
 
 ## Installing the command
 
-The command comes with the sources of ZoomDown. It needs Node.js 20.19 or newer, or 22.12 or
-newer (odd-numbered releases such as 21.x fail inside the build with `crypto.hash is not a
-function`), and a browser with WebGL 2 to show decks. Nothing else: no Python, no LaTeX, no video
-tools.
+The command comes with the sources of ZoomDown. It needs Git, npm, and Node.js 22.12 or any
+later release; 20.19 or a later 20 also works. Node 21, and any release older than 20.19, fail
+inside the build with `crypto.hash is not a function`. The current LTS release of Node.js is the
+simplest choice. Showing a deck needs a browser with WebGL 2. Nothing else is needed to write,
+present and export decks: no Python, no LaTeX. Rendering a recorded talk as an MP4 video uses
+[ffmpeg](https://ffmpeg.org) when it is installed; without it the browser makes a WebM video.
+
+One set of checks, before and after installing:
+
+```bash
+git --version          # any version
+node --version         # v22.12 or later, or v20.19 or a later v20
+npm --version          # comes with Node.js
+```
 
 ```bash
 git clone https://github.com/puppis/zoomdown.git ZoomDown
@@ -30,11 +40,18 @@ npm install        # the dependencies, and this documentation into docs/html/
 npm link           # the zoomdown command, from any folder
 ```
 
+```bash
+zoomdown --help        # lists the commands: the command is found
+```
+
 `npm link` puts a `zoomdown` command on your path that runs the checkout as it is, so `git pull`
 updates it; `npm unlink -g zoomdown` removes it. Without it, `node bin/zoomdown.mjs` from the
-checkout does the same. If a shell or an editor answers `command not found`, npm's global `bin`
-folder (`npm prefix -g` prints its parent) is not on that program's `PATH`; the
-[editor setups](editors.html) find the command on their own.
+checkout does the same. If `zoomdown --help` answers `command not found` in a terminal, npm's
+global `bin` folder is not on the terminal's `PATH`: `npm prefix -g` prints the folder that holds
+it (its `bin` subfolder on macOS and Linux, the folder itself on Windows), which your shell's
+configuration should add to `PATH`. An editor started from the Dock or a menu may not see the
+command although a terminal does: [When something does not work](editors.html#when-something-does-not-work)
+says how to give it the command's full path.
 
 ## What a deck can be
 
@@ -112,18 +129,27 @@ as key bindings stay with the viewer's browser.
 
 | Option | Effect |
 | --- | --- |
-| `-o <folder>` | the output folder (required); it is created, and files already there are kept |
+| `-o <folder>` | the output folder (required); it is created if needed, and nothing in it is deleted (see below) |
 | `--one-file` | write one self-contained `offline.html` instead of a folder |
 | `--show-outline` | open the slide outline when the deck starts |
 | `--without-notes` | leave the presenter's `::: notes` out, for a deck handed to the audience |
+| `--without-talks` | leave the recorded talks out of a folder; a single file never holds them |
 | `--scene Name` | for a deck written in code, a named export instead of the default one |
 
 The frames and dots of slides marked `debug` stay out of every export.
 
+**What `-o` overwrites.** A build writes its files over those of the same name and deletes
+nothing. `--one-file` writes `offline.html` alone. A folder export writes `index.html`, the
+player's pieces in `assets/` and the deck's files in `deck/`; the player's pieces have names that
+change with each release, and a file removed from the deck stays in `deck/`, so an earlier export
+into the same folder leaves files behind that nothing uses. Export into an empty folder, or
+delete the old one first, before publishing it.
+
 ### One self-contained file
 
 With `--one-file`, the folder gets `offline.html`: the player, the bundled fonts, the deck and
-every file it uses (images, animated images, videos, embedded pages) in a single HTML file. It
+every file the deck names (images, animated images, videos, embedded pages) in a single HTML file;
+files that code loads by itself while it runs are not collected, as the list below says. It
 opens with a double-click and runs from disk, from an e-mail attachment or from any web server.
 The tour linked from this documentation is such a file.
 
@@ -187,10 +213,17 @@ it runs and which folders it serves, and the jump goes to the preview of the fil
 every running preview when none matches, since a file may be imported from elsewhere). A jump
 sent while the preview reloads is picked up when the page is back.
 
-When a jump does nothing, run it in a terminal: it says whether it found a preview. "No preview
-is running" means the deck is served by an older `zoomdown` (a preview started before an update
-keeps running the old code until it is restarted) or by one that does not serve the file's
-folder; "unknown command" means the `zoomdown` the editor runs is outdated.
+When a jump does nothing, check in this order:
+
+1. **A preview shows the deck.** Start one with `zoomdown serve` or the desktop app, and open the
+   deck in it.
+2. **The file is saved.** The preview knows the deck as it was last saved, so the line must be in
+   the saved file.
+3. **The preview serves the file's folder.** Run the jump in a terminal: it says whether it found
+   a preview. "No preview is running" means that no preview serves this file's folder, or that
+   the preview runs an older `zoomdown`.
+4. **The versions match.** A preview started before an update keeps running the old code until it
+   is restarted; "unknown command" means the `zoomdown` the editor runs is outdated.
 
 An editor that can send an HTTP request needs no command: `POST /__zoomdown/sync/jump` on the
 preview's address with a JSON body `{"file": "/absolute/path.zd", "line": 42}` (or the same as
@@ -224,12 +257,23 @@ command rewrites it:
 zoomdown migrate talk/slides.zd talk/parts/*.zd ../course.yaml --from 0.8.22
 ```
 
-It rewrites a deck with its parts and the settings file it extends, reads every deck before and
-after, and writes nothing unless each one makes the same document. `--from` names the release the
-deck was written for, so that what changed meaning since is rewritten too: since 0.9.0,
-coordinates start at the slide's top-left corner with `y` downward, and the points a graph's or a
-timeline's lines give are in its own frame. Run it once on a deck: it cannot tell a deck it
-already rewrote. `--no-check` writes the rewritten files without comparing them.
+Two things to know before running it:
+
+- **It edits the files in place.** Try it on a copy first (copy the deck's folder), or commit the
+  deck to Git, so that you can compare and go back.
+- **Run it once on a deck.** It cannot tell a deck it already rewrote from one it did not, and
+  with `--from` a second run would move the coordinates again.
+
+Name every file that belongs to the deck: the deck, the parts it imports (`[[import: …]]`), the
+components it uses from `components/`, and the settings file it extends (`extends:`). Migrate the
+decks that share a part or a settings file in one command, naming the shared file once: a second
+run with `--from` would rewrite it again.
+
+It reads every deck before and after, and writes nothing unless each one makes the same document.
+`--from` names the release the deck was written for, so that what changed meaning since is
+rewritten too: since 0.9.0, coordinates start at the slide's top-left corner with `y` downward, and
+the points a graph's or a timeline's lines give are in its own frame. `--no-check` writes the
+rewritten files without comparing them.
 
 ## Editor setups copied from an earlier version
 

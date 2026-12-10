@@ -9,7 +9,7 @@ A diagram drawn by hand looks informal, like a sketch on a whiteboard. In ZoomDo
 drawn that way: `sketch=true` gives it a slightly wobbly outline, and fills it with hatching
 instead of a flat color.
 
-```zoomdown
+```zoomdown caption="A rectangle and a circle drawn exactly, each followed by the same shape drawn by hand."
 ::: slide {#crisp-and-sketched width=16 height=3.3}
 ::: grid {columns=4 justify=center align=center}
 [[rectangle: width=2.6 height=1.6 color=BLUE fill-opacity=0.4]]
@@ -27,15 +27,35 @@ exact one.
 ## What can be drawn by hand
 
 `sketch=true` works on shapes, icons, arrows and lines, braces, boxes and blobs, and on tables and
-charts too. The drawing is made by the [Rough.js](https://roughjs.com/) library.
+charts too. The drawing is made by the [Rough.js](https://roughjs.com/) library. Only the lines
+and the fills are drawn by hand. The text stays as it is: the label of a shape, the cells of a
+table, the numbers and names around a chart.
 
-```zoomdown
-::: slide {#sketched-parts width=16 height=3}
-[[icon: database #db size=1.4 sketch=true]]
-[[rectangle: #app right-of=#db buff=6 width=3 height=1.4 label="app" sketch=true]]
-[[arrow: #app -> #db, sketch=true]]
-:::
+````zoomdown caption="The same chart twice: drawn exactly on the left, by hand on the right. The numbers and the months are the same text in both."
+::: slide {#sketched-chart width=16 height=4.4}
+::: grid {columns=2 justify=center align=center}
+```chart {width=5 height=2.4}
+Month, Visits
+Jan, 12
+Feb, 18
+Mar, 15
 ```
+
+```chart {width=5 height=2.4 sketch=true}
+Month, Visits
+Jan, 12
+Feb, 18
+Mar, 15
+```
+:::
+:::
+````
+
+On the chart, `sketch=true` goes with the other options of the fence. On a table, it goes on the
+`::: element` block around the table, seen in
+[Tables and charts](tables-charts.html#change-the-lines-and-shading-of-a-table): the lines between
+the cells are then drawn by hand. Bars, slices and the shading of a table keep a solid fill unless
+`fill-style`, below, asks for another.
 
 ## Hatched and solid fills
 
@@ -94,25 +114,47 @@ or the label of a shape, an arrow or a brace. Handwriting looks small, so give i
 
 ## A whole deck by hand
 
-A style turns every element of a kind into a sketch at once. The style `shape` reaches every shape
-and icon, `connection` every arrow and line, and `attachment` every brace, box and blob. One
-element can still opt out with `sketch=false`.
+A style turns every element of a kind into a sketch at once. Five styles together reach
+everything that can be drawn by hand:
 
-```zoomdown
+| Style | Reaches |
+| --- | --- |
+| `shape` | every shape and every icon |
+| `connection` | every arrow and line |
+| `attachment` | every brace, box and blob |
+| `table` | every table |
+| `chart` | every chart |
+
+So these lines at the top of a deck draw all of it by hand:
+
+```markdown
+::: styles
+shape: sketch=true
+connection: sketch=true
+attachment: sketch=true
+table: sketch=true
+chart: sketch=true
+:::
+```
+
+One element can still opt out with `sketch=false`. Here the deck uses the first two styles only:
+
+```zoomdown caption="A database, a box and a circle joined by arrows, all drawn by hand except the circle, which opts out."
 ::: styles
 shape: sketch=true
 connection: sketch=true
 :::
 
 ::: slide {#whole-deck width=16 height=3}
-[[circle: #a radius=0.7 label="A"]]
-[[circle: #b right-of=#a buff=6 radius=0.7 label="B" sketch=false]]
-[[arrow: #a -> #b, label="by hand"]]
+[[icon: database #db size=1.4]]
+[[rectangle: #app right-of=#db buff=4 width=3 height=1.4 label="app"]]
+[[circle: #log right-of=#app buff=3 radius=0.7 label="log" sketch=false]]
+[[arrow: #app -> #db, label="reads"]]
+[[arrow: #app -> #log, label="writes"]]
 :::
 ```
 
-The circle B is exact, and the rest of the slide is drawn by hand. The styles `table` and `chart`
-do the same for tables and charts.
+The icon, the rectangle and the arrows are drawn by hand, and the circle `log` is exact.
 
 A hand-drawn shape takes no gradient. All the attributes of the hand-drawn style are in the markup
 manual: [Hand-drawn rendering](manual-markup.html#hand-drawn-rendering-sketch).

@@ -16,10 +16,12 @@ on an include changes that order, is explained in
 
 ## Show an element on a click
 
-`step=1` on an element makes it wait for the first click on its slide, `step=2` for the second
-click, and so on. An element without `step` is there as soon as the slide appears.
+`step=` on an element makes it wait for a click on its slide. The numbers give the order of the
+clicks: the smallest number comes at the first click, the next one at the second click, and so
+on. In the slide below, `step=1` comes at the first click, `step=2` at the second and `step=3` at
+the third. An element without `step` is there as soon as the slide appears.
 
-```zoomdown
+```zoomdown caption="A title, then one item of the list at each click."
 ::: slide {#tea}
 ## How to make tea
 
@@ -33,8 +35,9 @@ Click the example, then press → three times: the list grows by one item at eac
 
 - The numbers count the steps of one slide. Every slide starts again from 1.
 - Elements with the same number appear together, at the same click.
-- The numbers do not have to follow one another. A slide with `step=1` and `step=5` has two
-  clicks, not five.
+- Only the order of the numbers matters, not their size. A slide with `step=1` and `step=5` has
+  two clicks, not five, and the element with `step=5` appears at the second one. Gaps leave room
+  for a step added later.
 - An element that waits for its click already has its place on the slide. The elements around it
   do not move when it appears.
 
@@ -47,12 +50,27 @@ Elements are drawn in the order they are written, whatever their step: an elemen
 lies on top of one written earlier, even if it appears first. To put a colored box behind a text,
 write the box before the text.
 
+### Step numbers, clicks and the counter of the player
+
+Three numbers are easy to mix up:
+
+| What | Counts | In a slide with `step=1` and `step=5` |
+| --- | --- | --- |
+| the number you write, `step=5` | nothing: it only sets the order | 1 and 5 |
+| the clicks of a slide | the different numbers of the slide | 2 clicks |
+| the counter at the bottom of the player | every step of the whole deck | goes on from the slides before |
+
+The counter, next to the arrows at the bottom of the player, numbers the steps of the whole deck,
+one after another: the start of each slide, every click, and every zoom into a child slide and back
+out. In the tea example, which is a deck of one slide, it reads 1 / 4 before the first click and
+4 / 4 after the third. In a longer deck, the third click of a slide may be step 12 of 40.
+
 ## Hide an element on a click
 
-`hide=2` makes an element disappear at the second click. An element can have both: `step=1
-hide=3` shows it at the first click and hides it at the third.
+`hide=2` makes an element disappear at step 2, in the order of the numbers as for `step`. An
+element can have both: `step=1 hide=3` shows it at step 1 and hides it at step 3.
 
-```zoomdown
+```zoomdown caption="The first click shows a guess, the second replaces it with the answer."
 ::: slide {#prime}
 ## Is 91 a prime number?
 
@@ -111,31 +129,41 @@ formulas and shapes, which are made of lines.
 
 <a class="try" href="tour.html#slide=anchors">Open in the tour ↗</a>
 
-A fade takes about a third of a second. `run-time=2` makes it last 2 seconds instead, and
-`lag=1` makes it wait one second before it starts. Both count from the click, so one click can
-bring in several elements one after another:
+A fade takes about a third of a second (0.35 seconds). `run-time=2` makes it last 2 seconds
+instead, and `lag=1` makes it wait one second before it starts. A delay always counts from the
+click, not from the end of the entrance before it. So one click can bring in several elements one
+after another, if each waits long enough for the one before to finish:
 
-```zoomdown
+```zoomdown caption="One click: the first line fades in at once, the second one second later, the third two seconds later and slowly."
 ::: slide {#timing}
 ## One click, three entrances
 
 This line comes at once. {step=1}
 
-This one takes two seconds. {step=1 run-time=2}
+This one starts one second after the click. {step=1 lag=1}
 
-This one waits a second. {step=1 lag=1}
+This one starts two seconds after the click and takes two seconds. {step=1 lag=2 run-time=2}
 :::
 ```
 
-The three lines belong to the same click. To change the length of every fade of a deck, set
-`animation-time` under `layout:` in the deck settings, in seconds.
+The three lines belong to the same click. Counted from that click, their fades run:
+
+| Line | Starts | Ends |
+| --- | --- | --- |
+| the first | at once | after 0.35 seconds |
+| the second, `lag=1` | after 1 second | after 1.35 seconds |
+| the third, `lag=2 run-time=2` | after 2 seconds | after 4 seconds |
+
+With `lag=1` on the third line too, it would start with the second one, and the two would fade in
+together. To change the length of every fade of a deck, set `animation-time` under `layout:` in
+the deck settings, in seconds.
 
 ## Go on to the next step without a click
 
 `[[next: step=N]]` makes the slide go on to the following step by itself, as soon as step N has
 played. With one click, the slide below plays three steps in a row:
 
-```zoomdown
+```zoomdown caption="One click plays Ready, Steady and Go, one after another."
 ::: slide {#countdown}
 ## Ready?
 
@@ -156,10 +184,10 @@ click. When step N also visits a child slide, the slide goes on after the visit.
 ## Leave a step out
 
 `[[skip-next: step=N]]` leaves out what would come after step N: the next step, the next visit of
-a child slide, or the zoom back to the parent. What is left out never plays. This keeps a step in
-the file while the talk does without it, for a shorter version of the talk for example:
+a child slide, or the zoom back to the parent. This keeps a step in the file while the talk does
+without it, for a shorter version of the talk for example:
 
-```zoomdown
+```zoomdown caption="Two clicks: the first result, then the last one. The detail in between never appears."
 ::: slide {#short}
 ## Three results
 
@@ -173,10 +201,19 @@ The last result {step=3}
 :::
 ```
 
-The second click shows the last result, and the detail never appears. On the last step of a child
+The second click shows the last result, and the detail never appears.
+
+What is left out never happens at all, not only its animation. Whatever the skipped step would
+change stays as the step before left it: an element it would show stays hidden, an element it would
+hide stays on the slide, and an element it would move, with the animations of the next page, stays
+where it is. The steps after it play as written, starting from that state.
+
+A skipped visit leaves out the child slide and every slide inside it. On the last step of a child
 slide, `skip-next` leaves out the zoom back to the parent: the talk goes on from inside the child,
 as with `skip-return` on its include, seen in
-[Slides and child slides](slides.html#go-straight-on-or-zoom-back-out-after-a-child).
+[Slides and child slides](slides.html#go-straight-on-or-zoom-back-out-after-a-child). The exact
+rules are in the markup manual, under [`[[next]]` and
+`[[skip-next]]`](manual-markup.html#next-and-skip-next).
 
 ## Number the clicks by the order of the text
 
@@ -210,7 +247,7 @@ click, and the last line at the second. To add a click in the middle of a slide,
 | --- | --- |
 | no `step` | appears together with the element before it; at the top of a slide, from the start |
 | `step=+` | appears one click after the element before it |
-| `step=3` | appears at click 3, and so do the elements after it that have no step |
+| `step=3` | appears with the step numbered 3, and so do the elements after it that have no step |
 | `hide=+` | disappears one click after it appeared |
 
 An include without `step` is visited one click after the element before it.
@@ -247,7 +284,7 @@ An element with `focus-only` is seen only while its slide fills the screen. It f
 camera arrives on the slide and fades out when the camera leaves, to the parent or into a child.
 In the parent's view, the tile shows the slide without it:
 
-```zoomdown
+```zoomdown caption="The tile shows the first line only; once the camera zooms in, the teal line fades in."
 ::: slide {#overview}
 ## Overview
 

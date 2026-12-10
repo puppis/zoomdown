@@ -104,7 +104,7 @@ describe('the export of a deck as a web page, from the player', () => {
     const status = await finished(id);
     expect(status.status).toBe('done');
     expect(status.files).toEqual([{ path: 'assets/player.js', size: 14 }, { path: 'index.html', size: 19 }]);
-    expect(builds[0]).toMatchObject({ oneFile: false, withoutNotes: true, showOutline: true, scene: 'Main' });
+    expect(builds[0]).toMatchObject({ oneFile: false, withoutNotes: true, withoutTalks: false, showOutline: true, scene: 'Main' });
     expect(String(builds[0].positional)).toMatch(/talk[\\/]slides\.zd$/);
     const file = await call('GET', { id, file: 'assets/player.js' });
     expect(file.body().toString()).toBe('console.log(1)');

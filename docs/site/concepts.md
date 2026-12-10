@@ -22,9 +22,11 @@ needed: no slide editor, no drawing program.
 ## Every slide has a size in units
 
 Each slide is a drawing area, its **canvas**, 16 **units** wide and 9 high: the shape of a wide
-screen. Sizes and distances on a slide are measured in these units, not in pixels or centimeters.
-The player scales the slide to the window, so the slide looks the same on a laptop and on a
-projector.
+screen. Sizes and distances on a slide are measured in these units, not in pixels or centimeters:
+a picture 8 units wide fills half the width of the slide, whatever the screen. The player scales
+the slide to fit its window, so the slide looks the same on a laptop and on a projector.
+[The size and shape of the slides](configuration.html#the-size-and-shape-of-the-slides) explains
+how a deck changes the shape of that window, for a projector that is not wide.
 
 A slide can be given another size: `::: slide {#map width=32}` is twice as wide, 32 units, and
 twice as high, 18 units, since it keeps the proportions. A larger slide holds more, at a smaller
@@ -49,15 +51,16 @@ of a document. The presentation simply cuts from one to the next.
 
 This is what makes ZoomDown different. A slide can show another slide inside it, as a small
 picture. The inner slide is a **child slide**, the outer one its **parent**, and the rectangle
-where the child appears is its **tile**. The line `[[include: #name]]` puts the slide called
-`name` inside the slide where the line is written:
+where the child appears is its **tile**. The line `[[include: #name preview]]` puts the slide
+whose ID is `name` inside the slide where the line is written, and `preview` shows it there from
+the start:
 
 ```zoomdown
 ::: slide {#plan}
 # The plan of the talk
 
-[[include: #problem]]
-[[include: #solution]]
+[[include: #problem preview]]
+[[include: #solution preview]]
 :::
 
 ::: slide {#problem}
@@ -73,26 +76,50 @@ How to compute it.
 :::
 ```
 
-Press → in the example. The camera zooms into the first tile until the child slide fills the
-screen. The next press goes to the second child, and the one after zooms back out to the parent.
-Through the whole talk, the parent shows where each part belongs.
+Press → in the example, three times: Plan → Problem → Solution → Plan. The camera zooms into the
+first tile until the child slide fills the screen. The next press goes to the second child, and
+the one after zooms back out to the parent. Through the whole talk, the parent shows where each
+part belongs.
 
 ## The order in which child slides are visited
 
-Zooming into a child slide, showing it, and zooming back out is a **visit**. The rule is simple:
+Zooming into a child slide and showing it is a **visit**. The rule is simple:
 
 1. The parent is shown first.
 2. Its children are visited one after another, in the order the `[[include]]` lines are written.
+   From one child the camera goes straight on to the next, when nothing happens on the parent in
+   between.
 3. After the last child, the camera zooms back out to the parent.
 
 A child slide can have children of its own: the presentation goes into them in the same way,
 before it moves on. A talk therefore has the shape of a table of contents: the first slide gives
 the overview, its children are the chapters, their children the sections.
 
-A child slide shows up in its tile at its first visit, and then stays there, so that the parent
-fills up with what has been seen. In the example above the tiles are empty until then, which is
-the usual choice for a talk. The word `preview`, as in `[[include: #problem preview]]`, shows a
-child slide from the start.
+Without `preview`, a child slide shows up in its tile only at its first visit, and then stays
+there, so that the parent fills up with what has been seen. Its tile is empty until then, which
+is the usual choice for a talk that keeps its parts as a surprise. Here the second part is
+revealed when it is visited:
+
+```zoomdown
+::: slide {#plan}
+# The plan of the talk
+
+[[include: #problem preview]]
+[[include: #solution]]
+:::
+
+::: slide {#problem}
+# The problem
+
+What we want to compute.
+:::
+
+::: slide {#solution}
+# The solution
+
+How to compute it.
+:::
+```
 
 ## Each click shows one more thing
 

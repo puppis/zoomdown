@@ -1,26 +1,33 @@
 ---
 title: Formulas
-description: Formulas inside a sentence and on a line of their own, written in LaTeX, with colors, sizes and commands of your own.
+description: Formulas inside a sentence and on a line of their own, written in TeX as in LaTeX, with colors, sizes and commands of your own.
 ---
 
 <a class="try" href="tour.html#slide=math">Open in the tour ↗</a>
 
-Formulas are written in LaTeX, between dollar signs, as in a LaTeX document. ZoomDown typesets
-them with MathJax and draws them as shapes, so they stay sharp at any zoom.
+Formulas are written in TeX, the language of formulas in LaTeX, between dollar signs.
+ZoomDown typesets them with MathJax and draws them as shapes, so they stay sharp at any zoom.
+
+A formula is not a LaTeX document: it has no preamble and no `\usepackage`. It may use the
+commands and environments of LaTeX's math mode and of the `amsmath` package, which MathJax's
+base and `ams` packages provide. [MathJax's list of commands](https://docs.mathjax.org/en/latest/input/tex/macros/index.html)
+names the package of each one: the commands of other packages, such as `\cancel`, are not
+available.
 
 ## A formula inside a sentence or on its own line
 
-`$…$` puts a formula inside a sentence. `$$…$$` puts it on a line of its own:
+`$…$` puts a formula inside a sentence. `$$…$$` puts it on a line of its own. Here is the same
+formula both ways:
 
-```zoomdown
+```zoomdown caption="Euler's identity inside a sentence, then on a line of its own"
 ::: slide {#formulas}
 ## Two kinds of formulas
 
-Inside a sentence: $\int_0^1 x^2\,dx = \tfrac13$, on the line of the text.
+Inside a sentence, $e^{i\pi} + 1 = 0$ sits on the line of the text.
 
-$$ \sum_{k=0}^{n} \binom{n}{k} = 2^n $$
+On a line of its own:
 
-A formula on its own line is an element, like a paragraph.
+$$ e^{i\pi} + 1 = 0 $$
 :::
 ```
 
@@ -49,29 +56,30 @@ The environments of LaTeX's `amsmath` package, such as `aligned` and `cases`, ar
 `color` on a formula colors all of it. Inside the formula, `\textcolor{name}{…}` and
 `{\color{name} …}` color a part:
 
-```zoomdown
+```zoomdown caption="A formula all in blue, then the same formula with a in red and b squared in blue"
 ::: slide {#math-colors}
 ## Colors
 
-$$ a^2 + b^2 = c^2 $$ {color=TEAL}
+$$ a^2 + b^2 = c^2 $$ {color=BLUE_E font-size=56}
 
-$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
+$$ \textcolor{BrickRed}{a}^2 + {\color{RoyalBlue} b^2} = c^2 $$ {font-size=56}
 :::
 ```
 
-Inside a formula, the color names are those of LaTeX's `dvipsnames` (`Orange`, `Cerulean`,
+Inside a formula, the color names are those of LaTeX's `dvipsnames` (`BrickRed`, `RoyalBlue`,
 `OliveGreen`, …) and the color names of web pages.
 
 ## The size of a formula
 
 A formula has the size of the text it sits in: `$x$` in a paragraph of 28 points is as large as
-the letters around it. `font-size` gives a formula on its own line a size of its own. A formula
+the letters around it. `font-size` gives a formula on its own line a size of its own, as
+`font-size=56` does in the example above. A formula
 wider than the slide shrinks to fit, and `width=6` keeps it at most 6 units wide.
 
 ## Commands of your own
 
-A deck can define LaTeX commands for all its formulas. They go in the deck settings, the block
-between two `---` lines at the very top of the deck file, under `macros`:
+A deck can define commands of its own for all its formulas. They go in the deck settings, the
+block between two `---` lines at the very top of the deck file, under `macros`:
 
 ```markdown
 ---
@@ -91,8 +99,13 @@ for, with `#1`, `#2`, … for the arguments, and how many arguments it takes. Th
 the backslashes as they are written. `\newcommand` inside a formula works too, but only in that
 formula.
 
-A formula that LaTeX cannot read, for instance one with an unknown command, is an error: the
-preview shows its line and the reason.
+This is also where the commands of an existing LaTeX preamble go. `\newcommand{\R}{\mathbb{R}}`
+becomes `R: '\mathbb{R}'`, and `\DeclareMathOperator{\rank}{rank}` becomes
+`rank: '\operatorname{rank}'`. A command that needs a package MathJax lacks must be rewritten
+with commands it has.
+
+A formula that MathJax cannot read is an error. The preview shows its line and MathJax's own
+message, such as `Undefined control sequence \cancel` for a command it does not know.
 
 All the options: [Display math](manual-markup.html#display-math),
 [Inline markup](manual-markup.html#inline-markup) and the `macros` setting under

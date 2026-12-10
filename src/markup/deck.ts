@@ -32,7 +32,11 @@ export interface MarkupDeckOptions {
   url?: string;
   /** Base URL for images when `source` is given directly. */
   basePath?: string;
-  /** Explicit root slide ID; inferred when omitted. */
+  /**
+   * The id of the deck's one top-level slide, the slide no other includes, checked against the
+   * document: naming another slide, or a deck with several top-level slides, is an error. Omitted
+   * (the usual case), the top-level slides are found from the includes; see `MarkupParser.parse`.
+   */
   root?: string;
   title?: string;
   layout?: LayoutConfig | LayoutConfigOptions;
@@ -40,7 +44,7 @@ export interface MarkupDeckOptions {
   background?: string;
   viewport?: ViewportSize;
   showOutline?: boolean;
-  /** Slide classes available to `[[subslide: Name]]` directives. */
+  /** Slide classes written in code, by class name, for `[[include: Name]]` (the name without `#`); `classes:` in the deck settings names the module. */
   classes?: SlideNamespace;
   /** @deprecated Use `classes`. */
   imports?: SlideNamespace;
@@ -55,7 +59,10 @@ export interface MarkupDeckOptions {
   colors?: Record<string, string>;
   /** Preloaded assets (path relative to the markup file → URL or data URI) for single-file bundles. */
   assets?: Record<string, string>;
-  /** Named styles: attribute strings (`"font_size=18 color=GRAY"`) or objects, applied by role or `.class`. */
+  /**
+   * Named styles, applied by role or `.class`: attribute strings written as in a deck
+   * (`"font-size=18 color=GRAY"`), or objects with the same hyphenated keys (`{ 'font-size': 18 }`).
+   */
   styles?: Record<string, string | Record<string, unknown>>;
   /**
    * Folders searched, after the document's own, for the files it names: imported Markdown,
@@ -78,13 +85,13 @@ export interface MarkupDeckOptions {
   charts?: string[];
   /** Folders with language profiles (`lang.json`) for listings; `languages/` next to the document is searched anyway. */
   languages?: string[];
-  /** Folders with code themes (`name.json`) for `layout.codeTheme`; `code-themes/` next to the document is searched anyway. */
+  /** Folders with code themes (`name.json`) for `code-theme:` under `layout:` (`layout.codeTheme` in code); `code-themes/` next to the document is searched anyway. */
   codeThemes?: string[];
   /** Folders with themes, style sheets as `name.zd` or `name.md` (`::: styles` blocks); `themes/` next to the document is searched anyway. */
   themes?: string[];
   /** The theme(s) to apply, by name, before the deck's own `styles`. */
   theme?: string | string[];
-  /** Folders with slide classes, `Name.js`/`.ts` exporting the class, for `[[subslide: Name]]`; `slides/` next to the document is searched anyway. */
+  /** Folders with slide classes, `Name.js`/`.ts` exporting the class, for `[[include: Name]]`; `slides/` next to the document is searched anyway. */
   slides?: string[];
   /** Folders with directive modules for `[[name: …]]` the dialect does not know; `directives/` next to the document is searched anyway. */
   directives?: string[];

@@ -42,7 +42,7 @@ import {
   LatexError, applyLatexColors, compileMacros, edgeSpaces, emptyEdgeGroups, expandMacros, latexErrorOf, plainMacros, preprocessLatex, ruleGlyphs, type Macro, type MacroDefinition, type RuledGlyph,
 } from './latex';
 
-/** Formula pixel size per prose point, so that `font_size` means the same for both. */
+/** Formula pixel size per prose point, so that `font-size` means the same for both. */
 export const MATH_SIZE_RATIO = 4 / 3;
 
 /** The typography and spacing of a deck, as `layout` in its front matter gives them. */
@@ -86,7 +86,7 @@ export interface LayoutConfigOptions {
   listIndent?: number;
   /**
    * Two paths whose ends lie closer than this, in logical units, never bridge one another with
-   * `halo_bridge`; 0.2 by default.
+   * `halo-bridge`; 0.2 by default.
    */
   haloBridgeTolerance?: number;
   animationTime?: number;
@@ -1221,10 +1221,10 @@ export class MarkupRenderer {
   }
 
   /**
-   * A shape with its labels: `label` in its middle (`label_side=center`, the default) or beside it,
-   * and `sublabel` beside it (below by default), `label_buff` and `sublabel_buff` away (0.1), at
-   * the shape's `font_size` and `sublabel_font_size`, in the shape's color unless `label_color` and
-   * `sublabel_color` say otherwise. The shape stays what places the whole and what arrows, lines
+   * A shape with its labels: `label` in its middle (`label-side=center`, the default) or beside it,
+   * and `sublabel` beside it (below by default), `label-buff` and `sublabel-buff` away (0.1), at
+   * the shape's `font-size` and `sublabel-font-size`, in the shape's color unless `label-color` and
+   * `sublabel-color` say otherwise. The shape stays what places the whole and what arrows, lines
    * and blobs reach, so that the labels change neither.
    */
   private async _shapeLabels(element: ElementSpec, shape: Mobject, size: number, color: string): Promise<Mobject> {
@@ -1687,9 +1687,9 @@ export class MarkupRenderer {
   }
 
   /**
-   * The bridges an arrow or a line asks for with `halo_bridge`: their color, the deck's background
-   * with `true` or the color named, and the width of the halo around the line, `halo_width` engine
-   * units (the line's width plus 12 by default); null without `halo_bridge` or with `false`.
+   * The bridges an arrow or a line asks for with `halo-bridge=`: their color, the deck's background
+   * with `true` or the color named, and the width of the halo around the line, `halo-width=` engine
+   * units (the line's width plus 12 by default); null without `halo-bridge` or with `false`.
    */
   bridge(element: ElementSpec, strokeWidth: number): BridgePath['bridge'] {
     const value = element.attributes.halo_bridge;
@@ -1843,7 +1843,7 @@ export const ARROW_GAP = 0.08;
 
 /**
  * The space a connection `length` long leaves at its start and its end, measured along its path:
- * `buff` for both, `buff_start` and `buff_end` for one, as TikZ's `shorten <` and `shorten >`. By
+ * `buff` for both, `buff-start` and `buff-end` for one, as TikZ's `shorten <` and `shorten >`. By
  * default an arrow leaves `ARROW_GAP` at each end, at most a third of its length so that a short
  * arrow keeps a shaft, and a line none. Spaces given that leave nothing of the path are an error.
  */
@@ -1952,7 +1952,7 @@ export function placeBeside(text: Mobject, reference: Mobject, direction: [numbe
 
 /**
  * A table's padding: `padding` one value for all four sides, or two, vertical first as in CSS;
- * `padding_x` and `padding_y` override a direction.
+ * `padding-x` and `padding-y` override a direction.
  */
 export function tablePadding(attrs: Record<string, string>): { paddingX?: number; paddingY?: number } {
   const both = attrs.padding === undefined ? [] : attrs.padding.trim().split(/[\s,]+/).map(Number);
@@ -1962,7 +1962,7 @@ export function tablePadding(attrs: Record<string, string>): { paddingX?: number
   return { ...(paddingX !== undefined ? { paddingX } : {}), ...(paddingY !== undefined ? { paddingY } : {}) };
 }
 
-/** The column widths of `col_width`: one for every column, or one per column, `auto` for a natural width. */
+/** The column widths of `col-width`: one for every column, or one per column, `auto` for a natural width. */
 export function columnWidths(value: string): Array<number | null> {
   return value.trim().split(/[\s,]+/).map((word) => (word === 'auto' ? null : Number(word)));
 }

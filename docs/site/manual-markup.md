@@ -123,17 +123,23 @@ includes and chart or code fences you refer to need an explicit `#id`.
 Lengths and coordinates are in **logical units** of the slide's canvas, which is 16 × 9 units
 by default (`layout.default-slide-size`), the origin at its top-left corner, `x` to the right and
 `y` down: a 16 × 9 slide spans (0, 0) to (16, 9). An element stands by its top-left corner at a
-point unless it names another anchor, and angles turn counterclockwise as seen.
-Font sizes are in points, the engine's convention: text of `font-size=28` is about 0.47 units
-tall. Angles are in radians. Times are in seconds. Opacities run from 0 to 1. Steps are
-nonnegative integers. Every numeric attribute must be a finite number; `width`, `height`,
-`font-size` and `size` must be positive; `radius`, `run-time`, `hachure-gap`, `tremble-rate`,
-`tip-length`, `tip-width`, `looseness` and `wavy` must be positive; `corner-radius`,
-`stroke-width`, `lag`, `roughness`, `bowing`, `fill-weight`, `seed`, `tremble-amplitude`, a
-table's `padding`, `padding-x` and `padding-y`, and the `buff` of an arrow, a line or an attachment
-must not be negative (a placement's `buff` may be, to overlap); `seed` is an integer;
-`fill-opacity`, `opacity`, `smoothness`, `header-opacity` and `stripe-opacity` lie between 0 and
-1. The angles of `bend` and `loop`, like `hachure-angle`, are in degrees.
+point unless it names another anchor, and angles turn counterclockwise as seen. Three other
+measures appear beside the units:
+
+| Measure | Unit | Attributes | Range |
+| --- | --- | --- | --- |
+| lengths, coordinates | logical units | `x`, `y`, `width`, `height`, `size`, `radius`, `buff`, `gap`, `tip-length`, … | `width`, `height`, `size`, `radius` positive; a placement's `buff` may be negative, to overlap |
+| font sizes | points, the engine's convention: `font-size=28` is about 0.47 units tall | `font-size` | positive |
+| stroke widths | engine units, one hundredth of a logical unit | `stroke-width`, `row-rule-width`, `col-rule-width`, `halo-width` | 0 or more |
+| opacities | fraction | `opacity`, `fill-opacity`, `header-opacity`, `stripe-opacity`, `smoothness` | 0 to 1 |
+| angles | radians; degrees for `bend`, `loop` and `hachure-angle` | `angle`, `start-angle` | any; an arc's `angle` nonzero |
+| times | seconds | `run-time`, `lag`, … | `run-time` positive, `lag` 0 or more |
+| steps | clicks of the slide | `step`, `hide` | an integer 0 or more; `step=-1` for a caption ([step and hide](#step-and-hide)); `step=+` and `hide=+` with [sequential steps](#sequential-steps) |
+
+Every numeric attribute must be a finite number. Besides those in the table, `hachure-gap`,
+`tremble-rate`, `looseness` and `wavy` must be positive; `corner-radius`, `roughness`, `bowing`,
+`fill-weight`, `seed`, `tremble-amplitude`, a table's `padding`, `padding-x` and `padding-y`, and
+the `buff` of an arrow, a line or an attachment must not be negative; `seed` is an integer.
 
 ### Colors
 
@@ -189,7 +195,7 @@ may hold `::: group`, `::: element` and `::: notes` blocks.
 | `title` | text | the first heading, else the id | the name shown in the outline and the breadcrumb |
 | `width`, `height` | units | `layout.default-slide-size`, 16 × 9 | the canvas; one of them keeps the default proportions |
 | `flow-top`, `flow-left` | units | `layout.margin`, 0.65 | where the flow starts: the `y` of the top of the first flowing block and the `x` of the flow's left edge, the distances from the top and left edges; nonnegative and less than the height and width |
-| `start-here` | flag | false | playback opens at this slide's entry; at most one slide (or include) may say so |
+| `start-here` | flag | false | playback opens at this slide's entry; at most one slide (or include) may say so; an export keeps it, and it overrides a `#slide=` link when the page loads |
 | `only-this` | flag | false | render only the slides that say so (a partial render while editing); nothing of any other is drawn, but for a frame around each child of a slide that is, in the style of [debug](#debug) and like it never in an export; the starting slide must be among them |
 | `transition` | `zoom`, `cut`, a name | unset | how the camera arrives at this slide; a name is a module of the deck's `transitions/` folder |
 | `preview` | flag | false | show the content before the first visit instead of fading it in on entry |
@@ -210,8 +216,10 @@ The order of the slides in the file and the levels of their headings never make 
 ```
 
 An include places another slide as a child inside this one, as a viewport of the given width or
-height in the parent's units, its top-left corner at `x`, `y` (0, 0 by default) unless `anchor`
-names another point: `at=center:(4,-1)` centers it there. It takes the layout
+height in the parent's units, its top-left corner at `x`, `y` unless `anchor` names another point:
+`at=center:(4,-1)` centers it there. Without any position, an include flows like a block, under
+the block before it at the flow's left edge ([Flow](#flow)), or right of the include before it, as
+below. With `x` alone, its top comes from the flow; with `y` alone, its left edge is the flow's. It takes the layout
 attributes `x`, `y`, `width`, `height`, `angle`, `anchor`, `at`, `dx`, `dy`, `buff`, `class`
 and the relative references, plus:
 
@@ -221,7 +229,7 @@ and the relative references, plus:
 | `angle` | radians | 0 | rotation of the child's viewport |
 | `step` | integer ≥ 1 | after the numbered steps, in source order | the step at which the child is visited; children without a step are visited after the last numbered one, in order |
 | `start-here`, `only-this`, `transition`, `preview`, `debug` | as for slides | | the same flags, set from the parent's side |
-| `force-return` | flag | unset | after the child's own program, zoom back to the parent before the next stop even when a sibling follows at once; includes and subslides only, never `::: slide`; `=false` changes nothing |
+| `force-return` | flag | unset | after the child's own program, zoom back to the parent before the next stop even when a sibling follows at once; includes only, never `::: slide`; `=false` changes nothing |
 | `skip-return` | flag | unset | after the child's own program, go straight on to the next stop, never zooming back to the parent; not together with `force-return`; `=false` changes nothing |
 | `verdict` | inline text | none | a line under the tile, `#child-verdict`, centered and wrapped at the tile's width, shown at the click after the visit; styled by the `verdict` style, which may place it elsewhere (includes only) |
 
@@ -259,16 +267,16 @@ pages, by the document's bookmarks when it has them. The exports copy or embed t
 `start-here`, `only-this`, `skip-return`, `force-return`, `preview`, `debug` and `focus-only`
 may be written bare: `only-this` means `only-this=true`. `skip-return` and `force-return` override
 the default way back from a child (back to the parent before a step of its own and after the last
-child, straight on from child to child otherwise); they go on the include or subslide that places
+child, straight on from child to child otherwise); they go on the include that places
 the child, since the parent is the one left, and `::: slide` refuses them. Written bare, as they are meant to be, they force their choice; `=false` changes nothing and
 leaves the default: `skip-return=false` does not make the camera zoom back, nor does
 `force-return=false` keep it in the child.
-The two cannot both be given; `force-return` is the former name of `force-return`. At most one slide of the deck may say `start-here`, whether on the slide itself, on the
+The two cannot both be given; `return-to-parent` is the former name of `force-return`. At most one slide of the deck may say `start-here`, whether on the slide itself, on the
 include that places it, or on a code-authored child.
 
 ### debug
 
-`debug` on a slide, an include or a subslide draws that slide for its design: a **frame** around its
+`debug` on a slide or an include draws that slide for its design: a **frame** around its
 canvas, in `presenter.slide-border-color` and `slide-border-width`, seen while the camera is on the slide
 or on its parent; and faint **dots** at its coordinates, under its content, seen while the camera is
 on it. Both fade as the camera moves away, so only one slide's dots, its frame and its children's
@@ -276,7 +284,7 @@ frames are seen at a time. A dot stands at each pair of whole coordinates, count
 the dots on the axes are larger, and those at multiples of five largest. A canvas more than 64
 units wide has one dot every 2, 5, 10, … units. The dots take the deck's text color.
 
-The style of the `slide` role turns it on for every slide, subslides included, with no mark on any
+The style of the `slide` role turns it on for every slide, child slides included, with no mark on any
 of them, and `debug=false` leaves one out:
 
 ```markdown
@@ -379,7 +387,24 @@ any other extension, `.md` included): between slides it
 adds slides and style blocks, inside a slide it adds elements and directives. The path is
 relative to the importing file, then searched in the `paths` folders; it may be quoted. Imports
 nest eight levels deep and may not form a cycle. Errors in an imported file name the file and
-its line. Asset paths in an imported file resolve relative to the main document.
+its line. The path of the import itself is relative to the file that has the import line, but the
+pictures, videos and other files named inside an imported file are relative to the main deck, the
+`.zd` file that was opened, as if the imported lines were written there. The settings files
+named by `extends` are again relative to the file that names them ([The front matter](#the-front-matter)).
+In this folder:
+
+```text
+course/
+├── course.yaml           settings shared by the lectures
+├── figures/tree.png
+└── week-1/
+    ├── slides.zd         extends: ../course.yaml, and [[import: parts/intro.zd]]
+    └── parts/intro.zd    ![A tree](../figures/tree.png)
+```
+
+the image line in `parts/intro.zd` is read as if it stood in `week-1/slides.zd`, so it names
+`course/figures/tree.png`; written as in `parts/`, `../../figures/tree.png` would leave the
+`course` folder.
 
 An import line inside a fenced code block is left alone.
 
@@ -414,7 +439,7 @@ Text elements take the common attributes:
 | `x`, `y` | units | flow | the position of the anchor; see [Positioning](#positioning) |
 | `width` | units | the width available in the flow | the wrapping width |
 | `height` | units | | scale the laid-out block to this height |
-| `anchor` | `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, `left-baseline`, `baseline`, `right-baseline` | `layout.text-anchor`, left-baseline | the point of the block that `x`, `y`, `at` and the alignments place |
+| `anchor` | `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, `left-baseline`, `baseline`, `right-baseline` | `layout.text-anchor`, top-left | the point of the block that `x`, `y`, `at` and the alignments place |
 | `at`, `dx`, `dy`, `buff`, `below`, `above`, `left-of`, `right-of`, `above-left-of`, `above-right-of`, `below-left-of`, `below-right-of`, `left-aligned`, `right-aligned`, `top-aligned`, `bottom-aligned`, `baseline-aligned` | | | relative placement, see [Positioning](#positioning) |
 | `angle` | radians | 0 | turn the placed block counterclockwise about its anchor; see [Turning](#turning) |
 | `color` | color | `layout.color` | the text color; inline spans may override parts |
@@ -426,6 +451,22 @@ Text elements take the common attributes:
 | `focus-only` | flag | false | a decoration shown only while the slide is focused |
 | `class` | names | | style classes, the same as `.name` tokens |
 | `href` | link | | makes the block a link |
+
+A text placed by a point stands by its top-left corner unless `anchor` (or `layout.text-anchor`
+for the whole deck) names another point. Here each line is placed at a red dot: the first by its
+top-left corner, so it hangs below its dot, the second by its left baseline, so it sits on its dot
+as on a ruled line.
+
+```zoomdown
+::: slide {#anchors}
+[[dot: #p at=center:(3,3) color=RED]]
+[[dot: #q at=center:(3,6) color=RED]]
+
+Top-left at (3, 3) {x=3 y=3}
+
+Left baseline at (3, 6) {x=3 y=6 anchor=left-baseline}
+:::
+```
 
 ### Inline markup
 
@@ -556,10 +597,12 @@ Formulas are typeset by MathJax with its `ams`, `newcommand` and `configmacros` 
 ![a clip](assets/clip.mp4){#clip width=8 play=loop muted=true}
 ```
 
-A paragraph holding only an image is an image element. The path is relative to the Markdown
-file, then searched in the `paths` folders; a URL is taken as it is. PNG, JPEG, GIF, WebP,
+A paragraph holding only an image is an image element. The path is relative to the deck's `.zd`
+file, also in a file it imports ([[[import]]](#import)), then searched in the `paths` folders; a URL is taken as it is. PNG, JPEG, GIF, WebP,
 APNG and SVG are images; an SVG keeps its own colors, `currentColor` becoming the text color.
-A file ending in `.mp4`, `.m4v`, `.webm`, `.ogv`, `.ogg` or `.mov` is a video. Images take the
+A file ending in `.mp4`, `.m4v`, `.webm`, `.ogv`, `.ogg` or `.mov` is a video. The extension
+names the container; the browser must also decode the codec inside, and H.264 with AAC in an MP4
+is the safe choice. Images take the
 common attributes except `font`, plus:
 
 | Attribute | Values | Default | Meaning |
@@ -586,7 +629,7 @@ A fenced block (three or more backticks or tildes, closed by at least as many) i
 listing with syntax colors. The info string is the language name, then optional attributes;
 the attribute `lang` inside the braces is accepted when no name precedes them. Listings take the common
 attributes except `font` (the family is `layout.code-font`), at `layout.code-size` by default;
-lines never wrap, `width` scales the block down to fit. The languages built in are `python`
+lines never wrap, `width` scales the block down to fit, and each tab becomes four spaces. The languages built in are `python`
 (`py`), the C-like family (`javascript`, `typescript`, `js`, `ts`, `jsx`, `tsx`, `java`, `c`,
 `cpp`, `c++`, `cs`, `rust`, `go`, `kotlin`, `swift`, `scala`, `dart`, `php`), `bash` (`sh`,
 `zsh`, `shell`, `console`, `fish`), `json` (`json5`, `jsonc`), `latex` (`tex`), `html`
@@ -653,11 +696,22 @@ Feb, 18, 5
 ```
 ````
 
-A fence named `chart` holds the data, its info string the options. Rows are separated by
-commas, semicolons or tabs; lines starting with `#` are comments. The first row names the
-series (its first cell is ignored) unless its cells after the first are plain numbers, years
-counting as names; `header=` settles it. Each later row is a category followed by one value
-per series. Charts take the common attributes, the hand-drawn attributes, and:
+A fence named `chart` holds the data, its info string the options. Each line is a row, its
+cells separated by commas, semicolons or tabs; lines starting with `#` are comments. The first
+row names the series (its first cell is ignored) unless its cells after the first are plain
+numbers; numbers of four digits between 1900 and 2100 count as names, as years, so a first row
+`Year, 2023, 2024` names two series. `header=` settles it either way. Each later row is a category
+followed by one value per series. Here every value is a number that looks like a year, so
+`header=false` keeps the first row as data:
+
+````markdown
+```chart {#sold header=false}
+Spring, 1950
+Summer, 2040
+```
+````
+
+Charts take the common attributes, the hand-drawn attributes, and:
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -677,7 +731,10 @@ per series. Charts take the common attributes, the hand-drawn attributes, and:
 | `min`, `max` | numbers | from the data, zero included | fixed bounds of the value axis; `max` must exceed `min` |
 
 A chart needs rows, from the fence or from `src=`, not both. Negative values extend below the
-baseline.
+baseline. An empty cell or a short row is an error (`value N is not a number`). Quotes are not
+understood: each line is split at tabs if it has one, else at semicolons, else at commas, so a
+label holding a comma needs semicolons or tabs. A JSON array of rows is read the same way; use
+`{ "categories", "series" }` for such labels.
 
 ## Diagram directives
 
@@ -708,7 +765,7 @@ labels below, and:
 | `ellipse` | `width`, `height` | `fill-color`, `fill-opacity` |
 | `polygon` | `points`, at least three `(x,y)` | `fill-color`, `fill-opacity`; the points are absolute coordinates |
 | `polyline` | `points`, at least two `(x,y)`, consecutive ones distinct | no fill; the points are absolute coordinates |
-| `arc` | `radius`, `angle` (nonzero) | `start-angle` (0), `fill-color`, `fill-opacity`; its circle is centered on `x`, `y` (its anchor `center`, which `at=` uses too; the other anchors are on the arc's box), counter-clockwise for a positive angle; its `angle` is the sweep, not a turn |
+| `arc` | `radius`, `angle` (nonzero) | `start-angle` (0), `fill-color`, `fill-opacity`; its circle is centered on `x`, `y` (its anchor `center`, which `at=` uses too; the other anchors are on the arc's box), counter-clockwise for a positive angle; its `angle` is the sweep, in radians (3.14 a half circle), not a turn, and `start-angle` is in radians too |
 
 Common to all: `color` (the stroke, `layout.color` by default), `stroke-width` (2, in engine
 units: one hundredth of a logical unit), `fill-color` (the stroke color by default),
@@ -723,8 +780,10 @@ each its box `label-buff` or `sublabel-buff` (0.1) away and centered on the shap
 side, as `at=top:#shape.bottom` places a text. The label is `font-size` (`layout.font-size`) and
 the sublabel `sublabel-font-size` (the label's size), both in `font`, in the shape's `color`
 unless `label-color` or `sublabel-color` say otherwise; both may hold emphasis, links and
-formulas. The shape alone places the whole (`x`, `y`, the anchors, `at=`), and arrows, lines and
-blobs reach the shape; the labels move, fade and turn with it. The `sublabel_…` attributes need a
+formulas. `x`, `y`, the anchors and `at=` place the shape itself; relative placement
+(`right-of=`, `below=`, …), the flow and layouts use the box of the shape with its labels. Arrows
+and lines reach the shape; braces and boxes enclose it with its labels; a blob flows around the
+shape and each label separately. The labels move, fade and turn with it. The `sublabel_…` attributes need a
 `sublabel`, unless a style sets them.
 
 Every shape but a polyline takes `fill-gradient`, a linear gradient through two colors or more,
@@ -785,7 +844,7 @@ labels, `label-pos`, `slanted`, dashes, hand-drawn strokes and `halo-bridge` fol
 | `halo-width` | engine units | `stroke-width` + 12 | the width of the halo around the line, the gap it leaves in the paths it crosses; requires `halo-bridge` |
 | `tip` | `triangle`, `open`, `none` | `triangle` | an arrow's tip: a filled triangle over the end of the shaft; two strokes in the arrow's color and width meeting at its point, which the shaft reaches; or none. Arrows only |
 | `tip-length`, `tip-width` | units, positive | for the stroke width, at most a quarter of the arrow | the tip's length along the arrow, and how far it spreads on each side of the line (half its width); a size given is kept however short the arrow, the other following in the tip's proportions (a third for a triangle, 0.7 for an open tip). Arrows only |
-| `bend` | degrees | | an arc leaving at that angle to the line between the ends and arriving at the mirrored one, as TikZ's `bend left` (negative bends right) |
+| `bend` | degrees (unlike `angle` and `start-angle`, in radians) | | an arc leaving at that angle to the line between the ends and arriving at the mirrored one, as TikZ's `bend left` (negative bends right) |
 | `loop` | `above`, `below`, `left`, `right`, degrees | | a loop from an element back to itself (`from` and `to` the same element), on the side named or toward that angle (0 right, 90 above), leaving 35 degrees to one side of its direction and returning 35 degrees to the other |
 | `looseness` | positive number | 1 | how far a bend or a loop reaches; requires `bend` or `loop` |
 | `wavy` | positive number of waves | | a regular wave along the straight line, growing from it over the first quarter wave and settling back over the last; a wavy arrow keeps the ends of the straight one, and its tip points the same way |
@@ -825,7 +884,8 @@ Braces, boxes and blobs are laid out after the other elements, so they may name 
 
 Enclosures surround one or more elements, listed before the first comma: a box is a rounded
 rectangle around their bounds, a blob a smooth outline flowing around them (a group's members
-and an icon's label count separately).
+and an icon's label count separately). An enclosure is laid out once, from where its elements are
+placed, shown yet or not; it does not follow `[[animate]]` or `[[move-along]]` of an element.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -856,8 +916,8 @@ An icon is one of the built-in symbols, drawn from geometry in the current strok
 `departure`, `recycle`, `trash`, `pin`, `key`, `shield`, `bolt`, `star`, `chart`, `home`,
 `flag`. An artwork is one of the deck's own, `name.svg` or `name.ts` in its `artworks/`
 folder; `[[icon: name]]` with a name that is not built in is the same as `[[artwork: name]]`.
-Both need an explicit `#id` and take the common attributes except `width` and `height`, the
-hand-drawn attributes, `tremble`, and:
+Both need an `#id` only to be referenced, by an arrow or a placement, as any element. They take
+the common attributes except `width` and `height`, the hand-drawn attributes, `tremble`, and:
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -868,8 +928,10 @@ hand-drawn attributes, `tremble`, and:
 | `label-buff` | units | 0.15 | the distance between the symbol and the label's lines; requires a label |
 | `color`, `stroke-width`, `fill-color`, `fill-opacity` | | the text color, 2, the stroke color, 0 | |
 
-An artwork module reads any further attribute it likes, so no attribute name is rejected on
-one; a module that returns a list of mobjects gives the artwork parts, which a blob flows
+With a label, an icon is placed by the box of symbol and label; arrows and lines reach the
+symbol alone. An SVG artwork keeps its colors except `currentColor`, which takes `color=` (the
+text color without it); its `<text>` is not drawn, so convert text to paths. An artwork module
+reads any further attribute it likes, so no attribute name is rejected on one; a module that returns a list of mobjects gives the artwork parts, which a blob flows
 around separately. The icon's style role is `icon-<name>`.
 
 ### Directives of the deck's own
@@ -919,48 +981,65 @@ A -> B "3" {bend=20}
 :::
 ```
 
-A timeline draws a lifeline per process (`processes`, names of letters, digits and `_`), time
+**A timeline** draws a lifeline per process (`processes`, names of letters, digits and `_`), time
 flowing from its origin (the start of the first lifeline) over `width` units for `length` units of
 time (either alone gives both), `right` by default or as `direction` says (`left`, `down`, `up`),
 the lifelines `spacing` apart (1, or a list of the gaps between each two), the next below (or right
-of) the one before, each name at the start
-of its lifeline (`$p$`, or the text of a line `p: name`; none with an empty `p:` or the block's
-`names=false`; `p: name {length=9}` ends that lifeline at time 9). `lifeline-tip=true` (or `open`)
-ends the lifelines in a tip; `p@2 .. p@4 {dashed=true}` draws a part of a lifeline its own way, the
-lifeline in pieces (`#id.p`, `#id.p-2`, …); an event with `dot=false` (or the block's
-`event-dot=false`) is its label alone, which `sublabel-width` wraps. Its lines draw messages `p@1 -> q@3` (an arrow; `--` a
-line), events `q@2` (a dot, its label the dot's sublabel), and any element, where `p@t` is the
-point of `p` at time `t`, or, where an event stands, that event (`p@t.top` one of its anchors):
-messages and arrows then end at its border. A graph's lines draw nodes `A (x,y)` (a circle, or the `rectangle`,
-`ellipse` or `dot` written after, by its center, at its point of the block's frame, `scale` to a
-unit, `y` downward as the slide's; `radius`
-0.3, 0.6 squares and 0.8 by 0.5 ellipses unless styled; labeled by `"…"`, or by its name with
-`labels=true`; or drawn by any directive after the point, `A (0,0) [[icon: server]]`), edges
-`A -> B` (`--` a line; two arrows one each way bend apart, 20 degrees each to its own right, when
-they are on screen together and neither curves or shifts by itself), and
-any element. Both blocks are containers: what their lines make stands in their frame, whose origin
-is the start of a timeline's first lifeline and a graph's `(0,0)`, every point a line writes
-measured from it (a graph's `scale` its unit, which spaces points, not sizes); the block stands by
-that origin at `x`, `y`, or is placed as any element (`at=`, `below=#title`), in the flow without a
-position. Its box (its elements and the points its lines join) takes references (`below=#run`,
-`#LAST` right after it); it is not drawn itself. A line ends with an optional
-`"label"`, bare style names and `{attributes}`. Both blocks take `#id`, `step` and `hide`, and are
-stepped as a whole, line by line, every line alike (a node, a message, an event or a plain
-element): with sequential steps the block's `step` is where its first line starts, unless that
-line has a step of its own, and the lines after it follow; with numbered steps it goes to every
-line without its own; the block's `hide` goes to every line without its own. The parts
-are elements of the slide whose names are local to the block: inside it, `#A` names its node,
-process, event or element `A`; on the slide the id is `<block>.A` (`#id.p` a lifeline,
-`#id.p-name` its name, `#id.k` the line `k`, the block being `graph-<line>` or `timeline-<line>`
-without an `#id`), and a bare `#A` outside the block names it when one block alone on the slide
-has an `A` and no element is `A` itself. A node line may have no name (`(3,1)`), and an edge may
-join anchors (`p.right -> t.left`). They take the extra style roles `lifeline`, `process`, `message`,
-`event`, `node` and `edge`, from which each takes only what its kind takes. A block names the
-classes of a role's parts in place of its style (`node=place edge=arc`, `message=request`), and
-passes `<role>_<attribute>` to them as an anonymous class, which fills in only what fits each part,
-under what a line writes (`message-buff=0.09`,
-`process-font-size=20`, `node-radius=0.2`). An include passes `verdict_<attribute>` to its verdict
-(`verdict-width`, `verdict-at`, `verdict-class`), and a `::: grid` to the verdicts of all the includes it holds. See
+of) the one before. Each name stands at the start of its lifeline: `$p$`, or the text of a line
+`p: name`; none with an empty `p:` or the block's `names=false`. `p: name {length=9}` ends that
+lifeline at time 9, `lifeline-tip=true` (or `open`) ends the lifelines in a tip, and
+`p@2 .. p@4 {dashed=true}` draws a part of a lifeline its own way, the lifeline then in pieces
+(`#id.p`, `#id.p-2`, …).
+
+Its lines draw:
+
+- **messages** `p@1 -> q@3`, an arrow (`--` a line), where `p@t` is the point of `p` at time `t`,
+  or, where an event stands, that event (`p@t.top` one of its anchors): messages then end at its
+  border;
+- **events** `q@2`, a dot with the line's label as its sublabel; an event with `dot=false` (or the
+  block's `event-dot=false`) is its label alone, which `sublabel-width` wraps;
+- any element.
+
+**A graph**'s lines draw:
+
+- **nodes** `A (x,y)`: a circle, or the `rectangle`, `ellipse` or `dot` written after it, centered
+  at its point of the block's frame, `scale` to a unit, `y` downward as on the slide. A node's
+  radius is 0.3, a square 0.6 and an ellipse 0.8 by 0.5 unless styled. It is labeled by `"…"`, or
+  by its name with `labels=true`, or drawn by any directive after the point,
+  `A (0,0) [[icon: server]]`. A node line may have no name: `(3,1)`.
+- **edges** `A -> B`, an arrow (`--` a line). Two arrows, one each way, bend apart, 20 degrees each
+  to its own right, when they are on screen together and neither curves or shifts by itself. An
+  edge may join anchors: `p.right -> t.left`.
+- any element.
+
+A line of either block ends with an optional `"label"`, bare style names and `{attributes}`.
+
+**Placing a block.** Both blocks are containers: what their lines make stands in their frame,
+whose origin is the start of a timeline's first lifeline and a graph's `(0,0)`, every point a line
+writes measured from it (a graph's `scale` is its unit, which spaces points, not sizes). The block
+stands by that origin at `x`, `y`, or is placed as any element (`at=`, `below=#title`), in the
+flow without a position. Its box (its elements and the points its lines join) takes references
+(`below=#run`, `#LAST` right after it); it is not drawn itself.
+
+**Names.** The parts are elements of the slide whose names are local to the block: inside it,
+`#A` names its node, process, event or element `A`; on the slide the ID is `<block>.A` (`#id.p` a
+lifeline, `#id.p-name` its name, `#id.k` the line `k`, the block being `graph-<line>` or
+`timeline-<line>` without an `#id`). A bare `#A` outside the block names it when one block alone on
+the slide has an `A` and no element is `A` itself.
+
+**Steps.** Both blocks take `#id`, `step` and `hide`, and are stepped as a whole, line by line,
+every line alike (a node, a message, an event or a plain element). With sequential steps the
+block's `step` is where its first line starts, unless that line has a step of its own, and the
+lines after it follow; with numbered steps it goes to every line without its own. The block's
+`hide` goes to every line without its own.
+
+**Styles.** The parts take the extra style roles `lifeline`, `process`, `message`, `event`, `node`
+and `edge`, from which each takes only what its kind takes. A block names the classes of a role's
+parts in place of its style (`node=place edge=arc`, `message=request`), and passes
+`<role>-<attribute>` to them as an anonymous class, which fills in only what fits each part, under
+what a line writes (`message-buff=0.09`, `process-font-size=20`, `node-radius=0.2`). In the same
+way an include passes `verdict-<attribute>` to its verdict (`verdict-width`, `verdict-at`,
+`verdict-class`), and a `::: grid` to the verdicts of all the includes it holds. See
 [Space-time diagrams](graphs.html#space-time-diagrams-with-timelines) and [Graphs](graphs.html#draw-a-graph-nodes-and-edges).
 
 ### ::: group
@@ -1030,8 +1109,9 @@ included slides, other layouts.
 
 What a layout holds stays an element of its slide (or of its group): each keeps its own `step`,
 `hide` and references, `[[show]]` and arrows reach it by its id, and an include in a layout is a
-child of the slide as any other. The container takes the step and the hide of what it holds that
-has none of its own, at any depth. The container itself is placed as a block: in the flow, by
+child of the slide as any other. The container passes its `step` and its `hide` down to what it
+holds, at any depth: a member without a `step` of its own takes the container's, and one without a
+`hide` takes the container's `hide`. The container itself is placed as a block: in the flow, by
 `x`, `y` (its top-left corner, unless `anchor` names another point), `at` or a relative placement,
 and `below=#grid` places something under it; it is not drawn, so it takes no `[[show]]`,
 `[[hide]]` or `[[animate]]` of its own. What it holds takes no position (`x`, `y`, `at`, `anchor`,
@@ -1050,7 +1130,7 @@ Every layout container takes these attributes:
 
 ### Sizes
 
-A layout's columns are sized in units (`3.2`), in percent of its `width` (`40%`), in fractions of
+A layout's columns are sized in units (`3.2`), in percent of its `width`, gaps included (`40%`), in fractions of
 the width that remains once the others are taken (`2fr`), or `auto`, as wide as their widest
 content. `columns="2fr 1fr"` makes the first column twice the second; `"3 25% 1fr"` gives 3
 units, a quarter of the width, and the rest.
@@ -1068,7 +1148,7 @@ tall as its tallest cell.
 Elements side by side share the width. What gives a width keeps it, the spaces between them come
 off, and the others share what remains in equal parts:
 
-- **A grid or columns** share it by their columns, as [Sizes](#sizes) says: units and
+- **A `::: grid` or a `::: columns`** shares it by its columns, as [Sizes](#sizes) says: units and
   percentages first, `auto` columns as wide as their content, and the fractions the rest. Every row
   has the same columns, and a cell's own `width` does not change its column: give the column
   a size (`columns="3 1fr 1fr"`) or make it `auto`. An include without a size takes its column's
@@ -1117,7 +1197,7 @@ fit in what remains of a row starts the next.
 ```markdown
 ::: stack {direction=right gap=0.6 align=center}
 [[icon: server size=0.8]]
-[[icon: laptop size=0.8]]
+[[icon: client size=0.8]]
 Clients and a server
 :::
 ```
@@ -1150,7 +1230,7 @@ def echo(initiator): …
 ::::
 ````
 
-A `::: columns` holds `::: column`s only, side by side, their tops aligned; each column is a flow
+A `::: columns` holds `::: column` blocks only, side by side, their tops aligned; each column is a flow
 of its own, as a slide is, its texts wrapping at its width. A longer outer fence (`::::`) shows the
 nesting.
 
@@ -1182,7 +1262,7 @@ whole.
 | --- | --- | --- | --- |
 | `columns` | a whole number | `2` | how many columns |
 | `gap` | units | `layout.gap` (0.35) | the space between two columns |
-| `height` | units | none | the height of a column: the flow goes on into the next one below it |
+| `height` | units | none | the height of a column: what does not fit goes on in the next column; past the last, further columns are added on the right, beyond the multicol's width; a block taller than the height takes a column of its own |
 | `balance` | flag | `true` without `height` | columns as even as can be, the first ones the fuller |
 
 ## Positioning
@@ -1252,8 +1332,8 @@ corner (`at=#TOPRIGHT`), it fills the corner. The names are reserved; inside a g
 group's frame (see [::: group](#group)). See [The edges of the slide](positioning.html#place-an-element-against-the-edges-of-the-slide).
 
 `#LAST`, in any reference, names the element written just before in the same slide or group
-(arrows, lines, attachments and subslides passed over; at the top level an include counts, as the
-slide it shows), resolved for each element, so in a list or a style it names the element before
+(arrows, lines, attachments and children written in code passed over; at the top level an include
+of a slide counts, as the slide it shows), resolved for each element, so in a list or a style it names the element before
 each one; with nothing before it, it is an error, and `LAST` is no id. `#id.text` names a list
 item's text without its bullet or number (on anything else, the element itself) and takes
 anchors after it: `left-aligned=#LAST.text`, `at=top-left:#item.text.bottom-left`,
@@ -1299,11 +1379,13 @@ sweep, not a turn (`start-angle` turns an arc); iframes, connections and attachm
 
 ### Sizing
 
-`width` is the wrapping width of text, the displayed width of an image, the width a table or a
-chart is drawn in, the scale of a listing, the flow width of a group, the size of a child's
-viewport and a shape's own dimension. `height` scales text, images, listings and tables to a
-height after layout, sizes charts and children, and is a dimension of rectangles and ellipses.
-`size` is the height of an icon or artwork.
+`width` is the wrapping width of text, the displayed width of an image, the width a table must
+fit in (its columns shrink and wrap beyond it, and a narrower table keeps its natural width), the
+width a chart is drawn in, the scale of a listing, the flow width of a group, the size of a
+child's viewport and a shape's own dimension. `height` scales text, images and listings to a
+height after layout, sizes charts and children, and is a dimension of rectangles and ellipses; a
+table refuses it, since its rows take the height of their letters: `col-width`, `padding` and
+`font-size` change its size. `size` is the height of an icon or artwork.
 
 ## Steps and motion
 
@@ -1351,7 +1433,7 @@ same step is an error. Group members are shown and hidden through their group.
 | `enter` | `fade`, `grow`, `write`, `create`, `draw`, or an effect of the deck's own | `fade` | how the element appears |
 | `exit` | `fade`, `shrink`, `uncreate`, or an effect of the deck's own | `fade` | how it disappears |
 | `run-time` | seconds | `layout.animation-time`, 0.35 | the duration of the fade or effect |
-| `lag` | seconds | 0 | a delay before it, within the step |
+| `lag` | seconds | 0 | a delay before it, within the step, counted from the click |
 
 A name that is not built in is `effects/<name>.ts` of the deck.
 
@@ -1359,7 +1441,7 @@ A name that is not built in is `effects/<name>.ts` of the deck.
 
 `focus-only` marks a static decoration (no `step`, `hide` or `play`) shown only while its slide
 is focused: it fades when the camera leaves and cannot be shown, hidden, transformed or
-animated. `preview` on a slide, an include or a subslide shows the child's content before its
+animated. `preview` on a slide or an include shows the child's content before its
 first visit, instead of fading it in on entry; the presenter's `reveal-on-entry: false` does so
 for every slide.
 
@@ -1370,7 +1452,10 @@ A focus-only element is drawn behind the slide's other elements, keeps its place
 `[[next: step=N]]` advances to the following stop by itself once step `N` and the child visits
 it triggers have finished; `step=0` is the slide's entry. `[[skip-next: step=N]]` omits exactly
 one following event: a step, a child visit with its subtree, or the return to the parent. Each
-takes `step` and nothing else, once per step.
+takes `step` and nothing else, once per step. A skipped step's changes do not happen at all, not
+only their animation: what it would show stays hidden, what it would hide stays shown, what it
+would move or restyle stays as it was, and later steps play from that state. A skipped step's own
+`[[next]]` and `[[skip-next]]` are ignored.
 
 ### [[animate]]
 
@@ -1397,6 +1482,9 @@ property is required.
 | `run-time`, `lag`, `rate` | | timing, see below |
 
 A child's tile is empty until its first visit unless its include says `preview`, so a tile moved before its visit needs `preview` for the move to be seen.
+
+Connections and attachments are laid out once, from where their targets are placed, shown yet or
+not; they do not follow `[[animate]]` or `[[move-along]]` of a target.
 
 ### [[effect]]
 
@@ -1441,7 +1529,7 @@ The element moves to the start of the outline and follows it; a circle's outline
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
 | `run-time` | seconds, positive | `layout.animation-time` (0.35) | the duration of the change |
-| `lag` | seconds, nonnegative | 0 | a delay before it, within the step |
+| `lag` | seconds, nonnegative | 0 | a delay before it, within the step, counted from the click (the start of the step), not from other changes |
 | `rate` | `smooth`, `linear`, `rush-into`, `rush-from`, `there-and-back`, `ease-in`, `ease-out`, `ease-in-out` | `smooth` | the easing, for `animate`, `effect`, `transform` and `move-along` |
 
 ### tremble
@@ -1481,7 +1569,7 @@ The defaults of the tuning attributes: `hachure-angle` −41, `hachure-gap` 4 ×
 ### Style roles and classes
 
 A style is a named attribute set. It applies through `.name` tokens (or `class="a b"`) on
-elements, includes and subslides, and automatically through **roles**: every construct has
+elements and includes, and automatically through **roles**: every construct has
 roles, and a style named after one applies to all of them. The roles are `body` (paragraphs
 and list items), `heading` and `h1` to `h6`, `image`, `math`, `code`, `table`, `chart`,
 `iframe`, `group`, `custom`, `shape` with the shape's kind (`rectangle`, `circle`, `dot`,
@@ -1491,7 +1579,8 @@ gives every slide what it does not write itself, of `width` and `height` (both, 
 writes neither), `flow-top`, `flow-left`, `transition`, `preview` and `debug`. Layers
 apply in this order, each filling in what the earlier ones left unset: the construct's own
 attributes win; then its classes, the last written first; then its roles, the most specific
-first. `id` and `class` are never copied from a style. A class that no style defines is an
+first; then what its group passes down (`font`, `font-size`, `color`, `line-height`): a role style
+such as `body: color=RED` wins over a group's `color`. `id` and `class` are never copied from a style. A class that no style defines is an
 error. A `::: styles` block wins over `styles` in the front matter, which wins over a
 theme.
 
@@ -1642,12 +1731,15 @@ file or component) it comes from. Besides the constraints listed above, the pars
 - an unknown attribute, a duplicate one, a malformed value, an unknown color, an unknown style
   class, an unknown anchor, a baseline anchor on anything but text, `origin` on anything but
   a group;
-- a reference to an element that does not exist, or that belongs to another group; a
+- a reference to an element that does not exist; a reference from a group member to a member
+  of another group than its own or one inside it (outside every group, a reference may reach a
+  member at any depth, as [::: group](#group) says); a
   connection or attachment used as a reference, endpoint or target; conflicting or cyclic
   positions;
 - an element shown when visible, hidden when hidden, changed twice in one step, animated
   while hidden, transformed when not visible (or into one not hidden); `hide` not later than
-  `step`; a step of zero on a directive or a child visit;
+  `step`; a step of zero on a directive or a child visit, except `[[next: step=0]]`, which
+  starts the first step as the slide appears ([[[next]]](#next-and-skip-next));
 - `tremble` on an element without vector geometry, or starting after its `hide`;
 - an unsupported link target, an iframe without `width` and `height` or with another kind of
   URL, `play=` on a still image;

@@ -25,10 +25,17 @@ between `::: slide {#name}` and `:::`:
 :::
 ```
 
-The word after `#` is the slide's name. It starts with a letter (or `_`) and goes on with letters,
-digits, `-`, `_` or `.`. Every slide has a name, and no two slides share one. The deck uses the name to
-refer to the slide, as in `[[include: #plan]]` below. A link to the deck that ends in
-`#slide=plan` opens it at that slide.
+The word after `#` is the slide's name. Every slide has one. The deck uses the name to refer to
+the slide, as in `[[include: #plan]]` below, and a link to the deck that ends in `#slide=plan`
+opens it at that slide.
+
+**The rule for names:** a name starts with a letter or `_`, then has only letters, digits, `-`,
+`_` and periods. No two slides of a deck share a name.
+
+- `#plan`, `#part-2`, `#step_3` and `#v1.2` are names.
+- `#2nd-part` is not: it starts with a digit.
+- Two slides written `::: slide {#plan}` are an error. The preview names the line of the second
+  one: `Invalid or duplicate slide ID "plan"`.
 
 Text between `<!--` and `-->` is a comment: it is not shown. At the top of the file, a block
 between two `---` lines may hold settings for the whole deck, such as its title. A deck needs no
@@ -106,7 +113,7 @@ slide, as a small picture: a **tile**. The current slide is the **parent**, the 
 its **child**. When its turn comes, the camera zooms into the tile, goes through the child's own
 clicks, and zooms back out.
 
-```zoomdown
+```zoomdown caption="A slide with one tile; the camera zooms into the tile at the first press and back out at the second"
 ::: slide {#talk}
 # A talk
 
@@ -129,8 +136,8 @@ visit, as in [Your first deck](first-deck.html). A section below says more.
 
 Three things to know about children:
 
-- The child is written as a slide of its own, anywhere in the file. Once included, it is no
-  longer shown on its own, only inside its parent.
+- The child is written as a slide of its own, usually below its parent, though any place in the
+  file works. Once included, it is no longer shown on its own, only inside its parent.
 - A slide appears in one tile only. To show the same content twice, write it twice, under two
   names.
 - An include whose slide does not exist yet draws a red placeholder, so the deck keeps playing
@@ -217,28 +224,35 @@ As [Slides, child slides and clicks](concepts.html) explained, the clicks on a s
 first show the slide's own elements that have a `step`, in order. Then the camera visits the
 children, one by one, in the order they are written.
 
-`step` on an include brings the visit forward: `[[include: #answer step=2]]` visits the child
-right after the parent's second step. Here the clicks show the question, zoom into the answer,
-zoom back out, and show the conclusion:
+`step` on an include makes the visit one of the parent's own clicks. `[[include: #answer step=2]]`
+visits the child at the second click, between the paragraph with `step=1` and the one with
+`step=3`. Here four presses of → do four things:
 
-```zoomdown
+1. show the question;
+2. zoom into the answer;
+3. zoom back out to the parent;
+4. show the conclusion.
+
+```zoomdown caption="Four presses: the question appears, the camera visits the answer, comes back, and the conclusion appears"
 ::: slide {#plan}
 ## A question
 
 What is the answer? {step=1}
 
-[[include: #answer step=2 preview]]
+[[include: #answer step=2]]
 
 Now we know. {step=3}
 :::
 
 ::: slide {#answer}
 ## The answer
+
+It is 42.
 :::
 ```
 
-Without `step=2`, the answer would be visited last, after "Now we know" appears. After a visit,
-the tile keeps showing the child as it was at its last click.
+Without `step=2`, the second press would show "Now we know", and the answer would be visited
+after it. After a visit, the tile keeps showing the child as it was at its last click.
 
 ## Show a child before its visit
 
@@ -268,22 +282,41 @@ animation, later in this guide, explains how.
 
 ## Go straight on or zoom back out after a child
 
-After a visit, the camera does one of two things:
+The rule is this: after a visit, the camera goes straight on to the next child when the parent
+has nothing of its own to show in between. Otherwise it zooms back out to the parent first. After
+the last child, it zooms back out to the parent.
 
-- it goes straight to the next child, when nothing happens on the parent in between;
-- it zooms back out to the parent, when the parent has a click of its own before the next child,
-  and after the last child.
+So the camera does not come back between two children visited one after the other. The deck
+below takes the route overview, Part 1, Part 2, overview: three presses of →.
 
-Two attributes on the include change this for one child:
+```zoomdown caption="Three presses: into Part 1, from Part 1 straight to Part 2, back out to the overview"
+::: slide {#overview}
+## Overview
+
+[[include: #part-1 preview]]
+[[include: #part-2 preview]]
+:::
+
+::: slide {#part-1}
+## Part 1
+:::
+
+::: slide {#part-2}
+## Part 2
+:::
+```
+
+Two attributes on the include change the rule for one child:
 
 - `force-return` brings the camera back to the parent after this child, even when the next child
   follows at once.
 - `skip-return` never brings it back: the presentation goes on from inside this child, to the
   next child or the next top-level slide.
 
-Here the camera comes back to the overview between the two parts:
+With `force-return` on the first include, the same overview takes the route overview, Part 1,
+overview, Part 2, overview: four presses.
 
-```zoomdown
+```zoomdown caption="Four presses: into Part 1, back out to the overview, into Part 2, back out"
 ::: slide {#overview}
 ## Overview
 
@@ -300,8 +333,8 @@ Here the camera comes back to the overview between the two parts:
 :::
 ```
 
-The two cannot be used together. They go on the include, not on the `::: slide` line: the parent
-decides how the camera leaves each of its children.
+`force-return` and `skip-return` cannot be used together. They go on the include, not on the
+`::: slide` line: the parent decides how the camera leaves each of its children.
 
 ## Arrive at a slide without zooming
 
@@ -369,18 +402,23 @@ reloads when any of the files is saved, and an export includes them all.
 ## Settings that help while you write
 
 Three attributes on a slide help while you work on a deck. None of them is meant for the talk
-itself.
+itself, and each one can change what the audience sees: remove them before you present or
+export.
 
 ### Start the presentation at one slide
 
 `start-here` on a slide opens the deck at that slide instead of the first one. At most one slide
 of a deck may have it.
 
+Before you present or export: remove it. An export keeps it, and then opens at that slide too,
+even from a link that names another slide.
+
 ### Draw only the slides you are working on
 
 `only-this` on some slides draws and plays only those. In a large deck the preview then reloads
-faster. Their children that do not have it appear as empty frames. Remove it before you export:
-an export would be just as partial.
+faster. Their children that do not have it appear as empty frames.
+
+Before you present or export: remove it. An export or a printout would hold only those slides.
 
 ### See the frame and the units of a slide
 
@@ -393,9 +431,18 @@ from the top-left corner:
 :::
 ```
 
-The dots help to choose sizes, such as the width of a tile. Exports, printouts and videos never
-show them, but the preview and the desktop app do, so remove `debug` before you present from one
-of those.
+The dots help to choose sizes, such as the width of a tile.
+
+Before you present from the preview or the desktop app: remove it. Exports, printouts and videos
+never show the frame and the dots, so it is harmless there.
+
+### Where each one shows
+
+| Attribute | What changes | Where it changes |
+| --- | --- | --- |
+| `start-here` | the slide the deck opens at | the preview, the desktop app and exports; a printout still starts at the first slide |
+| `only-this` | which slides are drawn | the preview, the desktop app, exports and printouts |
+| `debug` | a frame and dots on the slide | the preview and the desktop app only |
 
 All the options: [::: slide](manual-markup.html#slide), [[[include]]](manual-markup.html#include),
 [Flags of slides and children](manual-markup.html#flags-of-slides-and-children),

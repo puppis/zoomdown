@@ -19,7 +19,9 @@ page to the next:
 - The text stays sharp however large the screen is, because each page is drawn again at the
   resolution of the screen.
 - If the PDF has bookmarks (LaTeX slides usually have one per section), they name the pages in
-  the outline, the list of slides that the O key shows.
+  the outline, the list of slides that the O key shows. A page takes the name of the first
+  bookmark that points to it; a page that no bookmark points to is called by its number,
+  "Page 7".
 - A portrait page, such as a paper, is shown upright with room at the sides.
 
 ## Put several PDFs together in one talk
@@ -37,26 +39,38 @@ through its pages, zooms back out, and moves on to the next chapter. Here are tw
 :::
 ```
 
-To do the same with your PDFs, write a text file `course.zd` in the folder that holds them:
+To do the same with your PDFs, write a text file `course.zd` in the folder that holds them, so
+that the folder looks like this:
+
+```text
+course/
+├── course.zd
+├── chapter-1.pdf
+├── chapter-2.pdf
+└── chapter-3.pdf
+```
+
+with this text in `course.zd`:
 
 ```markdown
 ::: slide {#course}
 # Distributed systems
 
-[[pdf: chapter-1.pdf #chapter-1]]
-[[pdf: chapter-2.pdf #chapter-2]]
-[[pdf: chapter-3.pdf #chapter-3]]
+[[pdf: chapter-1.pdf #chapter-1 preview]]
+[[pdf: chapter-2.pdf #chapter-2 preview]]
+[[pdf: chapter-3.pdf #chapter-3 preview]]
 :::
 ```
 
 and open `course.zd` as you would open a PDF. What the file says:
 
 - `::: slide {#course}` and the last `:::` make one slide, your own, with a heading.
-- Each `[[pdf: …]]` line puts one PDF inside that slide. The word after `#` names it, so that the
-  chapters can be told apart; any word will do.
+- Each `[[pdf: …]]` line puts one PDF inside that slide. The file's name is relative to the
+  folder of `course.zd`. The word after `#` is the chapter's ID, which tells the chapters apart,
+  as the ID of a slide does.
 - PDFs written one after another stand side by side, sharing the width of the slide.
-- `preview`, as in the live example, shows each chapter's first page from the start. Without it,
-  a chapter appears when the presentation first zooms into it.
+- `preview` shows each chapter's first page from the start. Remove it, and a chapter appears only
+  when the presentation first zooms into it.
 
 ## Add slides of your own around the PDFs
 
@@ -96,13 +110,14 @@ it is:
 zoomdown serve path/to/Presentation
 ```
 
-The slides look and move as they did in Slajdomat's own viewer, zooms included. The tools of
-ZoomDown's player work on them: the pen, the whiteboard, a tablet, recording, printing. A few
-things are not supported yet:
+ZoomDown keeps the layout of the slides and the zooms between them, in the same order as
+Slajdomat's own viewer. The tools of ZoomDown's player work on them: the pen, the whiteboard, a
+tablet, recording, printing. What ZoomDown does not do yet:
 
-- Slajdomat's `animate` events are not played;
-- its comments, search, stopwatch and sound recordings are not read;
-- the presentation cannot be exported as a web page (printing it to a PDF works).
+- it does not play Slajdomat's `animate` events, which move parts of a slide, so those parts
+  stay where the slide drew them;
+- it does not read Slajdomat's comments, search, stopwatch and sound recordings;
+- it cannot export the presentation as a web page (printing it to a PDF works).
 
 ## What comes next
 

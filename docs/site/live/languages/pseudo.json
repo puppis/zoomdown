@@ -1,0 +1,5 @@
+{
+  "keywords": ["procedure", "if", "then", "else", "while", "do", "return"],
+  "lineComment": ["//"],
+  "math": true
+}

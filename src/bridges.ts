@@ -5,7 +5,7 @@
  * Only proper crossings get a bridge: two paths that leave or reach the same element, or whose
  * ends lie close together, never do; nor do paths that cross at a narrow angle, that merely touch,
  * that overlap along a stretch, or that cross so near an end of either that the gap would reach it.
- * The patch is the parallelogram where the halo around the upper path, a strip `halo_width` wide,
+ * The patch is the parallelogram where the halo around the upper path, a strip `halo-width` wide,
  * meets the stroke of the lower path, so that it hides that stroke and nothing else around it.
  *
  * Crossings are found once, when a slide is laid out: every stroke is cut into segments, and only

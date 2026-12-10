@@ -8,8 +8,9 @@
  * where the SVG keeps their placeholders. A slide's events become its stops in Slajdomat's
  * order: the entry is a stop, each event ends in one together with the events merged into it, a
  * child event zooms into the child (whose entry is its first stop) and back, and a show or hide
- * fades the part of the slide that carries the event's id. The pen, the whiteboard, the tablet,
- * the camera, printing and recording then work as for any deck.
+ * fades the part of the slide that carries the event's id. An animate event is read but not
+ * played: it changes nothing, so a click made of it alone shows nothing new. The pen, the
+ * whiteboard, the tablet, the camera, printing and recording then work as for any deck.
  */
 import { Group, Rectangle, VMobject, type Animation, type Mobject } from 'manim-web';
 import { enterAnimation, exitAnimation } from './animations';
@@ -25,6 +26,12 @@ import { svgDrawing, transformBetween, type SvgDrawing, type SvgPart } from './s
 
 /** One node of a Slajdomat manifest's tree: a slide (`child`) or an event of its parent slide. */
 export interface SlajdomatEvent {
+  /**
+   * What the event does, of the four types the deck reads. Playback performs three: `child` visits
+   * a child slide, `show` and `hide` fade a part of the slide in or out. `animate` is read but not
+   * played: it changes nothing, so a click made of it alone shows nothing new (the console warns
+   * of it when the drawing has the part it names).
+   */
   type: 'child' | 'show' | 'hide' | 'animate';
   /** The slide's id, or the id of the element of its parent's drawing that the event changes. */
   id: string;
@@ -360,7 +367,7 @@ export function partBounds(part: SvgPart): { minX: number; minY: number; maxX: n
   return minX <= maxX && minY <= maxY ? { minX, minY, maxX, maxY } : null;
 }
 
-/** A Slajdomat slide: its drawing taken apart, and a program that plays its events. */
+/** A Slajdomat slide: its drawing taken apart, and a program that plays its events: `child` as a visit, `show` and `hide` as fades; `animate` events are skipped (see `SlajdomatEvent.type`). */
 export class SlajdomatSlide extends Slide {
   /** The slide's events, in order. */
   readonly events: SlajdomatEvent[];

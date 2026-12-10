@@ -5,16 +5,19 @@ description: A gallery of what ZoomDown does, each shown by a live presentation:
 
 <a class="try" href="tour.html">The tour deck ↗</a>
 
-This page only shows: each item is a short live presentation, and the rest of the guide explains
-how each one is done. Click a presentation to select it, then press → and ← to move through it.
-The text that writes it is folded under it.
+This page only shows: each item is a short live presentation, with a link to the page that
+explains how it is done. Click a presentation to select it, then press → and ← to move through
+it. Where a presentation is written as text, **The markup** under it unfolds that text.
 
 ## Show a PDF as it is
 
 <a class="try" href="tour.html#slide=feat-pdf">This chapter in the tour ↗</a>
 
-Slides you already have, from LaTeX or PowerPoint, or a paper, open as they are. Each page is a
+Slides you already have open as they are, as long as they are a PDF: the PDF that LaTeX makes,
+or one exported from PowerPoint, Keynote or another slide editor, or a paper. Each page is a
 slide, and the text stays sharp at any size.
+
+**How:** [Open a PDF](getting-started.html#open-a-pdf) · [Presenting slides you already have](existing-slides.html)
 
 ```zoomdown src=live/slides.pdf without="camera record screen print"
 ```
@@ -25,6 +28,8 @@ slide, and the text stays sharp at any size.
 
 A presentation of your own is a text file in Markdown: headings, lists, emphasis and formulas, as
 in any Markdown document.
+
+**How:** [Write your first deck](getting-started.html#write-your-first-deck) · [Text and lists](text.html)
 
 ```zoomdown code=closed
 ::: slide {#one}
@@ -47,6 +52,8 @@ Slides follow one another, like pages.
 
 A slide can hold other slides. The camera zooms into each of them in turn and back out, so that
 the first slide keeps the overview of the whole talk.
+
+**How:** [A slide can show other slides inside it](concepts.html#a-slide-can-show-other-slides-inside-it) · [Slides and child slides](slides.html)
 
 ```zoomdown code=closed
 ::: slide {#talk}
@@ -82,6 +89,8 @@ It can hold slides of its own, too.
 Hold Shift for a laser pointer, press D to draw with the pen, W for a whiteboard. A tablet can
 serve as a drawing pad. Try it here:
 
+**How:** [Point with the laser or the spotlight](player.html#point-with-the-laser-or-the-spotlight) · [Draw on a slide with the pen](player.html#draw-on-a-slide-with-the-pen)
+
 ```zoomdown code=hidden
 ::: slide {#draw width=20}
 # Point and draw
@@ -98,6 +107,8 @@ $$ x^2 + y^2 = r^2 $$
 
 Arrows connect the elements of a slide, boxes and blobs surround them, and any shape can look
 hand-drawn.
+
+**How:** [Arrows and lines](arrows.html) · [Boxes, braces and blobs](enclosures.html) · [Hand-drawn style](sketch.html)
 
 ```zoomdown code=closed
 ::: slide {#diagram}
@@ -116,6 +127,8 @@ hand-drawn.
 ## Show one thing at a time, and animate it
 
 Each click can show the next thing on a slide, move something, or write a word by hand.
+
+**How:** [Showing things one click at a time](fragments.html) · [Animations](animations.html)
 
 ```zoomdown code=closed
 ::: slide {#motion}
@@ -137,9 +150,14 @@ A recording keeps your voice, your camera and everything you do on the deck. It 
 the deck itself, and it can also become an ordinary video. A deck can be printed to a PDF, or
 exported as a web page that anyone can open.
 
-```zoomdown without=none code=hidden
+**How:** [Recording a talk](recording.html) · [Exporting: PDF, web pages and videos](exporting.html)
+
+Try the recording controls on the presentation below: press R, say something, draw with D, press
+R again, then ▶ Talk plays it back. The browser asks for the microphone first.
+
+```zoomdown without=none code=hidden caption="A slide with the camera and recording controls switched on, to try them."
 ::: slide {#rec width=20}
-# Camera and recording
+# Try the recording controls
 
 **C** shows the camera, **R** records a talk, and a **Talk** button then plays it back. **P** prints the deck to a PDF, and **X** exports it.
 :::

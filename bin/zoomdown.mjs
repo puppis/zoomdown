@@ -4,7 +4,7 @@
  * static HTML bundle (optionally a single self-contained file).
  *
  *   zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--watch PATH]...   (port 8000 or the next free one)
- *   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes]
+ *   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--without-talks]
  *   zoomdown jump <file> <line>        show, in the running preview, the stop of a source line
  *   zoomdown migrate <file>... [--from VERSION] [--no-check]   rewrite decks in the current dialect
  *
@@ -41,8 +41,9 @@ function usage(message) {
       --host also listens on the network, so a tablet can pair with the player
       --editor opens the source of a stop from the player (inverse search): a name such as
                emacs, sublime, code, vim or jetbrains, or a command with {file} and {line}
-  zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--scene Name]
+  zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--without-talks] [--scene Name]
       --without-notes leaves the presenter's ::: notes out of the export, for a deck handed to the audience
+      --without-talks leaves the recorded talks out of a folder (a single file never holds them)
   zoomdown jump <file> <line>          move the running preview to the stop that shows the line
   zoomdown migrate <file>... [--from VERSION] [--no-check]
       rewrite decks, their parts and components and the YAML they extend in the current dialect; each
@@ -53,7 +54,7 @@ function usage(message) {
 }
 
 export function parseArgs(argv) {
-  const options = { watch: [], open: true, oneFile: false, showOutline: false, withoutNotes: false, check: true, port: null, host: false, output: null, scene: null, editor: process.env.ZOOMDOWN_EDITOR || null, positional: [] };
+  const options = { watch: [], open: true, oneFile: false, showOutline: false, withoutNotes: false, withoutTalks: false, check: true, port: null, host: false, output: null, scene: null, editor: process.env.ZOOMDOWN_EDITOR || null, positional: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--port') options.port = Number(argv[++i]);
@@ -65,6 +66,7 @@ export function parseArgs(argv) {
     else if (arg === '--one-file') options.oneFile = true;
     else if (arg === '--show-outline') options.showOutline = true;
     else if (arg === '--without-notes') options.withoutNotes = true;
+    else if (arg === '--without-talks') options.withoutTalks = true;
     else if (arg === '--no-check') options.check = false;
     else if (arg === '--from') options.from = /^v?\d+(\.\d+)*$/.test(argv[i + 1] ?? '') ? argv[++i].replace(/^v/, '') : usage('--from needs the release the decks were written for, such as 0.8.22');
     else if (arg === '--scene') options.scene = argv[++i];
@@ -598,6 +600,8 @@ runDeck(await pdfDeck({
           if (mime) assets[key(file)] = `data:${mime};base64,${(await fs.readFile(file)).toString('base64')}`;
         } else {
           const recording = relative(root, file).split(sep).includes(RECORDINGS);
+          // A folder for the public may leave the recorded talks behind.
+          if (recording && options.withoutTalks) continue;
           // Modules are bundled; an editor's project files stay behind. Other JSON (data, profiles, code themes) travels.
           if (!recording && (['.ts', '.js', '.mjs'].includes(ext) || /^(tsconfig|package|jsconfig)[^/]*\.json$/.test(basename(file)))) continue;
           const target = copyTo(file);

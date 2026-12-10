@@ -42,12 +42,20 @@ after the folder that holds it.
 ## The size and shape of the slides
 
 Slides are 16 units wide and 9 high, the shape of a wide screen, unless they say otherwise. Two
-settings change this for the whole deck:
+settings change shapes for the whole deck, and each one changes a different thing:
 
-- `default-slide-size`, under `layout`, is the size of every slide that gives none;
-- `viewport` is the shape of the picture the player shows, `16x9` unless it says otherwise.
+- `default-slide-size`, under `layout`, is the size of every slide that gives none: the shape of
+  the slides.
+- `viewport` is the shape of the picture the player fits each slide into, `16x9` unless it says
+  otherwise: the shape of the screen you mean to present on.
 
-A deck for an old 4:3 projector sets both:
+When the two shapes differ, the player shows the slide as large as the picture allows, centered,
+and the rest of the picture shows what lies around the slide: its parent, for a child slide, or
+the background. A 4:3 slide, 12 units wide and 9 high, in a 16:9 picture fills its height and
+leaves 2 units free on each side. A 16:9 slide in a 4:3 picture fills its width and leaves room
+above and below. That room is still part of the picture: you can draw there with the pen.
+
+A deck for an old 4:3 projector sets both, so that its slides fill the picture:
 
 ```markdown
 ---
@@ -58,6 +66,12 @@ layout:
 ```
 
 A slide that gives only a `width`, or only a `height`, keeps the proportions of the default size.
+
+The player's window may have yet another shape. The picture is then centered in it, and the
+window shows more of what lies around. `viewport` is also the shape of the pages of a printed
+PDF. A video of a talk takes the shape of the window you presented in, unless you choose the
+shape of `viewport`, or 16:9, when you make it: see
+[Rendering a video of a talk](manual-player.html#rendering-a-video-of-a-talk).
 
 ## Colors of the text, the background and color names
 
@@ -98,8 +112,12 @@ layout:
   listings.
 
 The default fonts come with ZoomDown: Latin Modern, the fonts of LaTeX, so text and formulas look
-alike. Another font must be installed on the computer that shows the deck, or kept in a `fonts`
-folder next to the deck.
+alike, and a deck that keeps them looks the same on every computer. Inter, in the example, does
+not come with ZoomDown. It must be installed on the computer that shows the deck, or its files
+kept in a `fonts` folder next to the deck, as
+[Use a font that is not installed](extending.html#use-a-font-that-is-not-installed) explains.
+Where the font is missing, the text falls back to Latin Modern, and its lines may wrap in other
+places.
 
 ## Margins and spacing
 
@@ -151,16 +169,35 @@ presenter:
 ## Share settings between several decks
 
 The talks of a course often share their settings. Write them once in a file of their own, and name
-it with `extends` in each deck:
+it with `extends` in each deck. Here each talk has a folder of its own, inside the folder of the
+course:
+
+```text
+course/
+├── course.yaml       the settings every talk shares
+├── fonts/
+│   └── Inter.woff2   the font of every talk
+├── week-1/
+│   └── slides.zd     extends: ../course.yaml
+└── week-3/
+    └── slides.zd     extends: ../course.yaml
+```
+
+`../course.yaml` means: go up from the folder of the deck, `week-3`, to the folder that holds it,
+`course`, and take `course.yaml` there. This is `course.yaml`:
 
 ```yaml
-# course.yaml, in the folder that holds the folders of the talks
+fonts: fonts
 layout:
   font: Inter
   font-size: 26
 macros:
   N: '\mathbb{N}'
 ```
+
+`fonts: fonts` names the folder `fonts` next to `course.yaml`, so every talk finds the font Inter
+there: a folder or a file named in a settings file is looked for from the folder of that file.
+And this is the top of `week-3/slides.zd`:
 
 ```markdown
 ---

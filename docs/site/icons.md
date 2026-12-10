@@ -9,7 +9,7 @@ Diagrams of systems keep needing the same symbols: a person, a laptop, a server,
 document. ZoomDown has 39 of them built in. An icon is a directive, like a shape: its name comes
 first, then its attributes.
 
-```zoomdown
+```zoomdown caption="Three icons in a row: a user labeled Alice, a server labeled web and a database labeled orders."
 ::: slide {#first-icons width=16 height=2.8}
 ::: grid {columns=3 justify=center align=center}
 [[icon: user label="Alice"]]
@@ -20,13 +20,15 @@ first, then its attributes.
 ```
 
 `[[icon: database label="orders"]]` draws a database with the text "orders" under it. An icon is
-placed like a shape: here a grid puts the three side by side.
+placed like any other element: here a grid puts the three side by side.
 
 ## The built-in icons
 
-Every icon, with its name:
+Every icon, with its name. To use one, write its name after `icon:`, as in `[[icon: cloud]]`.
+"The markup" under the gallery holds the directive of each icon, ready to copy, and the table
+after it lists the names as text, to search the page for one.
 
-```zoomdown code=closed
+```zoomdown code=closed caption="The 39 built-in icons, each labeled with its name."
 ::: styles
 icon: size=0.7
 :::
@@ -76,7 +78,7 @@ icon: size=0.7
 :::
 ```
 
-| Group | Icons |
+| Group | Icons (write `[[icon: name]]`) |
 | --- | --- |
 | People and machines | `user`, `users`, `client` (a laptop), `desktop`, `phone`, `server`, `database`, `cloud`, `globe` |
 | Files and records | `document`, `folder`, `message` (an envelope), `calendar`, `chart` |
@@ -89,7 +91,7 @@ icon: size=0.7
 color of its lines, the text color by default. `fill-opacity` fills its body (the cylinder of a
 database, the page of a document), and `fill-color` gives the fill a color of its own.
 
-```zoomdown
+```zoomdown caption="The same database three times: plain, larger and blue, and filled with a light gold."
 ::: slide {#icon-looks width=16 height=3.2}
 ::: grid {columns=3 justify=center align=center}
 [[icon: database]]
@@ -109,6 +111,10 @@ thicker, as on shapes.
 puts it `above`, `left` or `right` instead of `below`. `label-color` gives it a color of its own,
 and `font-size` makes it larger or smaller.
 
+An icon and its label are placed together, as one box: `x`, `y` and `at=` place the box around
+both, and the flow, a row or a grid makes room for both. A shape, by contrast, is placed by
+`x`, `y` and `at=` as if it had no labels.
+
 ## Arrows between icons
 
 Icons work as ends of arrows and lines, like shapes:
@@ -126,7 +132,8 @@ Icons work as ends of arrows and lines, like shapes:
 :::
 ```
 
-An arrow meets an icon on the box around the symbol and its label together.
+An arrow meets the symbol itself, on the box around the drawing, not the box around the drawing
+and its label: the arrows above run from drawing to drawing, above the labels.
 
 ## The same look for every icon
 
@@ -143,16 +150,38 @@ icon-database: color=GOLD_E
 ## Symbols of your own
 
 When the built-in icons are not enough, draw your own symbol as an SVG file, in any drawing
-program. Put it in a folder called `artworks` next to the deck, as `artworks/rocket.svg`, and
-place it with `[[artwork: …]]`:
+program, in three steps:
+
+1. Turn any text of the drawing into outlines (paths) in your drawing program before you export
+   it: text inside an SVG file is not shown, as for pictures.
+2. Save it in a folder called `artworks` next to the deck, as `artworks/rocket.svg`.
+3. Place it with `[[artwork: …]]`, by the name of the file without `.svg`:
 
 ```markdown
 [[artwork: rocket size=1.6 label="our launcher"]]
 ```
 
 An artwork is placed and labeled like an icon, and `size` sets its height. It keeps the colors of
-the drawing, except the parts painted in `currentColor` (a color name that SVG files may use):
-those take the `color` of the directive, or the text color without one.
+the drawing, with one exception that lets one drawing serve in several colors. Here is a small
+`rocket.svg`, as a text editor shows it:
+
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 80">
+  <path d="M20 2 L32 26 L32 62 L8 62 L8 26 Z" fill="none" stroke="currentColor" stroke-width="3"/>
+  <path d="M12 62 L20 78 L28 62 Z" fill="orange"/>
+</svg>
+```
+
+The first `path` is the body of the rocket, an outline painted in `currentColor`. The second is
+its flame, filled in orange. `currentColor` is not a color of its own: it stands for the color of
+the directive. So:
+
+- `[[artwork: rocket]]` draws the body in the text color of the deck, and the flame orange;
+- `[[artwork: rocket color=BLUE]]` draws the body blue, and the flame still orange.
+
+Paint in `currentColor` what should follow `color=`, and in a fixed color what should not. If your
+drawing program has no way to choose `currentColor`, open the SVG file in a text editor and write
+it in place of a color, as in `stroke="currentColor"` above.
 
 An artwork can also be drawn by a small program, a file `rocket.ts` in the same folder instead of
 the SVG file. Such programs are the subject of

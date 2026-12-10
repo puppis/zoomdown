@@ -30,7 +30,11 @@ export function resolveSize(
   return [w, h];
 }
 
-/** The result a slide program may produce: nothing, an iterator of visits, or a promise of either. */
+/**
+ * What a slide's `construct` may return: nothing, or the context itself (as `return ctx.stop()`
+ * gives it); a promise of either, as an `async construct` returns; or an iterator of visits, as a
+ * generator `*construct` or `async *construct` returns (see `Slide.construct`).
+ */
 export type ProgramResult =
   | void
   | SlideContext
@@ -181,7 +185,7 @@ export class Slide {
   }
   /** Where the slide is defined in the deck's source, when it was written in Markdown. */
   source: SourceLocation | null = null;
-  /** Where the parent places the slide (its include or subslide directive), when written in Markdown. */
+  /** Where the parent places the slide (its `[[include: …]]` line), when written in Markdown. */
   placement: SourceLocation | null = null;
   parent: Slide | null = null;
   nextSibling: Slide | null = null;
@@ -306,12 +310,24 @@ export class Slide {
     if (this._declareCallback) this._declareCallback(this);
   }
 
-  /** Executed once before playback. Add previews, objects and child slides. */
+  /**
+   * Make what the slide shows: its objects (`ctx.add`) and its child slides (`addChild`). Runs
+   * once, when the deck opens, before any `construct`, never during the talk.
+   */
   build(ctx: SlideContext): void | Promise<void> {
     if (this._buildCallback) return this._buildCallback(ctx);
   }
 
-  /** Executed once on entry. May yield `ctx.visit(child)` to resume afterwards. */
+  /**
+   * The slide's program. It runs once, when the deck opens, after every `build`, never during the
+   * talk: in this preparation pass the program plays at once, unseen, while what each `ctx.play`
+   * and `ctx.wait` does is recorded, and each `ctx.stop()` ends a step there. During the talk the
+   * player replays the recorded steps, one per click. A generator (`*construct` or
+   * `async *construct`) may `yield ctx.visit(child)`: the camera visits that child at this point
+   * (zooming in, playing the child's steps and its own children's, coming back before this program
+   * plays or stops again), then the program goes on after the `yield`. The children it does not
+   * visit so are visited after it ends, in the order they were added.
+   */
   construct(ctx: SlideContext): ProgramResult {
     if (this._programCallback) return this._programCallback(ctx);
   }

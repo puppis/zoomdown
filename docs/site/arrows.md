@@ -6,24 +6,44 @@ description: Join two elements with an arrow or a line; where it starts and ends
 <a class="try" href="tour.html#slide=shapes">Open in the tour ↗</a>
 
 An arrow joins two elements of a slide. You name the two elements, and ZoomDown draws the arrow
-from the edge of one to the edge of the other. If you move an element, its arrows follow it.
+from the edge of one to the edge of the other. If you place an element elsewhere, its arrows
+follow it. A line is the same without a tip. An arrow or a line may also start or end at a point
+of the slide, written `(x,y)`.
 
-```zoomdown
+```zoomdown caption="An arrow from circle A to circle B, and a line between two points of the slide."
 ::: slide {#first-arrow width=16 height=3}
 [[circle: #a radius=0.7 label="A"]]
 [[circle: #b right-of=#a buff=6 radius=0.7 label="B"]]
 [[arrow: #a -> #b]]
+[[line: (11,0.5) -> (15,2.5)]]
 :::
 ```
 
 `[[arrow: #a -> #b]]` draws an arrow from the element named `a` to the element named `b`. It
 starts on the outline of the first circle and stops just short of the second, so that its tip
-does not touch it.
+does not touch it. `[[line: (11,0.5) -> (15,2.5)]]` draws a line from the point (11, 0.5) to the
+point (15, 2.5), whatever stands there.
+
+If a name is misspelled, or names no element of the slide, the deck does not build: the preview
+shows a message that names the line. The markup manual lists such mistakes under
+[Errors](manual-markup.html#errors).
 
 ## Draw an arrow or a line between two elements
 
-`[[line: #a -> #b]]` draws a line, without a tip. An arrow or a line can join any two elements: two
-shapes, a text and a formula, a picture and a shape. Its attributes come after a comma:
+Every arrow and every line is written the same way:
+
+```markdown
+[[arrow: start -> end, attributes]]
+```
+
+`start` and `end` are each the name of an element, such as `#a`, or a point, such as `(2,1)`.
+Between them comes `->`, for a line too. The attributes, if any, come after a comma, and so does
+the arrow's own name, when something refers to it: `[[arrow: #a -> #b, #link color=BLUE]]`. This
+comma is what sets arrows and lines apart from shapes, whose name and attributes follow the kind
+directly, as in `[[circle: #c radius=1]]`.
+
+An arrow or a line can join any two elements: two shapes, a text and a formula, a picture and a
+shape.
 
 ```zoomdown
 ::: slide {#arrow-line width=16 height=3}
@@ -42,21 +62,20 @@ The arrow is blue and twice as thick as usual: `stroke-width` is 4 on an arrow u
 otherwise, and 2 on a line. The line is gray. Without a `color`, both take the color of the
 text.
 
-An arrow takes a name (`#name`) after the comma too, when something refers to it. Arrows and
-lines are drawn once everything else on the slide is in place. So an arrow may name an element written
-after it. On the other hand, an arrow cannot serve to place other elements: `below=#arrow` does
-not work.
+Arrows and lines are drawn once everything else on the slide is in place. So an arrow may name an
+element written after it. On the other hand, an arrow cannot serve to place other elements:
+`below=#arrow` does not work.
 
 ## Where an arrow starts and ends
 
 An arrow aims from the center of one element to the center of the other, and meets each one on its
 edge: on the outline of a circle, a dot or an ellipse, and on the box around anything else. You
-can also choose the spot yourself, with two other kinds of ends:
+can also choose the spot yourself:
 
 - a point of an element, written after its name with a dot: `#box.left`, `#box.top-right` (the
   points named in [Placing elements](positioning.html#choose-which-point-of-an-element-is-placed-anchor),
   such as `top`, `bottom-left` or `center`);
-- a point of the slide, `(x,y)`.
+- a point of the slide, `(x,y)`, as in the first example.
 
 ```zoomdown
 ::: slide {#arrow-ends width=16 height=4}
@@ -121,12 +140,32 @@ arrow takes one of them at a time.
 
 ### Bend an arrow, or loop back to the same element
 
-`bend=30` curves an arrow to its left, as seen from its start, in an arc: it leaves 30 degrees
-away from the straight way and arrives the same way. A negative angle curves it to the right.
+`bend=30` curves an arrow to its left, as seen from its start, in an arc. `bend` is in
+**degrees**, unlike the `angle` and `start-angle` of an arc or of a turn, which are in radians:
+`bend=30` is 30 degrees, a twelfth of a full turn, about 0.52 radians. The arrow leaves its start
+30 degrees away from the straight way, and arrives at its end at the same angle, from the other
+side. A negative `bend` curves it to the right.
+
+```zoomdown caption="An arrow with bend=30: the gray line shows the straight way, and the arrow leaves A 30 degrees above it."
+::: slide {#bend-angle width=16 height=4}
+[[circle: #a at=center:(4,3) radius=0.5 label="A"]]
+[[circle: #b at=center:(12,3) radius=0.5 label="B"]]
+[[line: #a -> #b, dashed=true color=GRAY]]
+[[line: #a -> (6.6,1.5), color=GRAY]]
+[[arc: x=4 y=3 radius=1.5 angle=0.52 color=GRAY]]
+
+[30°]{at=left:(5.65,2.6) color=GRAY}
+
+[[arrow: #a -> #b, bend=30 label="bend=30"]]
+:::
+```
+
+The gray lines and the small arc only measure the angle: the arrow alone is the bent one.
+
 `loop=above` draws an arrow from an element back to itself, on the side named: `above`, `below`,
 `left` or `right`.
 
-```zoomdown
+```zoomdown caption="Two arrows between A and B, each bent to its own left, and a loop on A."
 ::: slide {#bends width=16 height=4.4}
 [[circle: #a y=2.2 radius=0.6 label="A"]]
 [[circle: #b right-of=#a buff=5 radius=0.6 label="B"]]

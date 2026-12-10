@@ -9,7 +9,7 @@ A shape is a simple figure on a slide: a rectangle, a circle, a dot, a triangle.
 building blocks of diagrams. Each shape is a directive: a line in double brackets, like
 `[[include: …]]`. Its size and its colors are attributes.
 
-```zoomdown
+```zoomdown caption="A rectangle, a circle and an ellipse, side by side in a grid."
 ::: slide {#three-shapes width=16 height=3.3}
 ::: grid {columns=3 justify=center align=center}
 [[rectangle: width=3 height=2]]
@@ -33,7 +33,7 @@ shapes side by side, each in the middle of its column.
 | `[[dot: …]]` | a small filled circle, to mark a point | nothing |
 | `[[polygon: …]]` | a closed figure through points, such as a triangle | `points` |
 | `[[polyline: …]]` | a broken line through points | `points` |
-| `[[arc: …]]` | a piece of a circle | `radius`, `angle` |
+| `[[arc: …]]` | a piece of a circle; unlike the other shapes, its `x` and `y` are the center of the circle, and its `angle` is how much of the circle it covers, not a turn (see [Arcs](#arcs)) | `radius`, `angle` |
 
 Like any element, a shape needs a name (`#name`) only when something else refers to it.
 
@@ -59,8 +59,9 @@ The second rectangle has rounded corners, and the second dot is larger than the 
 
 Shapes are placed like any other element. Without a position, a shape follows the elements
 before it, as a paragraph does. With `x` and `y`, the top-left corner of the box around it goes
-to that point. In a diagram the center is often handier: `at=center:(4,2)` puts the shape's
-center at (4, 2).
+to that point; an arc is the one exception, seen below. In a diagram the center is often handier:
+`at=center:(4,2)` puts the shape's center at (4, 2). `angle` turns a shape, as it turns any
+element, except an arc.
 
 ```zoomdown
 ::: slide {#place-shapes width=16 height=4}
@@ -89,21 +90,34 @@ figure there instead, keeping its form.
 
 ## Arcs
 
-An arc is a piece of a circle. Its `x` and `y` are the center of that circle, not a corner as for
-the other shapes. `radius` is the size of the circle and `angle` how much of it the arc covers, in
-radians: 3.14 is half a circle and 1.57 a quarter. The arc starts on the right of the circle and
+An arc is a piece of a circle, and it breaks two rules of the other shapes:
+
+- Its `x` and `y` are the center of that circle, not a corner of the box around the arc. The
+  point of `at=(x,y)` and the anchor `center` are the center of the circle too.
+- Its `angle` is how much of the circle the arc covers, not a turn.
+
+`radius` is the size of the circle. `angle` and `start-angle` are in radians, as for turning an
+element: 3.14 is half a circle and 1.57 a quarter. The arc starts on the right of the circle and
 goes counterclockwise. `start-angle` makes it start elsewhere, and a negative `angle` goes
 clockwise.
 
-```zoomdown
-::: slide {#arcs width=16 height=4}
+```zoomdown caption="Two arcs: gray dots mark the centers of their circles, green dots where they start, red dots where they end."
+::: slide {#arcs width=16 height=4.4}
 [[arc: x=5 y=3 radius=2 angle=3.14]]
+[[dot: at=center:(5,3) color=GRAY sublabel="center"]]
+[[dot: at=center:(7,3) color=GREEN sublabel="start"]]
+[[dot: at=center:(3,3) color=RED sublabel="end"]]
+
 [[arc: x=11 y=3 radius=2 angle=1.57 start-angle=1.57]]
+[[dot: at=center:(11,3) color=GRAY sublabel="center"]]
+[[dot: at=center:(11,1) color=GREEN sublabel="start" sublabel-side=right]]
+[[dot: at=center:(9,3) color=RED sublabel="end"]]
 :::
 ```
 
-The left arc is the top half of its circle. The right one starts at the top (1.57) and covers a
-quarter, the top-left one. On an arc, `angle` is this sweep: it does not turn the shape.
+The left arc is the top half of its circle: it starts on the right and ends on the left. The
+right one starts at the top (`start-angle=1.57`) and covers a quarter, the top-left one. The dots
+are there only to show these points: the arcs are the two lines.
 
 ## Outline and fill colors
 
@@ -150,7 +164,7 @@ manual has the example.
 A shape takes a `label`, written in its middle, and a `sublabel`, written below it. Both are
 text, so they may hold emphasis and formulas.
 
-```zoomdown
+```zoomdown caption="A circle with a letter inside and a name below; a rectangle with a formula inside and a text on its right."
 ::: slide {#labels width=16 height=3}
 ::: grid {columns=2 justify=center align=center}
 [[circle: radius=0.5 label="A" sublabel="Alice"]]
@@ -163,8 +177,29 @@ text, so they may hold emphasis and formulas.
 (the default for a sublabel), `left` or `right`. The texts take the shape's color unless
 `label-color` or `sublabel-color` say otherwise, and `font-size` sets their size.
 
-The labels do not count when the shape is placed: only the shape does, and its labels move with
-it.
+### Where the labels count
+
+The labels belong to the shape: they move with it. Whether they count depends on how the shape
+is placed:
+
+- `x`, `y` and `at=` place the shape itself, as if it had no labels. Two labeled shapes placed
+  this way close together may have their texts overlap.
+- Beside another element (`right-of=`, `below=`), in the flow and in a grid, the shape takes the
+  room of its labels too, so its neighbors keep clear of the texts.
+- An arrow, the subject of the next page, meets the shape itself, not its labels.
+
+```zoomdown caption="Left: two circles placed at points, their names overlap. Right: the second circle is placed with right-of, and the names keep apart."
+::: slide {#label-room width=16 height=2.8}
+[[circle: #a at=center:(2.5,1.2) radius=0.4 sublabel="the sender"]]
+[[circle: #b at=center:(3.7,1.2) radius=0.4 sublabel="the receiver"]]
+
+[[circle: #c at=center:(9,1.2) radius=0.4 sublabel="the sender"]]
+[[circle: #d right-of=#c buff=0.4 radius=0.4 sublabel="the receiver"]]
+:::
+```
+
+On the right, `right-of=#c buff=0.4` leaves 0.4 units between the two shapes with their names,
+so the circles stand further apart than the 0.4 units alone.
 
 ## The same look for many shapes
 

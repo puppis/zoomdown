@@ -7,18 +7,33 @@ description: Move through a deck, jump with the outline, go full screen, point w
 
 The **player**, the part of ZoomDown that shows a deck, is the same everywhere: in the desktop
 app, in the browser with `zoomdown serve`, and in a deck exported as a web page. It has the same
-keys and tools everywhere. This page goes through them, from moving to the next slide to drawing
-from a tablet.
+keys and tools everywhere, except for the few that write files next to the deck or need a
+connection from a tablet: saving the whiteboard, keeping recorded talks next to the deck, and
+drawing from a tablet need the desktop app or `zoomdown serve`. This page goes through the
+tools, from moving to the next slide to drawing from a tablet.
 
-You can try every key on the deck below: click it first, so that it receives the keys.
+You can try the keys on the deck below: click it first, so that it receives the keys. Press →
+three times to reach the second slide and ← to come back; then hold **Shift** and move the mouse,
+press **D** and drag to draw, **W** for the whiteboard, and **O** for the outline. The decks of
+this documentation leave out the camera and recording; everything else works.
 
-```zoomdown code=hidden
+```zoomdown code=hidden caption="A deck of two slides: the first shows two lines one press at a time, the second shows a formula."
 ::: slide {#try width=20}
 # Try the player here
 
-Press → and ←, then hold **Shift** and move the mouse over this slide. Press **D** and drag to draw, **W** for the whiteboard, and **O** for the outline.
+This line is there from the start.
+
+This one comes with the first press of →. {step=1}
+
+This one with the second. {step=2}
+:::
+
+::: slide {#formula width=20}
+# A second slide
 
 $$ e^{i\pi} + 1 = 0 $$
+
+Hold **Shift** and point at the formula, or press **D** and circle it.
 :::
 ```
 
@@ -42,8 +57,14 @@ A click on a slide does not move the presentation, so that you never skip a step
 **O** shows the outline: the list of all the slides, child slides indented under their parents.
 Click a slide to jump to it; **O** again hides the list.
 
-The address of the page follows the presentation: it ends in `#step=12` on the twelfth step. Copy
-it to send someone straight to that step, or bookmark it.
+The address of the page follows the presentation: it ends in `#step=12` on the twelfth step.
+For a deck that is published on the web, copy the address to send someone straight to that step,
+or bookmark it: `https://puppis.github.io/zoomdown/tour.html#step=12` opens the tour at its
+twelfth step. An address can also name a slide by its ID, as `#slide=results` does, to open it at
+its first step: `tour.html#slide=player` is the tour's slide about the player.
+
+The address of a preview, which starts with `http://127.0.0.1` or `http://localhost`, works only
+on the computer that runs it: to others, send the address of a deck published on a website.
 
 ## Show the presentation full screen
 
@@ -76,8 +97,8 @@ again to turn it off, so that the mouse clicks links again instead of drawing.
 - On a touch screen a finger never draws, so a resting palm leaves no marks. Rubbing a stroke
   with a fingertip erases it.
 
-Strokes belong to the slide you drew them on, and are cleared when the presentation moves to
-another slide. For notes that should stay, use the whiteboard.
+Strokes belong to the slide you drew them on, and last until the presentation moves to another
+slide: coming back to the slide shows it clean. For notes that should stay, use the whiteboard.
 
 ## Write on the whiteboard
 
@@ -88,8 +109,9 @@ no edges: the arrow keys, the mouse wheel or two fingers on a trackpad move it t
 The whiteboard keeps what you wrote while you move through the deck, so you can come back to it
 during the whole talk.
 
-**⌘S** (Ctrl+S) saves the whiteboard in a file next to the deck. When the deck opens again, the
-saved whiteboard is back, and its strokes can still be undone or erased. Saving needs the preview
+**⌘S** (Ctrl+S on Windows and Linux) saves the whiteboard in a file next to the deck:
+`slides.whiteboard.json` for a deck `slides.zd`. When the deck opens again, in the app or the
+preview, the saved whiteboard is back, and its strokes can still be undone or erased. Saving needs the preview
 (the desktop app or `zoomdown serve`), since a deck exported as a web page cannot write files.
 
 ## Show yourself with the camera
@@ -103,9 +125,12 @@ on what it covers.
 
 ## Draw from a tablet
 
-A tablet, such as an iPad, can serve as a drawing pad: it shows the current slide, you write on
-it with a pencil, and the audience sees the strokes on the main screen as you draw them. The
-tablet only draws: it never changes the slide, so a stray touch is harmless.
+A tablet, such as an iPad, can serve as a drawing pad. The audience keeps watching the main
+screen, the computer's or the projector's; the tablet shows you the current slide, you write on
+it with a pencil, and the strokes appear on the main screen as you draw them. The tablet only
+draws: it never changes the slide, so a stray touch is harmless.
+
+The tablet and the computer must be on the same network, such as the same Wi-Fi. Then:
 
 1. Make the preview reachable from the tablet. The desktop app already is. With the command,
    start the preview with `--host`:
@@ -119,14 +144,18 @@ tablet only draws: it never changes the slide, so a stray touch is harmless.
 3. Scan the code with the tablet's camera. The drawing pad opens on the tablet, with the slide,
    colors, undo and the whiteboard.
 
-The two devices must be on the same network. If the deck has notes for the presenter, the
-tablet shows them under the slide (how to write notes is explained in Writing slides). On an iPad,
+If the tablet cannot open the page, choose one of the computer's numeric addresses (such as
+`192.168.1.20`) with the toggle above the code instead of its name: some networks do not find
+computers by name. A network that keeps devices apart, as some hotel and university networks do,
+needs a USB cable instead, as the
+[player manual](manual-player.html#pairing-over-a-usb-cable) explains.
+
+If the deck has notes for the presenter, the tablet shows them under the slide (how to write notes is explained in Writing slides). On an iPad,
 turn off Scribble (Settings ▸ Apple Pencil) while you present: it can take quick pencil strokes
 for handwriting and swallow them.
 
-A tablet you use often can be trusted, so that it comes back next time without the code. The
-[player manual](manual-player.html#a-tablet-as-a-drawing-pad) explains that, and how to pair over
-a USB cable when the network keeps the devices apart.
+A tablet you use often can be trusted, so that it comes back next time without the code: the
+[player manual](manual-player.html#a-tablet-as-a-drawing-pad) explains how.
 
 ## Change the keys and the settings
 

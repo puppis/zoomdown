@@ -230,7 +230,7 @@ export class MarkupParser {
   readonly markdown: MarkdownIt;
   /** How the document being parsed numbers its steps (`layout.steps`). */
   private _steps: StepMode = 'explicit';
-  /** The anonymous classes blocks make of what they pass to their parts (`node_radius=0.3`), by name. */
+  /** The anonymous classes blocks make of what they pass to their parts (`node-radius=0.3`, keyed `node_radius` once parsed), by name. */
   private _passed: StyleSheet = {};
   /** The styles known so far in the document being parsed (a container's classes). */
   private _styles: StyleSheet = {};
@@ -256,7 +256,15 @@ export class MarkupParser {
     return spans(tokens[0]?.children ?? []);
   }
 
-  /** Parse a string; infer the unique unreferenced root unless specified. */
+  /**
+   * Parse a deck's markup, its imports and components expanded already (`expandImports`, or
+   * `markupDeck`, which does both), into a validated document. The top-level slides are the
+   * slides no `[[include: #id]]` names, in the order written. One of them is the root of the deck's
+   * one tree (`root`); several are the pages of a deck shown one after another (`roots`, with
+   * `root` the first of them); none means the includes form a cycle, an error. `options.root`,
+   * when given, must be the one top-level slide: naming another slide, or a deck with several
+   * top-level slides, is an error.
+   */
   parse(source: string, options: { root?: string | null; basePath?: string; styles?: StyleSheet; steps?: StepMode } = {}): MarkupDocument {
     this._steps = options.steps ?? 'explicit';
     this._passed = {};
@@ -460,7 +468,7 @@ export class MarkupParser {
 
   /**
    * The classes a part takes from what its element or block passes it (rule C): the classes it names
-   * (`<role>_class=note`), then an anonymous class of its `<role>_<attribute>` (`node_radius=0.3`),
+   * (`<role>-class=note`), then an anonymous class of its `<role>-<attribute>` (`node-radius=0.3`; the parsed keys have underscores),
    * which so fills in only what fits the part, as any class does; `key` names that class.
    */
   private _passedClasses(attrs: Attributes, role: string, key: string, take = false): string[] {
@@ -530,13 +538,6 @@ export class MarkupParser {
     return node;
   }
 
-  /**
-   * The includes of a `::: tiles {cols=N}` container, placed as a grid: the first where the
-   * container says (its position), each next one right of the one before, top-aligned, and the
-   * first of each row below the first of the row before (below its verdict when it has one), all
-   * `buff` apart (`layout.gap` by default) and as large as the container's `width` or `height`
-   * says unless they say it themselves. Without `cols`, the tiles make one row.
-   */
   /**
    * A former `::: tiles` block, read to migrate it, as the grid that replaces it: its classes fill in
    * what tiles took, under what it writes; `cols` and `width` become `columns` and `column-width`
@@ -807,7 +808,7 @@ export class MarkupParser {
 
   /**
    * What a drawing block (a timeline, a graph) checks of its own attributes: its own keys, and for
-   * each role of its parts the classes it names (`node=place`) and what it passes (`node_radius=0.3`).
+   * each role of its parts the classes it names (`node=place`) and what it passes (`node-radius=0.3`, `node_radius` once parsed).
    */
   private static _drawingAttrs(attrs: Attributes, allowed: string[], what: string, line: number, roles: string[]): void {
     for (const key of Object.keys(attrs)) {
@@ -1869,7 +1870,7 @@ export class ASTTransformer {
    * the top of the slide), and return the step the item after it counts from. With sequential
    * steps, an element or a directive without `step` takes `previous`, `step=+` is the click after
    * it, and an include without a step is visited at that click; `hide=+` is the click after the
-   * element's own step. Captions (`step=-1`) and static elements (`focus_only`) without a step are
+   * element's own step. Captions (`step=-1`) and static elements (`focus-only`) without a step are
    * left out of the count. Without sequential steps, `+` has nothing to count from.
    */
   private _sequence(item: SlideItem, previous: number): number {

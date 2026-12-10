@@ -339,13 +339,19 @@ export interface MountDeckOptions {
   useLocation?: boolean;
   /** Console progress reporting while slides prepare. Defaults to false. */
   log?: boolean;
-  /** The stop to show first, as an index from 0 or a slide name; the deck's own start otherwise. */
+  /** The stop to show first: an index from 0, or a slide, by its id or its name as `DeckHandle.goTo` takes it; the deck's own start otherwise, and when nothing matches. */
   start?: number | string;
 }
 
-/** The events a mounted deck emits: ready, step changes, errors. */
+/**
+ * The events a mounted deck emits, to listen to with `DeckHandle.on`: `stop` and `state`. Readiness
+ * and errors have no event: `mountDeck` resolves once the deck is ready on its first stop, and
+ * rejects when it cannot be shown (a file that cannot be read, or an error in the deck, which the
+ * player then also shows in its place). A `<zoom-down>` element's `ready` resolves with the
+ * handle, or with null when its deck could not be shown (the error goes to the console).
+ */
 export interface DeckEvents {
-  /** The deck moved to a stop: its index from 0, the slide it belongs to and the step within that slide. */
+  /** The deck moved to a stop: its index from 0, the name of the slide it belongs to (its title, as the outline shows it), the step within that slide from 0, and the number of stops. */
   stop: { index: number; slide: string; step: number; total: number };
   /** The player's state changed: paused, playing, looping or finished. */
   state: { state: Player['state']; message: string };
@@ -364,7 +370,12 @@ export interface DeckHandle {
   readonly length: number;
   /** The slides, in outline order: their names, their nesting and the first stop of each. */
   readonly slides: ReadonlyArray<{ name: string; key: string; depth: number; first: number }>;
-  /** Show a stop by index, or the first stop of a slide by name; `play` plays it from its start. */
+  /**
+   * Show a stop by its index from 0, or the first stop of a slide: by its id (the `#id` of a
+   * markup slide), else by its name, as the outline shows it (a markup slide's `title=`, else its
+   * first heading; a code slide's class name by default). Rejects when nothing matches. `play` plays the
+   * stop's animation from its start instead of showing its end at once.
+   */
   goTo(target: number | string, play?: boolean): Promise<void>;
   next(): Promise<void>;
   previous(): Promise<void>;
@@ -375,6 +386,7 @@ export interface DeckHandle {
   toggleWhiteboard(on?: boolean): void;
   toggleOutline(): void;
   fullscreen(): Promise<void>;
+  /** Listen to `stop` or `state` (see `DeckEvents`); returns the function that removes the listener. */
   on<K extends keyof DeckEvents>(event: K, listener: (event: DeckEvents[K]) => void): () => void;
   /** Take the deck out of the page and free its resources. */
   destroy(): void;
@@ -390,7 +402,8 @@ async function loadSource(source: string): Promise<ResolvedDeck> {
 /**
  * Show a deck inside `host`, an element of a larger page, and return the handle that drives it.
  * The player fills the element (give it a size), leaves the rest of the page alone, and reads
- * keys only while it has the focus, which a click on the slides gives it.
+ * keys only while it has the focus, which a click on the slides gives it. The promise resolves
+ * once the deck is ready on its first stop, and rejects when the deck cannot be shown.
  */
 export async function mountDeck(host: HTMLElement, source: DeckSource, options: MountDeckOptions = {}): Promise<DeckHandle> {
   const definition = typeof source === 'string' ? await loadSource(source) : source;

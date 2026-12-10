@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two dice</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font: 15px system-ui, sans-serif; background: #f8fafc; color: #0f172a; display: flex; flex-direction: column; padding: 10px 14px; box-sizing: border-box; gap: 8px; }
+  form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input { font: inherit; width: 5em; padding: 3px 6px; }
+  button { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid #94a3b8; background: #fff; cursor: pointer; }
+  #bars { flex: 1; display: flex; align-items: flex-end; gap: 4px; min-height: 0; }
+  .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 12px; }
+  .bar div { width: 100%; background: #2f6db5; border-radius: 3px 3px 0 0; }
+</style>
+</head>
+<body>
+<form id="form">
+  <label>Throws <input id="count" type="number" min="1" max="100000" value="100"></label>
+  <button>Throw two dice</button>
+  <span id="note">The bars count each sum.</span>
+</form>
+<div id="bars"></div>
+<script>
+const bars = document.getElementById('bars');
+const draw = (counts) => {
+  const most = Math.max(1, ...counts);
+  bars.innerHTML = counts.map((n, i) => `<div class="bar"><span>${n}</span><div style="height:${Math.round(80 * n / most)}%"></div><span>${i + 2}</span></div>`).join('');
+};
+document.getElementById('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const throws = Math.min(100000, Math.max(1, Number(document.getElementById('count').value) || 1));
+  const counts = new Array(11).fill(0);
+  for (let i = 0; i < throws; i += 1) counts[Math.floor(Math.random() * 6) + Math.floor(Math.random() * 6)] += 1;
+  draw(counts);
+  document.getElementById('note').textContent = `${throws} throws. Which sum comes up most often?`;
+});
+draw(new Array(11).fill(0));
+</script>
+</body>
+</html>

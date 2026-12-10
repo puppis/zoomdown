@@ -1,0 +1,10 @@
+::: slide {#gcd}
+## Euclid's algorithm
+
+```pseudo
+procedure gcd($a$, $b$)
+  while $b \neq 0$ do              // the remainder shrinks
+    $(a, b) \gets (b, a \bmod b)$
+  return $a$
+```
+:::

@@ -13,11 +13,16 @@ import type { LayoutConfig, sketchOptions } from './markup/renderer';
 export interface DirectiveOptions {
   /** The directive's name, so one module can serve several names. */
   name: string;
-  /** Every attribute of the directive, as written (`x`, `y`, positions included; `id` and `class` too). */
+  /**
+   * Every attribute of the directive (`x`, `y`, positions included; `id` and `class` too), keyed as
+   * the parser stores them: a name written with hyphens in the deck has underscores here, so
+   * `font-size=20` arrives as `font_size` (the placements, such as `right-of` and `top-aligned`,
+   * keep their hyphens). The underscores belong to these keys only; a deck never writes them. Values are strings.
+   */
   attributes: Record<string, string>;
   /** `color=`, else the deck's text color. */
   color: string;
-  /** `font_size=`, else the layout's body size. */
+  /** `font-size=`, else the layout's body size. */
   fontSize: number;
   /** `width=`, else the width available where the directive sits. */
   width: number;

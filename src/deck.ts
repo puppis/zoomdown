@@ -1,4 +1,4 @@
-/** Deck definitions: the browser analogue of a `ZoomingScene` subclass. */
+/** Deck definitions: a deck as a program describes it, and the same with its defaults filled in. */
 import type { Slide } from './slides';
 import { PresenterConfig, type PresenterConfigOptions } from './runtime';
 
@@ -16,9 +16,14 @@ export interface DeckDefinition {
   deck: () => Slide | Promise<Slide>;
   /** Camera transitions and automatic stops for the whole deck. */
   presenter?: PresenterConfig | PresenterConfigOptions;
-  /** Default element color, used by the player interface. Defaults to white. */
+  /**
+   * The deck's text color: the pen's Default color, and `ctx.foreground` for the slides written in
+   * code. Text made in code is white unless it is given a color (manim-web's default), and the
+   * default white background hides it: give it `ctx.foreground`, as [The color of text in
+   * code](code-slides.html#the-color-of-text-in-code) explains. Defaults to black, `#000000`.
+   */
   foreground?: string;
-  /** Camera background color. Defaults to white. */
+  /** The color behind the slides. Defaults to white, `#FFFFFF`. */
   background?: string;
   /** Presentation viewport proportions; the camera fits slides into this rectangle. */
   viewport?: ViewportSize;

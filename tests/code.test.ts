@@ -64,6 +64,12 @@ describe('tokenizeCode', () => {
     expect(classes(lines[3])).toEqual(['plain:See', 'string:$x$', 'plain:and', 'type:`code`', 'plain:.']);
   });
 
+  it('keeps the text of a listing as written, placeholders and lone braces included', () => {
+    const source = '::: component definition\n**Definition ({{term}}).** {{content}}\n:::\n[x]{color=RED} a { b } c {{d}} {';
+    const text = tokenizeCode(source, 'markdown').map((line) => line.map((token) => token.text).join('')).join('\n');
+    expect(text).toBe(source);
+  });
+
   it('handles JSON keys, shell flags, TeX commands and tags', () => {
     expect(classes(tokenizeCode('{"markup": "slides.md", "n": 2}', 'json')[0])).toEqual(['plain:{', 'attribute:"markup"', 'plain::', 'string:"slides.md"', 'plain:,', 'attribute:"n"', 'plain::', 'number:2', 'plain:}']);
     expect(classes(tokenizeCode('node bin/x.mjs build slides.md -o out --one-file', 'bash')[0])).toContain('attribute:--one-file');

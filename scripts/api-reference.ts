@@ -35,13 +35,18 @@ function docOf(symbol: ts.Symbol, checker: ts.TypeChecker): string {
 }
 
 /** The declaration's text without its body or initializer, on one line of reasonable length. */
-function declarationText(node: ts.Node, source: ts.SourceFile): string {
+function declarationText(node: ts.Node, source: ts.SourceFile, checker?: ts.TypeChecker): string {
   let text = node.getText(source);
-  if (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node) || ts.isGetAccessorDeclaration(node)) {
+  if (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
     const body = (node as ts.FunctionLikeDeclaration).body;
     if (body) text = source.text.slice(node.getStart(source), body.getStart(source)).trim();
-  } else if (ts.isVariableDeclaration(node)) {
-    text = node.initializer ? source.text.slice(node.getStart(source), node.initializer.getStart(source)).replace(/=\s*$/, '').trim() : text;
+  } else if ((ts.isVariableDeclaration(node) || ts.isPropertyDeclaration(node)) && node.initializer) {
+    // The value is left out; a constant without a written type shows the type it has, as its callers see it.
+    text = source.text.slice(node.getStart(source), node.initializer.getStart(source)).replace(/=\s*$/, '').trim();
+    if (!node.type && checker) {
+      const type = checker.typeToString(checker.getTypeAtLocation(node), undefined, ts.TypeFormatFlags.NoTruncation);
+      text = `${text}: ${type.length > 300 ? `${type.slice(0, 300)} …` : type}`;
+    }
   } else if (ts.isClassDeclaration(node) || ts.isInterfaceDeclaration(node)) {
     text = source.text.slice(node.getStart(source), node.members.pos).replace(/\{\s*$/, '').trim();
   } else if (ts.isTypeAliasDeclaration(node) || ts.isEnumDeclaration(node)) {
@@ -101,7 +106,7 @@ export function apiEntries(entry = join(root, 'src', 'index.ts')): ApiEntry[] {
         const memberSymbol = member.name ? checker.getSymbolAtLocation(member.name) : undefined;
         members.push({
           name: member.name?.getText(file) ?? 'constructor',
-          signature: declarationText(member, file),
+          signature: declarationText(member, file, checker),
           doc: memberSymbol ? docOf(memberSymbol, checker) : '',
         });
       }
@@ -111,7 +116,7 @@ export function apiEntries(entry = join(root, 'src', 'index.ts')): ApiEntry[] {
     // A function with overloads: every signature.
     const signature = declarations
       .filter((node) => !ts.isExportSpecifier(node))
-      .map((node) => declarationText(node, file))
+      .map((node) => declarationText(node, file, checker))
       .filter((text, index, all) => text && all.indexOf(text) === index)
       .join('\n');
     entries.push({ name, kind: kindOf(declaration), module, signature, doc: docOf(symbol, checker), members });

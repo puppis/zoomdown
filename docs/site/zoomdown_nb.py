@@ -61,7 +61,8 @@ def deck(
     """A deck in the output of the cell: the `markdown` given, or the file at `src`.
 
     `without` names the player features to leave out (outline, pen, whiteboard, camera, screen,
-    record, print, fullscreen, settings); `start` is the first stop, an index from 0 or a slide
+    record, print, export, fullscreen, settings); on the magic line they are separated by commas,
+    or by spaces inside quotes, and `--without none` keeps them all. `start` is the first stop, an index from 0 or a slide
     name; `height` a CSS height when the 16:9 default is not wanted.
     """
     if (markdown is None) == (src is None):

@@ -10,7 +10,7 @@ frame around a few elements, a soft outline around a group of nodes. In ZoomDown
 naming the elements they surround. They are placed around those elements, wherever the elements
 end up.
 
-```zoomdown
+```zoomdown caption="A formula with a brace under it, and a text under the brace."
 ::: slide {#first-brace width=16 height=2.8}
 $$ 1 + 2 + \dots + n = \frac{n(n+1)}{2} $$ {#sum}
 
@@ -67,33 +67,39 @@ changes the margin and `corner-radius` rounds the corners. A box takes the color
 
 ## Draw a blob around elements
 
-A blob is a smooth outline that keeps the same distance from every element it surrounds. A box
-follows the rectangle around all the elements; a blob follows their arrangement. Three circles in
-an L show the difference:
+A blob is a smooth outline around the elements it surrounds. Think of a contour drawn a little
+way around each element, its padding; where the contours of two elements come close, or where a
+line joins them, they merge into one, with rounded joins. A box follows the rectangle around all
+the elements; a blob follows their arrangement. Three circles in an L show the difference:
 
-```zoomdown
+```zoomdown caption="Three circles in an L, twice: on the left a box around them, on the right a blob."
 ::: slide {#box-blob width=16 height=4.4}
 [[circle: #a1 at=center:(3,1.2) radius=0.5]]
 [[circle: #a2 at=center:(3,3.2) radius=0.5]]
 [[circle: #a3 at=center:(5,3.2) radius=0.5]]
 [[box: #a1 #a2 #a3, buff=0.3]]
 
+[a box]{at=left:(6.3,2.2) color=GRAY}
+
 [[circle: #b1 at=center:(10,1.2) radius=0.5]]
 [[circle: #b2 at=center:(10,3.2) radius=0.5]]
 [[circle: #b3 at=center:(12,3.2) radius=0.5]]
 [[blob: #b1 #b2 #b3, buff=0.3]]
+
+[a blob]{at=left:(13.3,2.2) color=GRAY}
 :::
 ```
 
-The box on the left covers the empty corner of the L. The blob on the right follows the L. Elements
-that stand far apart get a loop each, unless a line joins them.
+The box on the left covers the empty corner of the L. The blob on the right follows the L.
+Elements that stand far apart, with no line between them, keep a contour each: one blob may then
+draw several loops.
 
 ### A blob follows the lines between its elements
 
 When an arrow or a line joins two elements of a blob, the blob follows it, so it stays in one
 piece. This makes blobs good for marking a part of a graph:
 
-```zoomdown
+```zoomdown caption="A graph of four nodes in a row; a green blob surrounds the first three and the lines between them."
 ::: slide {#blob-graph width=16 height=2}
 ::: graph {#g labels=true}
 A (0,0)
@@ -118,8 +124,34 @@ Braces, boxes and blobs surround text, formulas, pictures, code, shapes, icons a
 are drawn once everything else on the slide is in place, like arrows. So they may name elements
 written after them. On the other hand, they cannot serve to place other elements.
 
-A blob around a group flows around each element of the group, and a blob around an icon flows
-around the symbol and its label separately.
+They surround the labels of a shape or an icon too. A blob around a group flows around each
+element of the group, and a blob around a labeled shape or icon flows around the drawing and each
+label separately.
+
+### Elements that appear, disappear or move
+
+A brace, a box or a blob is drawn once, around the places its elements have on the slide, and it
+stays as it is:
+
+- Every element it names counts, whether it is shown at that moment or not. An element that
+  appears at a later click already has its place, so the outline goes around that place from the
+  start. An element that is hidden at a click keeps its place too, and the outline does not
+  shrink.
+- The outline itself appears at its own `step`, not with its elements. To show a box together
+  with the elements inside it, give it the same `step`.
+- It does not follow an element that an animation moves: it stays where it was drawn. Animations
+  come later, in [Animations](animations.html), with a way to move a box along.
+
+```zoomdown caption="A box around two circles: the box is there from the start, the second circle appears at the first click."
+::: slide {#box-steps width=16 height=2.8}
+::: grid {columns=2 justify=center align=center}
+[[circle: #p radius=0.6]]
+[[circle: #q radius=0.6 step=1]]
+:::
+
+[[box: #p #q, buff=0.3]]
+:::
+```
 
 ## The same look for every brace, box or blob
 

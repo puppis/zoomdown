@@ -12,10 +12,13 @@ text.
 ## Paragraphs and headings
 
 A paragraph is one or more lines of text, and a blank line ends it. A line that starts with `#`
-is a heading: `#` gives the largest, `##` a smaller one, and so on down to `######`. A heading
-only changes the size of the text.
+is a heading: `#` gives the largest, `##` a smaller one, and so on down to `######`.
 
-```zoomdown
+A heading formats text inside the current slide: it is larger than a paragraph, and the first
+heading of a slide also names the slide in the outline. A heading never starts a new slide, as it
+does in some Markdown slide tools: only `::: slide` does that, as `\begin{frame}` does in Beamer.
+
+```zoomdown caption="One slide with three headings of decreasing size and a paragraph"
 ::: slide {#headings}
 # A heading of level 1
 
@@ -159,10 +162,10 @@ The same works for a formula, a code listing, an image or a table indented under
 ## Line breaks and indented lines
 
 A line break in the file is only a space on the slide: the text wraps where the slide needs it.
-`\\` at the end of a line breaks the line there. Spaces at the start of the line after a `\\`
+To break a line, end it with two backslashes, `\\`. Spaces at the start of the line after a `\\`
 indent it, which suits short algorithms:
 
-```zoomdown
+```zoomdown caption="Two lines joined into one, a line broken in two, and an algorithm whose last two lines are indented"
 ::: slide {#breaks}
 ## Line breaks
 
@@ -178,7 +181,24 @@ On receiving a message *m*: \\
 :::
 ```
 
-Two spaces at the end of a line, or a single backslash, also break it, as in Markdown.
+Markdown's own line breaks work too: a single backslash at the end of a line, or two spaces. But
+they drop the spaces at the start of the next line. Two spaces at the end of a line are also
+invisible in the file, and some editors remove them. So use `\\`. Here are the same lines, broken
+with `\\` and with a single `\`:
+
+```zoomdown caption="The same algorithm twice: indented after two backslashes, not indented after one"
+::: slide {#one-backslash}
+## Two backslashes
+
+On receiving *m*: \\
+    forward it
+
+## One backslash
+
+On receiving *m*: \
+    forward it
+:::
+```
 
 ## Links
 
@@ -217,10 +237,18 @@ this guide.
 
 ## Line up text in columns
 
+"Columns" can mean three things on a slide, each with its own tool:
+
+- short pieces of text lined up across rows, such as names and roles, or terms and their
+  meanings: `&&` and `::: align`, on this page;
+- data in cells, with lines between them: a table, in [Tables and charts](tables-charts.html);
+- separate blocks of content side by side, such as a list next to a picture: the layouts of
+  Rows, columns and grids, later in this guide.
+
 `&&` between pieces of text lines them up in columns, as in a table without lines. In a block of
 two lines or more, each line of the file is a row, and each `&&` starts the next column:
 
-```zoomdown
+```zoomdown caption="Three rows of text in three lined-up columns, the first row in bold"
 ::: slide {#columns}
 ## Columns
 

@@ -154,7 +154,7 @@ async function located<T>(line: number, build: () => Promise<T>): Promise<T> {
 }
 
 function instantiateSlide(spec: CodeSlideSpec, namespace: SlideNamespace | null): Slide {
-  if (!namespace) throw new MarkupError('Code-authored subslides need slide classes; pass `classes` to the markup deck', spec.line);
+  if (!namespace) throw new MarkupError('Children written in code need slide classes; pass `classes` to the markup deck', spec.line);
   const parts = spec.className.split('.');
   if (!(parts[0] in namespace)) throw new MarkupError(`Unknown class ${JSON.stringify(spec.className)}`, spec.line);
   let candidate: unknown = namespace[parts[0]];
@@ -449,7 +449,7 @@ export class MarkupSlide extends Slide {
       const list = item instanceof ElementSpec ? item.list : null;
       const indent = item instanceof ElementSpec ? indentOf(item) : 0;
       if (item instanceof IncludeSpec || item instanceof CodeSlideSpec) {
-        if (!viewportOf) throw new MarkupError('Groups cannot contain includes or subslides', item.line);
+        if (!viewportOf) throw new MarkupError('Groups cannot contain includes or children written in code here', item.line);
         obj = viewportOf(index, item);
         explicit = 'x' in item.attributes || 'y' in item.attributes;
         position = [Number(item.attributes.x ?? 0), Number(item.attributes.y ?? 0), 0];

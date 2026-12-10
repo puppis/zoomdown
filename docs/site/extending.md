@@ -32,9 +32,24 @@ A graph that is connected and has no cycles.
 ```
 
 The blanks are written in double braces. `{{term}}` takes the value the use gives, `term="tree"`,
-and `{{content}}` takes the lines the use holds. So the second use becomes the paragraph
-"**Definition (tree).** A graph that is connected and has no cycles." The other attributes of a
-use, such as `step=1`, a name or a place, go to what the component makes.
+and `{{content}}` takes the lines the use holds. The other attributes of a use, such as `step=1`,
+a name (`#id`) or a place, go on the element the component makes. When the component makes
+several elements, a group holds them all and takes these attributes.
+
+So the two uses become two paragraphs, and `step=1` goes on the second one. Written out by hand,
+the slide above is this one:
+
+```zoomdown caption="What the two uses make: two definitions, the second one at the first click."
+::: slide {#graphs}
+## Graphs
+
+**Definition (graph).** A set of nodes, and edges between pairs of nodes.
+
+**Definition (tree).** A graph that is connected and has no cycles. {step=1}
+:::
+```
+
+The deck with the component and its two uses shows exactly this slide.
 
 - A use can also be one line, like a directive: `[[definition: term="tree" content="A connected
   graph without cycles."]]`.
@@ -54,6 +69,9 @@ add to what ZoomDown offers. Each folder holds one kind of thing, one file per n
 uses it by that name. Nothing needs to be registered: when the deck uses a name that ZoomDown does
 not know, it looks for a file of that name in the folder of that kind.
 
+These folders hold plain files, which need no programming: markup, fonts, settings and pictures.
+Each line shows a folder, a file in it, and how the deck uses that file:
+
 ```text
 talk/
 ├── slides.zd
@@ -62,7 +80,13 @@ talk/
 ├── themes/       lecture.zd          theme: lecture
 ├── languages/    pseudo.json         ```pseudo
 ├── code-themes/  sepia.json          code-theme: sepia
-├── artworks/     rocket.svg          [[artwork: rocket #r]]
+└── artworks/     rocket.svg          [[artwork: rocket #r]]
+```
+
+These folders hold small programs, written in TypeScript and explained further down:
+
+```text
+talk/
 ├── directives/   gauge.ts            [[gauge: #load level=0.7]]
 ├── effects/      pulse.ts            [[effect: pulse #box step=1]]
 ├── transitions/  swoop.ts            transition=swoop
@@ -70,10 +94,9 @@ talk/
 └── slides/       Orbit.ts            [[include: Orbit]]
 ```
 
-The first six folders hold plain files: markup, fonts, settings and pictures. The last five hold
-small programs, explained further down. A name that no folder has is a mistake, and the preview
-names the folders it looked in. A font is the exception: it is then looked for on the computer.
-The preview reloads when a file in these folders changes, and the exports take the files along.
+A name that no folder has is a mistake, and the preview names the folders it looked in. A font is
+the exception: it is then looked for on the computer. The preview reloads when a file in these
+folders changes, and the exports take the files along.
 
 ## Use a font that is not installed
 

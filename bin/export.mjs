@@ -156,7 +156,7 @@ export function exportStore({ roots = [], build }) {
         if (job.abandoned) return;
         job.status = 'building';
         try {
-          await build({ positional: [job.deck], output: job.out, oneFile: job.form === 'file', showOutline: job.outline, withoutNotes: !job.notes, scene: job.scene, watch: [] });
+          await build({ positional: [job.deck], output: job.out, oneFile: job.form === 'file', showOutline: job.outline, withoutNotes: !job.notes, withoutTalks: !job.talks, scene: job.scene, watch: [] });
           job.files = await listFiles(job.out);
           job.status = 'done';
           console.log(`[zoomdown] Exported ${basename(job.deck)} as ${job.form === 'file' ? 'one HTML file' : `a folder of ${job.files.length} files`}`);
@@ -208,6 +208,7 @@ export function exportStore({ roots = [], build }) {
                 form: url.searchParams.get('form') === 'file' ? 'file' : 'folder',
                 notes: url.searchParams.get('notes') !== '0',
                 outline: url.searchParams.get('outline') === '1',
+                talks: url.searchParams.get('talks') !== '0',
                 scene: url.searchParams.get('scene') || null,
                 status: 'queued',
                 abandoned: false,

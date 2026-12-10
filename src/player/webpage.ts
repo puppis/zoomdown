@@ -16,6 +16,8 @@ export interface WebPageOptions {
   notes: boolean;
   /** Open the slide outline when the exported deck starts. */
   outline: boolean;
+  /** Leave the deck's recorded talks out of a folder (a single file never holds them). */
+  withoutTalks?: boolean;
 }
 
 export interface WebExportFile {
@@ -62,6 +64,7 @@ async function call(method: string, query: Record<string, string>): Promise<Reco
 /** Have the server build the deck; resolves with the export's id once the build is queued. */
 export async function startWebExport(file: DeckFile, options: WebPageOptions): Promise<string> {
   const query: Record<string, string> = { op: 'start', deck: file.url, form: options.form, notes: options.notes ? '1' : '0', outline: options.outline ? '1' : '0' };
+  if (options.withoutTalks) query.talks = '0';
   if (file.scene) query.scene = file.scene;
   return String((await call('POST', query)).id);
 }
