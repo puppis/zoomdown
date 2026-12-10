@@ -314,8 +314,8 @@ export interface RasterImageOptions {
 
 /** A plane showing one frame of a raster source, updated through a canvas texture. */
 export class RasterImage extends Mobject implements SnapshotExtra {
-  /** Called whenever a frame finishes decoding after the fact, so the host can redraw. */
-  static onUpdate: (() => void) | null = null;
+  /** Called whenever a frame finishes decoding after the fact, with the image, so the host can redraw. */
+  static onUpdate: ((image?: RasterImage) => void) | null = null;
   /** The decodes under way, for whoever must wait until every picture shows its frame. */
   private static readonly _pending = new Set<Promise<void>>();
 
@@ -407,7 +407,7 @@ export class RasterImage extends Mobject implements SnapshotExtra {
         this._shown = wanted;
         if (this._texture) this._texture.needsUpdate = true;
         this._markDirty();
-        RasterImage.onUpdate?.();
+        RasterImage.onUpdate?.(this);
       }
     } catch (error) {
       console.error('[zoomdown] raster frame failed', error);

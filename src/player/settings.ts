@@ -228,15 +228,25 @@ const FORMER_BINDINGS: Array<Partial<Record<ActionName, string[]>>> = [
   { print: ['Shift+p', 'Meta+p', 'Control+p'] },
 ];
 
-/** How the stage renders; read when the page loads, since the WebGL context is created once. */
+/**
+ * How the stage renders. The first two are read when the page loads, since the WebGL context is
+ * created once; the other two apply at once.
+ */
 export interface RenderingSettings {
   /** Multisampled edges on shapes and lines; the costliest option on Firefox. */
   antialias: boolean;
   /** Device pixels per CSS pixel: 'auto' follows the screen (up to 2), 1 and 2 force it (2 supersamples a low-resolution screen). */
   resolution: 'auto' | 1 | 2;
+  /** Half the pixels in each direction while the camera moves; the full count again as soon as it stops. */
+  fewerPixelsMoving: boolean;
+  /** Slides other than the one shown and its ancestors drawn from pictures of themselves, when a picture is at hand. */
+  slidePictures: boolean;
 }
 
-export const DEFAULT_RENDERING: RenderingSettings = { antialias: true, resolution: 'auto' };
+export const DEFAULT_RENDERING: RenderingSettings = { antialias: true, resolution: 'auto', fewerPixelsMoving: false, slidePictures: true };
+
+/** The rendering settings that take effect only when the page loads again. */
+export const RELOAD_RENDERING: ReadonlyArray<keyof RenderingSettings> = ['antialias', 'resolution'];
 
 export function sanitizeRendering(value: unknown): RenderingSettings {
   const result = { ...DEFAULT_RENDERING };
@@ -244,6 +254,8 @@ export function sanitizeRendering(value: unknown): RenderingSettings {
   const saved = value as Partial<Record<keyof RenderingSettings, unknown>>;
   if (typeof saved.antialias === 'boolean') result.antialias = saved.antialias;
   if (saved.resolution === 'auto' || saved.resolution === 1 || saved.resolution === 2) result.resolution = saved.resolution;
+  if (typeof saved.fewerPixelsMoving === 'boolean') result.fewerPixelsMoving = saved.fewerPixelsMoving;
+  if (typeof saved.slidePictures === 'boolean') result.slidePictures = saved.slidePictures;
   return result;
 }
 

@@ -10,6 +10,7 @@ import { renderPixelRatio, type Feature } from './settings';
 import { loadMarkupDeck } from '../markup/deck';
 import type { SlideNamespace } from '../markup/slide';
 import { Stage } from './stage';
+import { SlidePictures } from './pictures';
 import { LinkLayer } from './links';
 import { IframeLayer } from './iframes';
 import { VideoClip } from '../video';
@@ -119,6 +120,7 @@ export async function runDeck(definition: DeckDefinition | ResolvedDeck, options
     viewportAspect: deck.viewport.width / deck.viewport.height,
     antialias: rendering.antialias,
     pixelRatio: renderPixelRatio(rendering),
+    fewerPixelsMoving: rendering.fewerPixelsMoving,
   });
   await loadDefaultFonts();
   const presenter = new Presenter({
@@ -147,20 +149,29 @@ export async function runDeck(definition: DeckDefinition | ResolvedDeck, options
   }
   const navigation = presenter.navigation();
   const player = new Player(stage, presenter, navigation);
+  // Slides other than the one shown drawn from pictures of themselves, made in the background.
+  const pictures = new SlidePictures(stage, presenter, rendering.antialias);
+  pictures.enabled = rendering.slidePictures;
+  stage.pictures = pictures;
   // Slides decoded after a settled state is shown must reach the screen, on every stage of the page.
   stages.add(stage);
   const players = new WeakMap<Stage, Player>();
   players.set(stage, player);
   let redraw: number | null = null;
   VideoClip.onUpdate = () => { for (const shown of stages) shown.render(); };
-  RasterImage.onUpdate = () => {
+  const redrawLater = () => {
     if (redraw !== null) return;
     redraw = requestAnimationFrame(() => {
       redraw = null;
       for (const shown of stages) if (!players.get(shown)?.runner.running) shown.render();
     });
   };
-  PageImage.onUpdate = RasterImage.onUpdate;
+  RasterImage.onUpdate = (image) => {
+    // A picture decoded or a frame shown: the slide pictures holding it showed it otherwise.
+    for (const shown of stages) shown.pictures?.forgetImage(image ?? null);
+    redrawLater();
+  };
+  PageImage.onUpdate = redrawLater;
   // Text is redrawn at the screen's resolution whenever the camera comes to rest or the stage is resized.
   player.on('state', ({ state }) => {
     if (state === 'playing') stage.unrestText();

@@ -76,7 +76,8 @@ export class TextBatcher {
     this._moving = false;
     for (const ctx of presenter.contexts.values()) {
       const display = ctx.display;
-      if (!display.group.visible) continue;
+      // A slide drawn from a picture draws none of its lines.
+      if (!display.group.visible || display.picture) continue;
       let run: { anchor: THREE.Object3D; lines: StyledLine[] } | null = null;
       const flush = () => {
         if (run && run.lines.length >= 2) this._makeBatches(display, run.anchor, run.lines);
@@ -224,7 +225,7 @@ export class TextBatcher {
         this._drop(batch);
         continue;
       }
-      const visible = batch.display.group.visible;
+      const visible = batch.display.group.visible && !batch.display.picture;
       batch.holder.visible = visible;
       if (!visible) continue;
       batch.holder.renderOrder = batch.anchor.renderOrder;
@@ -293,6 +294,26 @@ export class TextBatcher {
       batch.positions.needsUpdate = true;
       batch.uvs.needsUpdate = true;
       batch.colors.needsUpdate = true;
+    }
+  }
+
+  /**
+   * Run `body` with only the batches of `displays` drawn, and those written from their lines as
+   * they are now (a picture of those slides is being drawn); every batch is as it was afterwards.
+   */
+  only(displays: ReadonlySet<Display>, body: () => void): void {
+    const kept = this._batches;
+    const shown = kept.map((batch) => batch.holder.visible);
+    this._batches = kept.filter((batch) => displays.has(batch.display));
+    try {
+      for (const batch of kept) batch.holder.visible = false;
+      this.sync();
+      body();
+    } finally {
+      this._batches = kept;
+      kept.forEach((batch, i) => {
+        batch.holder.visible = shown[i];
+      });
     }
   }
 

@@ -72,9 +72,8 @@ The gear button (or the `,` key) opens the settings dialog: six categories liste
   and fullscreen work then). Click a key to remove it, or choose "Add key" and press the new
   combination, which may include modifiers; a combination already used in the same group moves to
   the new action.
-- **Advanced**: the playback speed of the animations (0.5× to 2×), the rendering options
-  (smooth edges and the number of pixels, applied when the page loads again) and the
-  reverse-playback switch, on by default.
+- **Advanced**: the playback speed of the animations (0.5× to 2×), the four
+  [rendering options](#rendering-options) and the reverse-playback switch, on by default.
 
 Close at the bottom (or the × in the header, or Esc) closes the dialog; the settings are saved as
 they are changed.
@@ -707,15 +706,29 @@ talks only.
 
 ## Rendering options
 
-The stage draws on a WebGL canvas whose context is created once, so the two rendering options
-in the settings (Advanced) take effect when the page is loaded again; the dialog offers a reload.
-**Smooth edges** (antialiasing) smooths the edges of shapes and lines with multisampling; it is on by default and
+The stage draws on a WebGL canvas whose context is created once, so the first two rendering
+options in the settings (Advanced) take effect when the page is loaded again; the dialog offers a
+reload. **Smooth edges** (antialiasing) smooths the edges of shapes and lines with multisampling; it is on by default and
 is the costliest option on Firefox, whose WebGL on macOS runs on an older graphics stack than
 Chrome's. **Pixels** (the render resolution) is the number of device pixels per CSS pixel: the screen's own
 (up to 2×) by default, 1× for fewer pixels and faster frames, or 2× to supersample a
 low-resolution screen, which sharpens text and lines there at the price of four times the pixels.
 The drawing buffer is not preserved between frames, which spares a copy per frame; printing and
 the video export read the canvas right after a render, so they are unaffected.
+
+The other two options apply at once, and both help a slow computer keep up while the camera
+moves. **Fewer pixels while moving**, off by default, draws with half the pixels in each
+direction during a camera move: the picture is a little blurred until the camera stops, then
+sharp again. Printing and the videos always have every pixel.
+
+**Distant slides as pictures**, on by default, draws the slides around the one shown from
+pictures of themselves: one image per slide, with the slides inside it, instead of all their
+shapes and texts. The pictures are made in the background while the camera rests, and each one
+shows its slide as the talk shows it at that point, before or after its visit. At rest they
+match the screen pixel for pixel; while the camera moves, their text can look a little softer
+until it stops. The slide shown and the slides that hold it always draw themselves, as does a
+slide with a video, an animated image or a PDF page, and every slide while the deck is printed
+or a video is made. The pictures take at most about 200 MB of graphics memory.
 
 ## The preview while you edit
 

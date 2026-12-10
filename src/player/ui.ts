@@ -9,8 +9,8 @@ import type { Player } from './player';
 import type { Stage } from './stage';
 import playerCss from './player.css?inline';
 import {
-  ACTIONS, ACTION_GROUPS, CORNERS, DEFAULT_POINTER_BINDINGS, DEFAULT_RECORDING, DEFAULT_TIP_SIZE, MARK_FADES, PIP_SIZES, POINTER_ACTIONS, TIP_SIZES,
-  type ActionInfo, type ActionName, type Feature, type PlayerSettings, type PointerAction, type PointerActionInfo, type PointerMode,
+  ACTIONS, ACTION_GROUPS, CORNERS, DEFAULT_POINTER_BINDINGS, DEFAULT_RECORDING, DEFAULT_TIP_SIZE, MARK_FADES, PIP_SIZES, POINTER_ACTIONS, RELOAD_RENDERING, TIP_SIZES,
+  type ActionInfo, type ActionName, type Feature, type PlayerSettings, type PointerAction, type PointerActionInfo, type PointerMode, type RenderingSettings,
   IS_MAC, actionFor, defaultSettings, describeCombo, describeGesture, describeModifiers, enabledFeatures, featureOf, gestureOf, keyCombo, loadSettings, modifierCombo, pointerActionFor, saveSettings, validGesture,
 } from './settings';
 import {
@@ -418,7 +418,7 @@ export class PlayerUI {
     this._embedded = options.embedded ?? false;
     this._features = enabledFeatures(options.features);
     this._settings = loadSettings();
-    this._renderingAtLoad = JSON.stringify(this._settings.rendering);
+    this._renderingAtLoad = PlayerUI._reloadRendering(this._settings.rendering);
     if (!document.getElementById('zd-player-style')) {
       document.head.append(el('style', { id: 'zd-player-style', text: playerCss }));
     }
@@ -3016,6 +3016,8 @@ export class PlayerUI {
       mirror: false,
       pip: playback.timeline.pip,
     };
+    // Every frame of the video has all its pixels and draws every slide itself, whatever the settings say about motion.
+    this._stage?.beginCapture();
     try {
       const blob = await exportVideo(playback, source, {
         width,
@@ -3045,6 +3047,7 @@ export class PlayerUI {
     } catch (error) {
       this.notice(`Export failed: ${(error as Error).message}`);
     } finally {
+      this._stage?.endCapture();
       this._exporting = false;
       if (presenter) presenter.guides = guides;
       this._exportProgress.hidden = true;
@@ -3287,7 +3290,20 @@ export class PlayerUI {
     });
     const reload = el('button', { class: 'add', text: 'Reload now' });
     reload.addEventListener('click', () => location.reload());
-    this._renderingNote = el('p', { class: 'note', hidden: '' }, 'These two options apply when the page loads again. ', reload);
+    this._renderingNote = el('p', { class: 'note', hidden: '' }, 'Smooth edges and Pixels apply when the page loads again. ', reload);
+    // These two apply at once.
+    this._fewerPixelsToggle = el('input', { type: 'checkbox' });
+    this._fewerPixelsToggle.addEventListener('change', () => {
+      this._settings.rendering.fewerPixelsMoving = this._fewerPixelsToggle.checked;
+      saveSettings(this._settings);
+      this._stage?.applyRendering(this._settings.rendering);
+    });
+    this._picturesToggle = el('input', { type: 'checkbox' });
+    this._picturesToggle.addEventListener('change', () => {
+      this._settings.rendering.slidePictures = this._picturesToggle.checked;
+      saveSettings(this._settings);
+      this._stage?.applyRendering(this._settings.rendering);
+    });
     this._reverseToggle = el('input', { type: 'checkbox' });
     this._reverseToggle.addEventListener('change', () => {
       this._settings.reversePlayback = this._reverseToggle.checked;
@@ -3528,6 +3544,8 @@ export class PlayerUI {
           settingGroup('Drawing on the screen'),
           setting('Smooth edges', this._antialiasToggle, 'Smoother shapes and lines. Turn it off if animations stutter, above all in Firefox.'),
           setting('Pixels', this._resolutionSelect, 'Fewer draw faster; more look sharper on a low-resolution screen.'),
+          setting('Fewer pixels while moving', this._fewerPixelsToggle, 'Half the pixels in each direction while the camera moves: smoother on a slow computer, a little blurred until the camera stops.'),
+          setting('Distant slides as pictures', this._picturesToggle, 'The slides around the one shown are drawn from pictures of themselves, made in the background: faster to move through, and the same at rest.'),
         ),
         this._renderingNote,
       )],
@@ -3580,11 +3598,17 @@ export class PlayerUI {
   private _antialiasToggle!: HTMLInputElement;
   private _resolutionSelect!: HTMLSelectElement;
   private _renderingNote!: HTMLElement;
-  /** The rendering settings the page was loaded with; a difference shows the reload note. */
+  private _fewerPixelsToggle!: HTMLInputElement;
+  private _picturesToggle!: HTMLInputElement;
+  /** The rendering settings the page was loaded with, those that apply on loading only; a difference shows the reload note. */
   private _renderingAtLoad = '';
 
+  private static _reloadRendering(rendering: RenderingSettings): string {
+    return JSON.stringify(RELOAD_RENDERING.map((key) => rendering[key]));
+  }
+
   private _renderingChanged(): void {
-    this._renderingNote.hidden = JSON.stringify(this._settings.rendering) === this._renderingAtLoad;
+    this._renderingNote.hidden = PlayerUI._reloadRendering(this._settings.rendering) === this._renderingAtLoad;
   }
   private _cornerSelect!: HTMLSelectElement;
   private _pipSizeSelect!: HTMLSelectElement;
@@ -3822,6 +3846,8 @@ export class PlayerUI {
     this._renderAspectSelect.value = recording.renderAspect;
     this._antialiasToggle.checked = this._settings.rendering.antialias;
     this._resolutionSelect.value = String(this._settings.rendering.resolution);
+    this._fewerPixelsToggle.checked = this._settings.rendering.fewerPixelsMoving;
+    this._picturesToggle.checked = this._settings.rendering.slidePictures;
     this._renderingChanged();
     this._cornerSelect.value = recording.corner;
     this._pipSizeSelect.value = String(recording.size);

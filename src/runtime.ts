@@ -20,7 +20,7 @@ import {
   smooth,
   type RateFunction,
 } from 'manim-web';
-import { LocalScene, Display, isEarly } from './display';
+import { LocalScene, Display, isEarly, type DisplayPicture } from './display';
 import {
   Slide,
   PlaceholderSlide,
@@ -406,18 +406,24 @@ export class FocusOp implements Op {
     return start + (end - start) * smooth(clamp01(elapsed / duration));
   }
 
-  interpolate(alpha: number): void {
+  /** The camera at `alpha` of this operation (0 to 1, as `interpolate` takes it) when it starts from `start`; nothing changes. */
+  cameraAt(start: CameraState, alpha: number): CameraState {
     const elapsed = alpha * this.duration;
     const progress = this.cameraTime > 0 ? clamp01(elapsed / this.cameraTime) : 1;
     const t = smooth(progress);
-    this.presenter.camera = this.path ? this.path(this._startCamera, this.target, progress) : {
+    return this.path ? this.path(start, this.target, progress) : {
       center: [
-        lerp(this._startCamera.center[0], this.target.center[0], t),
-        lerp(this._startCamera.center[1], this.target.center[1], t),
-        lerp(this._startCamera.center[2], this.target.center[2], t),
+        lerp(start.center[0], this.target.center[0], t),
+        lerp(start.center[1], this.target.center[1], t),
+        lerp(start.center[2], this.target.center[2], t),
       ],
-      width: lerp(this._startCamera.width, this.target.width, t),
+      width: lerp(start.width, this.target.width, t),
     };
+  }
+
+  interpolate(alpha: number): void {
+    const elapsed = alpha * this.duration;
+    this.presenter.camera = this.cameraAt(this._startCamera, alpha);
     const source = this.source.display;
     const destination = this.destination.display;
     source.gridOpacity = FocusOp._opacity(this._sourceGrid, 0, elapsed, this._gridOutTime);
@@ -544,6 +550,14 @@ interface Snapshot {
   slides: Map<Slide, SlideRecord>;
 }
 
+/** Whether a slide's record differs from the one before it (none: the first snapshot). */
+function recordChanged(before: SlideRecord | null, after: SlideRecord): boolean {
+  if (!before) return true;
+  const same = (a: Mobject[], b: Mobject[]) => a.length === b.length && a.every((mob, i) => mob === b[i]);
+  return !same(before.members, after.members) || !same(before.backgrounds, after.backgrounds)
+    || before.contentOpacity !== after.contentOpacity || before.earlyOpacity !== after.earlyOpacity || before.gridOpacity !== after.gridOpacity;
+}
+
 /** Clip list, per-stop delta snapshots and restoration by identity. */
 export class History {
   readonly clips: Clip[] = [];
@@ -557,6 +571,19 @@ export class History {
    * replay would leave them where the transform dragged them.
    */
   private readonly _offstage = new Set<Mobject>();
+  /**
+   * Each slide's versions: the stops after which its own drawing changed (`-1`, the initial state,
+   * first), in order. Between two of them the slide looks the same: its members, their states and
+   * its opacities are those recorded at the first. A member recorded again counts as a change, even
+   * when nothing visible changed: a version too many costs a picture, never a wrong one.
+   */
+  private readonly _versions = new Map<Slide, number[]>();
+  /** The record of each slide at the last snapshot, to tell whether the next one changed it. */
+  private readonly _lastRecords = new Map<Slide, SlideRecord>();
+  /** The slides each clip changes while it plays, computed when first asked. */
+  private readonly _live = new Map<number, ReadonlySet<Slide>>();
+  /** The slide each recorded member is drawn by, for the slides a clip's operations touch. */
+  private _owners: WeakMap<Mobject, Slide> | null = null;
 
   constructor(private readonly presenter: Presenter) {}
 
@@ -626,13 +653,16 @@ export class History {
     this._touched.clear();
     const slides = new Map<Slide, SlideRecord>();
     for (const [slide, ctx] of this.presenter.contexts) {
-      slides.set(slide, {
+      const record: SlideRecord = {
         members: [...ctx.mobjects],
         backgrounds: [...ctx.display.backgrounds],
         contentOpacity: ctx.display.contentOpacity,
         earlyOpacity: ctx.display.earlyOpacity,
         gridOpacity: ctx.display.gridOpacity,
-      });
+      };
+      slides.set(slide, record);
+      let altered = recordChanged(this._lastRecords.get(slide) ?? null, record);
+      this._lastRecords.set(slide, record);
       for (const root of ctx.display.members()) {
         for (const member of root.getFamily()) {
           const previous = this._latest.get(member);
@@ -642,7 +672,13 @@ export class History {
           let list = this._states.get(member);
           if (!list) this._states.set(member, (list = []));
           list.push([index, state]);
+          altered = true;
         }
+      }
+      if (altered) {
+        let versions = this._versions.get(slide);
+        if (!versions) this._versions.set(slide, (versions = []));
+        if (versions[versions.length - 1] !== index) versions.push(index);
       }
     }
     // What a clip changed without showing it (a transform's target that is still hidden).
@@ -669,6 +705,83 @@ export class History {
     return this._snapshots.has(index);
   }
 
+  /** The camera recorded after stop `index`, or null. */
+  cameraAt(index: number): CameraState | null {
+    const camera = this._snapshots.get(index)?.camera;
+    return camera ? { center: [...camera.center] as Vec3, width: camera.width } : null;
+  }
+
+  /**
+   * The version of a slide's drawing after stop `index` (`-1`, the initial state), named by the
+   * stop it began at: two stops show the slide alike exactly when their versions are equal. A
+   * slide never recorded has none (`null`).
+   */
+  versionAt(slide: Slide, index: number): number | null {
+    const versions = this._versions.get(slide);
+    if (!versions) return null;
+    let low = 0;
+    let high = versions.length - 1;
+    let found: number | null = null;
+    while (low <= high) {
+      const mid = (low + high) >> 1;
+      if (versions[mid] <= index) {
+        found = versions[mid];
+        low = mid + 1;
+      } else high = mid - 1;
+    }
+    return found;
+  }
+
+  /**
+   * The slides whose drawing may change while clip `index` plays, forwards or backwards: those its
+   * operations run in, animate or fade (the camera's source and destination among them), and those
+   * whose version differs before and after it. Every other slide shows, all along, the version it
+   * has at the stops on either side. Moving a slide's tile changes its parent, not the slide.
+   */
+  liveSlides(index: number): ReadonlySet<Slide> {
+    const known = this._live.get(index);
+    if (known) return known;
+    const live = new Set<Slide>();
+    const clip = this.clips[index];
+    if (clip) {
+      const owners = this._ownerMap();
+      for (const op of clip.ops) {
+        live.add(op.slide);
+        if (op instanceof FocusOp) {
+          live.add(op.source.slide);
+          live.add(op.destination.slide);
+        }
+        if (op instanceof RevealOp) live.add(op.child.slide);
+        for (const mob of op.touched()) {
+          for (const member of mob.getFamily()) {
+            const owner = owners.get(member);
+            if (owner) live.add(owner);
+          }
+        }
+      }
+    }
+    for (const slide of this.presenter.contexts.keys()) {
+      if (this.versionAt(slide, index - 1) !== this.versionAt(slide, index)) live.add(slide);
+    }
+    this._live.set(index, live);
+    return live;
+  }
+
+  /** Which slide draws each member any stop recorded. */
+  private _ownerMap(): WeakMap<Mobject, Slide> {
+    if (this._owners) return this._owners;
+    const owners = new WeakMap<Mobject, Slide>();
+    for (const snapshot of this._snapshots.values()) {
+      for (const [slide, record] of snapshot.slides) {
+        for (const root of [...record.backgrounds, ...record.members]) {
+          for (const member of root.getFamily()) if (!owners.has(member)) owners.set(member, slide);
+        }
+      }
+    }
+    this._owners = owners;
+    return owners;
+  }
+
   private _stateAt(member: Mobject, index: number): MemberState | null {
     const list = this._states.get(member);
     if (!list) return null;
@@ -690,6 +803,8 @@ export class History {
     const snapshot = this._snapshots.get(index);
     if (!snapshot) throw new Error(`No snapshot for clip ${index}`);
     const presenter = this.presenter;
+    presenter.sceneStop = index;
+    presenter.sceneClip = null;
     presenter.camera = { center: [...snapshot.camera.center] as Vec3, width: snapshot.camera.width };
     const seen = new Set<Mobject>();
     for (const [slide, record] of snapshot.slides) {
@@ -1046,6 +1161,19 @@ export class Presenter {
   camera: CameraState = { center: [0, 0, 0], width: 16 };
   active: SlideContext | null = null;
   focused: SlideContext | null = null;
+  /**
+   * @internal What the scene shows: the state recorded after stop `sceneStop`, or, while
+   * `sceneClip` is set, that clip being played from the stop before it (or back to it). Both are
+   * null until a stop is first restored, and the recording pass shows neither.
+   */
+  sceneStop: number | null = null;
+  /** @internal See `sceneStop`. */
+  sceneClip: number | null = null;
+  /**
+   * @internal A picture to draw a slide from instead of its members, asked for each slide in view
+   * at every render (the player's slide pictures); null draws every slide itself.
+   */
+  pictureFor: ((ctx: SlideContext) => DisplayPicture | null) | null = null;
   /** Whether the frames and dots of the slides drawn for their design (`debug`) show; off in exports, prints and videos. */
   guides = true;
   skipNextPending = false;
@@ -1519,11 +1647,20 @@ export class Presenter {
     // that a later sibling always draws over an earlier one (the pages of a document stacked in a
     // slide, say) whichever of the two changed last; a display numbers its members within its band.
     let index = 0;
+    const pictureFor = this.pictureFor;
+    // The slides drawn from pictures, and those inside them, which the pictures draw. The tree is
+    // walked parents first, so a slide's parent has been decided before it.
+    const covered = new Set<Slide>();
     for (const ctx of this.contexts.values()) {
       const bounds = ctx.transform.boundsOfCanvas(ctx.width * 2, ctx.height * 2);
       const outside =
         bounds.max[0] < view.min[0] || bounds.min[0] > view.max[0] || bounds.max[1] < view.min[1] || bounds.min[1] > view.max[1];
       ctx.display.setCulled(outside);
+      const inside = ctx.slide.parent !== null && covered.has(ctx.slide.parent);
+      ctx.display.setCovered(inside);
+      const picture = inside || outside || !pictureFor ? null : pictureFor(ctx);
+      ctx.display.usePicture(picture);
+      if (inside || picture) covered.add(ctx.slide);
       let order = index * ORDER_BAND;
       ctx.display.prepareRender(rendererWidth, rendererHeight, cameraWidth, () => order++);
       if (focus && ctx.display.guides) {
@@ -1534,6 +1671,21 @@ export class Presenter {
       }
       index += 1;
     }
+  }
+
+  /** The place of each slide in the draw order, the order `prepareRender` walks them in. */
+  private _drawIndex: Map<SlideContext, number> | null = null;
+
+  /**
+   * @internal Prepare one slide's display for a render of its own (a picture of it): its strokes
+   * sized for a renderer `rendererWidth × rendererHeight` CSS pixels whose camera is
+   * `cameraWidth` world units wide, its members synchronized, and its draw order the one every
+   * render gives it.
+   */
+  prepareDisplay(ctx: SlideContext, rendererWidth: number, rendererHeight: number, cameraWidth: number): void {
+    if (!this._drawIndex) this._drawIndex = new Map([...this.contexts.values()].map((context, index) => [context, index]));
+    let order = (this._drawIndex.get(ctx) ?? 0) * ORDER_BAND;
+    ctx.display.prepareRender(rendererWidth, rendererHeight, cameraWidth, () => order++);
   }
 }
 

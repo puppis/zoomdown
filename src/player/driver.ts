@@ -39,6 +39,8 @@ export class LiveRunner {
     this.cancel();
     const token = this._token;
     const lastOp = clip.ops[clip.ops.length - 1];
+    // The scene is this clip on its way from the stop before it (restored by the player).
+    this.presenter.sceneClip = clip.index;
     for (const op of clip.ops) {
       if (token !== this._token) return 'cancelled';
       this._restoreMembership(op);
@@ -72,6 +74,8 @@ export class LiveRunner {
     for (let k = ops.length - 1; k >= 0; k--) {
       if (token !== this._token) return 'cancelled';
       restoreStart();
+      // The scene is this clip again, on its way back to the stop before it.
+      this.presenter.sceneClip = clip.index;
       for (let i = 0; i < k; i++) {
         const earlier = ops[i];
         this._restoreMembership(earlier);

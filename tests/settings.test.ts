@@ -193,10 +193,18 @@ describe('key defaults that changed', () => {
 describe('rendering settings', () => {
   it('keeps valid rendering choices and drops the rest', () => {
     expect(sanitizeRendering(null)).toEqual(DEFAULT_RENDERING);
-    expect(sanitizeRendering({ antialias: false, resolution: 2 })).toEqual({ antialias: false, resolution: 2 });
+    expect(sanitizeRendering({ antialias: false, resolution: 2 })).toEqual({ ...DEFAULT_RENDERING, antialias: false, resolution: 2 });
     expect(sanitizeRendering({ antialias: 'no', resolution: 3 })).toEqual(DEFAULT_RENDERING);
-    expect(renderPixelRatio({ antialias: true, resolution: 1 })).toBe(1);
-    expect(renderPixelRatio({ antialias: true, resolution: 2 })).toBe(2);
-    expect(renderPixelRatio({ antialias: true, resolution: 'auto' })).toBe(Math.min(window.devicePixelRatio || 1, 2));
+    const rendering = (resolution: 'auto' | 1 | 2) => ({ ...DEFAULT_RENDERING, resolution });
+    expect(renderPixelRatio(rendering(1))).toBe(1);
+    expect(renderPixelRatio(rendering(2))).toBe(2);
+    expect(renderPixelRatio(rendering('auto'))).toBe(Math.min(window.devicePixelRatio || 1, 2));
+  });
+
+  it('draws with all the pixels while moving and with slide pictures unless told otherwise', () => {
+    expect(DEFAULT_RENDERING.fewerPixelsMoving).toBe(false);
+    expect(DEFAULT_RENDERING.slidePictures).toBe(true);
+    expect(sanitizeRendering({ fewerPixelsMoving: true, slidePictures: false })).toEqual({ ...DEFAULT_RENDERING, fewerPixelsMoving: true, slidePictures: false });
+    expect(sanitizeRendering({ fewerPixelsMoving: 'yes', slidePictures: 0 })).toEqual(DEFAULT_RENDERING);
   });
 });

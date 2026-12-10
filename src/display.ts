@@ -165,6 +165,44 @@ export interface DisplayOptions {
   guides?: SlideGuides | null;
 }
 
+/**
+ * A picture that stands for a slide and every slide inside it: a texture of the rectangle `rect`
+ * of the slide, in the slide's own units, drawn as they all would be. Its colors are premultiplied
+ * by its alpha, as a drawing on a transparent target leaves them.
+ */
+export interface DisplayPicture {
+  texture: THREE.Texture;
+  rect: { left: number; bottom: number; right: number; top: number };
+}
+
+/**
+ * The bias of the mipmap level a picture is sampled at: the next coarser level, blended in by
+ * trilinear filtering as soon as a picture is a little finer than the screen, thins fine strokes;
+ * the bias keeps a picture up to about 1.4 times finer on its finest level.
+ */
+export const PICTURE_LOD_BIAS = -0.5;
+
+/** The unit square every picture is drawn on, scaled to its rectangle. */
+const PICTURE_GEOMETRY = new THREE.PlaneGeometry(1, 1);
+
+/** A picture's texels as they are, composed over what lies beneath (their colors are premultiplied). */
+function pictureMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { map: { value: null } },
+    vertexShader: 'varying vec2 vUv;\nvoid main() {\n  vUv = uv;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}',
+    fragmentShader: `uniform sampler2D map;\nvarying vec2 vUv;\nvoid main() {\n  gl_FragColor = texture2D(map, vUv, ${PICTURE_LOD_BIAS.toFixed(2)});\n}`,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  });
+}
+
 /** One persistent Three.js group per slide, synchronized from local membership. */
 export class Display {
   readonly local: LocalScene;
@@ -192,6 +230,15 @@ export class Display {
   private _needsOpacityReset = false;
   private _baseVisible = true;
   private _culled = false;
+  /** Which of the grid, content and early groups have something to draw, as the last `sync` found. */
+  private _layers = { grid: false, content: false, early: false };
+  /** The picture drawn instead of everything the display and those inside it draw, or null. */
+  private _picture: DisplayPicture | null = null;
+  /** Drawn by the picture of a slide that holds it: nothing of it is drawn. */
+  private _covered = false;
+  private _pictureMesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> | null = null;
+  /** The draw order of the picture: the first of the members', after the guides' dots. */
+  private _pictureOrder = 0;
 
   constructor(local: LocalScene, options: DisplayOptions) {
     this.local = local;
@@ -245,18 +292,85 @@ export class Display {
     this._reconcile(this.contentGroup, content, 'content');
     this._reconcile(this.earlyGroup, early, 'early');
     this._reconcile(this.overlayGroup, this.overlays, 'overlay');
-    this.gridGroup.visible = this.gridOpacity > 0 && this.backgrounds.length > 0;
-    this.contentGroup.visible = this.contentOpacity > 0;
-    this.earlyGroup.visible = early.length > 0 && this.earlyOpacity > 0;
-    this._baseVisible = this.gridGroup.visible || this.contentGroup.visible || this.earlyGroup.visible || this.overlays.length > 0;
-    this.group.visible = this._baseVisible && !this._culled;
+    this._layers = {
+      grid: this.gridOpacity > 0 && this.backgrounds.length > 0,
+      content: this.contentOpacity > 0,
+      early: early.length > 0 && this.earlyOpacity > 0,
+    };
+    this._applyLayers();
+    this._baseVisible = this._layers.grid || this._layers.content || this._layers.early || this.overlays.length > 0;
+    this.group.visible = this._baseVisible && !this._culled && !this._covered;
+  }
+
+  /** The picture the display is drawn from, or null when its members draw themselves. */
+  get picture(): DisplayPicture | null {
+    return this._picture;
+  }
+
+  /** Whether the picture of a slide that holds this one draws it. */
+  get covered(): boolean {
+    return this._covered;
+  }
+
+  /**
+   * Draw the slide, and every slide inside it, from a picture, or (null) themselves again: its
+   * members and overlays give way to the picture, and the displays inside it are covered. While a
+   * picture stands in, the members are neither synchronized nor rescaled: the first render that
+   * draws them again does it.
+   */
+  usePicture(picture: DisplayPicture | null): void {
+    if (picture === this._picture) return;
+    this._picture = picture;
+    this._applyLayers();
+  }
+
+  /** Leave the display undrawn, or draw it again: a picture of a slide holding it draws it. */
+  setCovered(covered: boolean): void {
+    if (covered === this._covered) return;
+    this._covered = covered;
+    this.group.visible = this._baseVisible && !this._culled && !covered;
+  }
+
+  private _applyLayers(): void {
+    const drawn = this._picture === null;
+    this.gridGroup.visible = drawn && this._layers.grid;
+    this.contentGroup.visible = drawn && this._layers.content;
+    this.earlyGroup.visible = drawn && this._layers.early;
+    this.overlayGroup.visible = drawn;
+    const picture = this._picture;
+    if (!picture) {
+      if (this._pictureMesh) this._pictureMesh.visible = false;
+      return;
+    }
+    if (!this._pictureMesh) {
+      this._pictureMesh = new THREE.Mesh(PICTURE_GEOMETRY, pictureMaterial());
+      this._pictureMesh.frustumCulled = false;
+      this.group.add(this._pictureMesh);
+    }
+    const mesh = this._pictureMesh;
+    const { left, bottom, right, top } = picture.rect;
+    mesh.material.uniforms.map.value = picture.texture;
+    mesh.position.set((left + right) / 2, (bottom + top) / 2, 0);
+    mesh.scale.set(right - left, top - bottom, 1);
+    mesh.renderOrder = this._pictureOrder;
+    mesh.visible = true;
+  }
+
+  /** Whether the display lies outside the camera view, as the last render found. */
+  get culled(): boolean {
+    return this._culled;
+  }
+
+  /** Whether the display has anything to draw, wherever the camera is. */
+  get drawsSomething(): boolean {
+    return this._baseVisible;
   }
 
   /** Hide the whole display while it lies outside the camera view. */
   setCulled(culled: boolean): void {
     if (culled === this._culled) return;
     this._culled = culled;
-    this.group.visible = this._baseVisible && !culled;
+    this.group.visible = this._baseVisible && !culled && !this._covered;
   }
 
   private _reconcile(group: THREE.Group, members: Mobject[], key: keyof Display['_attached']): void {
@@ -316,21 +430,28 @@ export class Display {
         }
       }
     };
-    // Members multiplied last render must be resynchronized from their logical styles.
-    const reset = this._needsOpacityReset;
     const { content, early } = this._split();
-    visit(this.backgrounds, this.gridGroup.visible, reset);
-    visit(content, this.contentGroup.visible, reset);
-    visit(early, this.earlyGroup.visible, reset);
-    visit(this.overlays, true, false);
-    this._needsOpacityReset = false;
+    const pictured = this._picture !== null;
+    // Members multiplied last render must be resynchronized from their logical styles; while a
+    // picture stands in for them, they wait for the first render that draws them again.
+    const reset = this._needsOpacityReset;
+    if (!pictured) {
+      visit(this.backgrounds, this.gridGroup.visible, reset);
+      visit(content, this.contentGroup.visible, reset);
+      visit(early, this.earlyGroup.visible, reset);
+      this._needsOpacityReset = false;
+      visit(this.overlays, true, false);
+    }
     if (this.orderDirty) {
       // Each member draws after the ones before it, and inside it every shape after the shapes
       // before it in the family (an SVG's paths in document order): a fill never covers a stroke
       // that follows it. The family is listed parents first, so each Three.js node ends with the
-      // order of the innermost mobject it belongs to.
+      // order of the innermost mobject it belongs to. A picture of the members takes the place of
+      // the first of them.
       const attached = this._attached;
       if (this.guides?.dots) this.guides.dots.renderOrder = nextOrder();
+      this._pictureOrder = nextOrder();
+      if (this._pictureMesh) this._pictureMesh.renderOrder = this._pictureOrder;
       for (const members of [attached.grid, attached.content, attached.early, attached.overlay]) {
         for (const mob of members) {
           const order = nextOrder();
@@ -346,6 +467,7 @@ export class Display {
       }
       this.orderDirty = false;
     }
+    if (pictured) return;
     if (partial.grid) {
       scaleOpacity(this.gridGroup, this.gridOpacity);
       this._needsOpacityReset = true;
@@ -372,6 +494,7 @@ export class Display {
 
   dispose(): void {
     this.guides?.dispose();
+    this._pictureMesh?.material.dispose();
     this.group.parent?.remove(this.group);
   }
 }

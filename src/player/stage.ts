@@ -3,12 +3,17 @@
  * presentation viewport into the available stage, revealing the surrounding
  * canvas when the browser has extra room.
  */
+import * as THREE from 'three';
 import { Scene } from 'manim-web';
 import { TextBatcher } from './textbatch';
 import type { Presenter } from '../runtime';
 import type { Vec3 } from '../geometry';
 import { TEXT_LINES, textBasePxPerWorld, type StyledLine } from '../markup/text';
 import { PAGE_IMAGES, pagePixels } from '../density';
+import { DISPLAY_SLIDE_KEY } from '../patches';
+import type { Slide } from '../slides';
+import type { CameraState } from '../runtime';
+import type { SlidePictures } from './pictures';
 
 export interface StageOptions {
   background: string;
@@ -18,6 +23,8 @@ export interface StageOptions {
   antialias?: boolean;
   /** Device pixels per CSS pixel of the canvas (default: the screen's, up to 2). */
   pixelRatio?: number;
+  /** Half the pixels in each direction while the camera moves (default off). */
+  fewerPixelsMoving?: boolean;
 }
 
 /** The WebGL stage the player draws on: the renderer, the camera's viewport and the display layers. */
@@ -33,12 +40,24 @@ export class Stage {
   private _observer: ResizeObserver | null = null;
   private _width: number;
   private _height: number;
+  /** The canvas's own device pixels per CSS pixel, the count it draws with whenever the camera is still. */
+  private readonly _pixelRatio: number;
+  /** Half the pixels in each direction while the camera moves; set from the settings, applies at once. */
+  fewerPixelsMoving: boolean;
+  /** Between the start of a motion (`unrestText`) and the next rest (`refreshText`). */
+  private _moving = false;
+  /** The camera of the last render, to tell a frame of a moving camera from a still one. */
+  private _lastCamera: [number, number, number] | null = null;
+  /** Captures under way (a video made in this page): every frame is drawn as at rest, at the full count. */
+  private _captures = 0;
 
   constructor(container: HTMLElement, options: StageOptions) {
     this.container = container;
     this.viewportAspect = options.viewportAspect;
     this._width = Math.max(2, Math.round(container.clientWidth || 800));
     this._height = Math.max(2, Math.round(container.clientHeight || 450));
+    this._pixelRatio = options.pixelRatio ?? (typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1);
+    this.fewerPixelsMoving = options.fewerPixelsMoving ?? false;
     this.scene = new Scene(container, {
       width: this._width,
       height: this._height,
@@ -48,7 +67,7 @@ export class Stage {
       frustumCulling: false,
       pauseRenderingWhenHidden: false,
       antialias: options.antialias ?? true,
-      pixelRatio: options.pixelRatio ?? (typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1),
+      pixelRatio: this._pixelRatio,
       // Captures (printing, the video export) read the canvas right after a render, in the same
       // task, so the buffer need not survive compositing: keeping it costs a copy every frame.
       preserveDrawingBuffer: false,
@@ -64,6 +83,14 @@ export class Stage {
 
   /** Draws runs of text lines with one call each; rebuilt whenever the text has settled. */
   readonly textBatcher: TextBatcher;
+
+  /** The pictures slides may be drawn from (set by the player), or null: every slide draws itself. */
+  pictures: SlidePictures | null = null;
+
+  /** Whether the camera rests: from the end of a motion (`refreshText`) to the start of the next (`unrestText`). */
+  get resting(): boolean {
+    return !this._moving;
+  }
 
   attach(presenter: Presenter): void {
     this.presenter = presenter;
@@ -106,6 +133,7 @@ export class Stage {
    * size and its text come back afterwards.
    */
   async atPrintSize(width: number, height: number, body: (capture: () => HTMLCanvasElement) => Promise<void>): Promise<void> {
+    this._setPixelRatio(this._pixelRatio);
     const canvas = this.scene.getCanvas();
     const ratio = canvas.width && this._width ? canvas.width / this._width : 1;
     const saved = { width: this._width, height: this._height };
@@ -147,6 +175,60 @@ export class Stage {
     return { width: camera.width, height: camera.width / stageAspect };
   }
 
+  /** The view (world units) a camera `camera` would show on this stage. */
+  viewSizeFor(camera: CameraState): { width: number; height: number } {
+    const stageAspect = this._width / this._height;
+    const viewportHeight = camera.width / this.viewportAspect;
+    if (stageAspect >= this.viewportAspect) return { width: viewportHeight * stageAspect, height: viewportHeight };
+    return { width: camera.width, height: camera.width / stageAspect };
+  }
+
+  /** The canvas's drawing area in device pixels, as the renderer draws to it. */
+  private _deviceViewport(): { width: number; height: number } {
+    const viewport = this.scene.renderer.getThreeRenderer().getCurrentViewport(new THREE.Vector4());
+    return { width: viewport.z, height: viewport.w };
+  }
+
+  /** The canvas's drawing area in device pixels. */
+  deviceSize(): { width: number; height: number } {
+    return this._deviceViewport();
+  }
+
+  /** Device pixels per world unit with the camera as it is. */
+  devicePixelsPerWorld(): number {
+    return this._deviceViewport().width / this._view().width;
+  }
+
+  /** Device pixels per world unit with the camera at `camera`, the canvas as it is. */
+  devicePixelsPerWorldFor(camera: CameraState): number {
+    return this._deviceViewport().width / this.viewSizeFor(camera).width;
+  }
+
+  /** The view on the canvas, camera and pixels: two renders with the same key put every world point on the same pixel. */
+  viewKey(): string {
+    const camera = this.presenter?.camera ?? { center: [0, 0, 0], width: 16 };
+    const device = this._deviceViewport();
+    return `${camera.center[0]},${camera.center[1]},${camera.width}|${device.width}x${device.height}|${this._width}x${this._height}`;
+  }
+
+  /** Between world units and device pixels of the canvas, x from the left and y from the bottom (as drawing counts them). */
+  deviceMapping(): { pxPerWorld: number; x(world: number): number; y(world: number): number; worldX(px: number): number; worldY(px: number): number } {
+    const view = this._view();
+    const device = this._deviceViewport();
+    const center = this.presenter?.camera.center ?? [0, 0, 0];
+    const left = center[0] - view.width / 2;
+    const bottom = center[1] - view.height / 2;
+    const perX = device.width / view.width;
+    const perY = device.height / view.height;
+    return {
+      pxPerWorld: perX,
+      x: (world) => (world - left) * perX,
+      y: (world) => (world - bottom) * perY,
+      worldX: (px) => left + px / perX,
+      worldY: (px) => bottom + px / perY,
+    };
+  }
+
   /** Map a world point to canvas pixels (origin at the top-left corner of the stage). */
   worldToPixel(x: number, y: number): { x: number; y: number } {
     const view = this._view();
@@ -183,7 +265,9 @@ export class Stage {
    * is drawn here: the motion that follows draws its first frame in the same task.
    */
   unrestText(): void {
+    this._moving = true;
     this._cancelRefresh();
+    this.pictures?.pause();
     this.textBatcher.setMotion(true);
     if (this._resting.size === 0) return;
     for (const line of this._resting) line.unrest();
@@ -211,6 +295,12 @@ export class Stage {
     this._cancelRefresh();
     const presenter = this.presenter;
     if (!presenter) return;
+    this._moving = false;
+    this.pictures?.pause();
+    // Back to the full count of pixels, drawn at once: a canvas given another size is blank until drawn.
+    if (this._setPixelRatio(this._pixelRatio)) this.render();
+    // The slides drawn from pictures at rest: their lines need no sharpening.
+    this.pictures?.chooseNow();
     const view = this._view();
     const center = presenter.camera.center;
     // The canvas's own ratio: the screen's, or the one the settings force.
@@ -218,7 +308,10 @@ export class Stage {
     const deviceRatio = canvas && this._width ? canvas.width / this._width : (typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1);
     const pxPerWorld = (this._width * deviceRatio) / view.width;
     this._refreshPages(view, center, pxPerWorld);
-    if (!TEXT_LINES.size) return;
+    if (!TEXT_LINES.size) {
+      this.pictures?.rest();
+      return;
+    }
     const toDevicePixel = (x: number, y: number) => {
       const pixel = this.worldToPixel(x, y);
       return { x: pixel.x * deviceRatio, y: pixel.y * deviceRatio };
@@ -231,7 +324,14 @@ export class Stage {
     for (const line of TEXT_LINES) {
       const object = line.getThreeObject();
       let ancestor = object.parent;
-      while (ancestor && ancestor !== root) ancestor = ancestor.parent;
+      // A line of a slide drawn from a picture is not drawn: it goes back to the base density, as one out of view.
+      let pictured = false;
+      while (ancestor && ancestor !== root) {
+        const slide = ancestor.userData[DISPLAY_SLIDE_KEY] as Slide | undefined;
+        const display = slide ? presenter.contexts.get(slide)?.display : undefined;
+        if (display && (display.picture || display.covered)) pictured = true;
+        ancestor = ancestor.parent;
+      }
       if (ancestor !== root) continue;
       const m = object.matrixWorld.elements;
       const scale = Math.hypot(m[0], m[1], m[2]);
@@ -239,7 +339,7 @@ export class Stage {
       const y = m[13];
       const halfWidth = (line.getWidth() * scale) / 2;
       const halfHeight = (line.getHeight() * scale) / 2;
-      const outside = x + halfWidth < center[0] - view.width / 2 - marginX || x - halfWidth > center[0] + view.width / 2 + marginX
+      const outside = pictured || x + halfWidth < center[0] - view.width / 2 - marginX || x - halfWidth > center[0] + view.width / 2 + marginX
         || y + halfHeight < center[1] - view.height / 2 - marginY || y - halfHeight > center[1] + view.height / 2 + marginY;
       // Lines out of view go back to the base density, so zooming around never accumulates large canvases.
       jobs.push({ line, outside, density: outside ? textBasePxPerWorld() : pxPerWorld * scale, size: outside ? -1 : halfWidth * halfHeight });
@@ -282,6 +382,8 @@ export class Stage {
     // Settled: the lines in view are drawn in batches from now on, until the camera moves again.
     this.textBatcher.rebuild(presenter);
     this.render();
+    // The text is sharp: pictures of what is on screen can be drawn in the background.
+    this.pictures?.rest();
   }
 
   /**
@@ -316,6 +418,43 @@ export class Stage {
   /** How many times the stage was drawn; a capture that finds the count unchanged knows the picture is the same. */
   renders = 0;
 
+  /**
+   * Begin a capture: until `endCapture`, every frame is drawn at the full count of pixels, as at
+   * rest, whatever the settings say about motion. Printing and the videos made off the clock
+   * draw at a size of their own (`atPrintSize`) and need not call it.
+   */
+  beginCapture(): void {
+    this._captures += 1;
+  }
+
+  endCapture(): void {
+    this._captures = Math.max(0, this._captures - 1);
+  }
+
+  /** Whether a capture is under way: printing, or a video being made from the canvas. */
+  get capturing(): boolean {
+    return this._printing || this._captures > 0;
+  }
+
+  /** Apply the rendering settings that take effect at once. */
+  applyRendering(rendering: { fewerPixelsMoving: boolean; slidePictures: boolean }): void {
+    this.fewerPixelsMoving = rendering.fewerPixelsMoving;
+    let redraw = !this.fewerPixelsMoving && this._setPixelRatio(this._pixelRatio);
+    if (this.pictures && this.pictures.enabled !== rendering.slidePictures) {
+      this.pictures.enabled = rendering.slidePictures;
+      redraw = true;
+    }
+    if (redraw) this.refreshText();
+  }
+
+  /** Give the canvas another count of device pixels per CSS pixel; true when it changed (the canvas is then blank until drawn). */
+  private _setPixelRatio(ratio: number): boolean {
+    const renderer = this.scene.renderer.getThreeRenderer();
+    if (renderer.getPixelRatio() === ratio) return false;
+    renderer.setPixelRatio(ratio);
+    return true;
+  }
+
   /** Draw the current presenter state. */
   render(): void {
     const presenter = this.presenter;
@@ -323,6 +462,14 @@ export class Stage {
     this.renders += 1;
     const view = this._view();
     const camera = presenter.camera;
+    // While the camera moves, and the settings ask for it, half the pixels in each direction; a
+    // frame of a still camera (an animation inside the slide shown) has them all.
+    const last = this._lastCamera;
+    const moved = last !== null && (last[0] !== camera.center[0] || last[1] !== camera.center[1] || last[2] !== camera.width);
+    this._lastCamera = [camera.center[0], camera.center[1], camera.width];
+    const fewer = this.fewerPixelsMoving && this._moving && moved && !this.capturing;
+    this._setPixelRatio(fewer ? this._pixelRatio / 2 : this._pixelRatio);
+    this.pictures?.beginFrame();
     const threeCamera = this.scene.camera;
     threeCamera.frameWidth = view.width;
     threeCamera.frameHeight = view.height;
@@ -339,6 +486,7 @@ export class Stage {
   }
 
   dispose(): void {
+    this.pictures?.dispose();
     this._observer?.disconnect();
     this.textBatcher.clear();
     this.textBatcher.release();
