@@ -62,6 +62,10 @@ const smokeShot = process.env.ZOOMDOWN_SMOKE || null;
 // On Linux the computer's sound comes with a screen share through PulseAudio (or PipeWire's
 // PulseAudio service), which Chromium does behind a feature switch.
 if (process.platform === 'linux') app.commandLine.appendSwitch('enable-features', 'PulseaudioLoopbackForScreenShare');
+// The deck draws with WebGL. Where Chromium cannot use the graphics card (a blocked driver, a
+// virtual machine, some Linux desktops), it no longer falls back to drawing WebGL in software unless
+// told to, and the deck would not load at all; the software fallback is used only then.
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 
 let win = null;
 let preview = null;
