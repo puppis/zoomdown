@@ -8,8 +8,8 @@ gallery to see one. Snippets assume the theme (`assets/theme.yaml`): its colors 
 
 ## Contents
 
-1. Deck patterns: the map, a detail beside its anchor, peers in order, a detail on a word, an
-   aside, the return, a running example, a deck in sections
+1. Deck patterns: the map, a detail beside its anchor, peers in order, a long thread in pages,
+   a detail on a word, an aside, the return, a running example, a deck in sections
 2. Relationship patterns: contrast, cases, categories, definition and example, theorem and proof,
    rules and a run, a pipeline, messages over time, a variant of the previous slide
 3. Change patterns: steps on a fixed drawing, a formula rewritten, ask then answer, a claim and
@@ -130,6 +130,89 @@ Numbering the titles ("1. Partition", "2. Merge") makes the order explicit when 
 
 **Pitfalls.** The camera goes from one sibling straight to the next; if the parent should be
 seen between two of them (to recall the plan), put `force-return` on the first one's include.
+
+### A long thread, in pages
+
+**When.** One node of the plan holds more than a view can (a derivation of many lines, an
+algorithm with its data, its rounds and its cost, a long run of an example, a list of many
+items), yet it is one continuous thread: cut into topics, it would lose its flow, and shrunk
+into one slide, it would be unreadable. The author's lectures use it often for long sections.
+
+**Layout.** A chain of sibling pages of one size, each starting halfway down the one before (a
+column of pages, for text that reads down) or halfway along it (a row, for stages that read
+across). The camera pans from page to page, and each view shows the end of the page before
+above (or beside) what is new: a moving window over one long page. On the parent the chain
+reads as one long page under one title, and the camera's return to it at the end is a recap.
+
+- Each page's top-left corner stands on the middle of the left edge of the page before
+  (`at=top-left:#page.left`), or of its top edge for a row (`at=top-left:#page.top`): half a
+  page of overlap, with no number.
+- The first page is a normal child, filled top to bottom (or left to right), with its title.
+- Every other page starts its flow past its own middle plus the margin, since its first half
+  shows the second half of the page before: `flow-top=` half the slide's height plus the
+  margin (5 on 16 × 9 with the theme), or `flow-left=` half the width plus the margin (8.5).
+  So each page brings half a view of new content.
+- No block of a page crosses its middle line: the next view starts there and would cut it.
+- Continuation pages have no title and no `step=-1` caption (a caption is shown at a stop of
+  the parent, so the camera would zoom out between two pages). In a row, a page may name its
+  part with a plain heading in its own flow (`# Tree`).
+- Nothing of the parent changes between two pages: text written after the chain takes
+  `step=+`, so that it comes after the last page.
+- `force-return` on the last page's include when other tiles follow, so the parent shows the
+  whole thread before the next topic.
+
+```markdown
+::: slide {#pages-down}
+# A long thread, in pages {.title step=-1}
+
+Pages of one size, each starting halfway down the one before: one long page, read through a moving window. {.note right-of=#sum-1 top-aligned=#sum-1 buff=0.8 width=6}
+
+[[include: #sum-1 width=5]]
+[[include: #sum-2 at=top-left:#sum-1.left width=5]]
+[[include: #sum-3 at=top-left:#sum-2.left width=5 force-return]]
+:::
+
+::: slide {#sum-2 flow-top=5}
+Add them column by column: each column sums to $n+1$. {step=+}
+
+$$ 2S = \underbrace{(n+1) + (n+1) + \dots + (n+1)}_{n \text{ columns}} = n(n+1) $$ {step=+}
+:::
+```
+
+Across, the stages of a pipeline each beside the one before:
+
+```markdown
+[[include: #parse-1 width=5]]
+[[include: #parse-2 at=top-left:#parse-1.top width=5]]
+[[include: #parse-3 at=top-left:#parse-2.top width=5 force-return]]
+
+A thread that reads across: each view shows the last stage beside the next one. {.note .bigskip step=+}
+```
+
+```markdown
+::: slide {#parse-2 flow-left=8.5}
+# Tree
+
+::: graph {scale=1.1 node-radius=0.32 .medskip}
+m (1.2,0) "$\times$"
+two (0,1.3) "2"
+p (2.4,1.3) "+"
+…
+:::
+:::
+```
+
+**Variants.** A different overlap (a third of a page, to keep more context) needs a number:
+`below=#page buff=-1` with the matching `flow-top`. A page laid exactly over another
+(`at=top-left:#page.top-left`, the same width) adds to it later in the talk, after other
+siblings: a remark on a slide seen before, with the camera coming back to the same place.
+
+**Pitfalls.** The first page's title at the title size must fit in its first half when the
+chain goes across (about 13 characters on a 16-wide slide), or the next view cuts it. A chain
+is one node of the plan: do not also give its pages captions on a map, and keep it to four or
+five pages; a longer thread is a section of its own. `layout_check.js` lists the chains it
+finds and reports content of two pages that crosses, a block cut by the next view, and a camera
+that zooms out between two pages.
 
 ### A detail on a word
 
@@ -679,7 +762,8 @@ you leave out:
    that carries the same facts as the prose.
 2. **Nest** it: move subordinate detail (a derivation, an example, a case, a subroutine) into a
    child beside what it details.
-3. **Split** it: spread sequential material over clicks or sibling slides instead of trimming it.
+3. **Split** it: spread sequential material over clicks, sibling slides or a chain of pages (*A
+   long thread, in pages*) instead of trimming it.
 4. **Demote** it: secondary caveats, conventions and references go to a muted footnote.
 
 Refactoring triggers:
@@ -689,7 +773,8 @@ Refactoring triggers:
 - bullets comparing models: two columns, or a table with every criterion;
 - a theorem with a long proof: statement and skeleton on the parent, details in children;
 - bullets describing a diagram: labels on the diagram itself;
-- too many concepts on one slide: a map with children, or siblings, or clicks.
+- too many concepts on one slide: a map with children, or siblings, or clicks;
+- one long derivation, listing or run that fills more than a view: a chain of pages.
 
 ## 6. Anti-patterns
 
@@ -712,6 +797,8 @@ Refactoring triggers:
   fill together), so the reader cannot tell which setting does what.
 - **Hand placement**: `x=`/`y=` on text, a column of blocks each with its own coordinates, a
   `font-size=` on a paragraph to make it fit.
+- **A long thread squeezed or chopped**: smaller text to fit one view, or a continuous
+  argument cut into unrelated children; use a chain of pages.
 - **Unrelated things in a row**: proximity says "related" and order says "sequence"; separate
   what is not a sequence with space, a rule or a heading.
 
@@ -725,11 +812,11 @@ Before handing over a deck:
 - [ ] Every slide has one job, a short specific title (about 28 characters at most), at most
       three or four items visible at once.
 - [ ] Every relationship has its layout (columns for contrast, grid for cases and kinds, tile
-      beside its anchor for detail).
+      beside its anchor for detail, a chain of pages for a thread longer than a view).
 - [ ] Colors: defined once by meaning, at most three or four concept hues, never the only cue.
 - [ ] No `font-size=` on blocks, no hex colors in slides, no coordinates on text; spacing by
       the three skips.
 - [ ] Clicks reveal in reading order, cumulatively; what changes is marked where it changes.
 - [ ] `lint_zd.py` is clean or every warning is deliberate.
-- [ ] The deck loads; `layout_check.js` reports no OUT or OVERLAP.
+- [ ] The deck loads; `layout_check.js` reports no OUT, OVERLAP or CHAIN.
 - [ ] Every stop was looked at, parents at their own scale too.

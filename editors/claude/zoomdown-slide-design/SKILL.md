@@ -76,6 +76,7 @@ For each pair of related units, say how they relate. This vocabulary covers almo
 | B details, proves, explains or exemplifies a part of A | B is a **child** of A, its tile beside that part |
 | B comes after A at the same level (next topic, phase, theorem) | **siblings**, tiles in visit order |
 | B is the next state of the same picture (a run, a derivation) | **steps** on one slide, the picture fixed |
+| A and B are one thread too long for a view (a long derivation, listing or run) | a **chain of pages**: siblings of one size, each overlapping the one before by half, read through a moving window |
 | A and B are compared (models, algorithms, naive and improved) | **columns** side by side, parallel rows |
 | A splits into cases or kinds | a **grid** of cells, one per case, with colored heads |
 | B is an instance of A, or A a rule and B its run | **columns**: rule left, example right, shared colors |
@@ -96,6 +97,12 @@ For each pair of related units, say how they relate. This vocabulary covers almo
   where it belongs.
 - Prefer a click on the same slide over a child when the scope does not change (the next line of
   a derivation, the next step of a run). Prefer a sibling over a child when B is not part of A.
+- **A node too big for one view** but continuous (a derivation of many lines, an algorithm with
+  its data, rounds and cost) becomes a chain of pages, not smaller text and not unrelated
+  children: pages of one size, each starting halfway down (or along) the one before, so that the
+  camera pans and each view keeps the end of the page before as context. On the parent the
+  chain is one long page under one title, and counts as one node of the plan. See
+  `references/patterns.md`, *A long thread, in pages*.
 - Plan the returns: by default the camera goes from one child straight to the next sibling.
   Use `force-return` only where the parent has something to say between two children.
 - Write the plan as a comment at the top of the deck: one line per slide with its role and its
@@ -150,17 +157,21 @@ Do not hand over a deck you have not looked at. In order:
 
 1. **Lint the source**: `python3 scripts/lint_zd.py deck.zd` flags coordinates on text, sizes on
    blocks, hex colors inside slides, long lists, wordy slides, long titles, deep trees, tiles
-   without titles, arrows between tiles and verdict lines.
+   without titles, arrows between tiles, verdict lines, and pages of a chain whose flow starts
+   where the page before shows or whose caption breaks the pan.
 2. **Load it**: serve the deck (`zoomdown serve deck.zd --no-open --port 8123`, run in the
    background, or the development page of a ZoomDown checkout with `?deck=path`). A markup
    error shows the line; fix it before anything else.
 3. **Run the layout check**: evaluate `scripts/layout_check.js` in the page (any browser tool
    that runs JavaScript). It lists texts leaving their slide, texts that overlap while both are on
-   screen, tiles too small for their title, and the stops per slide.
+   screen, tiles too small for their title, the chains of pages with their problems (content of
+   two pages crossing, a block cut by the next view, the camera zooming out between two pages),
+   and the stops per slide.
 4. **Look at every stop**: step through with `window.zoomdown.player.goTo(i, false)` (the clips
    are `window.zoomdown.navigation.clips`) and screenshot each. Look at each parent at its own
    scale too: every tile must read as a landmark (a title and one recognizable visual), not as a
-   blur of small text. Check the neighbors: a child's view must not show half of the next tile.
+   blur of small text. Check the neighbors: a child's view must not show half of the next tile,
+   unless the two are pages of one chain.
 5. Fix, reload, recheck the stops you changed.
 
 The full checklist is at the end of `references/patterns.md`.

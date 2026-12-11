@@ -13,6 +13,8 @@ It reads the markup only (imports are not followed) and reports, per slide:
   TILE    a child slide without a title, or a tile linked by an arrow
   VERDICT a verdict= line under a tile
   TREE    a tree deeper than three levels below its root, or a parent with many children
+  CHAIN   a page that continues another (at=top-left:#page.left or .top) whose flow starts at
+          its edge, where the page before shows, or whose caption makes the camera zoom out
 Warnings are hints: a deliberate exception may stay, but say why in a comment.
 """
 import re
@@ -29,6 +31,7 @@ OPEN = re.compile(r'^(:{3,})\s*([A-Za-z][\w-]*)?\s*(\{.*\})?\s*$')
 CLOSE = re.compile(r'^(:{3,})\s*$')
 ATTRS = re.compile(r'\{([^{}]*)\}\s*$')
 INCLUDE = re.compile(r'\[\[include:\s*#([\w.-]+)')
+CHAIN = re.compile(r'\[\[include:\s*#([\w.-]+)[^\]]*?\bat=top-left:#([\w.-]+)\.(left|top)(?![\w-])')
 ARROW = re.compile(r'\[\[(?:arrow|line):\s*#([\w.-]+)\s*(?:->|--)\s*#([\w.-]+)')
 HEADING = re.compile(r'^(#{1,6})\s+(.*?)\s*(\{[^{}]*\})?\s*$')
 SLIDE_ID = re.compile(r'#([A-Za-z_][\w.-]*)')
@@ -86,7 +89,7 @@ def lint(path):
             if kind == 'slide':
                 sid = SLIDE_ID.search(m.group(3) or '')
                 slide = sid.group(1) if sid else f'line{ln}'
-                slides[slide] = {'line': ln, 'title': None, 'includes': [], 'words': 0, 'caption': False}
+                slides[slide] = {'line': ln, 'title': None, 'includes': [], 'words': 0, 'caption': False, 'attrs': m.group(3) or ''}
             attrs = m.group(3) or ''
             if kind != 'slide' and 'font-size=' in attrs:
                 problems.append((ln, 'SIZE', f'font-size on a ::: {kind}: use the theme\'s sizes'))
@@ -121,6 +124,10 @@ def lint(path):
             list_run = 0
         for inc in INCLUDE.findall(line):
             info['includes'].append((inc, ln))
+        cm = CHAIN.search(line)
+        if cm:
+            # A page that continues the one before it: a column (.left) or a row (.top) of pages.
+            info.setdefault('chain', {})[cm.group(1)] = (cm.group(2), cm.group(3), ln, re.search(r'(?<![\w-])preview(?![\w-])', line) is not None)
         am = ARROW.search(line)
         if am:
             info.setdefault('arrows', []).append((am.group(1), am.group(2), ln))
@@ -155,12 +162,25 @@ def lint(path):
     # Tree checks.
     children = {s: [c for c, _ in v['includes']] for s, v in slides.items()}
     included = {c for cs in children.values() for c in cs}
+    continuing = {c for v in slides.values() for c in v.get('chain', {})}
     for s, v in slides.items():
         if v['words'] > WORDS_MAX:
             problems.append((v['line'], 'WORDS', f'#{s} has about {v["words"]} words of prose: show it (diagram, table, formula) or split it'))
-        if len(children[s]) > CHILDREN_MAX:
-            problems.append((v['line'], 'TREE', f'#{s} has {len(children[s])} children: group them into sections'))
-        if s in included and v['title'] is None:
+        # A chain of pages is one node of the plan: its continuations do not count as children.
+        topics = [c for c in children[s] if c not in v.get('chain', {})]
+        if len(topics) > CHILDREN_MAX:
+            problems.append((v['line'], 'TREE', f'#{s} has {len(topics)} children: group them into sections'))
+        for page, (before, side, ln, preview) in v.get('chain', {}).items():
+            own = slides.get(page)
+            if own is None:
+                continue
+            flow = 'flow-top' if side == 'left' else 'flow-left'
+            if flow + '=' not in own['attrs']:
+                half = 'half the slide\'s height plus the margin' if side == 'left' else 'half its width plus the margin'
+                problems.append((own['line'], 'CHAIN', f'#{page} continues #{before}, whose second half shows over its first: start its flow there ({flow}= {half})'))
+            if own['caption'] and not preview:
+                problems.append((ln, 'CHAIN', f'#{page} has a caption (step=-1), shown at a stop of #{s} before its visit, so the camera zooms out between #{before} and #{page}: add preview to the include, or drop the caption'))
+        if s in included and v['title'] is None and s not in continuing:
             problems.append((v['line'], 'TILE', f'#{s} is a tile without a heading: unless its first view names it (a picture, a word), give it # Title {{.title step=-1}}'))
         for a, b, ln in v.get('arrows', []):
             if a in children[s] and b in children[s]:

@@ -13,8 +13,9 @@ macros:
 
 <!-- A gallery of slide patterns: each slide shows one relationship between ideas and the layout
      that carries it. Every pattern's markup is the one the skill's references/patterns.md quotes.
-     Tree: gallery -> three sections (maps of their patterns) -> one slide per pattern; the
-     overview pattern also has a child, to show a tile placed beside what it details. -->
+     Tree: gallery -> four sections (maps of their patterns) -> one slide per pattern; the
+     overview pattern also has a child, to show a tile placed beside what it details, and the two
+     chains of pages have their pages as children. -->
 
 ::: slide {#gallery}
 # Slide patterns {.title}
@@ -40,6 +41,8 @@ macros:
 [[include: #overview-detail preview]]
 [[include: #in-place preview]]
 [[include: #aside preview]]
+[[include: #pages-down preview]]
+[[include: #pages-across preview]]
 :::
 :::
 
@@ -107,6 +110,101 @@ Assumes distinct keys; ties change nothing. {.caption above-right-of=#BOTTOMLEFT
 # Why $\log n!$ {.title step=-1}
 
 A decision tree with $n!$ leaves has depth at least $\log_2 n! = \Theta(n \log n)$.
+:::
+
+<!-- A thread too long for one view: pages of one size, each starting halfway down the one before
+     (or halfway along it), so that each view shows the end of the page before above (or beside)
+     what is new. The camera pans from page to page; the last one returns to the parent. -->
+
+::: slide {#pages-down}
+# A long thread, in pages {.title step=-1}
+
+Pages of one size, each starting halfway down the one before: one long page, read through a moving window. {.note right-of=#sum-1 top-aligned=#sum-1 buff=0.8 width=6}
+
+[[include: #sum-1 width=5]]
+[[include: #sum-2 at=top-left:#sum-1.left width=5]]
+[[include: #sum-3 at=top-left:#sum-2.left width=5 force-return]]
+:::
+
+::: slide {#sum-1}
+# The first $n$ numbers {.title step=-1}
+
+**Claim.**
+
+$$ 1 + 2 + \dots + n = \frac{n(n+1)}{2} $$
+
+Write the sum twice, the second time backwards: {.bigskip step=+}
+
+$$ \begin{aligned} S &= 1 + 2 + \dots + n \\ S &= n + (n-1) + \dots + 1 \end{aligned} $$ {step=+}
+:::
+
+<!-- A page that continues another starts its flow at its middle plus the margin: its top half is the bottom half of the page before. -->
+::: slide {#sum-2 flow-top=5}
+Add them column by column: each column sums to $n+1$. {step=+}
+
+$$ 2S = \underbrace{(n+1) + (n+1) + \dots + (n+1)}_{n \text{ columns}} = n(n+1) $$ {step=+}
+:::
+
+::: slide {#sum-3 flow-top=5}
+Halve: {step=+}
+
+$$ S = \frac{n(n+1)}{2} \qquad \blacksquare $$ {step=+}
+
+The same trick sums any arithmetic sequence. {.note .medskip step=+}
+:::
+
+::: slide {#pages-across}
+# Pages side by side {.title step=-1}
+
+[[include: #parse-1 width=5]]
+[[include: #parse-2 at=top-left:#parse-1.top width=5]]
+[[include: #parse-3 at=top-left:#parse-2.top width=5 force-return]]
+
+A thread that reads across: each view shows the last stage beside the next one. {.note .bigskip step=+}
+:::
+
+::: slide {#parse-1}
+# Text to value {.title step=-1}
+
+:::: columns {gap=1}
+::: column
+# Text
+
+`2 * (3 + 4)`
+:::
+::: column
+# Tokens {step=+}
+
+`2` `*` `(` `3` `+` `4` `)`
+:::
+::::
+:::
+
+<!-- A page that continues another across starts its flow at its middle plus the margin; its heading names its stage. -->
+::: slide {#parse-2 flow-left=8.5}
+# Tree
+
+::: graph {scale=1.1 node-radius=0.32 .medskip}
+m (1.2,0) "$\times$"
+two (0,1.3) "2"
+p (2.4,1.3) "+"
+three (1.6,2.6) "3"
+four (3.2,2.6) "4"
+m -- two
+m -- p
+p -- three
+p -- four
+:::
+:::
+
+::: slide {#parse-3 flow-left=8.5}
+# Value
+
+$$ 3 + 4 = 7 $$ {step=+}
+
+$$ 2 \times 7 = 14 $$ {step=+}
+
+Each stage reads only the one before. {.note .bigskip step=+}
 :::
 
 <!-- ============================ Relations between ideas ============================ -->

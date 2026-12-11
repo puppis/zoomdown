@@ -18,8 +18,8 @@ writes need ZoomDown 0.9.6 or later.
 | `assets/theme.yaml` | the theme a new deck extends: colors by meaning, sizes, spacings, table look |
 | `assets/starter.zd` | the skeleton of a new deck |
 | `assets/gallery.zd` | every pattern rendered: `zoomdown serve assets/gallery.zd` |
-| `scripts/lint_zd.py` | source lint: coordinates on text, sizes on blocks, hex colors, long titles, wordy slides, deep trees |
-| `scripts/layout_check.js` | run in the page of a loaded deck: text leaving its slide, overlaps, unreadable tiles, stops |
+| `scripts/lint_zd.py` | source lint: coordinates on text, sizes on blocks, hex colors, long titles, wordy slides, deep trees, chains of pages |
+| `scripts/layout_check.js` | run in the page of a loaded deck: text leaving its slide, overlaps, unreadable tiles, chains of pages, stops |
 | `evals/` | test prompts for the skill (`claude plugin eval .` runs them, with and without the skill) |
 
 ## Install

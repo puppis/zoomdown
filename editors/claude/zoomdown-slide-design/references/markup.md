@@ -182,6 +182,19 @@ the slide wants a layout or a relation.
   keep siblings apart enough, or make children full-size.
 - `focus-only` elements of a child appear only while it fills the screen, never on the tile:
   a background, a long note.
+- **A chain of pages** (a long thread read through a moving window): tiles of one width, each
+  with its top-left corner on the middle of the left edge of the one before (or of its top edge,
+  for a row), so that it overlaps half of it; the pages after the first start their flow past
+  their middle plus the margin and have no caption; the last one says `force-return` when other
+  tiles follow. A negative `buff` gives another overlap.
+
+  ```markdown
+  [[include: #sum-1 width=5]]
+  [[include: #sum-2 at=top-left:#sum-1.left width=5]]
+  [[include: #sum-3 at=top-left:#sum-2.left width=5 force-return]]
+  ```
+
+  with `::: slide {#sum-2 flow-top=5}` on 16 × 9 (`flow-left=8.5` for a row).
 - An include whose slide does not exist yet draws a red placeholder: useful while writing.
 - `[[skip-next: step=N]]` drops the event after click N (a visit, a step, a return): a short
   version of the talk without deleting slides.
@@ -287,6 +300,9 @@ tall: use `\tfrac` or a slash. Subscripts of text are `x~i~`, not Unicode.
 - A child's `step=-1` title is passed over by the flow: the theme's `slide: flow-top=2.7` keeps
   the first paragraph clear of it.
 - Text written after an include appears after the visit.
+- In a chain of pages, a `step=-1` caption on a page, or anything of the parent shown between
+  two pages (text written after the chain without `step=+`), makes the camera zoom out between
+  them, which breaks the pan.
 - A title over about 28 characters wraps at 80 points on a 16-wide slide and runs into the text
   below.
 - A span inside text, `[word]{…}`, takes only `color` and `underline`: no classes, so
