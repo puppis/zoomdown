@@ -18,8 +18,10 @@
  * - Windows, the portable program: the new one is downloaded to the Downloads folder.
  * - Linux, an AppImage in a folder the user can write to: the new AppImage takes the old one's
  *   place; otherwise it is downloaded to the Downloads folder.
- * - Linux, the .deb: the new package is downloaded to the Downloads folder and opened, which
- *   installs it with the system's software installer.
+ * - Linux, the .deb: the new package is installed with apt-get behind the system's password
+ *   dialog (pkexec), and the app starts again. Where there is no pkexec or apt-get, or the
+ *   installation fails, the package goes to the Downloads folder, to install with the system's
+ *   software installer.
  * Anything else (a checkout, an unpacked build) is pointed to the releases page.
  *
  * Every download is checked against the SHA-256 digest GitHub publishes for the asset.
@@ -74,7 +76,8 @@ export function installKind({ platform, execPath, env, writable, exists }) {
   }
   if (platform === 'linux') {
     if (env.APPIMAGE) return { kind: 'appimage', self: writable(path.dirname(env.APPIMAGE)), target: env.APPIMAGE };
-    if (execPath.startsWith('/opt/')) return { kind: 'deb', self: false, target: execPath };
+    // The package installs itself where the system's password dialog can run apt-get.
+    if (execPath.startsWith('/opt/')) return { kind: 'deb', self: exists('/usr/bin/pkexec') && exists('/usr/bin/apt-get'), target: execPath };
   }
   return null;
 }
@@ -250,6 +253,9 @@ export function appImageTarget(current, oldVersion, newVersion) {
   return name.includes(oldVersion) ? posix.join(posix.dirname(current), name.replace(oldVersion, newVersion)) : current;
 }
 
+/** What pkexec ends with when the password dialog is dismissed. */
+const PKEXEC_DISMISSED = 126;
+
 /** The arguments that make electron-builder's Windows installer update in place, silently, and start the app again. */
 export const NSIS_ARGUMENTS = ['--updated', '/S', '--force-run'];
 
@@ -271,7 +277,7 @@ const megabytes = (bytes) => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 export class Updater {
   constructor(options) {
     this.options = { spawn: spawnProcess, whenFree: async () => undefined, progress: () => undefined, onChange: () => undefined, ...options };
-    /** 'idle', 'checking', 'downloading' or 'ready'. */
+    /** 'idle', 'checking', 'downloading', 'ready' or 'installing' (a package, behind the password dialog). */
     this.state = 'idle';
     /** The update found, while one is being downloaded or is ready. */
     this.update = null;
@@ -289,6 +295,8 @@ export class Updater {
         return `Downloading ${PRODUCT} ${this.update.version} (${Math.floor(this.fraction * 100)}%)…`;
       case 'ready':
         return `Install ${PRODUCT} ${this.update.version}…`;
+      case 'installing':
+        return `Installing ${PRODUCT} ${this.update.version}…`;
       default:
         return 'Check for Updates…';
     }
@@ -383,7 +391,9 @@ export class Updater {
         ? `The new AppImage (${size}) downloads in the background, ${background}, and ${PRODUCT} asks again when it is ready to install.`
         : `The folder of this AppImage cannot be written to, so the new AppImage (${size}) downloads to your Downloads folder in the background, ${background}.`,
       portable: `The new portable program (${size}) downloads to your Downloads folder in the background, ${background}.`,
-      deb: `The new package (${size}) downloads to your Downloads folder in the background, ${background}. Installing it then asks for your password.`,
+      deb: install.self
+        ? `The new package (${size}) downloads in the background, ${background}, and ${PRODUCT} asks again when it is ready to install. Installing it asks for your password.`
+        : `The new package (${size}) downloads to your Downloads folder in the background, ${background}. Installing it then asks for your password.`,
     }[install.kind];
     for (;;) {
       const response = await this._ask({
@@ -477,6 +487,7 @@ export class Updater {
         mac: `${PRODUCT} quits, puts the new version in place of this one and starts again with the deck open now; this takes a few seconds.`,
         nsis: `${PRODUCT} quits, and the installer puts the new version in place without a window and starts ${PRODUCT} again; this takes a minute or so.`,
         appimage: `${PRODUCT} quits, puts the new AppImage in place of this one and starts again with the deck open now; this takes a few seconds.`,
+        deb: `The system asks for your password to install the new package; then ${PRODUCT} quits and starts again with the deck open now. This takes a minute or so.`,
       }[install.kind];
       const response = await this._ask({
         type: 'info',
@@ -549,6 +560,18 @@ export class Updater {
         await swapMacApp({ target: install.target, staged: this._file, executable: basename(process.execPath), deck, relaunch });
       } else if (install.kind === 'nsis') {
         await this._spawn(this._file, NSIS_ARGUMENTS);
+      } else if (install.kind === 'deb') {
+        // The system's password dialog, then apt-get puts the new package in place of the old one,
+        // as the software installer would; the app is still running meanwhile, and quits after.
+        this._set('installing');
+        const code = await this._wait('pkexec', ['apt-get', 'install', '-y', this._file]);
+        if (code === PKEXEC_DISMISSED) {
+          // The password dialog was closed: the update stays ready, in the menu.
+          this._set('ready');
+          return;
+        }
+        if (code !== 0) throw new Error(`apt-get could not install the package (it ended with code ${code})`);
+        relaunch({ execPath: install.target, args: deck ? [deck] : [] });
       } else if (install.kind === 'appimage') {
         const target = appImageTarget(install.target, version, update.version);
         const part = posix.join(posix.dirname(target), `.${posix.basename(target)}.part`);
@@ -559,6 +582,10 @@ export class Updater {
         relaunch({ execPath: target, args: deck ? [deck] : [] });
       }
     } catch (error) {
+      if (install.kind === 'deb') {
+        await this._packageByHand(error);
+        return;
+      }
       const restart = relaunching ? ` ${PRODUCT} starts again as it was;` : '';
       await this._tell('warning', 'The update could not be installed', `${error.message ?? error}.${restart} The releases page has the new version to install by hand.`);
       void this.options.shell.openExternal(update.page);
@@ -566,6 +593,42 @@ export class Updater {
       return;
     }
     this.options.quit();
+  }
+
+  /** Run a program and wait for it; resolves with its exit code, rejects if it cannot start. */
+  async _wait(command, args) {
+    const child = this.options.spawn(command, args, { stdio: 'ignore' });
+    return new Promise((resolve, reject) => {
+      child.once('error', reject);
+      child.once('exit', (code, signal) => resolve(code ?? (signal ? 128 : 1)));
+    });
+  }
+
+  /** A package that could not install itself: put it in the Downloads folder, for the system's software installer. */
+  async _packageByHand(error) {
+    const update = this.update;
+    const name = basename(this._file);
+    const file = join(this.options.downloads, name);
+    this._set('idle');
+    this.update = null;
+    try {
+      await mkdir(this.options.downloads, { recursive: true });
+      await copyFile(this._file, file);
+    } catch (copying) {
+      await this._tell('warning', 'The update could not be installed', `${error.message ?? error}, and the package could not be put in the Downloads folder (${copying.message ?? copying}). The releases page has the new version to install by hand.`);
+      void this.options.shell.openExternal(update.page);
+      return;
+    }
+    const response = await this._ask({
+      type: 'warning',
+      message: `${PRODUCT} ${update.version} could not install itself`,
+      detail: `${error.message ?? error}. The package is in your Downloads folder: open it to install it with the system's software installer, or run sudo apt install ./${name} there; then start ${PRODUCT} again.`,
+      buttons: ['Open the Package', 'Show in Folder', 'OK'],
+      defaultId: 0,
+      cancelId: 2,
+    });
+    if (response === 0) void this.options.shell.openPath(file);
+    if (response === 1) this.options.shell.showItemInFolder(file);
   }
 
   /** Start a program that outlives the app; resolves once it has started, rejects if it cannot. */

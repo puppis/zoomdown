@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -61,7 +62,9 @@ describe('an installed copy', () => {
       .toEqual({ kind: 'portable', self: false, target: 'D:\\ZoomDown.0.7.0.exe' });
     expect(installKind({ platform: 'linux', execPath: '/tmp/.mount_x/zoomdown', env: { APPIMAGE: '/home/me/Apps/ZoomDown-0.7.0.AppImage' }, writable: (path) => path === '/home/me/Apps', exists: none }))
       .toEqual({ kind: 'appimage', self: true, target: '/home/me/Apps/ZoomDown-0.7.0.AppImage' });
-    expect(installKind({ platform: 'linux', execPath: '/opt/ZoomDown/zoomdown', env: {}, writable: none, exists: none })?.kind).toBe('deb');
+    expect(installKind({ platform: 'linux', execPath: '/opt/ZoomDown/zoomdown', env: {}, writable: none, exists: none })).toEqual({ kind: 'deb', self: false, target: '/opt/ZoomDown/zoomdown' });
+    // With the system's password dialog and apt-get, the package installs itself.
+    expect(installKind({ platform: 'linux', execPath: '/opt/ZoomDown/zoomdown', env: {}, writable: none, exists: (path) => path === '/usr/bin/pkexec' || path === '/usr/bin/apt-get' })?.self).toBe(true);
   });
 
   it('gets the asset made for it', () => {
@@ -327,5 +330,80 @@ describe('the update cycle', () => {
     expect(prompts).toEqual([]);
     await updater.check({ manual: true });
     expect(prompts).toEqual(['ZoomDown is up to date']);
+  });
+});
+
+describe('a .deb package updating itself', () => {
+  const bytes = new TextEncoder().encode('the new package');
+  const digest = `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
+  const FEED = 'https://api.example.org/latest';
+
+  /** An updater of the package at 0.7.0, whose password dialog and apt-get end as `outcome` says. */
+  function packaged(outcome: number | Error, answers: number[] = [0, 0, 1]) {
+    const folder = temporary();
+    const asset = { name: 'zoomdown_0.7.1_amd64.deb', size: bytes.length, browser_download_url: 'https://example.org/deb', digest };
+    const { fetch } = serving({
+      [FEED]: () => Response.json({ tag_name: 'v0.7.1', html_url: 'https://example.org/notes', assets: [asset] }),
+      'https://example.org/deb': () => new Response(bytes),
+    });
+    const prompts: string[] = [];
+    const events: string[] = [];
+    const ran: string[][] = [];
+    const updater = new Updater({
+      version: '0.7.0',
+      arch: 'x64',
+      install: { kind: 'deb', self: true, target: '/opt/ZoomDown/zoomdown' },
+      feed: FEED,
+      folder: join(folder, 'updates'),
+      downloads: join(folder, 'Downloads'),
+      store: join(folder, 'update.json'),
+      fetch,
+      dialog: {
+        showMessageBox: async (...args: unknown[]) => {
+          prompts.push((args[args.length - 1] as { message: string }).message);
+          return { response: answers.shift() ?? 0 };
+        },
+      },
+      shell: { openExternal: (url: string) => events.push(`open ${url}`), openPath: (path: string) => events.push(`open ${path}`), showItemInFolder: (path: string) => events.push(`show ${path}`) },
+      deck: () => '/talks/slides.zd',
+      quit: () => events.push('quit'),
+      relaunch: (options) => events.push(`relaunch ${options.execPath} ${options.args.join(' ')}`),
+      spawn: (command: string, args: string[]) => {
+        ran.push([command, ...args]);
+        const child = new EventEmitter();
+        setTimeout(() => (outcome instanceof Error ? child.emit('error', outcome) : child.emit('exit', outcome, null)), 0);
+        return child;
+      },
+    });
+    return { updater, prompts, events, ran, folder };
+  }
+
+  it('installs with apt-get behind the password dialog, then starts the new version with the deck', async () => {
+    const { updater, prompts, events, ran, folder } = packaged(0);
+    await updater.check();
+    expect(prompts).toEqual(['ZoomDown 0.7.1 is available', 'ZoomDown 0.7.1 is ready to install']);
+    expect(ran).toEqual([['pkexec', 'apt-get', 'install', '-y', join(folder, 'updates', 'zoomdown_0.7.1_amd64.deb')]]);
+    expect(events).toEqual(['relaunch /opt/ZoomDown/zoomdown /talks/slides.zd', 'quit']);
+  });
+
+  it('stays ready to install when the password dialog is closed', async () => {
+    const { updater, events } = packaged(126);
+    await updater.check();
+    expect(events).toEqual([]);
+    expect(updater.state).toBe('ready');
+    expect(updater.label).toBe('Install ZoomDown 0.7.1…');
+  });
+
+  it('puts the package in the Downloads folder when it cannot install itself', async () => {
+    for (const outcome of [100, Object.assign(new Error('spawn pkexec ENOENT'), { code: 'ENOENT' })]) {
+      const { updater, prompts, events, folder } = packaged(outcome);
+      await updater.check();
+      const copy = join(folder, 'Downloads', 'zoomdown_0.7.1_amd64.deb');
+      expect(readFileSync(copy, 'utf8')).toBe('the new package');
+      expect(prompts[2]).toBe('ZoomDown 0.7.1 could not install itself');
+      // The third answer (1) shows the package in its folder; the app neither quits nor restarts.
+      expect(events).toEqual([`show ${copy}`]);
+      expect(updater.state).toBe('idle');
+    }
   });
 });

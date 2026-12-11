@@ -67,8 +67,10 @@ update never interrupts a deck shown full screen.
 
 Not every copy of the app can replace itself. On macOS it can when it is in Applications. Run
 from the disk image, it downloads the new disk image for you to drag to Applications. The Windows
-installer and the Linux AppImage update in place. The portable `.exe` and the Linux `.deb`
-download the new file to your Downloads folder, for you to install.
+installer and the Linux AppImage update in place. The Linux `.deb` installs the new package after
+the system asks for your password, then starts again; where it cannot, the package goes to your
+Downloads folder, for you to install. The portable `.exe` downloads the new file to your Downloads
+folder too.
 
 ## Open decks with a double-click
 
