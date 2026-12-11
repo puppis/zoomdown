@@ -371,10 +371,23 @@ async function renderVideo(tag: string, env: Record<string, string>, extension: 
     await page.waitForFunction(() => /\d/.test(document.querySelector('.counter')?.textContent ?? ''), null, { timeout: 120_000 });
     // The Talks button sits in a menu: press it in the page.
     await page.evaluate(() => (document.querySelector('.talks-button') as HTMLButtonElement).click());
-    const button = page.locator('table.talks button', { hasText: /Render/ }).first();
-    await button.waitFor({ timeout: 30_000 });
-    note('renderButton', { text: await button.textContent(), title: await button.getAttribute('title') });
-    await button.click();
+    await page.waitForFunction(() => Boolean(document.querySelector('table.talks .video-button')), null, { timeout: 30_000 }).catch(() => undefined);
+    await page.screenshot({ path: join(RESULTS, `${tag}-talks.png`) });
+    // What the list offers, and what the page can film with: the button stays hidden without either.
+    const offered = await page.evaluate(() => {
+      const button = document.querySelector('table.talks .video-button') as HTMLButtonElement | null;
+      const dialog = document.querySelector('table.talks')?.closest('dialog') as HTMLDialogElement | null;
+      return {
+        dialogOpen: dialog?.open ?? null,
+        dialogText: dialog?.innerText.replace(/\s+/g, ' ').slice(0, 600) ?? null,
+        button: button ? { hidden: button.hidden, disabled: button.disabled, text: button.textContent, title: button.title, display: getComputedStyle(button).display } : null,
+        mediaRecorder: typeof MediaRecorder === 'undefined' ? null : ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].map((type) => [type, MediaRecorder.isTypeSupported(type)]),
+      };
+    });
+    note('talksDialog', offered);
+    expect(offered.button, 'a video button in the talks list').toBeTruthy();
+    expect(offered.button!.hidden, 'the video button is shown').toBe(false);
+    await page.locator('table.talks .video-button').first().click();
     const started = Date.now();
     const video = await waitFor(`${talk}.video.${extension}`, () => listing(recordings).find((file) => file === `${talk}.video.${extension}`), minutes * 60);
     // The file may still grow: wait until its size holds.
