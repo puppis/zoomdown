@@ -112,7 +112,8 @@ Text on the left, three fifths of the width.
   for one row per click end each row with `{step=+}`. In plain text a single line with `&&` is
   two ampersands, not columns. In a stack or a grid the whole block is one member.
 - A layout's `step` and `hide` pass to what it holds; a member with its own `step` waits for it.
-- Group members cannot carry `step` or `hide`; give the group the step, or use a layout.
+- A group's `step` and `hide` are its members'; a member may take a later `step` of its own (or
+  an earlier `hide`), shown then inside the group.
 
 ## 4. Relative placement
 
@@ -130,7 +131,8 @@ $$ a^2 + b^2 = c^2 $$ {#pythagoras}
 - The slide's edges and corners: `#TOP`, `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER`,
   `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT`, `#BOTTOMRIGHT`. Next to an edge an element keeps the
   margin: `above=#BOTTOM` is a footer centered at the bottom, `above-right-of=#BOTTOMLEFT` a
-  footnote in the corner, `above-left-of=#BOTTOMRIGHT` a corner tile. Group members cannot use them.
+  footnote in the corner, `above-left-of=#BOTTOMRIGHT` a corner tile. Inside a group they name the
+  group's frame, which needs a `height` for all but the top ones.
 - `#LAST` is the element written just before (arrows, lines, attachments passed over), so a
   style can hold a placement: `caption: below=#LAST font-size=20 color=muted`.
 - `#item.text` is a list item's text without its marker: `left-aligned=#item.text` lines a block
@@ -320,7 +322,10 @@ tall: use `\tfrac` or a slash. Subscripts of text are `x~i~`, not Unicode.
 - A `::: grid` placed outside the flow (by a relation or at a point) needs a `width`;
   `columns="0.8 1fr"` is a list of column widths, not a count.
 - `font-size` is refused on layouts; it is also against the house style on any block.
-- Group members cannot carry `step`; members of a layout can.
+- With sequential steps, an element without a step comes with the element written before it in
+  the source, whatever layout holds them: the first element of a second `::: column` comes with
+  the last one of the first column, a click late for a picture meant to be there from the start.
+  Write the column that does not change first, or give its first element `step=0`.
 - A brace, box or blob is drawn around where its targets stand, even before they appear: give it
   the step of its targets.
 - Connections and attachments cannot be references for placement.

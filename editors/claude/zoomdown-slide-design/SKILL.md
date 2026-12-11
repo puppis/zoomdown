@@ -50,7 +50,7 @@ Directives the user may give, with the defaults when they do not:
 | Directive | Default |
 | --- | --- |
 | audience and level | students who know the prerequisites of the topic |
-| length | about one stop per minute of talk; each child also costs its caption click and a return, so use `preview` on a big map to save the captions |
+| length | about one stop per minute of talk; each child also costs its caption click and a return, so use `preview` on a big map to save the captions. A full proof or a run costs about one stop per sentence or step: save stops elsewhere (a previewed map, a pan with the first block of its view), and say so in the report |
 | aspect | 16 × 9 (`viewport: 16x9`); an existing course keeps its own |
 | map | progressive: each tile shows its title just before its visit (`step=-1`) |
 | theme | `assets/theme.yaml` of this skill, copied next to the deck |
@@ -163,7 +163,9 @@ Do not hand over a deck you have not looked at. In order:
    background, or the development page of a ZoomDown checkout with `?deck=path`). A markup
    error shows the line; fix it before anything else.
 3. **Run the layout check**: evaluate `scripts/layout_check.js` in the page (any browser tool
-   that runs JavaScript). It lists texts leaving their slide, texts that overlap while both are on
+   that runs JavaScript). On the development server of a ZoomDown checkout,
+   `eval(await (await fetch('/editors/claude/zoomdown-slide-design/scripts/layout_check.js')).text())`
+   does it (not `?raw`, which the server turns into a module); elsewhere, paste the file's text. It lists texts leaving their slide, texts that overlap while both are on
    screen, tiles too small for their title, text appearing outside the view of its click on a
    slide whose viewport moves, the chains of pages with their problems (content of two pages
    crossing, a block cut by the next view, the camera zooming out between two pages), and the

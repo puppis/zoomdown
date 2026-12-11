@@ -5,8 +5,7 @@ content as a tree of slides and picks a layout for each relationship between ide
 places elements by flow, layouts and relations rather than by coordinates. Then it checks what
 the audience will see. You describe the technical content and add directives only where you
 want something different from the defaults (audience, length, aspect, theme). The decks it
-writes need ZoomDown 0.9.6 or later, and their long slides
-(`[[move-viewport]]`) the first release after 0.9.6.
+writes need ZoomDown 0.9.7 or later.
 
 ## Files
 

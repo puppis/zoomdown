@@ -148,6 +148,9 @@ thread as a page, and the camera's return to the parent is a recap.
   appears with it, after the pan, inside the new view.
 - Never let a block appear outside the view of its click, or cut by its edge: the layout check
   reports it (VIEW). Move first, then show.
+- A box drawn around #x (`[[box]]`, `.statement`) reaches past #x's own box: `below=#x` with no
+  `buff` leaves its lower edge at the top of the next view. Give the move a `buff` larger than the
+  box's, or move below the block after it.
 - `#TOP`, `#BOTTOMLEFT` and the other names of the slide are those of the view of each element's
   click, so a footnote or a cue placed `above-right-of=#BOTTOMLEFT` stays in view.
   `[[move-viewport: at=top-left:#VIEWPORT.left]]` moves by half a view.

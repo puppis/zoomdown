@@ -8,7 +8,7 @@ It reads the markup only (imports are not followed) and reports, per slide:
   SIZE    font-size= on a block (sizes belong to the theme's styles)
   HEX     a hex color inside a slide (colors are named in the front matter)
   TITLE   a .title longer than about 28 characters (it wraps at 80 points)
-  WORDS   a slide with a lot of prose
+  WORDS   a slide with a lot of prose (per view, on a slide whose viewport moves)
   LIST    a list with more than four items
   TILE    a child slide without a title, or a tile linked by an arrow
   VERDICT a verdict= line under a tile
@@ -131,6 +131,8 @@ def lint(path):
         am = ARROW.search(line)
         if am:
             info.setdefault('arrows', []).append((am.group(1), am.group(2), ln))
+        if line.startswith('[[move-viewport:'):
+            info['views'] = info.get('views', 1) + 1
         if 'verdict=' in line:
             problems.append((ln, 'VERDICT', 'a verdict line under a tile: let the parent\'s own text carry the synthesis'))
         if HEXCOLOR.search(line):
@@ -164,8 +166,11 @@ def lint(path):
     included = {c for cs in children.values() for c in cs}
     continuing = {c for v in slides.values() for c in v.get('chain', {})}
     for s, v in slides.items():
-        if v['words'] > WORDS_MAX:
-            problems.append((v['line'], 'WORDS', f'#{s} has about {v["words"]} words of prose: show it (diagram, table, formula) or split it'))
+        # A slide whose viewport moves shows its prose a view at a time.
+        views = v.get('views', 1)
+        if v['words'] > WORDS_MAX * views:
+            per = f' over {views} views' if views > 1 else ''
+            problems.append((v['line'], 'WORDS', f'#{s} has about {v["words"]} words of prose{per}: show it (diagram, table, formula) or split it'))
         # A chain of pages is one node of the plan: its continuations do not count as children.
         topics = [c for c in children[s] if c not in v.get('chain', {})]
         if len(topics) > CHILDREN_MAX:

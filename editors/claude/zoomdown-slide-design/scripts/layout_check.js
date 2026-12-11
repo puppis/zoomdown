@@ -198,8 +198,16 @@
       const [vw, vh] = s.viewSize;
       const appear = new Map();
       for (const st of s.animationSteps ?? []) for (const ch of st.changes ?? []) if (ch.action === 'show' && !appear.has(ch.target)) appear.set(ch.target, st.number);
+      // A member of a group appears with its group unless it has a step of its own: the group's
+      // id is the member's up to its last dot.
+      const appearing = (id) => {
+        for (let name = id; name; name = name.includes('.') ? name.slice(0, name.lastIndexOf('.')) : '') {
+          if (appear.has(name)) return appear.get(name);
+        }
+        return 0;
+      };
       for (const it of items.filter((x) => TEXTUAL.has(x.kind))) {
-        const step = appear.get(it.id) ?? 0;
+        const step = appearing(it.id);
         let view = views[0];
         for (const v of views) if (v.step <= step) view = v;
         const { b } = it;
