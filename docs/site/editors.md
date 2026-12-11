@@ -8,9 +8,13 @@ Any text editor can write a deck, with no setup at all. Keep the preview open ne
 to see a change: the preview reloads and stays where it was. If that is all you need, you can
 skip the rest of this page.
 
-The `editing/` folder of ZoomDown has ready-made setups for **VS Code, Sublime Text, Emacs,
-Vim/Neovim and JetBrains IDEs**, which add a few conveniences. They need the
-[zoomdown command](getting-started.html#or-install-the-zoomdown-command).
+A [full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown) has ready-made
+setups for **VS Code, Sublime Text, Emacs, Vim/Neovim and JetBrains IDEs**, in its folder
+`editing/`, which add a few conveniences. The desktop app alone does not include them: they are
+files of the copy, and they start the preview with the copy's `zoomdown` command. In the steps
+below, a path such as `editing/vscode/` is inside the copy's folder `ZoomDown`. After a `git
+pull`, a setup that you load from that folder (Emacs, and Vim through a plugin manager) is up to
+date at once; a setup that you copied, copy again.
 
 ## What the editor setups add
 

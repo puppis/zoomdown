@@ -1,0 +1,1 @@
+Files with the extension .zd are ZoomDown decks (zooming slides). Whenever a task involves a .zd file, even a small change to one, or asks for a ZoomDown deck, use the zoomdown-slide-design skill: read it before you write or change the deck.

@@ -1,0 +1,33 @@
+export const SKILL_NAME: string;
+export const SKILL_DIR: string;
+export const INSTRUCTION_FILE: string;
+export const DOCS_PAGE: string;
+export const BEGIN: string;
+export const END: string;
+
+export interface Assistant {
+  key: 'claude' | 'codex';
+  name: string;
+  installed: boolean;
+  skills: string;
+  instructions: string;
+  everyInstructions: string[];
+}
+export function assistants(options?: { env?: Record<string, string | undefined>; home?: string }): Assistant[];
+
+export interface SkillResult {
+  action: 'kept' | 'linked' | 'relinked' | 'moved' | 'copied' | 'removed' | 'absent' | 'left';
+  target: string;
+  from?: string;
+}
+export function linkSkill(skills: string, source?: string): SkillResult;
+export function unlinkSkill(skills: string, source?: string): SkillResult;
+
+export function withInstruction(text: string, instruction: string): string;
+export function withoutInstruction(text: string): string;
+export function writeInstruction(file: string, instruction: string): 'added' | 'updated' | 'kept';
+export function removeInstruction(file: string): 'removed' | 'absent';
+
+export function packSkill(zipPath: string, source?: string): Promise<{ files: number; bytes: number }>;
+
+export function programs(env?: Record<string, string | undefined>): Array<{ name: string; use: string; found: boolean; fix: string }>;

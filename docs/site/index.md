@@ -81,7 +81,8 @@ site and the tour are published from there. What you need depends on what you do
   Chrome and Chromium turn WebGL off; the deck then says how to turn it on.
 - **Writing and presenting with the desktop app**: nothing else. The app brings everything,
   formulas included, so there is no LaTeX or Python to install.
-- **Installing the `zoomdown` command** instead of the app: Git, and Node.js with npm, version
-  20.19 or a later 20, or any version from 22.12 on ([Install ZoomDown](getting-started.html#or-install-the-zoomdown-command)).
+- **A full copy of ZoomDown**, with the `zoomdown` command and the setups for text editors and AI
+  assistants: Git, and Node.js with npm, version 20.19 or a later 20, or any version from 22.12
+  on ([Get a full copy](getting-started.html#or-get-a-full-copy-of-zoomdown)).
 - **Making videos of recorded talks**: an MP4 video needs the free program ffmpeg on the
   computer; without it, the browser makes a WebM video ([Turn a talk into a video](recording.html#turn-a-talk-into-a-video)).

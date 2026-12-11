@@ -1,12 +1,31 @@
 ---
 title: Install ZoomDown and open a deck
-description: Get the desktop app or the zoomdown command, open a PDF or a deck, move through it, and write a first slide that updates every time you save.
+description: Get the desktop app, ZoomDown's engine, or a full copy of ZoomDown with the zoomdown command and the tools for editors and AI assistants; open a PDF or a deck, move through it, and write a first slide that updates every time you save.
 ---
 
-There are two ways to get ZoomDown. The **desktop app** is a program like any other: download
-it, open it, and choose a file. The **`zoomdown` command** does the same from a terminal and shows
-decks in your usual browser. Both show the same decks in the same way, so pick the one you are
-more comfortable with.
+There are two ways to get ZoomDown, and they give you different things:
+
+- The **desktop app** is ZoomDown's engine, as a program like any other: download it, open it and
+  choose a file. It opens, presents and previews decks, records talks and exports them, and it
+  updates itself. You write decks in any text editor, and the app shows each change when you
+  save.
+- A **full copy** of ZoomDown is its whole folder of sources, copied from GitHub with Git. It
+  gives you the `zoomdown` command, which does what the app does from a terminal and shows decks
+  in your usual browser. It also holds the tools for writing decks: setups that teach your text
+  editor the markup of decks and give it keys for the preview, and a skill that lets an AI
+  assistant write and revise decks, each with what installs it.
+
+| | The desktop app | A full copy |
+| --- | --- | --- |
+| Open, present and preview decks, record and export talks | yes | yes, with the `zoomdown` command |
+| What you install | one file | Git and Node.js, then four commands |
+| Updates | the app offers them | `git pull` in its folder |
+| Highlighting and keys in your text editor | no | yes, with the editor setups |
+| Claude Code and Codex set up to write decks | no | yes, with one command |
+
+To present slides, and to write a deck now and then, the app is enough. If you write decks often,
+get a full copy too: the two work side by side, the app to present and your editor, with its
+keys, to write.
 
 ## Install the desktop app
 
@@ -35,13 +54,11 @@ it. On macOS, open System Settings ▸ Privacy & Security and choose **Open Anyw
 earlier, right-click the app and choose **Open**). On Windows, choose **More info**, then **Run
 anyway**. After that the app opens normally, and it tells you when a new version is out.
 
-## Or install the zoomdown command
+## Or get a full copy of ZoomDown
 
-Skip this part if you installed the app: the app does everything the command does, and the rest
-of this guide works with either. The command is for those who prefer a terminal and their usual
-browser.
+Skip this part if the app is all you need: the rest of this guide works with either.
 
-It needs three programs that are often installed already: Git, Node.js, and npm, which comes
+A full copy needs three programs that are often installed already: Git, Node.js, and npm, which comes
 with Node.js. In a terminal, check them:
 
 ```bash
@@ -73,6 +90,16 @@ zoomdown --help
 
 It lists the commands. If it answers `command not found` instead, the
 [command line manual](manual-command.html#installing-the-command) says what to do.
+
+The folder `ZoomDown` is now your copy. Leave it where it is: the command, the editor setups and
+the skill for AI assistants all run from it. To update all of them at once, get the latest version
+of the folder:
+
+```bash
+cd ZoomDown
+git pull
+cd ..
+```
 
 ## Open a PDF
 
@@ -167,7 +194,8 @@ other, and watch each change appear. This live view is called the **preview**.
 
 ## What comes next
 
-The next two pages make writing easier: [Write decks in your editor](editors.html) sets up your
-editor to show the preview with a key, and [The desktop app](desktop.html) describes the app's
-menus. Then [Presenting slides you already have](existing-slides.html) shows what you can do with
+The next pages make writing easier. With a full copy, [Write decks in your editor](editors.html)
+sets up your editor to show the preview with a key. [Write decks with an AI assistant](ai-assistants.html)
+has an assistant write or revise decks for you, and [The desktop app](desktop.html) describes the
+app's menus. Then [Presenting slides you already have](existing-slides.html) shows what you can do with
 a PDF or with Slajdomat slides before writing anything yourself.

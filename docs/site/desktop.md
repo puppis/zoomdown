@@ -9,6 +9,12 @@ of the player works in it. What the app adds is what a program is expected to ha
 double-click, a File menu with recent decks, and nothing else to install.
 [Install the desktop app](getting-started.html#install-the-desktop-app) shows how to get it.
 
+The app is ZoomDown's engine and nothing more: it does not include the tools for writing decks.
+The setups for text editors and the installer of the skill for AI assistants are files of a
+[full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown), which can live
+beside the app on the same computer. With the app alone, you write decks in any text editor, and
+the app shows each change when you save.
+
 ## Open a deck in the app
 
 - **File ▸ Open Deck**, or **Open Recent**, chooses a deck: a `.zd` file, a PDF, or the

@@ -30,43 +30,36 @@ works with Claude and with OpenAI's ChatGPT and Codex.
 
 ## Install
 
-**Claude Code.** Link the folder into your skills, for every project:
+[Write decks with an AI assistant](https://puppis.github.io/zoomdown/ai-assistants.html#set-up-the-skill)
+explains the setup step by step, for each assistant.
+
+**Claude Code and Codex.** From a full copy of ZoomDown (cloned with Git), run
 
 ```bash
-ln -s "$PWD/editing/skills/zoomdown-slide-design" ~/.claude/skills/zoomdown-slide-design
+node editing/skills/install.mjs
 ```
 
-or copy it into a project's `.claude/skills/` to use it there only. Claude then uses it whenever
-you ask for a ZoomDown deck; you can also name it (`/zoomdown-slide-design`).
+It links this folder into `~/.claude/skills/` for Claude Code and into `~/.agents/skills/` for
+Codex, so that `git pull` updates the skill. It adds the standing instruction of
+`editing/skills/instruction.md` to `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, between two
+marker lines, and it lists the programs that the checks need and that are missing. `--remove`
+undoes all of it; `--help` lists the other options. To use the skill in one project only, copy
+this folder into the project's `.claude/skills/` or `.agents/skills/` instead. You can then also
+name the skill: `/zoomdown-slide-design` in Claude Code, `$zoomdown-slide-design` in Codex.
 
-**Claude apps.** Zip the folder (with the folder itself at the top of the zip) and upload it
-where you manage your skills.
-
-**Codex.** Link the folder into your skills, for every project:
-
-```bash
-mkdir -p ~/.agents/skills
-ln -s "$PWD/editing/skills/zoomdown-slide-design" ~/.agents/skills/zoomdown-slide-design
-```
-
-or copy it into a repository's `.agents/skills/` to use it there only. Codex then uses it
-whenever you ask for a ZoomDown deck; you can also name it (`$zoomdown-slide-design`).
-
-**ChatGPT.** Zip the folder as for the Claude apps. In ChatGPT, choose **Plugins** in the
-sidebar, then the **Skills** tab, **Add** and **Upload from your computer**. At present, ChatGPT
-offers skills on its Business, Enterprise, Healthcare and Edu plans. It uses the skill when you
-ask for a deck; you can also pick it by typing `@`.
-
-An uploaded copy does not follow changes to the folder: upload the zip again when the skill
-changes.
+**The Claude apps and ChatGPT.** Upload the zip that the documentation offers
+(`node editing/skills/install.mjs --zip` makes the same one): in Claude, **Plugins ▸ Add ▸ Upload
+plugin**; in ChatGPT, **Plugins ▸ Skills ▸ Add ▸ Upload from your computer** (at present on its
+Business, Enterprise, Healthcare and Edu plans). Then paste the standing instruction into the
+app's settings: **Settings ▸ Your Claude ▸ Instructions** in Claude, **Settings ▸ Personalization
+▸ Custom instructions** in ChatGPT. An uploaded copy does not follow changes to the folder:
+upload the new zip when the skill changes. In ChatGPT, you can also pick the skill by typing `@`.
 
 Assistants pick a skill by its description, and this one also covers any change to a `.zd` file.
 So the assistant often uses the skill when you only ask for a change to a deck and don't say
 ZoomDown (*shorten the title of the proof slide in my deck*); Claude Code and Codex, for
-instance, read the skill on their own before they change the deck. To make it a rule, add a
-sentence such as *Use the zoomdown-slide-design skill whenever you work on a .zd file* to the
-assistant's standing instructions: `~/.claude/CLAUDE.md` for Claude Code, `~/.codex/AGENTS.md`
-for Codex, the custom instructions in ChatGPT's settings.
+instance, read the skill on their own before they change the deck. The standing instruction
+makes it a rule.
 
 ## Use
 

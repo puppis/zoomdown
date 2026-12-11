@@ -17,6 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { languageFor, tokenizeCode } from '../src/markup/tokens';
 import { packTour } from '../desktop/tour.mjs';
+import { packSkill } from '../editing/skills/install.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -31,7 +32,7 @@ const standaloneDir = join(root, 'dist', 'standalone');
  */
 const NAV: Array<{ title: string; blurb: string; pages: string[] }> = [
   { title: 'Introduction', blurb: 'What ZoomDown is, and a gallery of what it can do, each shown by a live presentation.', pages: ['index', 'features'] },
-  { title: 'Getting started', blurb: 'Install the desktop app or the command, open a PDF or a deck, write a first slide, set up your editor, have an AI assistant write or revise decks, and present slides you already have: a PDF, several PDFs as the chapters of one talk, Slajdomat.', pages: ['getting-started', 'editors', 'ai-assistants', 'desktop', 'existing-slides'] },
+  { title: 'Getting started', blurb: 'Install the desktop app or a full copy of ZoomDown, open a PDF or a deck, write a first slide, set up your editor, have an AI assistant write or revise decks, and present slides you already have: a PDF, several PDFs as the chapters of one talk, Slajdomat.', pages: ['getting-started', 'editors', 'ai-assistants', 'desktop', 'existing-slides'] },
   { title: 'Presenting', blurb: 'The ideas behind a presentation (slides, slides inside slides, clicks), the tools of the player (laser, pen, whiteboard, camera, tablet), recording a talk, and what a deck can become: a PDF, a web page, a video.', pages: ['concepts', 'player', 'recording', 'exporting'] },
   { title: 'Writing slides', blurb: 'A first deck step by step; then slides and child slides, text, formulas, images and videos, code, tables and charts, web pages, and a notebook to try them.', pages: ['first-deck', 'slides', 'text', 'math', 'images', 'code', 'tables-charts', 'live-pages', 'content'] },
   { title: 'Placing elements', blurb: 'Where elements go and how they look: placing them, rows, columns and grids, groups, styles, the settings of a deck, and a notebook to try them.', pages: ['positioning', 'layouts', 'groups', 'styles', 'configuration', 'layout'] },
@@ -550,6 +551,9 @@ async function main(): Promise<void> {
   if (await exists(standaloneDir)) await copyDir(standaloneDir, join(outDir, 'zoomdown'));
   else console.warn('dist/standalone/ is missing: run `npm run build:standalone` first, or the live decks of the pages will not play');
   console.log(`Built ${pages.size} pages into docs/html/`);
+  // The design skill as the zip that the Claude and ChatGPT apps upload, which the page on AI assistants offers.
+  const skill = await packSkill(join(outDir, 'zoomdown-slide-design.zip'));
+  console.log(`Packed the design skill into docs/html/zoomdown-slide-design.zip (${skill.files} files, ${Math.round(skill.bytes / 1024)} KB)`);
   if (!process.argv.includes('--no-tour')) {
     // The tour deck as one self-contained page, so the documentation can open it anywhere.
     const stage = await fs.mkdtemp(join(tmpdir(), 'zoomdown-tour-'));

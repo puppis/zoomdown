@@ -37,8 +37,11 @@ your own slides, and ends with reference manuals to look things up.
 out. As it is not signed by a registered developer, the system warns the first time:
 [The desktop app](https://puppis.github.io/zoomdown/desktop.html) says what to click.
 
-**The `zoomdown` command** shows decks in your usual browser. It needs
-[Node.js](https://nodejs.org) 22.12 or newer, or 20.19 or newer on the 20 line:
+The app is ZoomDown's engine: it opens, presents and previews decks. **A full copy** of ZoomDown
+adds the tools for writing them: the `zoomdown` command, which shows decks in your usual browser,
+setups for text editors (`editing/`), and a skill for AI assistants with its installer
+(`node editing/skills/install.mjs`). It needs [Node.js](https://nodejs.org) 22.12 or newer, or
+20.19 or newer on the 20 line:
 
 ```bash
 git clone https://github.com/puppis/zoomdown.git ZoomDown
