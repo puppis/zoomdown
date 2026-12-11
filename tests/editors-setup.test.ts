@@ -12,10 +12,24 @@ let home: string;
 let bin: string;
 let lines: string[];
 
-/** A program named `name` in the fake PATH. */
+/** A program named `name` in the fake PATH: a shell script, or on Windows a .cmd file, which PATHEXT finds. */
 function program(name: string): void {
+  if (process.platform === 'win32') {
+    writeFileSync(join(bin, `${name}.cmd`), '@echo off\r\n');
+    return;
+  }
   writeFileSync(join(bin, name), '#!/bin/sh\n');
   chmodSync(join(bin, name), 0o755);
+}
+
+/** A link from `path` to the folder `target`: a junction on Windows, where symbolic links need a privilege. */
+function link(target: string, path: string): void {
+  symlinkSync(target, path, process.platform === 'win32' ? 'junction' : undefined);
+}
+
+/** A path as a file URI's path, the way VS Code writes it in extensions.json (/c:/… on Windows). */
+function uriPath(path: string): string {
+  return process.platform === 'win32' ? `/${path[0].toLowerCase()}${path.slice(1).replace(/\\/g, '/')}` : path;
 }
 
 function run(options: { only?: string[]; remove?: boolean; list?: boolean } = {}): void {
@@ -79,7 +93,8 @@ describe('setting up every editor found, and undoing it', () => {
     expect(linkedTo(join(home, '.local', 'share', 'nvim', 'site', 'pack', 'zoomdown', 'start', 'zoomdown'), join(editing, 'vim'))).toBe(true);
     const init = readFileSync(join(home, '.emacs.d', 'init.el'), 'utf8');
     expect(init.startsWith('(setq inhibit-startup-screen t)\n\n')).toBe(true);
-    expect(init).toContain(`(add-to-list 'load-path "${join(editing, 'emacs')}")\n(require 'zoomdown)`);
+    // Emacs reads forward slashes on every system.
+    expect(init).toContain(`(add-to-list 'load-path "${join(editing, 'emacs').replace(/\\/g, '/')}")\n(require 'zoomdown)`);
     const tools = readFileSync(join(editing, 'jetbrains', 'ZoomDown.xml'), 'utf8');
     expect(readFileSync(join(home, '.config', 'JetBrains', 'WebStorm2025.3', 'tools', 'ZoomDown.xml'), 'utf8')).toBe(tools);
     expect(readFileSync(join(home, '.config', 'JetBrains', 'PyCharm2025.3', 'tools', 'ZoomDown.xml'), 'utf8')).toBe(tools);
@@ -105,7 +120,7 @@ describe('setting up every editor found, and undoing it', () => {
   it('replaces what earlier setups left: other versions, copies, the old tools file', () => {
     const extensions = join(home, '.vscode', 'extensions');
     mkdirSync(extensions, { recursive: true });
-    symlinkSync(join(home, 'gone'), join(extensions, 'zoomdown.zoomdown-markup-0.2.4'));
+    link(join(home, 'gone'), join(extensions, 'zoomdown.zoomdown-markup-0.2.4'));
     mkdirSync(join(extensions, 'zoomdown.zoomdown-markup-0.1.0'));
     const packages = join(home, '.config', 'sublime-text', 'Packages', 'ZoomDown');
     mkdirSync(packages, { recursive: true });
@@ -132,7 +147,7 @@ describe('setting up every editor found, and undoing it', () => {
     run({ only: ['vscode'] });
     const listed = JSON.parse(readFileSync(join(extensions, 'extensions.json'), 'utf8'));
     expect(listed[0]).toEqual(other);
-    expect(listed[1]).toMatchObject({ identifier: { id: 'zoomdown.zoomdown-markup' }, version, relativeLocation: `zoomdown.zoomdown-markup-${version}`, location: { scheme: 'file', path: join(extensions, `zoomdown.zoomdown-markup-${version}`) } });
+    expect(listed[1]).toMatchObject({ identifier: { id: 'zoomdown.zoomdown-markup' }, version, relativeLocation: `zoomdown.zoomdown-markup-${version}`, location: { scheme: 'file', path: uriPath(join(extensions, `zoomdown.zoomdown-markup-${version}`)) } });
     expect(JSON.parse(readFileSync(join(extensions, '.obsolete'), 'utf8'))).toEqual({ 'someone.else-0.9.0': true });
     run({ only: ['vscode'], list: true });
     expect(lines).toContain('VS Code: set up');

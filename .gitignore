@@ -22,3 +22,6 @@ docs/lite/jupyter-lite.json
 
 # Scratch decks (conversions, experiments): never versioned.
 examples/tmp/
+
+# What the Windows tests (e2e/) write.
+e2e-results/

@@ -1,0 +1,86 @@
+name: Windows tests
+
+# The tests of the Linux container, on Windows: the unit tests, the setup commands, the app's
+# build, and the app itself driven by Playwright (e2e/). Started by hand only. Every step goes on
+# when one before it failed, so that one failure does not hide the others; e2e-results/ holds
+# the logs, the screenshots and the reports, uploaded at the end.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Results folder
+        run: New-Item -ItemType Directory -Force e2e-results | Out-Null
+      - name: Install the dependencies
+        continue-on-error: true
+        run: npm ci
+      - name: Type check
+        continue-on-error: true
+        run: npm run typecheck 2>&1 | Tee-Object e2e-results/typecheck.log; exit $LASTEXITCODE
+      - name: Unit tests
+        continue-on-error: true
+        run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=e2e-results/vitest-junit.xml 2>&1 | Tee-Object e2e-results/vitest.log; exit $LASTEXITCODE
+      - name: Setup, what it finds
+        continue-on-error: true
+        run: npm run setup -- --list 2>&1 | Tee-Object e2e-results/setup-list.log; exit $LASTEXITCODE
+      - name: Setup, the command
+        continue-on-error: true
+        run: npm run setup:command 2>&1 | Tee-Object e2e-results/setup-command.log; exit $LASTEXITCODE
+      - name: The command in PowerShell
+        continue-on-error: true
+        run: |
+          Get-Command zoomdown | Format-List | Out-String | Tee-Object e2e-results/zoomdown-pwsh.log
+          zoomdown --help 2>&1 | Tee-Object -Append e2e-results/zoomdown-pwsh.log; exit $LASTEXITCODE
+      - name: The command in cmd
+        continue-on-error: true
+        shell: cmd
+        run: |
+          where zoomdown > e2e-results\zoomdown-cmd.log 2>&1
+          zoomdown --help >> e2e-results\zoomdown-cmd.log 2>&1
+          type e2e-results\zoomdown-cmd.log
+      - name: Setup, editors and AI assistants in a fake home
+        continue-on-error: true
+        run: node e2e/setup-check.mjs e2e-results
+      - name: ffmpeg on the runner
+        continue-on-error: true
+        run: |
+          $found = Get-Command ffmpeg -ErrorAction SilentlyContinue
+          if ($found) { "ffmpeg: $($found.Source)"; ffmpeg -version | Select-Object -First 1 } else { 'ffmpeg: none' }
+      - name: Build the app
+        continue-on-error: true
+        run: npm run build:app 2>&1 | Tee-Object e2e-results/build-app.log; exit $LASTEXITCODE
+      - name: The files the build reports
+        continue-on-error: true
+        run: |
+          Get-ChildItem release -File | Select-Object Name, Length | Format-Table -AutoSize | Out-String -Width 200 | Tee-Object e2e-results/release-files.log
+          if (-not (Test-Path release/win-unpacked/ZoomDown.exe)) { 'release/win-unpacked/ZoomDown.exe is missing'; exit 1 }
+          foreach ($name in @("ZoomDown.Setup.*.exe", "ZoomDown.*.exe")) { if (-not (Get-ChildItem release -Filter $name)) { "no $name"; exit 1 } }
+      - name: The app, driven by Playwright
+        continue-on-error: true
+        run: npx playwright test -c e2e/playwright.config.ts 2>&1 | Tee-Object e2e-results/playwright.log; exit $LASTEXITCODE
+      - name: Leftover processes
+        if: always()
+        continue-on-error: true
+        run: Get-Process ZoomDown -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, StartTime | Out-String | Tee-Object e2e-results/leftovers.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-test-results
+          path: e2e-results/
+          if-no-files-found: warn

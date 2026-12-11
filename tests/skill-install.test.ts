@@ -90,7 +90,8 @@ describe('the skill folder', () => {
   it('replaces a link to another place, and moves an older copy out of the skills', () => {
     const skills = join(home, '.agents', 'skills');
     mkdirSync(skills, { recursive: true });
-    symlinkSync(join(home, 'gone'), join(skills, 'zoomdown-slide-design'));
+    // A junction on Windows, where symbolic links need a privilege.
+    symlinkSync(join(home, 'gone'), join(skills, 'zoomdown-slide-design'), process.platform === 'win32' ? 'junction' : undefined);
     expect(linkSkill(skills)).toMatchObject({ action: 'relinked', from: join(home, 'gone') });
     unlinkSkill(skills);
     const copy = join(skills, 'zoomdown-slide-design');
