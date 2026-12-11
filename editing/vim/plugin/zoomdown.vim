@@ -12,7 +12,7 @@
 " That needs a server name: Neovim always has one; Vim needs +clientserver and
 " `vim --servername NAME` (gvim and MacVim set one by themselves).
 " Install: copy the `plugin`, `ftdetect` and `after` folders into ~/.vim or ~/.config/nvim
-" (or point your plugin manager at ZoomDown/editors/vim).
+" (or point your plugin manager at ZoomDown/editing/vim).
 
 if exists('g:loaded_zoomdown') | finish | endif
 let g:loaded_zoomdown = 1

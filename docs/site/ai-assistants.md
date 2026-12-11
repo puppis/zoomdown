@@ -1,60 +1,83 @@
 ---
 title: Write decks with an AI assistant
-description: A skill for Claude that writes ZoomDown decks from a description of their content, and revises or converts existing ones. It is a work in progress; a deck it wrote shows what it can do.
+description: A skill that teaches AI assistants (Claude, ChatGPT, Codex) to write ZoomDown decks from a description of their content, and to revise or convert existing ones. It is a work in progress; a deck it wrote shows what it can do.
 ---
 
-ZoomDown comes with a **skill** for Claude, Anthropic's AI assistant: instructions and two small
-checking tools that teach Claude to write good decks in ZoomDown's markup. You describe the
-content of a talk, and Claude writes the deck. It plans the talk as slides inside slides, picks a
-layout for each relation between ideas (a detail beside what it details, a contrast in two
-columns, cases in a grid, a long proof that scrolls), places everything by the flow and by
-relations rather than by coordinates, and looks at every stop before it hands the deck over. It
-can also revise a deck you have, or turn lecture notes or existing slides into a deck.
+ZoomDown comes with a **skill** for AI assistants: a folder of instructions and small checking
+tools that teaches an assistant to write good decks in ZoomDown's markup. It works with Claude,
+Anthropic's assistant, and with OpenAI's ChatGPT and Codex. You describe the content of a talk,
+and the assistant writes the deck. It plans the talk as slides inside slides and picks a layout
+for each relation between ideas: a tile next to the term it explains, two columns for a
+contrast, a grid for cases, a long proof that scrolls down. It places everything by the flow and
+by relations rather than by coordinates, and it looks at every stop before it hands the deck
+over. It can also revise a deck you have, or turn lecture notes or existing slides into a deck.
 
-**The skill is a work in progress.** It is new and it still changes. What it writes is a first
-draft to read and correct, not a finished talk: look at every slide, and expect to learn how to
-ask for what you want.
+**The skill is a work in progress** and will keep changing. Treat what it writes as a first
+draft: go through every slide and fix what needs fixing. Expect some practice before you know how
+to ask for what you want.
 
 ## A deck it wrote
 
 [Open the deck ↗](euclid.html)
 
-Claude wrote this deck with the skill from this request alone:
+Claude wrote this deck with the skill, from this request alone:
 
 > Make me a ZoomDown deck (slides.zd) for a 10-minute part of a first-year lecture on Euclid's
 > algorithm: the algorithm, why gcd(a, b) = gcd(b, a mod b) (with the full proof, both
 > directions), a run on (1071, 462) division by division, and why it terminates with a bound on
 > the number of steps.
 
-Nobody edited its slides afterwards. Press → to go through it. Its source, and what each slide shows, are
-in the skill's folder, under
-[examples/euclid](https://github.com/puppis/zoomdown/tree/main/editors/claude/zoomdown-slide-design/examples/euclid).
+Nobody edited its slides afterwards. Press → to step through it. Its source, with notes on what
+each slide shows, is in the skill's folder, under
+[examples/euclid](https://github.com/puppis/zoomdown/tree/main/editing/skills/zoomdown-slide-design/examples/euclid).
 
 ## Install the skill
 
-The skill is the folder `editors/claude/zoomdown-slide-design` of ZoomDown
-([on GitHub](https://github.com/puppis/zoomdown/tree/main/editors/claude/zoomdown-slide-design)).
+The skill is the folder `editing/skills/zoomdown-slide-design` of ZoomDown
+([on GitHub](https://github.com/puppis/zoomdown/tree/main/editing/skills/zoomdown-slide-design)).
+Install it for your assistant:
 
 - **Claude Code.** From a copy of ZoomDown, link the folder into your skills, for every project:
 
   ```bash
-  ln -s "$PWD/editors/claude/zoomdown-slide-design" ~/.claude/skills/zoomdown-slide-design
+  ln -s "$PWD/editing/skills/zoomdown-slide-design" ~/.claude/skills/zoomdown-slide-design
   ```
 
   or copy it into a project's `.claude/skills/` folder, to use it there only.
 - **The Claude apps.** Zip the folder, with the folder itself at the top of the zip, and upload
   the zip where you manage your skills.
+- **Codex.** From a copy of ZoomDown, link the folder into your skills, for every project:
 
-Claude then uses the skill whenever you ask for a ZoomDown deck.
+  ```bash
+  mkdir -p ~/.agents/skills
+  ln -s "$PWD/editing/skills/zoomdown-slide-design" ~/.agents/skills/zoomdown-slide-design
+  ```
+
+  or copy it into a repository's `.agents/skills/` folder, to use it there only.
+- **ChatGPT.** Zip the folder in the same way. In ChatGPT, choose **Plugins** in the sidebar,
+  then the **Skills** tab, **Add** and **Upload from your computer**. At present, ChatGPT offers
+  skills on its Business, Enterprise, Healthcare and Edu plans.
+
+The assistant then uses the skill whenever you ask for a ZoomDown deck. You can also call it by
+name: `/zoomdown-slide-design` in Claude Code, `$zoomdown-slide-design` in Codex, or `@` followed
+by its name in ChatGPT.
+
+To check a deck, the skill runs commands: Python to lint the source, ZoomDown to load the deck,
+and a browser to look at it. The browser is the assistant's own browser tool when it has one, or
+else Chrome, driven by a script of the skill that needs Node 22 or later. Claude Code and Codex
+run these commands on your computer, once the programs are installed. An app that runs code in a
+sandbox of its own may lack some of them: the assistant then says what it could not check, and
+you open the deck yourself with `zoomdown serve`.
 
 ## Ask for a deck
 
 Describe the content as you would to a colleague: the topic, what the audience already knows, how
 long the talk is, and the parts it must cover, as the request for the deck above does.
 
-What you do not say, Claude chooses: slides of 16 by 9, the skill's own colors and sizes, about
-one stop per minute of talk. It says what it chose, and its report gives the plan of the deck,
-what each color means, what it left out and what it could not check.
+For anything you leave out, the assistant picks a default: slides of 16 by 9, the skill's own
+colors and sizes, about one stop per minute of talk. Its report says what it chose: it gives the
+plan of the deck and what each color means, and lists what it left out and what it could not
+check.
 
 It works better when you:
 
@@ -70,14 +93,13 @@ It works better when you:
 
 > Turn `notes.md` into a ZoomDown deck that extends `../course.yaml`.
 
-When it converts slides or notes, the skill keeps every definition, result and example. It
-shortens prose by drawing it, by moving details into slides of their own or onto later clicks,
-and it lists whatever it leaves out.
+When it converts slides or notes, the skill keeps every definition, result and example. To
+shorten the text, it turns prose into drawings and moves details into slides of their own or onto
+later clicks; it lists whatever it leaves out.
 
 ## What to check
 
-- The content. The skill checks how the deck looks, with ZoomDown's own checks; it does not know
-  whether a proof or a number is right.
+- The content. The skill checks how the deck looks, not whether a proof or a number is right.
 - The length. A first deck often has more clicks than the talk has minutes: ask for a shorter
   plan, or for fewer clicks.
-- The wording. It is plain, but it may not be yours: read each slide aloud.
+- The wording. It is plain, but it may not sound like you: read each slide aloud.

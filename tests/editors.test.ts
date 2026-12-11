@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-const editors = resolve(__dirname, '..', 'editors');
+const editors = resolve(__dirname, '..', 'editing');
 const files = (readdirSync(editors, { recursive: true, withFileTypes: true }) as import('node:fs').Dirent[])
   .filter((entry) => entry.isFile())
   .map((entry) => join(entry.parentPath, entry.name));

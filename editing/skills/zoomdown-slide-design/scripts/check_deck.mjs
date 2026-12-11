@@ -1,0 +1,294 @@
+#!/usr/bin/env node
+// ZoomDown deck check without a browser tool. It serves the deck with `zoomdown serve`, opens it in
+// Chrome, Chromium or Edge without a window, prints the report of layout_check.js (the same check a
+// browser tool runs in the page) and, with --shots, saves a picture of every stop, with a list of
+// the stops, for you to look at.
+//
+//   node scripts/check_deck.mjs deck.zd [--shots DIR] [--chrome PATH] [--zoomdown PATH] [--timeout SECONDS]
+//
+// Needs Node 22 or later and a Chrome, Chromium or Edge (one of the usual places, the PATH, the
+// browsers that Playwright or Puppeteer downloaded, or --chrome / the CHROME variable). ZoomDown is
+// the `zoomdown` command on the PATH, --zoomdown (a command or the zoomdown.mjs of a checkout), the
+// ZOOMDOWN variable, or else `npx --yes zoomdown`. Exit status: 0 when the deck loaded (the report
+// says whether it has problems), 1 when it did not load, 2 when something needed is missing.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const WIDTH = 1600;
+const HEIGHT = 900;
+
+function usage(status) {
+  console.log('usage: node check_deck.mjs deck.zd [--shots DIR] [--chrome PATH] [--zoomdown PATH] [--timeout SECONDS]');
+  process.exit(status);
+}
+
+const options = { deck: null, shots: null, chrome: process.env.CHROME ?? null, zoomdown: process.env.ZOOMDOWN ?? null, timeout: 120 };
+const argv = process.argv.slice(2);
+for (let i = 0; i < argv.length; i += 1) {
+  const arg = argv[i];
+  if (arg === '--shots') options.shots = argv[++i];
+  else if (arg === '--chrome') options.chrome = argv[++i];
+  else if (arg === '--zoomdown') options.zoomdown = argv[++i];
+  else if (arg === '--timeout') options.timeout = Number(argv[++i]);
+  else if (arg === '-h' || arg === '--help') usage(0);
+  else if (!options.deck && !arg.startsWith('--')) options.deck = arg;
+  else usage(2);
+}
+if (!options.deck) usage(2);
+const deckPath = resolve(options.deck);
+if (!existsSync(deckPath)) fail(2, `No deck at ${deckPath}.`);
+if (typeof WebSocket !== 'function') fail(2, `Node ${process.versions.node} has no WebSocket: use Node 22 or later.`);
+
+const children = [];
+let profile = null;
+let finishing = false;
+
+function cleanUp() {
+  finishing = true;
+  for (const child of children) if (child.exitCode === null) child.kill();
+  if (profile) {
+    try { rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome may still hold it */ }
+  }
+}
+
+function fail(status, message) {
+  console.error(message);
+  cleanUp();
+  process.exit(status);
+}
+
+process.on('SIGINT', () => fail(130, 'Interrupted.'));
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** An executable of that name on the PATH, or null. */
+function onPath(name) {
+  const extensions = process.platform === 'win32' ? (process.env.PATHEXT ?? '.EXE;.CMD;.BAT').split(';') : [''];
+  for (const folder of (process.env.PATH ?? '').split(delimiter)) {
+    for (const extension of extensions) {
+      const candidate = join(folder, name + extension);
+      try { if (statSync(candidate).isFile()) return candidate; } catch { /* not there */ }
+    }
+  }
+  return null;
+}
+
+/** The command and arguments that run ZoomDown. */
+function zoomdownCommand() {
+  const named = options.zoomdown;
+  if (named) {
+    if (/\.(mjs|cjs|js)$/.test(named)) return [process.execPath, [resolve(named)]];
+    return [named, []];
+  }
+  const installed = onPath('zoomdown');
+  if (installed) return [installed, []];
+  const npx = onPath('npx');
+  if (npx) return [npx, ['--yes', 'zoomdown']];
+  return fail(2, 'ZoomDown is not installed and npx is missing: install it with `npm install -g zoomdown`, or pass --zoomdown.');
+}
+
+/** The browsers Playwright and Puppeteer download, newest first. */
+function downloadedBrowsers() {
+  const roots = [
+    process.env.PLAYWRIGHT_BROWSERS_PATH,
+    join(homedir(), '.cache', 'ms-playwright'),
+    join(homedir(), 'Library', 'Caches', 'ms-playwright'),
+    process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'ms-playwright'),
+    join(homedir(), '.cache', 'puppeteer', 'chrome'),
+    join(homedir(), '.cache', 'puppeteer', 'chrome-headless-shell'),
+  ].filter(Boolean);
+  const inside = [
+    'chrome-linux/chrome', 'chrome-linux64/chrome', 'chrome-linux/headless_shell', 'chrome-headless-shell-linux64/chrome-headless-shell',
+    'chrome-mac/Chromium.app/Contents/MacOS/Chromium', 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+    'chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing', 'chrome-win/chrome.exe', 'chrome-win64/chrome.exe',
+  ];
+  const found = [];
+  for (const root of roots) {
+    let entries = [];
+    try { entries = readdirSync(root).sort().reverse(); } catch { continue; }
+    for (const entry of entries) for (const tail of inside) found.push(join(root, entry, tail));
+  }
+  return found;
+}
+
+function findChrome() {
+  if (options.chrome) return existsSync(options.chrome) ? options.chrome : fail(2, `No browser at ${options.chrome}.`);
+  const places = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    join(homedir(), 'Applications', 'Google Chrome.app', 'Contents', 'MacOS', 'Google Chrome'),
+    process.env.PROGRAMFILES && join(process.env.PROGRAMFILES, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    process.env['PROGRAMFILES(X86)'] && join(process.env['PROGRAMFILES(X86)'], 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    process.env['PROGRAMFILES(X86)'] && join(process.env['PROGRAMFILES(X86)'], 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+  ].filter(Boolean);
+  for (const place of places) if (existsSync(place)) return place;
+  for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome', 'microsoft-edge', 'msedge', 'headless_shell', 'chrome-headless-shell']) {
+    const found = onPath(name);
+    if (found) return found;
+  }
+  for (const place of downloadedBrowsers()) if (existsSync(place)) return place;
+  return fail(2, 'No Chrome, Chromium or Edge found: pass --chrome PATH, or install one (for instance `npx playwright install chromium`).');
+}
+
+/** Start `zoomdown serve` and wait for the address of its page. */
+async function serve() {
+  const [command, prefix] = zoomdownCommand();
+  const child = spawn(command, [...prefix, 'serve', deckPath, '--no-open', '--port', '0'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    shell: process.platform === 'win32' && !command.endsWith('.exe'),
+  });
+  children.push(child);
+  let output = '';
+  return new Promise((done) => {
+    const timer = setTimeout(() => fail(1, `zoomdown serve did not start:\n${output}`), options.timeout * 1000);
+    const read = (chunk) => {
+      output += chunk;
+      const match = output.match(/ZoomDown preview \([^)]*\) at (\S+)/);
+      if (match) { clearTimeout(timer); done(match[1]); }
+    };
+    child.stdout.on('data', read);
+    child.stderr.on('data', read);
+    child.on('exit', (code) => { if (!finishing) fail(1, `zoomdown serve stopped (status ${code}):\n${output}`); });
+  });
+}
+
+/** Start the browser without a window and connect to it. */
+async function launch() {
+  const chrome = findChrome();
+  profile = mkdtempSync(join(tmpdir(), 'zoomdown-check-'));
+  const flags = [
+    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
+    '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', `--window-size=${WIDTH},${HEIGHT}`,
+  ];
+  // Containers: no sandbox for root, a small /dev/shm, and no GPU for WebGL.
+  if (process.platform === 'linux') flags.push('--disable-dev-shm-usage', '--enable-unsafe-swiftshader');
+  if (process.getuid?.() === 0) flags.push('--no-sandbox');
+  const child = spawn(chrome, [...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  children.push(child);
+  let errors = '';
+  child.stderr.on('data', (chunk) => { errors += chunk; });
+  const file = join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < options.timeout * 10; i += 1) {
+    if (child.exitCode !== null) fail(1, `The browser stopped (status ${child.exitCode}):\n${errors.slice(-2000)}`);
+    if (existsSync(file)) {
+      const [port, path] = readFileSync(file, 'utf8').split('\n');
+      if (port && path) return connect(`ws://127.0.0.1:${port}${path}`);
+    }
+    await sleep(100);
+  }
+  return fail(1, `The browser did not start:\n${errors.slice(-2000)}`);
+}
+
+/** A minimal DevTools protocol client over the browser's WebSocket. */
+async function connect(url) {
+  const socket = new WebSocket(url);
+  await new Promise((done, reject) => { socket.onopen = done; socket.onerror = () => reject(new Error(`Cannot connect to ${url}`)); });
+  let next = 0;
+  const pending = new Map();
+  const listeners = [];
+  socket.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    if (message.id && pending.has(message.id)) {
+      const { done, reject, method } = pending.get(message.id);
+      pending.delete(message.id);
+      if (message.error) reject(new Error(`${method}: ${message.error.message}`));
+      else done(message.result);
+    } else if (message.method) for (const listener of listeners) listener(message);
+  };
+  const send = (method, params = {}, sessionId = undefined) => new Promise((done, reject) => {
+    next += 1;
+    pending.set(next, { done, reject, method });
+    socket.send(JSON.stringify({ id: next, method, params, sessionId }));
+  });
+  return { send, listeners, close: () => socket.close() };
+}
+
+async function main() {
+  const url = await serve();
+  const browser = await launch();
+  const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true });
+  const page = (method, params) => browser.send(method, params, sessionId);
+  const pageErrors = [];
+  browser.listeners.push((message) => {
+    if (message.sessionId !== sessionId) return;
+    if (message.method === 'Runtime.exceptionThrown') {
+      const details = message.params.exceptionDetails;
+      pageErrors.push(details.exception?.description ?? details.text);
+    } else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+      pageErrors.push(message.params.args.map((arg) => arg.value ?? arg.description ?? '').join(' '));
+    }
+  });
+  await page('Runtime.enable');
+  await page('Page.enable');
+  await page('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
+  const evaluate = async (expression) => {
+    const { result, exceptionDetails } = await page('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    return result.value;
+  };
+  await page('Page.navigate', { url });
+
+  // Wait for the deck, or for the error the player shows.
+  const state = `(() => {
+    const error = document.querySelector('p.error[role=alert]');
+    if (error && !error.hidden && error.textContent.trim()) return 'error:' + error.textContent.trim();
+    const z = window.zoomdown;
+    return z && z.presenter && z.navigation && z.player && z.navigation.clips.length ? 'ready' : 'wait';
+  })()`;
+  let status = 'wait';
+  for (let i = 0; i < options.timeout * 4 && status === 'wait'; i += 1) {
+    await sleep(250);
+    try { status = await evaluate(state); } catch { status = 'wait'; }
+  }
+  if (status === 'wait') fail(1, `The deck did not load in ${options.timeout} s.${pageErrors.length ? `\nPage errors:\n${pageErrors.join('\n')}` : ''}`);
+  if (status.startsWith('error:')) fail(1, `The deck did not load: ${status.slice(6)}`);
+
+  // The report, once two runs a second apart agree (fonts and slides laid out).
+  const check = readFileSync(join(HERE, 'layout_check.js'), 'utf8');
+  await evaluate('document.fonts.ready.then(() => true)');
+  let report = '';
+  for (let i = 0; i < 30; i += 1) {
+    const current = await evaluate(check);
+    if (current === report) break;
+    report = current;
+    await sleep(1000);
+  }
+  console.log(report);
+
+  if (options.shots) {
+    const folder = resolve(options.shots);
+    mkdirSync(folder, { recursive: true });
+    const stops = await evaluate(`window.zoomdown.navigation.clips.map((clip) => {
+      const slide = window.zoomdown.navigation.slides.find((s) => s.id === clip.slide);
+      const name = slide ? '#' + slide.key.replace(/^markup:/, '') : 'slide ' + clip.slide;
+      return [clip.kind, name, clip.view ?? 0, clip.source ? clip.source.line : null];
+    })`);
+    const lines = [];
+    for (let i = 0; i < stops.length; i += 1) {
+      await evaluate(`window.zoomdown.player.goTo(${i}, false).then(() => document.fonts.ready).then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))`);
+      await sleep(150);
+      const { data } = await page('Page.captureScreenshot', { format: 'png' });
+      const file = `stop-${String(i + 1).padStart(3, '0')}.png`;
+      writeFileSync(join(folder, file), Buffer.from(data, 'base64'));
+      const [kind, name, view, line] = stops[i];
+      lines.push(`${file}  ${kind.padEnd(7)} ${name}${view ? `  view ${view + 1}` : ''}${line ? `  line ${line}` : ''}`);
+    }
+    writeFileSync(join(folder, 'stops.txt'), `${lines.join('\n')}\n`);
+    console.log(`\n${stops.length} pictures of the stops in ${folder} (listed in stops.txt).`);
+  }
+  if (pageErrors.length) console.log(`\nPage errors:\n${pageErrors.join('\n')}`);
+  try { await browser.send('Browser.close'); } catch { /* already closing */ }
+  browser.close();
+  await sleep(300);
+  cleanUp();
+  process.exit(0);
+}
+
+main().catch((error) => fail(1, error instanceof Error ? error.message : String(error)));

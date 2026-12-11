@@ -1,0 +1,4 @@
+# How ChatGPT and Codex show this skill in their lists; other assistants ignore this file.
+interface:
+  display_name: "ZoomDown slide design"
+  short_description: "Write, revise or convert ZoomDown decks of zooming slides from their content"

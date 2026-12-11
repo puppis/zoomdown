@@ -8,7 +8,7 @@ Any text editor can write a deck, with no setup at all. Keep the preview open ne
 to see a change: the preview reloads and stays where it was. If that is all you need, you can
 skip the rest of this page.
 
-The `editors/` folder of ZoomDown has ready-made setups for **VS Code, Sublime Text, Emacs,
+The `editing/` folder of ZoomDown has ready-made setups for **VS Code, Sublime Text, Emacs,
 Vim/Neovim and JetBrains IDEs**, which add a few conveniences. They need the
 [zoomdown command](getting-started.html#or-install-the-zoomdown-command).
 
@@ -37,13 +37,13 @@ keys work on `.zd` files only, so your other Markdown files keep the editor's us
 
 ## Set up Visual Studio Code
 
-1. Copy the folder `editors/vscode/zoomdown-markup/` into `~/.vscode/extensions/` and reload the
+1. Copy the folder `editing/vscode/zoomdown-markup/` into `~/.vscode/extensions/` and reload the
    window. `.zd` files now open as Markdown with the deck's highlighting.
-2. Copy `editors/vscode/tasks.json` and `editors/vscode/settings.json` into the `.vscode/` folder
+2. Copy `editing/vscode/tasks.json` and `editing/vscode/settings.json` into the `.vscode/` folder
    of the folder you work in. If that folder has these files already, do not replace them: add
    the entries of ZoomDown's files to the ones there (the tasks into the `tasks` list, the
    settings into the braces).
-3. Paste the entries of `editors/vscode/keybindings.json` into your own shortcuts (Command Palette
+3. Paste the entries of `editing/vscode/keybindings.json` into your own shortcuts (Command Palette
    ▸ "Open Keyboard Shortcuts (JSON)").
 
 The preview runs in a terminal of its own; close that terminal to stop it. For the E key, VS Code
@@ -52,7 +52,7 @@ macOS).
 
 ## Set up Sublime Text
 
-Copy the folder `editors/sublime/ZoomDown/` into Sublime Text's `Packages` folder (Preferences ▸
+Copy the folder `editing/sublime/ZoomDown/` into Sublime Text's `Packages` folder (Preferences ▸
 Browse Packages… opens it), as `Packages/ZoomDown`. `.zd` files then use the syntax
 **ZoomDown Markdown**, and the three keys work in them. The same commands are in the Command
 Palette, under "ZoomDown:", with "Stop the preview" to stop it.
@@ -62,7 +62,7 @@ Palette, under "ZoomDown:", with "Stop the preview" to stop it.
 Add two lines to your Emacs configuration:
 
 ```elisp
-(add-to-list 'load-path "/path/to/ZoomDown/editors/emacs")
+(add-to-list 'load-path "/path/to/ZoomDown/editing/emacs")
 (require 'zoomdown)
 ```
 
@@ -72,15 +72,15 @@ and P; **C-c C-k** stops the preview.
 
 ## Set up Vim and Neovim
 
-Copy the folders `plugin/`, `ftdetect/` and `after/` of `editors/vim/` into `~/.vim/` (or
-`~/.config/nvim/`), or give the folder `ZoomDown/editors/vim` to your plugin manager. In a `.zd`
+Copy the folders `plugin/`, `ftdetect/` and `after/` of `editing/vim/` into `~/.vim/` (or
+`~/.config/nvim/`), or give the folder `ZoomDown/editing/vim` to your plugin manager. In a `.zd`
 file the keys are **\<leader\>zb**, **\<leader\>zj** and **\<leader\>zp**, and also Ctrl+Alt+B, J
 and P where your terminal passes them on. For the E key, Vim needs a server name (`vim
 --servername DECK`); Neovim, gvim and MacVim have one already.
 
 ## Set up a JetBrains IDE
 
-Copy `editors/jetbrains/External Tools.xml` to the `tools/` folder of your IDE's configuration
+Copy `editing/jetbrains/External Tools.xml` to the `tools/` folder of your IDE's configuration
 directory and restart the IDE. Three tools appear under Tools ▸ External Tools ▸ ZoomDown:
 **Preview**, **Jump to this line** and **Build HTML**. Give them keys under Settings ▸ Keymap ▸
 External Tools. To open decks as Markdown, add `*.zd` under Settings ▸ Editor ▸ File Types ▸
@@ -97,7 +97,7 @@ zoomdown jump slides.zd 42                       # show line 42 in the preview
 zoomdown build slides.zd -o build --one-file     # export one HTML file
 ```
 
-For highlighting, the VS Code grammar in `editors/vscode/zoomdown-markup` is a TextMate grammar
+For highlighting, the VS Code grammar in `editing/vscode/zoomdown-markup` is a TextMate grammar
 that many editors can load.
 
 ## When something does not work
@@ -119,7 +119,7 @@ that many editors can load.
   Stop the earlier preview to free the port.
 - **Ctrl+Alt+J does nothing.** Save the file first: the preview knows the deck as it was last
   saved. Running `zoomdown jump slides.zd 42` in a terminal says whether it found a preview.
-- **A setup copied before version 0.8.13** saved decks by itself. Copy it again from `editors/`;
+- **A setup copied before version 0.8.13** saved decks by itself. Copy it again from `editing/`;
   in VS Code, remove `files.autoSave` from the settings and add `"task.saveBeforeRun": "never"`.
 
 How the preview chooses the step of a line, and every name `--editor` accepts, are in the

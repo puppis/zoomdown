@@ -565,7 +565,7 @@ async function main(): Promise<void> {
     console.log(`Packed the tour deck into docs/html/tour.zip (${info.files} files, ${Math.round(info.bytes / 1024)} KB)`);
     // The deck the design skill wrote, as one page, which the page on AI assistants opens.
     const example = await fs.mkdtemp(join(tmpdir(), 'zoomdown-euclid-'));
-    execFileSync(process.execPath, [join(root, 'bin', 'zoomdown.mjs'), 'build', join(root, 'editors', 'claude', 'zoomdown-slide-design', 'examples', 'euclid', 'slides.zd'), '-o', example, '--one-file'], { stdio: 'inherit' });
+    execFileSync(process.execPath, [join(root, 'bin', 'zoomdown.mjs'), 'build', join(root, 'editing', 'skills', 'zoomdown-slide-design', 'examples', 'euclid', 'slides.zd'), '-o', example, '--one-file'], { stdio: 'inherit' });
     await fs.copyFile(join(example, 'offline.html'), join(outDir, 'euclid.html'));
     await fs.rm(example, { recursive: true, force: true });
     console.log('Exported the design skill\'s example deck to docs/html/euclid.html');

@@ -15,7 +15,7 @@ check and a look at every stop. Nothing was edited by hand afterwards, except th
 To see it, from the ZoomDown folder:
 
 ```bash
-zoomdown serve editors/claude/zoomdown-slide-design/examples/euclid/slides.zd
+zoomdown serve editing/skills/zoomdown-slide-design/examples/euclid/slides.zd
 ```
 
 or open `slides.zd` in the desktop app (File ▸ Open Deck).

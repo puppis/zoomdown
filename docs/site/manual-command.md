@@ -282,11 +282,11 @@ rewritten files without comparing them.
 Up to version 0.8.12 the [editor setups](editors.html) saved decks by themselves. Where you copied
 one, replace it:
 
-- **Sublime Text**: copy the whole `editors/sublime/ZoomDown/` folder over `Packages/ZoomDown`, its
+- **Sublime Text**: copy the whole `editing/sublime/ZoomDown/` folder over `Packages/ZoomDown`, its
   `Preferences.sublime-settings` included, which turns the earlier `save_on_focus_lost` off.
 - **VS Code**: take `files.autoSave` and `files.autoSaveDelay` out of the settings, and add
   `"task.saveBeforeRun": "never"`.
-- **Vim and Neovim**: copy the three folders of `editors/vim/` again; a `g:zoomdown_autosave` in
+- **Vim and Neovim**: copy the three folders of `editing/vim/` again; a `g:zoomdown_autosave` in
   your own configuration has no effect any more.
 - **Emacs**: a load path that names the checkout has the new file already, after a restart; take
   `zoomdown-autosave` and `zoomdown-autosave-delay` out of your own configuration.

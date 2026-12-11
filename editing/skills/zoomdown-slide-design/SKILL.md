@@ -160,11 +160,20 @@ Do not hand over a deck you have not looked at. In order:
    without titles, arrows between tiles, verdict lines, and pages of a chain whose flow starts
    where the page before shows or whose caption breaks the pan.
 2. **Load it**: serve the deck (`zoomdown serve deck.zd --no-open --port 8123`, run in the
-   background, or the development page of a ZoomDown checkout with `?deck=path`). A markup
-   error shows the line; fix it before anything else.
+   background; `npx --yes zoomdown` when the command is not installed; or the development page
+   of a ZoomDown checkout with `?deck=path`). A markup error shows the line; fix it before
+   anything else.
+
+   **Without a browser tool**, `node scripts/check_deck.mjs deck.zd --shots shots/` does steps 2
+   to 4 at once: it serves the deck, opens it in Chrome, Chromium or Edge without a window,
+   prints the layout check's report, and saves a picture of every stop in `shots/`, listed in
+   `shots/stops.txt` (the slide, its view, the source line). It needs Node 22 or later and one
+   of those browsers. Look at the pictures as you would at the stops. Where neither a browser
+   tool nor the script can run, lint the source, and say in the report that the deck was not
+   loaded and that its stops were not seen.
 3. **Run the layout check**: evaluate `scripts/layout_check.js` in the page (any browser tool
    that runs JavaScript). On the development server of a ZoomDown checkout,
-   `eval(await (await fetch('/editors/claude/zoomdown-slide-design/scripts/layout_check.js')).text())`
+   `eval(await (await fetch('/editing/skills/zoomdown-slide-design/scripts/layout_check.js')).text())`
    does it (not `?raw`, which the server turns into a module); elsewhere, paste the file's text. It lists texts leaving their slide, texts that overlap while both are on
    screen, tiles too small for their title, text appearing outside the view of its click on a
    slide whose viewport moves, the chains of pages with their problems (content of two pages
@@ -248,4 +257,5 @@ unless the user or an existing deck says otherwise.
   lectures do. Read it when a rule seems arguable or a case is not covered.
 - `assets/theme.yaml`, `assets/starter.zd`: the theme and the skeleton of a new deck.
 - `assets/gallery.zd`: every pattern, rendered; open it to see one before using it.
-- `scripts/lint_zd.py`, `scripts/layout_check.js`: the two checks above.
+- `scripts/lint_zd.py`, `scripts/layout_check.js`: the two checks above; `scripts/check_deck.mjs`
+  runs the second one and takes the pictures of the stops when there is no browser tool.

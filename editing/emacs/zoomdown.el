@@ -22,7 +22,7 @@
 ;; element, in the browser brings Emacs to the source line (through the Emacs
 ;; server, started if needed; see `zoomdown-inverse-search').
 ;;
-;; Install: (add-to-list 'load-path "/path/to/ZoomDown/editors/emacs")
+;; Install: (add-to-list 'load-path "/path/to/ZoomDown/editing/emacs")
 ;;          (require 'zoomdown)
 ;; Decks (.zd files) use the mode automatically, and so do files that open with
 ;; `::: slide' or `::: styles'.
