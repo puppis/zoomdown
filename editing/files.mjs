@@ -156,3 +156,29 @@ export function onPath(name, env = process.env) {
 export function short(path, home) {
   return home && (path === home || path.startsWith(`${home}/`) || path.startsWith(`${home}\\`)) ? `~${path.slice(home.length)}` : path;
 }
+
+/**
+ * Whether to color what goes to `stream`: only a terminal, and only when NO_COLOR is unset or
+ * empty (https://no-color.org), so that logs, CI and redirected output stay plain.
+ */
+export function colorEnabled(stream = process.stdout, env = process.env) {
+  return Boolean(stream?.isTTY) && !env.NO_COLOR;
+}
+
+const STYLES = { green: ['\u001b[32m', '\u001b[39m'], yellow: ['\u001b[33m', '\u001b[39m'], bold: ['\u001b[1m', '\u001b[22m'] };
+
+/** `text` in the ANSI `styles` (green, yellow, bold) when `color` holds, else as it is. */
+export function paint(text, styles, color) {
+  if (!color || !text) return text;
+  return styles.reduce((inner, style) => `${STYLES[style][0]}${inner}${STYLES[style][1]}`, text);
+}
+
+/** Something done (set up, linked, added): green. */
+export function doneText(text, color) {
+  return paint(text, ['green'], color);
+}
+
+/** Something left to the user (a step by hand, a missing program, a restart): bold yellow. */
+export function todoText(text, color) {
+  return paint(text, ['yellow', 'bold'], color);
+}

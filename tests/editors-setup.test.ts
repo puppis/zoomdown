@@ -100,6 +100,10 @@ describe('setting up every editor found, and undoing it', () => {
     expect(readFileSync(join(home, '.config', 'JetBrains', 'PyCharm2025.3', 'tools', 'ZoomDown.xml'), 'utf8')).toBe(tools);
     expect(existsSync(join(home, '.config', 'JetBrains', 'WebStorm2025.2', 'tools'))).toBe(false);
 
+    // The notes left to the user, in plain text: this log is not a terminal.
+    expect(lines).toContain('  reload the window (Command Palette ▸ Developer: Reload Window) if the editor is open');
+    expect(lines.filter((line) => line.startsWith('  restart the IDE')).length).toBe(2);
+    expect(lines.join('\n')).not.toMatch(/\u001b\[/);
     run({ list: true });
     for (const name of ['VS Code', 'Sublime Text', 'Emacs', 'Vim', 'Neovim', 'WebStorm 2025.3', 'PyCharm 2025.3']) expect(lines).toContain(`${name}: set up`);
     run();

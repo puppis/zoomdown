@@ -21,7 +21,7 @@ import { homedir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BundleWriter } from '../../bin/bundle.mjs';
-import { hasBlock, linksTo, onPath, placeLink, removeBlock, removeLink, short, withBlock, withoutBlock, writeBlock } from '../files.mjs';
+import { colorEnabled, doneText, hasBlock, linksTo, onPath, placeLink, removeBlock, removeLink, short, todoText, withBlock, withoutBlock, writeBlock } from '../files.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -181,16 +181,45 @@ const SKILL_WORDS = {
   left: (r, h) => `left ${short(r.target, h)} in place: it is not a link to this copy of ZoomDown, remove it yourself if you want`,
 };
 
+/** The link steps that leave something to the user: a copy to refresh, a folder to remove by hand. */
+const LEFT_TO_USER = new Set(['copied', 'left']);
+
 const INSTRUCTION_WORDS = { added: 'added to', updated: 'updated in', kept: 'already in', removed: 'removed from', absent: 'not in' };
+
+/** Names in plain English: "A", "A and B", "A, B and C" (or with "or"). */
+export function joinNames(names, word = 'and') {
+  return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} ${word} ${names[names.length - 1]}`;
+}
+
+/**
+ * The steps left to the user for the apps found (the Claude app, the ChatGPT app), which keep
+ * their skills in the user's account online: this setup cannot reach them. The first line is the
+ * heading; none when no app was found.
+ */
+export function appSteps(found) {
+  if (!found.length) return [];
+  const many = found.length > 1;
+  return [
+    `To do by hand (optional): ${joinNames(found.map((app) => app.name))}`,
+    `  ${many ? 'These apps keep their' : 'This app keeps its'} skills in your account online, not in files on this computer, so this setup cannot add the skill to ${many ? 'them' : 'it'}. In ${many ? 'each app' : 'the app'}:`,
+    '  1. upload the skill\'s zip (npm run setup:ai -- --zip makes it);',
+    '  2. paste the standing instruction (editing/skills/instruction.md) into the app\'s settings.',
+    `  Steps: ${DOCS_PAGE}#set-up-the-skill`,
+  ];
+}
 
 /**
  * Set up (or with `remove`, undo; with `list`, only describe) the skill for the assistants found,
- * or for those named in `only`. Prints what it does through `log`.
+ * or for those named in `only`. Prints what it does through `log`: what is done in green and what
+ * is left to the user in bold yellow, when `color` holds (by default, when `log` writes to a
+ * terminal). Returns the keys of the assistants chosen, the names of those set up in this run,
+ * and the names of the apps found, which are left to the user.
  */
-export async function setupAssistants({ only = [], remove = false, list = false, instruction = true, zip = null, log = console.log, env = process.env, home = homedir() } = {}) {
+export async function setupAssistants({ only = [], remove = false, list = false, instruction = true, zip = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), found = apps({ home }) } = {}) {
   const known = assistants({ env, home });
   const chosen = only.length ? known.filter((a) => only.includes(a.key)) : known.filter((a) => a.installed);
   const text = readFileSync(INSTRUCTION_FILE, 'utf8');
+  const setUp = [];
   for (const assistant of known) {
     if (!chosen.includes(assistant)) {
       log(`${assistant.name}: not found`);
@@ -199,30 +228,36 @@ export async function setupAssistants({ only = [], remove = false, list = false,
     if (list) {
       const linked = linksTo(SKILL_DIR, join(assistant.skills, SKILL_NAME));
       const told = assistant.everyInstructions.some((file) => hasBlock(file, BEGIN));
-      log(`${assistant.name}: ${linked && told ? 'set up' : linked ? 'skill linked, no standing instruction' : told ? 'standing instruction, no skill linked' : 'found, not set up'}`);
+      const state = linked && told ? 'set up' : linked ? 'skill linked, no standing instruction' : told ? 'standing instruction, no skill linked' : 'found, not set up';
+      log(`${assistant.name}: ${linked && told ? doneText(state, color) : state}`);
       continue;
     }
     log(assistant.name);
     const skill = remove ? unlinkSkill(assistant.skills) : linkSkill(assistant.skills);
-    log(`  skill: ${SKILL_WORDS[skill.action](skill, home)}`);
+    const words = SKILL_WORDS[skill.action](skill, home);
+    log(`  skill: ${LEFT_TO_USER.has(skill.action) ? todoText(words, color) : skill.action === 'absent' ? words : doneText(words, color)}`);
     if (remove) {
       const removed = assistant.everyInstructions.filter((file) => removeInstruction(file) === 'removed');
-      for (const file of removed.length ? removed : [assistant.instructions]) log(`  instruction: ${INSTRUCTION_WORDS[removed.length ? 'removed' : 'absent']} ${short(file, home)}`);
-    } else if (instruction) {
-      const done = writeInstruction(assistant.instructions, text);
-      log(`  instruction: ${INSTRUCTION_WORDS[done]} ${short(assistant.instructions, home)}`);
+      for (const file of removed.length ? removed : [assistant.instructions]) {
+        const said = `${INSTRUCTION_WORDS[removed.length ? 'removed' : 'absent']} ${short(file, home)}`;
+        log(`  instruction: ${removed.length ? doneText(said, color) : said}`);
+      }
+    } else {
+      if (instruction) log(`  instruction: ${doneText(`${INSTRUCTION_WORDS[writeInstruction(assistant.instructions, text)]} ${short(assistant.instructions, home)}`, color)}`);
+      setUp.push(assistant.name);
     }
   }
-  for (const app of apps({ home })) log(`${app.name[0].toUpperCase()}${app.name.slice(1)}: installed; upload the skill and paste the instruction by hand, as ${DOCS_PAGE} shows`);
   if (zip && !remove && !list) {
     const info = await packSkill(zip);
-    log(`Zip for the Claude and ChatGPT apps: ${zip} (${info.files} files)`);
+    log(doneText(`Zip for the Claude and ChatGPT apps: ${zip} (${info.files} files)`, color));
   }
-  if (remove || list || !chosen.length) return { chosen: chosen.map((a) => a.key) };
-  log('The skill\'s checks use these programs:');
-  for (const program of programs(env)) log(`  ${program.found ? 'found  ' : 'missing'} ${program.name}, ${program.use}${program.found ? '' : `: ${program.fix}`}`);
-  log('Start a new session of the assistant: it then has the skill.');
-  return { chosen: chosen.map((a) => a.key) };
+  if (setUp.length && !list) {
+    log('The skill\'s checks use these programs:');
+    for (const program of programs(env)) log(`  ${program.found ? `${doneText('found', color)}   ${program.name}, ${program.use}` : todoText(`missing ${program.name}, ${program.use}: ${program.fix}`, color)}`);
+    log(`${doneText(`${joinNames(setUp)} now ${setUp.length > 1 ? 'have' : 'has'} the skill.`, color)} Start a new ${joinNames(setUp, 'or')} session to use it: sessions already open don't see it.`);
+  }
+  if (!remove) appSteps(found).forEach((line, index) => log(index === 0 ? todoText(line, color) : line));
+  return { chosen: chosen.map((a) => a.key), setUp, apps: remove ? [] : found.map((app) => app.name) };
 }
 
 /** The options of `npm run setup:ai`, from the command line. */

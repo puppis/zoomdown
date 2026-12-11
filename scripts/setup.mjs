@@ -17,9 +17,9 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { supported } from './check-node.mjs';
-import { onPath } from '../editing/files.mjs';
+import { colorEnabled, doneText, onPath, todoText } from '../editing/files.mjs';
 import { EDITOR_KEYS, setupEditors } from '../editing/editors.mjs';
-import { parseOptions as parseAiOptions, setupAssistants } from '../editing/skills/install.mjs';
+import { joinNames, parseOptions as parseAiOptions, setupAssistants } from '../editing/skills/install.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = join(ROOT, 'bin', 'zoomdown.mjs');
@@ -59,13 +59,13 @@ export function dependenciesStale(root = ROOT) {
 }
 
 /** Install the dependencies when they are missing or stale. Returns false when that failed. */
-export function ensureDependencies(log = console.log) {
+export function ensureDependencies(log = console.log, color = false) {
   if (!supported(process.versions.node)) {
-    log(`ZoomDown needs Node.js 20.19 or newer, or 22.12 or newer; this is ${process.versions.node}. Install the LTS release from https://nodejs.org, then run this again.`);
+    log(todoText(`ZoomDown needs Node.js 20.19 or newer, or 22.12 or newer; this is ${process.versions.node}. Install the LTS release from https://nodejs.org, then run this again.`, color));
     return false;
   }
   if (!dependenciesStale()) {
-    log('  the dependencies are installed');
+    log(`  ${doneText('the dependencies are installed', color)}`);
     return true;
   }
   log('  installing the dependencies (npm install; it also builds the documentation, which takes a minute or two)…');
@@ -99,19 +99,22 @@ function globalBin() {
   return prefix && (process.platform === 'win32' ? prefix : join(prefix, 'bin'));
 }
 
-/** Install the dependencies and link the command (or with `remove`, unlink it; with `list`, say where it leads). */
-export function setupCommand({ list = false, remove = false, log = console.log } = {}) {
+/**
+ * Install the dependencies and link the command (or with `remove`, unlink it; with `list`, say where
+ * it leads). What is done shows in green and what is left to the user in bold yellow, when `color` holds.
+ */
+export function setupCommand({ list = false, remove = false, log = console.log, color = log === console.log && colorEnabled() } = {}) {
   const state = commandState();
   if (list) {
-    log(state.found ? `zoomdown: ${state.found}${state.ours ? ', this copy' : ', from another copy of ZoomDown'}` : 'zoomdown: not set up');
+    log(state.found ? `zoomdown: ${state.ours ? doneText(`${state.found}, this copy`, color) : `${state.found}, from another copy of ZoomDown`}` : 'zoomdown: not set up');
     return true;
   }
   if (remove) {
     const done = npm(['unlink', '-g', 'zoomdown'], { quiet: true });
-    log(done.status === 0 ? '  removed the zoomdown command' : `  npm could not remove the command:\n${done.output}`);
+    log(done.status === 0 ? `  ${doneText('removed the zoomdown command', color)}` : `  ${todoText('npm could not remove the command:', color)}\n${done.output}`);
     return done.status === 0;
   }
-  if (!ensureDependencies(log)) return false;
+  if (!ensureDependencies(log, color)) return false;
   if (!state.ours) {
     log('  linking the zoomdown command (npm link)…');
     // npm link runs the prepare step again, which would build the documentation a second time.
@@ -120,23 +123,23 @@ export function setupCommand({ list = false, remove = false, log = console.log }
     if (done.status !== 0) {
       if (/EACCES|EPERM|permission denied/i.test(done.output)) {
         const prefix = npm(['prefix', '-g'], { quiet: true }).output.trim();
-        log(`  npm may not write to its global folder, ${prefix || 'unknown'}. Either run "sudo npm link" in this folder,`);
-        log('  or give npm a folder of your own: "npm config set prefix ~/.local", add ~/.local/bin to your PATH,');
-        log('  open a new terminal and run npm run setup:command again.');
+        log(`  ${todoText(`npm may not write to its global folder, ${prefix || 'unknown'}. Either run "sudo npm link" in this folder,`, color)}`);
+        log(`  ${todoText('or give npm a folder of your own: "npm config set prefix ~/.local", add ~/.local/bin to your PATH,', color)}`);
+        log(`  ${todoText('open a new terminal and run npm run setup:command again.', color)}`);
       } else log(done.output.trim().split('\n').slice(-15).join('\n') || `  npm link failed (status ${done.status})`);
       return false;
     }
   }
   const after = commandState();
   if (after.ours) {
-    log(`  the zoomdown command runs this copy: ${after.found}`);
+    log(`  ${doneText(`the zoomdown command runs this copy: ${after.found}`, color)}`);
     return true;
   }
   if (after.found) {
-    log(`  another zoomdown comes first on your PATH: ${after.found}. Remove that one, or put ${globalBin()} before it.`);
+    log(`  ${todoText(`another zoomdown comes first on your PATH: ${after.found}. Remove that one, or put ${globalBin()} before it.`, color)}`);
     return false;
   }
-  log(`  the command is in ${globalBin()}, which is not on your PATH: add that folder to PATH in your shell's settings, then open a new terminal.`);
+  log(`  ${todoText(`the command is in ${globalBin()}, which is not on your PATH: add that folder to PATH in your shell's settings, then open a new terminal.`, color)}`);
   return false;
 }
 
@@ -165,22 +168,28 @@ async function main(argv) {
   }
   if (step === 'all' && only.length) throw new Error('--only goes with setup:editors or setup:ai');
   let ok = true;
+  let apps = [];
+  const color = colorEnabled();
   const section = (title) => step === 'all' && console.log(`\n${title}`);
   if (step === 'all' || step === 'command') {
     section('The zoomdown command');
-    ok = setupCommand({ list, remove }) && ok;
+    ok = setupCommand({ list, remove, color }) && ok;
   }
   if (step === 'all' || step === 'editors') {
     section('Text editors');
-    setupEditors({ only, list, remove, log: (line) => console.log(step === 'all' ? `  ${line}` : line) });
+    setupEditors({ only, list, remove, color, log: (line) => console.log(step === 'all' ? `  ${line}` : line) });
   }
   if (step === 'all' || step === 'ai') {
     section('AI assistants');
     const options = step === 'ai' ? parseAiOptions(rest, homedir()) : { only: [], list, remove, instruction: true, zip: null };
-    await setupAssistants({ ...options, log: (line) => console.log(step === 'all' ? `  ${line}` : line) });
+    ({ apps } = await setupAssistants({ ...options, color, log: (line) => console.log(step === 'all' ? `  ${line}` : line) }));
   }
   if (step === 'all' && !list && !remove) {
-    console.log(ok ? '\nDone. Open a .zd file in your editor and press Ctrl+Alt+B (⌘⌥B on macOS) to start the preview.' : '\nThe zoomdown command is not ready: see above. The editors use it, so fix that first and run npm run setup again.');
+    // What is left to the user: the apps that keep their skills online, which no setup can reach.
+    const left = apps.length ? ` Left to you: the steps for ${joinNames(apps)}, under "To do by hand" above.` : '';
+    console.log(ok
+      ? `\n${doneText('Done.', color)} Open a .zd file in your editor and press Ctrl+Alt+B (⌘⌥B on macOS) to start the preview.${left}`
+      : `\n${todoText('The zoomdown command is not ready: see above. The editors use it, so fix that first and run npm run setup again.', color)}`);
   }
   if (!ok) process.exitCode = 1;
 }

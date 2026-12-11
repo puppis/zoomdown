@@ -34,6 +34,8 @@ export function programs(env?: Record<string, string | undefined>): Array<{ name
 
 export function apps(options?: { home?: string }): Array<{ name: string; installed: boolean }>;
 export interface AssistantOptions { only?: string[]; remove?: boolean; list?: boolean; instruction?: boolean; zip?: string | null }
-export function setupAssistants(options?: AssistantOptions & { log?: (line: string) => void; env?: Record<string, string | undefined>; home?: string }): Promise<{ chosen: string[] }>;
+export function setupAssistants(options?: AssistantOptions & { log?: (line: string) => void; color?: boolean; env?: Record<string, string | undefined>; home?: string; found?: Array<{ name: string; installed: boolean }> }): Promise<{ chosen: string[]; setUp: string[]; apps: string[] }>;
+export function joinNames(names: string[], word?: string): string;
+export function appSteps(found: Array<{ name: string }>): string[];
 export function parseOptions(argv: string[], home?: string): Required<AssistantOptions>;
 export const HELP: string;

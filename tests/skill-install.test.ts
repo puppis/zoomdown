@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { BEGIN, END, INSTRUCTION_FILE, SKILL_DIR, assistants, linkSkill, packSkill, removeInstruction, unlinkSkill, withInstruction, withoutInstruction, writeInstruction } from '../editing/skills/install.mjs';
+import { BEGIN, END, INSTRUCTION_FILE, SKILL_DIR, appSteps, assistants, joinNames, linkSkill, packSkill, removeInstruction, setupAssistants, unlinkSkill, withInstruction, withoutInstruction, writeInstruction } from '../editing/skills/install.mjs';
+import { colorEnabled, doneText, paint, todoText } from '../editing/files.mjs';
 import { readDirectory, readEntry } from '../bin/bundle.mjs';
 
 const instruction = readFileSync(INSTRUCTION_FILE, 'utf8');
@@ -124,5 +125,78 @@ describe('the skill folder', () => {
     expect(names.some((name) => /\/\./.test(name))).toBe(false);
     const skill = listing!.entries.find((entry) => entry.name === 'zoomdown-slide-design/SKILL.md')!;
     expect((await readEntry(zip, skill)).toString('utf8')).toBe(readFileSync(join(SKILL_DIR, 'SKILL.md'), 'utf8'));
+  });
+});
+
+describe('what the setup says', () => {
+  const claudeApp = { name: 'the Claude app', installed: true };
+  const chatgptApp = { name: 'the ChatGPT app', installed: true };
+  const say = async (options: Parameters<typeof setupAssistants>[0]) => {
+    const lines: string[] = [];
+    const result = await setupAssistants({ env: {}, home, found: [], ...options, log: (line: string) => lines.push(line) });
+    return { lines, result };
+  };
+
+  it('names the assistants it set up, and only those', async () => {
+    mkdirSync(join(home, '.claude'));
+    mkdirSync(join(home, '.codex'));
+    const both = await say({});
+    expect(both.result.setUp).toEqual(['Claude Code', 'Codex']);
+    expect(both.lines).toContain("Claude Code and Codex now have the skill. Start a new Claude Code or Codex session to use it: sessions already open don't see it.");
+    expect(both.lines.join('\n')).not.toMatch(/Start a new session of the assistant/);
+    const one = await say({ only: ['claude'] });
+    expect(one.lines).toContain("Claude Code now has the skill. Start a new Claude Code session to use it: sessions already open don't see it.");
+    expect((await say({ list: true })).lines.join('\n')).not.toMatch(/now ha(s|ve) the skill/);
+    expect((await say({ remove: true })).lines.join('\n')).not.toMatch(/now ha(s|ve) the skill/);
+  });
+
+  it('says nothing about sessions when no assistant is found', async () => {
+    const { lines, result } = await say({});
+    expect(result.setUp).toEqual([]);
+    expect(lines).toEqual(['Claude Code: not found', 'Codex: not found']);
+  });
+
+  it('groups the apps found into one block of steps left to the user, saying why', async () => {
+    const { lines, result } = await say({ found: [claudeApp, chatgptApp] });
+    expect(result.apps).toEqual(['the Claude app', 'the ChatGPT app']);
+    const block = lines.slice(lines.indexOf('To do by hand (optional): the Claude app and the ChatGPT app'));
+    expect(block[0]).toBe('To do by hand (optional): the Claude app and the ChatGPT app');
+    expect(block[1]).toMatch(/These apps keep their skills in your account online, not in files on this computer, so this setup cannot add the skill to them/);
+    expect(block.join('\n')).toMatch(/npm run setup:ai -- --zip/);
+    expect(block.join('\n')).toMatch(/editing\/skills\/instruction\.md/);
+    expect(block.at(-1)).toMatch(/ai-assistants\.html#set-up-the-skill$/);
+    expect(appSteps([claudeApp])[1]).toMatch(/^ {2}This app keeps its skills .* cannot add the skill to it\. In the app:$/);
+    expect(appSteps([])).toEqual([]);
+    expect((await say({ found: [claudeApp], remove: true })).lines.join('\n')).not.toMatch(/To do by hand/);
+  });
+
+  it('joins names in plain words', () => {
+    expect(joinNames(['A'])).toBe('A');
+    expect(joinNames(['A', 'B'])).toBe('A and B');
+    expect(joinNames(['A', 'B', 'C'], 'or')).toBe('A, B or C');
+  });
+
+  it('writes plain text to its own log, which is not a terminal', async () => {
+    mkdirSync(join(home, '.claude'));
+    const { lines } = await say({ found: [claudeApp] });
+    expect(lines.join('\n')).not.toMatch(/\u001b\[/);
+  });
+});
+
+describe('color', () => {
+  it('only for a terminal, and never with NO_COLOR', () => {
+    expect(colorEnabled({ isTTY: false }, {})).toBe(false);
+    expect(colorEnabled({}, {})).toBe(false);
+    expect(colorEnabled({ isTTY: true }, { NO_COLOR: '1' })).toBe(false);
+    expect(colorEnabled({ isTTY: true }, {})).toBe(true);
+    expect(colorEnabled({ isTTY: true }, { NO_COLOR: '' })).toBe(true);
+  });
+
+  it('adds nothing when off, and ANSI codes when on', () => {
+    expect(paint('done', ['green'], false)).toBe('done');
+    expect(doneText('done', false)).toBe('done');
+    expect(todoText('left to you', false)).toBe('left to you');
+    expect(doneText('done', true)).toBe('\u001b[32mdone\u001b[39m');
+    expect(todoText('left to you', true)).toBe('\u001b[1m\u001b[33mleft to you\u001b[39m\u001b[22m');
   });
 });

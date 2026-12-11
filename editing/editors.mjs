@@ -9,7 +9,12 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameS
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { freeName, hasBlock, linksTo, onPath, placeLink, removeBlock, removeLink, short, writeBlock } from './files.mjs';
+import { colorEnabled, doneText, freeName, hasBlock, linksTo, onPath, placeLink, removeBlock, removeLink, short, todoText, writeBlock } from './files.mjs';
+
+/** A line of a setup that leaves something to the user: shown in bold yellow. Other lines are done (green) or plain. */
+const todo = (text) => ({ text, todo: true });
+/** A line that reports nothing done and nothing to do. */
+const plain = (text) => ({ text, plain: true });
 
 const EDITING = dirname(fileURLToPath(import.meta.url));
 const VSCODE_EXTENSION = join(EDITING, 'vscode', 'zoomdown-markup');
@@ -132,8 +137,8 @@ function vscodeLike(spec, context) {
       const listed = registerExtension(folder, target, extensionVersion());
       done.push(linkWords(result, home, 'the extension'));
       if (listed) done.push(`added it to ${short(join(folder, 'extensions.json'), home)}`);
-      if (result.action !== 'kept' || listed) done.push('reload the window (Command Palette ▸ Developer: Reload Window) if the editor is open');
-      if (spec.cli === 'code' && !onPath('code', env)) done.push('for the E key of the preview, install the code command: Command Palette ▸ Shell Command: Install \'code\' command in PATH');
+      if (result.action !== 'kept' || listed) done.push(todo('reload the window (Command Palette ▸ Developer: Reload Window) if the editor is open'));
+      if (spec.cli === 'code' && !onPath('code', env)) done.push(todo('for the E key of the preview, install the code command: Command Palette ▸ Shell Command: Install \'code\' command in PATH'));
       return done;
     },
     remove: () => {
@@ -182,7 +187,7 @@ function emacs(context) {
     },
     remove: () => {
       const removed = candidates.filter((file) => removeBlock(file, EMACS_BEGIN, EMACS_END) === 'removed');
-      return removed.length ? removed.map((file) => `removed the two lines from ${short(file, home)}`) : ['no lines of ZoomDown in the init file'];
+      return removed.length ? removed.map((file) => `removed the two lines from ${short(file, home)}`) : [plain('no lines of ZoomDown in the init file')];
     },
   };
 }
@@ -204,7 +209,7 @@ function vimLike(kind, context) {
     found = Boolean(program) && used;
     if (program && !used) absent = 'installed but never set up for you (no ~/.vimrc): left alone; --only vim sets it up';
     const older = join(root, 'plugin', 'zoomdown.vim');
-    if (existsSync(older)) notes.push(`an older copy is in ${short(older, home)}: remove it, with ftdetect/zoomdown.vim and after/syntax/markdown.vim next to it if they came from ZoomDown`);
+    if (existsSync(older)) notes.push(todo(`an older copy is in ${short(older, home)}: remove it, with ftdetect/zoomdown.vim and after/syntax/markdown.vim next to it if they came from ZoomDown`));
   } else {
     const data = platform === 'win32' ? join(local, 'nvim-data') : join(xdgData, 'nvim');
     target = join(data, 'site', 'pack', 'zoomdown', 'start', 'zoomdown');
@@ -262,21 +267,21 @@ function jetbrains(ide, context) {
         copyFileSync(JETBRAINS_TOOLS, target);
       }
       done.push(same ? `the tools are already in ${short(target, home)}` : `copied the tools to ${short(target, home)}`);
-      if (!same) done.push('restart the IDE; then give the tools keys (Settings ▸ Keymap ▸ External Tools ▸ ZoomDown) and add *.zd under Settings ▸ Editor ▸ File Types ▸ Markdown');
+      if (!same) done.push(todo('restart the IDE; then give the tools keys (Settings ▸ Keymap ▸ External Tools ▸ ZoomDown) and add *.zd under Settings ▸ Editor ▸ File Types ▸ Markdown'));
       return done;
     },
     remove: () => {
-      if (!ours(target)) return ['no tools of ZoomDown in this IDE'];
+      if (!ours(target)) return [plain('no tools of ZoomDown in this IDE')];
       unlinkSync(target);
       return [`removed ${short(target, home)}`];
     },
   };
 }
 
-/** What a link step did, in words. */
+/** What a link step did, in words: done, or left to the user (a copy to refresh, a folder to remove by hand). */
 function linkWords(result, home, what) {
   const at = short(result.target, home);
-  return {
+  const words = {
     kept: `${what} is already linked: ${at}`,
     linked: `linked ${what}: ${at}`,
     relinked: `linked ${what}: ${at} (it pointed to ${short(result.from ?? '', home)})`,
@@ -286,6 +291,7 @@ function linkWords(result, home, what) {
     absent: `nothing at ${at}`,
     left: `left ${at} in place: it is not a link to this copy of ZoomDown`,
   }[result.action];
+  return result.action === 'copied' || result.action === 'left' ? todo(words) : result.action === 'absent' ? plain(words) : words;
 }
 
 /**
@@ -310,9 +316,10 @@ export const EDITOR_KEYS = [...VSCODES.map((spec) => spec.key), 'sublime', 'emac
 
 /**
  * Set up (or with `remove`, undo; with `list`, only describe) the editors found, or those named in
- * `only`. Prints what it does through `log`.
+ * `only`. Prints what it does through `log`: what is done in green and what is left to the user
+ * in bold yellow, when `color` holds (by default, when `log` writes to a terminal).
  */
-export function setupEditors({ only = [], remove = false, list = false, log = console.log, env = process.env, home = homedir(), platform = process.platform } = {}) {
+export function setupEditors({ only = [], remove = false, list = false, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), platform = process.platform } = {}) {
   for (const key of only) if (!EDITOR_KEYS.includes(key)) throw new Error(`unknown editor ${key}: one of ${EDITOR_KEYS.join(', ')}`);
   const all = editors({ env, home, platform });
   const chosen = only.length ? all.filter((editor) => only.includes(editor.key) && (editor.found || editor.key !== 'jetbrains')) : all.filter((editor) => editor.found);
@@ -322,11 +329,14 @@ export function setupEditors({ only = [], remove = false, list = false, log = co
       continue;
     }
     if (list) {
-      log(`${editor.name}: ${editor.state()}`);
+      const state = editor.state();
+      log(`${editor.name}: ${state === 'set up' ? doneText(state, color) : state}`);
       continue;
     }
     log(editor.name);
-    for (const line of remove ? editor.remove() : editor.setup()) log(`  ${line}`);
+    for (const item of remove ? editor.remove() : editor.setup()) {
+      log(`  ${typeof item === 'string' ? doneText(item, color) : item.todo ? todoText(item.text, color) : item.text}`);
+    }
   }
   if (!chosen.length && !list) log('No editor to set up: any text editor works, with the preview open next to it.');
   return { chosen: chosen.map((editor) => editor.key) };

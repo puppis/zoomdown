@@ -9,3 +9,7 @@ export function writeBlock(file: string, body: string, begin: string, end: strin
 export function removeBlock(file: string, begin: string, end: string): 'removed' | 'absent';
 export function onPath(name: string, env?: Record<string, string | undefined>): string | null;
 export function short(path: string, home?: string): string;
+export function colorEnabled(stream?: { isTTY?: boolean }, env?: Record<string, string | undefined>): boolean;
+export function paint(text: string, styles: Array<'green' | 'yellow' | 'bold'>, color: boolean): string;
+export function doneText(text: string, color: boolean): string;
+export function todoText(text: string, color: boolean): string;
