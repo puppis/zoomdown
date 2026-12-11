@@ -421,17 +421,50 @@ async function renderVideo(tag: string, env: Record<string, string>, extension: 
     });
     await page.locator('table.talks .video-button').first().click();
     const started = Date.now();
-    let video: string;
-    try {
-      video = await waitFor(`${talk}.video.${extension}`, () => listing(recordings).find((file) => file === `${talk}.video.${extension}`), minutes * 60);
-    } catch (error) {
-      // What the page said, and what its media element did.
-      note('notices', await page.evaluate(() => (window as unknown as { __notices?: string[] }).__notices ?? []));
+    const said = () => page.evaluate(() => (window as unknown as { __notices?: string[] }).__notices ?? []);
+    // What the page said, and what its media elements did, when no video comes.
+    const stuck = async () => {
+      note('notices', await said());
       note('media', await page.evaluate(() => [...document.querySelectorAll('audio, video')].map((media) => ({
         tag: media.tagName, src: (media as HTMLMediaElement).currentSrc.slice(0, 120), readyState: (media as HTMLMediaElement).readyState,
         networkState: (media as HTMLMediaElement).networkState, paused: (media as HTMLMediaElement).paused, error: (media as HTMLMediaElement).error?.code ?? null,
       }))));
       await page.screenshot({ path: join(RESULTS, `${tag}-stuck.png`) });
+    };
+    if (extension === 'webm') {
+      // Made in the page from the list of talks, the video is kept in the page for the session, not
+      // written to recordings/: Rendered video, in the list, plays it and downloads it.
+      try {
+        await waitFor('the page to say the video is ready', async () => (await said()).some((text) => /The video is ready|Export failed/.test(text)), minutes * 60);
+      } catch (error) {
+        await stuck();
+        throw error;
+      }
+      note('seconds', Math.round((Date.now() - started) / 1000));
+      note('notices', await said());
+      expect((await said()).some((text) => /The video is ready/.test(text)), 'the page made the video').toBe(true);
+      await page.evaluate(() => (document.querySelector('.talks-button') as HTMLButtonElement).click());
+      const rendered = page.locator('table.talks .video-button', { hasText: /Rendered video/ }).first();
+      await rendered.waitFor({ timeout: 30_000 });
+      await rendered.click();
+      const kept = await page.waitForFunction(async () => {
+        const shown = [...document.querySelectorAll('dialog[open] video')].find((element) => (element as HTMLVideoElement).src.startsWith('blob:')) as HTMLVideoElement | undefined;
+        if (!shown) return null;
+        const bytes = new Uint8Array(await (await fetch(shown.src)).arrayBuffer());
+        return { size: bytes.length, head: [...bytes.slice(0, 4)].map((byte) => byte.toString(16).padStart(2, '0')).join('') };
+      }, null, { timeout: 30_000 });
+      const video = (await kept.jsonValue()) as { size: number; head: string };
+      note('video', video);
+      await page.screenshot({ path: join(RESULTS, `${tag}-rendered.png`) });
+      expect.soft(video.head, 'a WebM video').toBe('1a45dfa3');
+      expect.soft(video.size, 'the video is not empty').toBeGreaterThan(10_000);
+      return;
+    }
+    let video: string;
+    try {
+      video = await waitFor(`${talk}.video.${extension}`, () => listing(recordings).find((file) => file === `${talk}.video.${extension}`), minutes * 60);
+    } catch (error) {
+      await stuck();
       throw error;
     }
     // The file may still grow: wait until its size holds.
