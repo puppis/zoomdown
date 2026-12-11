@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { MarkupParser } from '../src/markup/parser';
+import { ASTTransformer, MarkupParser } from '../src/markup/parser';
 import { ElementSpec, IncludeSpec, LayoutSpec, readLegacy, type SlideItem } from '../src/markup/ast';
 import { textLines } from '../src/markup/text';
 import { element, installFakeCanvas, slide } from './helpers/slides';
@@ -45,6 +45,28 @@ describe('a timeline\'s names, tips, parts, events and lengths (10–14)', () =>
       ['(0,0)', '(2,0)', undefined], ['(2,0)', '(4,0)', 'true'], ['(4,0)', '(6,0)', undefined],
     ]);
     expect(() => items('::: timeline {processes="p q" length=6}\np@2 .. q@4\n:::')).toThrow(/joins two times of one process/);
+  });
+
+  it('turns a part with a step its way at its own click, where it is written, the lifeline whole until then', () => {
+    const plan = (body: string) => {
+      const s = parse(body).slides.find((slide) => slide.id === 's')!;
+      return new ASTTransformer({ steps: 'sequential' }).plan(s).filter((step) => step.number > 0).map((step) => `${step.number}: ${step.changes.map((c) => `${c.action}#${c.target}`).join(' ')}`);
+    };
+    const t = '::: timeline {#t processes="p q" length=10}\n';
+    expect(plan(`${t}p@1 -> q@3 "m" {step=+}\np@5 -> q@7 "n" {step=+}\nq@4 .. q@8 {dashed=true step=+}\n:::`)).toEqual([
+      '1: show#t.1', '2: show#t.2', '3: hide#t.q-2-before show#t.q-2',
+    ]);
+    expect(plan(`${t}p@1 -> q@3 "m" {step=1}\nq@4 .. q@8 {dashed=true step=2}\np@5 -> q@7 "n" {step=3}\n:::`)).toEqual([
+      '1: show#t.1', '2: hide#t.q-2-before show#t.q-2', '3: show#t.3',
+    ]);
+    // One without a step is drawn from the start, wherever it is written.
+    expect(plan(`${t}p@1 -> q@3 "m" {step=+}\nq@4 .. q@8 {dashed=true}\n:::`)).toEqual(['1: show#t.1']);
+    // Its pieces are named by the process, a bare name as the block's own.
+    expect(plan(`${t}p@1 -> q@3 "m" {step=+}\nq@4 .. q@8 {dashed=true}\n:::\n[[hide: #q-2 step=+]]`)).toEqual(['1: show#t.1', '2: hide#t.q-2']);
+  });
+
+  it('labels a part of a lifeline', () => {
+    expect(byId(items('::: timeline {#t processes="p" length=6}\np@2 .. p@4 "timeout" {dashed=true}\n:::'), 't.p-2').attributes.label).toBe('timeout');
   });
 
   it('ends a lifeline where its process\'s line says', () => {

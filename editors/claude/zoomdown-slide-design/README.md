@@ -4,7 +4,8 @@ With this skill, Claude writes ZoomDown decks the way a careful lecturer would. 
 content as a tree of slides and picks a layout for each relationship between ideas. The markup
 places elements by flow, layouts and relations rather than by coordinates. Then it checks what
 the audience will see. You describe the technical content and add directives only where you
-want something different from the defaults (audience, length, aspect, theme).
+want something different from the defaults (audience, length, aspect, theme). The decks it
+writes need ZoomDown 0.9.6 or later.
 
 ## Files
 

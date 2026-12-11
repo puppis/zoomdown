@@ -17,7 +17,7 @@ colors:
   # spare hues, all distinguishable by color-blind viewers: '#7e22ce' purple, '#0e7490' teal,
   # '#a16207' ochre, '#be185d' magenta
 layout:
-  color: '#1f2328'  # ink: layout.color takes no deck color name
+  color: ink
   font-size: 27
   heading-size: 40.5
   code-size: 20

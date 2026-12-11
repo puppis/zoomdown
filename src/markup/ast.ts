@@ -136,6 +136,12 @@ export class AlignSpec {
   constructor(readonly gap: number | null, readonly line = 1) {}
 }
 
+/**
+ * The `::: align` block an item was written in, its rows and what stands between them: one member
+ * of a stack or a grid, which lays it out as the flow does, its rows sharing their columns.
+ */
+export const ALIGN_BLOCK = new WeakMap<object, AlignSpec>();
+
 /** One element of a slide as parsed: its kind, inline spans, attributes, source text, line, heading level and list position. */
 export class ElementSpec {
   constructor(
@@ -220,6 +226,12 @@ export class LayoutSpec extends ElementSpec {
 
 /** The layout container that holds an item directly, for the items that one holds. */
 export const LAYOUT_HOLDER = new WeakMap<object, LayoutSpec>();
+
+/**
+ * The stretch of plain lifeline drawn under a part of a lifeline that has a step of its own, for
+ * that part: shown until the part is, then hidden, so that the lifeline changes its look there.
+ */
+export const LIFELINE_BEFORE = new WeakMap<ElementSpec, ElementSpec>();
 
 /**
  * The include written just before, for an include that goes on its row (written right after it,
@@ -992,15 +1004,15 @@ export function deckColor(name: string): string | undefined {
  * Set the deck's named colors, replacing those of a deck loaded before: names of letters, digits,
  * `_` and `-`, each any color `color=` takes (a later one may name an earlier one).
  */
-export function setDeckColors(colors: Record<string, string> | undefined): void {
+export function setDeckColors(colors: Record<string, string> | undefined, lineOf: (name: string) => number | null = () => null): void {
   DECK_COLORS.clear();
   for (const [name, value] of Object.entries(colors ?? {})) {
-    if (!/^[A-Za-z][\w-]*$/.test(name)) throw new MarkupError(`A color's name is letters, digits, _ and -: not ${JSON.stringify(name)}`);
+    if (!/^[A-Za-z][\w-]*$/.test(name)) throw new MarkupError(`A color's name is letters, digits, _ and -: not ${JSON.stringify(name)}`, lineOf(name));
     let color: string;
     try {
       color = parseColor(String(value));
     } catch {
-      throw new MarkupError(`The color ${name} is not a color: ${JSON.stringify(value)}`);
+      throw new MarkupError(`The color ${name} is not a color: ${JSON.stringify(value)}`, lineOf(name));
     }
     DECK_COLORS.set(name.toLowerCase(), color);
   }

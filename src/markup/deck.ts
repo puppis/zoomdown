@@ -2,7 +2,7 @@
 import { defineDeck, type DeckDefinition, type ResolvedDeck, type ViewportSize } from '../deck';
 import { PresenterConfig, type PresenterConfigOptions } from '../runtime';
 import { MarkupParser } from './parser';
-import { MarkupError, formerSpelling, normalizeStyles, setDeckColors } from './ast';
+import { MarkupError, formerSpelling, normalizeStyles, parseColor, setDeckColors } from './ast';
 import type { MacroDefinition } from './latex';
 import { describeOrigin, expandImports } from './imports';
 import { LayoutConfig, type LayoutConfigOptions } from './renderer';
@@ -340,6 +340,49 @@ function withSettings(options: MarkupDeckOptions, settings: DeckSettings): Marku
  * background and viewport). Options given here win over the front matter. The way to open a deck
  * by its URL: every setting is known before the player starts.
  */
+/**
+ * The line of a deck's own front matter that sets `key` under `section:` (`color:` under `layout:`),
+ * or the section's own line when it is written on one line (`layout: {color: ink}`); null when its
+ * front matter does not set it (a file it extends or a theme does, or it has none).
+ */
+export function frontMatterLine(text: string | undefined, section: string, key: string): number | null {
+  if (text === undefined) return null;
+  const lines = text.split(/\r?\n/);
+  if (!/^---\s*$/.test(lines[0] ?? '')) return null;
+  const escaped = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let inside = false;
+  for (let index = 1; index < lines.length && !/^(?:---|\.\.\.)\s*$/.test(lines[index]); index++) {
+    const line = lines[index];
+    if (/^\S/.test(line)) {
+      inside = new RegExp(`^${escaped(section)}\\s*:`).test(line);
+      if (inside && /:\s*\{/.test(line)) return index + 1;
+    } else if (inside && new RegExp(`^\\s+['"]?${escaped(key)}['"]?\\s*:`).test(line)) return index + 1;
+  }
+  return null;
+}
+
+/**
+ * The deck's layout settings as the engine reads them, its named colors known first, since the
+ * layout's color may name one; an error gives the line of the deck's front matter that sets the
+ * color, `text` being the deck's whole text.
+ */
+function layoutConfig(options: MarkupDeckOptions, text: string | undefined, where: string): LayoutConfig {
+  if (options.layout instanceof LayoutConfig) return options.layout;
+  MarkupError.describe = (line) => `Line ${line}`;
+  setDeckColors(options.colors, (name) => frontMatterLine(text, 'colors', name));
+  const color = options.layout?.color;
+  if (color !== undefined) {
+    try {
+      parseColor(String(color));
+    } catch {
+      const line = frontMatterLine(text, 'layout', 'color');
+      const elsewhere = line === null ? ` (set for ${where} by a file it extends or a theme)` : '';
+      throw new MarkupError(`The layout's color ${JSON.stringify(color)}${elsewhere} is not a color: write a name of the deck's colors, a palette name (BLUE) or a CSS color (#1f2328)`, line);
+    }
+  }
+  return new LayoutConfig(options.layout ?? {});
+}
+
 export async function loadMarkupDeck(options: MarkupDeckOptions): Promise<ResolvedDeck> {
   const here = typeof location !== 'undefined' ? location.href : undefined;
   const url = options.url !== undefined ? new URL(options.url, here).href : undefined;
@@ -368,7 +411,9 @@ export async function loadMarkupDeck(options: MarkupDeckOptions): Promise<Resolv
   if (!classes && resolved.settings.classes) classes = (await import(/* @vite-ignore */ resolved.settings.classes)) as SlideNamespace;
   const merged = withSettings({ ...options, classes, source: resolved.body, url: options.url }, resolved.settings);
   const names = [merged.theme ?? []].flat();
-  if (!names.length) return markupDeck({ ...merged, theme: undefined });
+  // The layout is read here, where the deck's own front matter is known, to name its lines.
+  const shown = options.url ?? 'the deck';
+  if (!names.length) return markupDeck({ ...merged, theme: undefined, layout: layoutConfig(merged, text, shown) });
   const folders = libraryFolders(merged);
   const read = libraryReader(merged, deckBase(merged), folders.paths);
   let theme: ThemeParts = {};
@@ -377,7 +422,8 @@ export async function loadMarkupDeck(options: MarkupDeckOptions): Promise<Resolv
     if (found === null) throw new MarkupError(`No theme ${name}.zd (or ${name}.md) in the deck's themes folders`);
     theme = mergeThemes(theme, parseTheme(found.text));
   }
-  return markupDeck(applyTheme(merged, theme));
+  const themed = applyTheme(merged, theme);
+  return markupDeck({ ...themed, layout: layoutConfig(themed, text, shown) });
 }
 
 /**
@@ -387,6 +433,7 @@ export async function loadMarkupDeck(options: MarkupDeckOptions): Promise<Resolv
  */
 export function markupDeck(options: MarkupDeckOptions): ResolvedDeck {
   if (options.source === undefined && options.url === undefined) throw new Error('markupDeck requires source or url');
+  const text = options.source;
   if (options.source !== undefined) {
     const { yaml, body } = splitFrontMatter(options.source);
     if (yaml !== null) {
@@ -402,7 +449,7 @@ export function markupDeck(options: MarkupDeckOptions): ResolvedDeck {
       options = withSettings({ ...options, source: body }, settings);
     }
   }
-  const layout = options.layout instanceof LayoutConfig ? options.layout : new LayoutConfig(options.layout ?? {});
+  const layout = layoutConfig(options, text, options.url ?? 'the deck');
   if (options.theme !== undefined) throw new Error('A theme is applied by loadMarkupDeck, which loads it before the player starts: use it in place of markupDeck');
   // The presenter's table of camera transitions is filled when the deck loads; it is shared by reference.
   const presenter = options.presenter instanceof PresenterConfig ? options.presenter : new PresenterConfig({ ...(options.presenter ?? {}), transitions: { ...(options.presenter?.transitions ?? {}) } });

@@ -110,7 +110,7 @@ Text on the left, three fifths of the width.
 - Align: rows written with `&&`; a line ending with `{…}` ends its row; rows may carry their own
   `step`; anything may stand between rows. Lines that do not end with `{…}` make one element, so
   for one row per click end each row with `{step=+}`. In plain text a single line with `&&` is
-  two ampersands, not columns.
+  two ampersands, not columns. In a stack or a grid the whole block is one member.
 - A layout's `step` and `hide` pass to what it holds; a member with its own `step` waits for it.
 - Group members cannot carry `step` or `hide`; give the group the step, or use a layout.
 
@@ -223,8 +223,8 @@ The theme sets `steps: sequential`:
 - A block names its parts' classes and passes them attributes: `::: graph {node=tree-node
   edge=tree-edge node-radius=0.2}`, `::: timeline {message=request process-font-size=20}`.
 - Colors by name, from the front matter's `colors:`, usable in attributes, styles, spans
-  (`[word]{color=term}`) and formulas (`$\textcolor{term}{x}$`). `layout.color` takes a hex value,
-  not a deck name.
+  (`[word]{color=term}`) and formulas (`$\textcolor{term}{x}$`), and by `layout.color` too
+  (`color: ink`).
 - Macros for recurring notation: `macros: { pair: ['\langle #1, #2 \rangle', 2] }`.
 
 ## 9. Drawings
@@ -248,7 +248,12 @@ of edges with `step=+`.
 
 **Timelines.** `::: timeline {processes="p q" length=10 spacing=1.1}`; `p@1 -> q@3 "m"` a
 message, `q@5 "decides"` an event, `p: Name` a lifeline's name, `direction=down` for time
-downward; other elements inside place themselves at `p@t`.
+downward; other elements inside place themselves at `p@t`. `q@4 .. q@8 "waits" {dashed=true}`
+draws a stretch of a lifeline its own way (waiting, crashed); with a step it changes the lifeline
+at its click, where it is written, the stretch plain until then.
+
+A graph or a timeline with an id is reached by it from anywhere on the slide (`#run.i`, `#t.q`),
+also when it stands in a column or a grid cell.
 
 **Shapes.** `[[rectangle: …]]`, `circle`, `ellipse`, `dot`, `polygon`, `arc`, `polyline`, with
 `label=` inside or `label-side=` beside, `sublabel=`, `fill-color`, `fill-opacity`,
@@ -284,23 +289,10 @@ tall: use `\tfrac` or a slash. Subscripts of text are `x~i~`, not Unicode.
 - Text written after an include appears after the visit.
 - A title over about 28 characters wraps at 80 points on a 16-wide slide and runs into the text
   below.
-- A `::: graph` inside a `::: column` (or another layout) cannot be reached by an arrow from
-  outside its block (`Unknown arrow endpoint #run.i`): put the edges inside the graph instead.
-  (A bug in ZoomDown 0.9.5; outside layouts the reference works.)
-- `layout.color` refuses a deck color name: write the hex value there.
-- A `::: align` inside a `::: stack` does not share its columns across rows (a bug in ZoomDown
-  0.9.5): keep align blocks in the flow, or in a column.
-- A `[[transform]]`'s source formula is drawn with its glyph holes filled until the morph plays
-  (∞ shows as two blobs; a bug in ZoomDown 0.9.5): until fixed, replace a changing value by a
-  crossfade (`[[hide: #old step=+]]` and the new value with the same step).
 - A span inside text, `[word]{…}`, takes only `color` and `underline`: no classes, so
   `[YES]{.yes}` is refused; write `[YES]{color=good}`.
 - A `::: grid` placed outside the flow (by a relation or at a point) needs a `width`;
   `columns="0.8 1fr"` is a list of column widths, not a count.
-- In a timeline, a lifeline part with a step (`q@4 .. q@8 {dashed=true step=+}`) takes the
-  slide's first click and hides the process's name until then; a label on a lifeline part is
-  dropped; the pieces of a split lifeline cannot be shown or hidden. (Bugs in ZoomDown 0.9.5.)
-  Until fixed, draw such a stretch as a stepped `[[line: q@4 -> q@8, …]]` inside the timeline.
 - `font-size` is refused on layouts; it is also against the house style on any block.
 - Group members cannot carry `step`; members of a layout can.
 - A brace, box or blob is drawn around where its targets stand, even before they appear: give it

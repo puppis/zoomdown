@@ -49,4 +49,14 @@ describe('named colors', () => {
     expect(slide.spec.items.some((item) => item instanceof ElementSpec && item.attributes.color === 'ok')).toBe(true);
     expect(deckColor('ok')).toBe('#1E7D32');
   });
+
+  it('are what the layout\'s color may name, an error giving the line that sets it', async () => {
+    const deck = (front: string) => markupDeck({ source: `---\n${front}\n---\n::: slide {#a}\nText\n:::` });
+    expect(deck("colors:\n  ink: '#1f2328'\nlayout:\n  color: ink").foreground).toBe('#1F2328');
+    expect(deck("colors: { ink: '#1f2328' }\nlayout: { color: INK }").foreground).toBe('#1F2328');
+    expect(() => deck("title: T\nlayout:\n  font-size: 27\n  color: inc")).toThrow(/^Line 5: The layout's color "inc" is not a color/);
+    expect(() => deck("colors:\n  ok: '#1e7d32'\n  bad: nothing")).toThrow(/^Line 4: The color bad is not a color/);
+    // Set elsewhere than the deck's own front matter, it is named without a line.
+    expect(() => markupDeck({ source: '::: slide {#a}\nText\n:::', layout: { color: 'inc' } })).toThrow(/^The layout's color "inc" \(set for the deck by a file it extends or a theme\)/);
+  });
 });

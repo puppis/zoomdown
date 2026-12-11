@@ -89,7 +89,8 @@ colors:
 - `background` is the color behind the slides, white unless it says otherwise.
 - `color` under `layout` is the color of the text, and of the lines of shapes that give no color.
 - `colors` gives names to colors of your own. Every color attribute of the deck may then use them,
-  `color=ok`, and so may formulas: `$\textcolor{bad}{x}$`.
+  `color=ok`, and so may formulas: `$\textcolor{bad}{x}$`. The text color under `layout` may too:
+  `color: ink`.
 
 Write a color that starts with `#` between single quotes. Without them, the rest of the line would
 be read as a comment.

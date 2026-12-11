@@ -426,12 +426,16 @@ Arrows between elements of a slide are fine; arrows between tiles are not.
 ```markdown
 ::: timeline {processes="p q r" length=10 spacing=1.1 .medskip}
 p@1 -> q@3 "request"
+p@1 .. p@9 "waits" {dashed=true step=+}
 q@4 -> r@6 "forward" {step=+}
 r@7 -> p@9 "reply" {color=good step=+}
 :::
 
 Time flows right; each arrow is one message. {.note .bigskip}
 ```
+
+A stretch of a lifeline drawn its own way (`p@1 .. p@9 "waits" {dashed=true}`) shows a process
+waiting, blocked or crashed; with a step it changes at its click, the lifeline plain until then.
 
 `direction=down` makes time flow down, for tall diagrams beside a text column. Events, crosses
 and labels go inside the block (`q@5 "decides"`, `[$\times$]{at=center:q@5}`), so they move
@@ -503,10 +507,9 @@ $$ a^2 + 2ab + b^2 $$ {#after at=top-left:#before.top-left step=+}
 [[transform: #before -> #after]]
 ```
 
-**Pitfall.** In ZoomDown 0.9.5 the source of a pending transform is drawn with its glyph holes
-filled (the `a` of `(a+b)^2`, an `∞`) until the morph plays. Until that is fixed, prefer a
-crossfade for a formula with such glyphs: `[[hide: #before step=+]]` and `#after` with the same
-step.
+**Pitfall.** A morph moves the symbols the two forms share; when they share few, it scrambles
+instead of explaining. Then a crossfade reads better: `[[hide: #before step=+]]` and `#after`
+with the same step.
 
 ### Ask, then answer
 

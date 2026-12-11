@@ -156,6 +156,23 @@ describe('an align block', () => {
     expect(cells(element(beside, 'block')).map((cell) => cell.x)).toEqual(cells(element(plain, 'block')).map((cell) => cell.x));
     expect((await built('::: slide {#s}\na && b {#x}\n:::')).elements.has('x')).toBe(true);
   });
+
+  it('is one member of a stack or a grid, laid out as in the flow', async () => {
+    const rows = align('name && = && first {#a}\n&& = && second {#b}', '{gap=0.4}');
+    const flow = await slide('', rows);
+    for (const layout of [`::: stack {width=12}\n${rows}\n:::`, `::: grid {columns=2}\n${rows}\n\nBeside {#beside}\n:::`]) {
+      const s = await slide('', layout);
+      const [a, b] = ['a', 'b'].map((id) => element(s, id));
+      // Its rows share their columns, an empty first cell too.
+      expect(at(a, '=')).toBeCloseTo(at(b, '='), 6);
+      expect(at(a, 'first')).toBeCloseTo(at(b, 'second'), 6);
+      // And follow one another as lines, as they do in the flow.
+      expect(a.getTop()[1] - b.getTop()[1]).toBeCloseTo(element(flow, 'a').getTop()[1] - element(flow, 'b').getTop()[1], 6);
+    }
+    // In a grid the block takes one cell, what follows it the next.
+    const grid = await slide('', `::: grid {columns=2}\n${rows}\n\nBeside {#beside}\n:::`);
+    expect(element(grid, 'beside').getLeft()[0]).toBeGreaterThan(element(grid, 'a').getRight()[0]);
+  });
 });
 
 describe('shared columns', () => {

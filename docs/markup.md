@@ -296,7 +296,7 @@ apart (one gap or a list), names at their start (`$p$`, or a line
 `p: name`, none with `p:` or the block's `names=false`, `{length=9}` ending that lifeline);
 `lifeline-tip=true` ends the lifelines in a tip (sized from the whole lifeline, a line's width),
 a timeline or a graph takes classes and the deck's `timeline` or `graph` style, `p@2 .. p@4 {dashed=true}` draws a part of one its
-own way; lines `p@1 -> q@3 "m"` draw messages (`--` a line), `q@2 "label"` events (dots; `dot=false`
+own way (with a step, it changes the lifeline at its click, where it is written); lines `p@1 -> q@3 "m"` draw messages (`--` a line), `q@2 "label"` events (dots; `dot=false`
 or the block's `event-dot=false` for the label alone, `sublabel-width` to wrap it), and
 any other element may write `p@t` for the point of `p` at time `t`; where an event stands there,
 `p@t` names the event (`p@t.top` one of its anchors), so messages and arrows stop at its border. `::: graph {x y scale}` draws

@@ -64,6 +64,20 @@ describe('a graph, a container', () => {
     expect(center(element(s, 'm'))[0]).toBeCloseTo(center(element(s, 'g.A'))[0], 6);
   });
 
+  it('keeps its own id inside a layout, where an arrow written anywhere reaches its nodes', async () => {
+    const graph = '::: graph {#run labels=true}\ni (0,0)\np (2,0)\n:::';
+    const inside = await slide('', `:::: columns\n::: column\nLeft\n:::\n::: column\n${graph}\n[[arrow: #run.i -> #run.p, #a]]\n:::\n::::`);
+    expect(element(inside, 'run.i')).toBeDefined();
+    // The arrow starts just right of i, a small gap away.
+    expect(left(element(inside, 'a')) - right(element(inside, 'run.i'))).toBeGreaterThanOrEqual(0);
+    expect(left(element(inside, 'a')) - right(element(inside, 'run.i'))).toBeLessThan(0.2);
+    const after = await slide('', `:::: columns\n::: column\nLeft\n:::\n::: column\n${graph}\n:::\n::::\n[[arrow: #run.i -> #run.p, #a]]\n\n[under]{#u below=#run}`);
+    expect(top(element(after, 'u'))).toBeLessThan(bottom(element(after, 'run.i')));
+    // One without an id is named by its line under the layout's name, as before.
+    const items = parse(':::: columns\n::: column\n::: graph\nA (0,0)\n:::\n:::\n::::');
+    expect(items.some((item) => item instanceof LayoutSpec && item.kind === 'graph' && item.id === 'columns-2.column-3.graph-4')).toBe(true);
+  });
+
   it('is what #LAST names after it, and is not numbered among the elements', () => {
     const items = parse('::: graph {#g x=1 y=1}\nA (0,0)\n:::\n\n[after]{#a below=#LAST}\n\nText');
     const after = items.find((item): item is ElementSpec => item instanceof ElementSpec && item.id === 'a')!;

@@ -21,6 +21,8 @@ function hasExtra(mob: Mobject): mob is Mobject & SnapshotExtra {
 
 interface VMobjectInternals {
   _points3D: number[][];
+  /** How a morph splits the points into contours while it plays; none at rest. */
+  _transformSubpathLengths: number[] | undefined;
   _visiblePointCount: number | null;
   _geometryDirty: boolean;
 }
@@ -62,6 +64,11 @@ export interface MemberState {
   /** Reference to the live points array when captured, for cheap change checks. */
   pointsRef: number[][] | null;
   visiblePointCount: number | null;
+  /**
+   * The contours a morph gives the points, a reference to the live array: a morph begun ahead of
+   * its step leaves them on its source, whose holes (an a, an ∞) would fill if they were not undone.
+   */
+  subpaths: number[] | undefined;
   children: Mobject[];
   updaters: UpdaterFunction[];
   text: string | null;
@@ -87,6 +94,7 @@ export function captureMember(mob: Mobject): MemberState {
     points: vm ? vm._points3D.map((p) => [...p]) : null,
     pointsRef: vm ? vm._points3D : null,
     visiblePointCount: vm ? vm._visiblePointCount : null,
+    subpaths: vm ? vm._transformSubpathLengths : undefined,
     children: [...mob.children],
     updaters: mob.getUpdaters(),
     text: isTextLike(mob) ? mob.getText() : null,
@@ -108,6 +116,7 @@ export function memberChanged(mob: Mobject, previous: MemberState): boolean {
     const vm = mob as unknown as VMobjectInternals;
     if (vm._points3D !== previous.pointsRef || vm._points3D.length !== (previous.points?.length ?? 0)) return true;
     if (vm._visiblePointCount !== previous.visiblePointCount) return true;
+    if (vm._transformSubpathLengths !== previous.subpaths) return true;
   }
   if (mob.children.length !== previous.children.length || mob.children.some((child, i) => child !== previous.children[i])) return true;
   const updaters = mob.getUpdaters();
@@ -134,6 +143,8 @@ export function restoreMember(mob: Mobject, state: MemberState): void {
     const vm = mob as unknown as VMobjectInternals;
     vm._points3D = state.points.map((p) => [...p]);
     vm._visiblePointCount = state.visiblePointCount;
+    // The engine copies what it is given, and never changes the array it keeps: kept by reference.
+    vm._transformSubpathLengths = state.subpaths;
     vm._geometryDirty = true;
     mob._markDirtyUpward();
   }

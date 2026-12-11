@@ -19,7 +19,7 @@ import { markEarly, setSourceRank } from '../display';
 import { BRIDGE_PATHS, findBridges, withBridges, type BridgePath } from '../bridges';
 import {
   ATTACHMENTS, CONNECTIONS, EFFECT_NAMES, ENTER_STYLES, EXIT_STYLES, NEIGHBORS, POSITION_REFERENCES, TEXT_LIKE, VERTICAL_POSITION,
-  ActionSpec, type AlignSpec, AnimationStep, ElementSpec, placedChildren, EventSpec, GroupSpec, CodeSlideSpec, INCLUDE_ROW, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
+  ActionSpec, ALIGN_BLOCK, type AlignSpec, AnimationStep, ElementSpec, placedChildren, EventSpec, GroupSpec, CodeSlideSpec, INCLUDE_ROW, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
   SkipNextSpec, SlideItem, SlideSpec, StepChange, SLIDE_EDGES, attachmentTargets, childKey, connectionEnd, numberValue, parseAt, parseColor, parseTremble, positionTargets,
   elementStep, roleStyledKeys, trackList, trackSize, trackWidths, type TrackSize,
   stepValue, holdsFrame,
@@ -869,6 +869,13 @@ export class MarkupSlide extends Slide {
         continue;
       }
       if (!laidOut(member)) continue;
+      // An align block is one member: its rows share their columns and follow one another as lines.
+      const block = ALIGN_BLOCK.get(member);
+      const last = cells[cells.length - 1]?.items.at(-1);
+      if (block && last && ALIGN_BLOCK.get(last) === block) {
+        cells[cells.length - 1].items.push(member);
+        continue;
+      }
       cells.push({ items: [member], span: spec.columnSpans.get(member) ?? 1 });
     }
     return cells;

@@ -545,6 +545,7 @@ widest cell in any row. Each is an element of the slide of its own, as anything 
 is, and a text of one line has columns too. A line that ends with `{…}` ends its row: the next line
 starts another, one line below; rows separated by a blank line are paragraphs. At least one row is
 required. A list item's columns count from its text, and a group's content is not the block's.
+In a `::: stack` or a `::: grid` the block is one member, its rows laid out as in the flow.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -989,7 +990,9 @@ of) the one before. Each name stands at the start of its lifeline: `$p$`, or the
 `p: name`; none with an empty `p:` or the block's `names=false`. `p: name {length=9}` ends that
 lifeline at time 9, `lifeline-tip=true` (or `open`) ends the lifelines in a tip, and
 `p@2 .. p@4 {dashed=true}` draws a part of a lifeline its own way, the lifeline then in pieces
-(`#id.p`, `#id.p-2`, …).
+(`#id.p`, `#id.p-2`, …, or `#p-2` when no other block has one), with the line's `"label"`. A part
+with a step changes the lifeline at its click, taken where it is written among the lines: until
+then that stretch is drawn as the rest of the lifeline.
 
 Its lines draw:
 

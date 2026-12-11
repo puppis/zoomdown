@@ -15,7 +15,7 @@ import {
   LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
-  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, INCLUDE_ROW, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LAYOUT_KINDS, FRAME_PLACEMENT, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
+  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, INCLUDE_ROW, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LIFELINE_BEFORE, ALIGN_BLOCK, LAYOUT_KINDS, FRAME_PLACEMENT, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
   type CellAlignment,
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
@@ -639,7 +639,7 @@ export class MarkupParser {
    * write them: those of text (and `step`, `hide`) for each, `buff` for each after the first, and a
    * position for the first, under which the others flow (an `x` alone is every row's).
    */
-  private _align(lines: string[], attrs: Attributes, line: number, prefix: string): SlideItem[] {
+  private _align(lines: string[], attrs: Attributes, line: number, prefix: string, scope = prefix): SlideItem[] {
     const POSITION = [...LAYOUT].filter((key) => !['width', 'height', 'angle', 'class', 'buff'].includes(key));
     const TEXT = ['color', 'font_size', 'font', 'opacity', 'line_height', 'width', 'run_time', 'lag', 'enter', 'exit', 'href'];
     // Classes fill in what the rows take, under what the block writes.
@@ -662,7 +662,7 @@ export class MarkupParser {
     const items: SlideItem[] = [];
     let last: SlideItem | undefined;
     for (const [number, piece] of MarkupParser._alignPieces(lines).entries()) {
-      const made = this._body(piece.lines, line + 1 + piece.start, `${prefix}align-${line}-${number + 1}.`);
+      const made = this._body(piece.lines, line + 1 + piece.start, `${prefix}align-${line}-${number + 1}.`, null, scope);
       // Rows with no blank line between them follow one another as lines.
       const first = made[0];
       if (number > 0 && last instanceof ElementSpec && last.kind === 'text' && first instanceof ElementSpec && first.kind === 'text') {
@@ -674,6 +674,7 @@ export class MarkupParser {
     }
     const rows = items.filter((item): item is ElementSpec => item instanceof ElementSpec && item.kind === 'text' && hasSeparator(item.spans));
     if (!rows.length) throw new MarkupError('An align block holds at least one text with && between its columns', line);
+    for (const item of items) ALIGN_BLOCK.set(item, align);
     const text = Object.fromEntries(TEXT.filter((key) => key in attrs).map((key) => [key, attrs[key]]));
     const placed = POSITION.some((key) => key in attrs && !['x', 'dx', 'dy', 'anchor'].includes(key));
     rows.forEach((row, index) => {
@@ -850,7 +851,7 @@ export class MarkupParser {
    * says otherwise); then, line by line, messages (`p@1 -> q@3 "m1"`, `--` for a line), events
    * (`q@2 "label"`, a dot) and any element, in which `p@t` is the point of process `p` at time `t`.
    */
-  private _timeline(body: string[], line: number, attrs: Attributes, prefix: string): SlideItem[] {
+  private _timeline(body: string[], line: number, attrs: Attributes, prefix: string, scope = prefix): SlideItem[] {
     attrs = this._blockStyles(attrs, 'timeline', line);
     MarkupParser._drawingAttrs(attrs, ['processes', 'length', 'width', 'spacing', 'direction', 'names', 'step', 'hide'], 'timeline', line, ['lifeline', 'process', 'message', 'event']);
     if ('names' in attrs && !['true', 'false'].includes(attrs.names)) throw new MarkupError('names must be true or false', line);
@@ -908,7 +909,8 @@ export class MarkupParser {
       if (direction === 'down') return `bottom:(${number(x)},${number(y - down * 0.2)})`;
       return `top:(${number(x)},${number(y + down * 0.2)})`;
     };
-    const base = `${prefix}${attrs.id ?? `timeline-${line}`}`;
+    // Named by its own id under its group's, never under a layout's name.
+    const base = attrs.id !== undefined ? `${scope}${attrs.id}` : `${prefix}timeline-${line}`;
     const who = `(${processes.join('|')})`;
     const time = '(-?\\d+(?:\\.\\d+)?)';
     const naming = new RegExp(`^\\s*${who}\\s*:\\s*(.*)$`);
@@ -954,15 +956,19 @@ export class MarkupParser {
         ends.set(named[1], end);
       }
     });
-    const segments = new Map<string, Array<{ from: number; to: number; own: Attributes; words: string[]; at: number }>>();
+    type Piece = { from: number; to: number; own: Attributes; words: string[]; label: string | null; at: number; part: boolean };
+    const segments = new Map<string, Piece[]>();
     body.forEach((text, k) => {
       const part = segment.exec(text);
       if (!part) return;
       if (part[1] !== part[3]) throw new MarkupError('A part of a lifeline joins two times of one process: p@2 .. p@4', line + 1 + k);
       const tail = MarkupParser._tail(part[5], line + 1 + k);
       const [from, to] = [Number(part[2]), Number(part[4])].sort((a, b) => a - b);
-      segments.set(part[1], [...(segments.get(part[1]) ?? []), { from, to, own: tail.attrs, words: tail.words, at: line + 1 + k }]);
+      segments.set(part[1], [...(segments.get(part[1]) ?? []), { from, to, own: tail.attrs, words: tail.words, label: tail.label, at: line + 1 + k, part: true }]);
     });
+    // A part with a step of its own takes its click where it is written, among the messages; until
+    // then its stretch is drawn as the rest of the lifeline.
+    const later = new Map<number, ElementSpec>();
     const items: SlideItem[] = [];
     const make = (id: string, kind: string, spans: InlineSpan[], own: Attributes, role: string, at: number) => {
       items.push(this._part(id, kind, spans, own, role, attrs, at, base));
@@ -972,27 +978,45 @@ export class MarkupParser {
       // The lifeline, in pieces where parts of it are drawn their own way; the first is #block.p.
       const end = ends.get(process) ?? span;
       const parts = (segments.get(process) ?? []).sort((a, b) => a.from - b.from);
-      const pieces: Array<{ from: number; to: number; own: Attributes; words: string[]; at: number }> = [];
+      const pieces: Piece[] = [];
       let reached = 0;
       for (const part of parts) {
         if (part.from < reached - 1e-9 || part.to > end + 1e-9) throw new MarkupError(`Parts of the lifeline of ${process} overlap or pass its end`, part.at);
-        if (part.from > reached) pieces.push({ from: reached, to: part.from, own: {}, words: [], at: line });
+        if (part.from > reached) pieces.push({ from: reached, to: part.from, own: {}, words: [], label: null, at: line, part: false });
         pieces.push(part);
         reached = part.to;
       }
-      if (reached < end) pieces.push({ from: reached, to: end, own: {}, words: [], at: line });
+      if (reached < end) pieces.push({ from: reached, to: end, own: {}, words: [], label: null, at: line, part: false });
       pieces.forEach((piece, n) => {
-        const own: Attributes = { ...piece.own, from: point(process, piece.from), to: point(process, piece.to) };
         // With lifeline_tip, the last piece ends in a tip (lifeline_tip=open: an open one).
         const tipped = tip !== undefined && tip !== 'false' && tip !== 'none' && n === pieces.length - 1;
-        if (tipped) {
-          own.buff = '0';
-          if (tip !== 'true') own.tip = tip;
+        const drawn = (own: Attributes, words: string[], id: string, at: number): ElementSpec => {
+          own = { ...own, from: point(process, piece.from), to: point(process, piece.to) };
+          if (tipped) {
+            own.buff = '0';
+            if (tip !== 'true') own.tip = tip;
+          }
+          const element = this._part(id, tipped ? 'arrow' : 'line', [], this._drawn(own, words), 'lifeline', attrs, at, base);
+          // A tipped piece is a lifeline still: a line's width and color, its tip as large as the whole lifeline allows.
+          if (tipped) element.lifeline = (end * extent) / span;
+          return element;
+        };
+        const id = n === 0 ? `${base}.${process}` : `${base}.${process}-${n + 1}`;
+        const own: Attributes = { ...piece.own };
+        if (piece.label !== null) own.label = piece.label;
+        const element = drawn(own, piece.words, id, piece.at);
+        // Each piece is named by the process (#p, #p-2, …) where the block's name is not written.
+        element.localName = n === 0 ? process : `${process}-${n + 1}`;
+        const step = piece.own.step;
+        if (!piece.part || step === undefined || step === '-1' || step === '0') {
+          items.push(element);
+          return;
         }
-        make(n === 0 ? `${base}.${process}` : `${base}.${process}-${n + 1}`, tipped ? 'arrow' : 'line', [], this._drawn(own, piece.words), 'lifeline', piece.at);
-        // A tipped piece is a lifeline still: a line's width and color, its tip as large as the whole lifeline allows.
-        if (tipped) (items[items.length - 1] as ElementSpec).lifeline = (end * extent) / span;
-        if (n === 0) (items[items.length - 1] as ElementSpec).localName = process;
+        const before = drawn({}, [], `${id}-before`, line);
+        if (step !== '+') before.attributes.hide = step;
+        LIFELINE_BEFORE.set(element, before);
+        items.push(before);
+        later.set(piece.at, element);
       });
       // Its name, unless the block shows none (names=false) or the process's line gives an empty one.
       const named = names.has(process) ? names.get(process) : `$${process}$`;
@@ -1002,6 +1026,7 @@ export class MarkupParser {
     }
     body.forEach((text, k) => {
       const at = line + 1 + k;
+      if (later.has(at)) items.push(later.get(at) as ElementSpec);
       if (!text.trim() || naming.test(text) || segment.test(text)) return;
       const id = `${base}.${k + 1}`;
       const sent = message.exec(text);
@@ -1057,7 +1082,7 @@ export class MarkupParser {
    * (or any position) put it, `scale` to a unit; a node's name is its id, which edges and any
    * element may name.
    */
-  private _graph(body: string[], line: number, attrs: Attributes, prefix: string): SlideItem[] {
+  private _graph(body: string[], line: number, attrs: Attributes, prefix: string, scope = prefix): SlideItem[] {
     attrs = this._blockStyles(attrs, 'graph', line);
     MarkupParser._drawingAttrs(attrs, ['scale', 'labels', 'step', 'hide'], 'graph', line, ['node', 'edge']);
     if ('labels' in attrs && !['true', 'false'].includes(attrs.labels)) throw new MarkupError('labels must be true or false', line);
@@ -1069,7 +1094,8 @@ export class MarkupParser {
     const y0 = legacy ? (numberValue(attrs, 'y', line, 0) as number) : 0;
     const scale = legacy ? (numberValue(attrs, 'scale', line, 1) as number) : 1;
     const number = (value: number) => String(Number(value.toFixed(9)));
-    const base = `${prefix}${attrs.id ?? `graph-${line}`}`;
+    // Named by its own id under its group's, never under a layout's name.
+    const base = attrs.id !== undefined ? `${scope}${attrs.id}` : `${prefix}graph-${line}`;
     // A node, named or not (a lattice point needs no name), and an edge whose ends may name anchors.
     const node = /^\s*(?:([A-Za-z_][\w-]*)\s*)?\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)(.*)$/;
     const end = `([A-Za-z_][\\w-]*)(?:\\.(${[...GROUP_ANCHORS].sort((a, b) => b.length - a.length).join('|')}))?`;
@@ -1131,7 +1157,12 @@ export class MarkupParser {
     return [...items, this._frameContainer(base, 'graph', items, attrs, line)];
   }
 
-  private _body(lines: string[], firstLine: number, prefix = '', within: string | null = null): SlideItem[] {
+  /**
+   * The items of a slide's, a group's or a container's lines. `prefix` names what has no id of its
+   * own; `scope` is what the ids of its drawing blocks stand under, a group's, which a layout leaves
+   * as it was (a layout places what it holds and names none of it).
+   */
+  private _body(lines: string[], firstLine: number, prefix = '', within: string | null = null, scope = prefix): SlideItem[] {
     const items: SlideItem[] = [];
     // Layout containers are not numbered among the elements (element-N): they are named by their line.
     let containers = 0;
@@ -1269,7 +1300,7 @@ export class MarkupParser {
           const end = MarkupParser._containerEnd(lines, index);
           const attrs = drawing[2] ? parseAttributes(drawing[2], line) : {};
           const inside = insideFence(lines, index, end);
-          items.push(...(drawing[1] === 'timeline' ? this._timeline(inside, line, attrs, prefix) : this._graph(inside, line, attrs, prefix)));
+          items.push(...(drawing[1] === 'timeline' ? this._timeline(inside, line, attrs, prefix, scope) : this._graph(inside, line, attrs, prefix, scope)));
           // The container is not numbered among the elements: what follows keeps its number.
           containers += 1;
           index = end + 1;
@@ -1279,7 +1310,7 @@ export class MarkupParser {
         if (tiles) {
           formerSpelling('"::: tiles {cols=3 width=3.2 buff=0.5}" is now written ::: grid {columns=3 column-width=3.2 gap=0.5}: a grid holds anything, included slides among them', line);
           const end = MarkupParser._containerEnd(lines, index);
-          const held = this._body(insideFence(lines, index, end), line + 1, prefix);
+          const held = this._body(insideFence(lines, index, end), line + 1, prefix, null, scope);
           const attrs = this._tilesAsGrid(tiles[1] ? parseAttributes(tiles[1], line) : {}, held, line);
           const laid = this._layoutContainer('grid', `${prefix}grid-${line}`, held, attrs, line);
           containers += laid.filter((item) => item instanceof LayoutSpec).length;
@@ -1290,7 +1321,7 @@ export class MarkupParser {
         const align = /^align(?:\s+(\{.*\}))?\s*$/.exec(container[1]);
         if (align) {
           const end = MarkupParser._containerEnd(lines, index);
-          items.push(...this._align(insideFence(lines, index, end), align[1] ? parseAttributes(align[1], line) : {}, line, prefix));
+          items.push(...this._align(insideFence(lines, index, end), align[1] ? parseAttributes(align[1], line) : {}, line, prefix, scope));
           index = end + 1;
           continue;
         }
@@ -1303,7 +1334,7 @@ export class MarkupParser {
           // A container without an id is named by its kind and line, as a graph is: what is numbered
           // element-N after it keeps its number.
           const identifier = attrs.id ?? `${prefix}${kind}-${line}`;
-          const held = this._body(insideFence(lines, index, end), line + 1, `${prefix}${kind}-${line}.`, kind);
+          const held = this._body(insideFence(lines, index, end), line + 1, `${prefix}${kind}-${line}.`, kind, scope);
           const laid = this._layoutContainer(kind, identifier, held, attrs, line);
           containers += laid.filter((item) => item instanceof LayoutSpec).length;
           items.push(...laid);
@@ -1330,7 +1361,7 @@ export class MarkupParser {
           index = end + 1;
           continue;
         }
-        const nested = this._body(insideFence(lines, index, end), line + 1, prefix);
+        const nested = this._body(insideFence(lines, index, end), line + 1, prefix, null, scope);
         if (nested.length !== 1 || !(nested[0] instanceof ElementSpec)) {
           throw new MarkupError('An element container (::: element) must contain exactly one text/image/math/code block', line);
         }
@@ -1874,6 +1905,14 @@ export class ASTTransformer {
    * left out of the count. Without sequential steps, `+` has nothing to count from.
    */
   private _sequence(item: SlideItem, previous: number): number {
+    const next = this._sequenced(item, previous);
+    // The plain stretch under a part of a lifeline goes when the part comes.
+    const before = item instanceof ElementSpec ? LIFELINE_BEFORE.get(item) : undefined;
+    if (before && item instanceof ElementSpec && item.attributes.step !== undefined) before.attributes.hide = item.attributes.step;
+    return next;
+  }
+
+  private _sequenced(item: SlideItem, previous: number): number {
     const sequential = this.options.steps === 'sequential';
     if (item instanceof ElementSpec) {
       // A verdict takes the click after its tile's visit, whatever the steps; a layout container
