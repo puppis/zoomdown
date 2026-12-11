@@ -1682,6 +1682,7 @@ export class ASTTransformer {
       const includeScope = new Map<string, string>();
       // What a group passes down to its members that do not set their own: the text's size, face,
       // color and line height, a member taking those it has (a shape no font, an arrow no line height).
+      ASTTransformer._tileNames(slide);
       ASTTransformer._resolveNames(slide);
       // One numbering of steps per slide: the members of a group count on, from the group's step.
       const visit = (items: SlideItem[], scope: string, inherited: Attributes = {}, start = 0): number => {
@@ -2278,6 +2279,42 @@ export class ASTTransformer {
    * of the slide that has an A, when no element of the slide is A itself; with several such
    * blocks it is an error, and `#block.A` names each.
    */
+  /**
+   * An include may name its tile too, after the slide it shows, as a box names itself after what it
+   * surrounds: `[[include: #child, #tile, …]]`. The tile's name then stands for the child's id
+   * wherever the slide names it (`below=#tile`, `at=center:#tile.center`, the ends of an arrow, an
+   * animation), which is how an include has always been referenced. A child written in code has no
+   * id to stand for, so it takes no name.
+   */
+  private static _tileNames(slide: SlideSpec): void {
+    const tiles = new Map<string, string>();
+    const ids = new Set<string>();
+    const shown = new Set<string>();
+    const collect = (items: SlideItem[]) => {
+      for (const item of items) {
+        if (item instanceof IncludeSpec || item instanceof CodeSlideSpec) {
+          if (item instanceof IncludeSpec) shown.add(item.target);
+          if (!('id' in item.attributes)) continue;
+          const name = item.attributes.id;
+          delete item.attributes.id;
+          if (item instanceof CodeSlideSpec) throw new MarkupError(`#${name}: only an include of a slide of the deck names its tile, as in [[include: #slide, #${name}]]; a child written in code is not referenced`, item.line);
+          if (!IDENTIFIER.test(name) || tiles.has(name)) throw new MarkupError(`Invalid or duplicate tile name ${JSON.stringify(name)} in ${slide.id}`, item.line);
+          tiles.set(name, item.target);
+        } else if (item instanceof ElementSpec) {
+          ids.add(item.id);
+          if (item instanceof GroupSpec) collect(item.items);
+        }
+      }
+    };
+    collect(slide.items);
+    if (!tiles.size) return;
+    for (const [name, target] of tiles) {
+      if (ids.has(name)) throw new MarkupError(`#${name} names both an element and the tile of #${target} in ${slide.id}: give one of them another id`, slide.line);
+      if (shown.has(name) && name !== target) throw new MarkupError(`#${name} names the tile of #${target} and the included slide #${name} in ${slide.id}: give the tile another name`, slide.line);
+    }
+    for (const item of slide.items) rewriteReferences(item, (name) => tiles.get(name));
+  }
+
   private static _resolveNames(slide: SlideSpec): void {
     const ids = new Set<string>();
     const locals = new Map<string, string[]>();
@@ -2337,7 +2374,7 @@ export class ASTTransformer {
 
   /** The attributes an include or a subslide takes. */
   static childAttributes(item: IncludeSpec | CodeSlideSpec): Set<string> {
-    return new Set([...LAYOUT, 'step', 'only_this', 'start_here', 'skip_return', 'force_return', 'transition', 'preview', 'debug', ...(item instanceof IncludeSpec && 'src' in item.attributes ? ['src'] : [])]);
+    return new Set([...LAYOUT, 'step', 'only_this', 'start_here', 'skip_return', 'force_return', 'transition', 'preview', 'debug', 'href', 'color', 'stroke_width', ...(item instanceof IncludeSpec && 'src' in item.attributes ? ['src'] : [])]);
   }
 
   /**
@@ -2411,6 +2448,11 @@ export class ASTTransformer {
     this._checkAttrs(item.attributes, ASTTransformer.childAttributes(item), item.line);
     ASTTransformer._checkFlags(item.attributes, item.line);
     ASTTransformer._checkTransition(item.attributes, item.line);
+    if ('href' in item.attributes && !LINK_TARGET.test(item.attributes.href)) {
+      throw new MarkupError(`Unsupported link target ${JSON.stringify(item.attributes.href)}; use https://, mailto:, #, / or a relative path`, item.line);
+    }
+    // color= shows the tile's frame (stroke-width=, checked with every attribute, sets how thick).
+    if ('color' in item.attributes) ASTTransformer._checkColor(item.attributes.color, item.line);
     if ('anchor' in item.attributes) ASTTransformer._checkAnchorFor(item, item.attributes.anchor, item.line);
     if ('step' in item.attributes && stepValue(item.attributes, 'step', item.line) === 0) {
       throw new MarkupError('A child visit step must be at least one', item.line);

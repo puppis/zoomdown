@@ -132,7 +132,9 @@ The camera zooms in here, then back out.
 The include goes where it is written, below the text before it, like a paragraph. The tile is
 6 units wide unless `width` says otherwise: `[[include: #detail width=8]]` makes it 8 units wide,
 and its height follows the child's proportions. `preview` shows the child in its tile before the
-visit, as in [Your first deck](first-deck.html). A section below says more.
+visit, as in [Your first deck](first-deck.html). The tile has no visible border unless you give it
+a color: `[[include: #detail color=GRAY stroke-width=1]]` draws a thin grey frame around it. A
+section below says more.
 
 Three things to know about children:
 

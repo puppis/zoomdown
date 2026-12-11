@@ -212,6 +212,7 @@ The order of the slides in the file and the levels of their headings never make 
 
 ```markdown
 [[include: #child x=8 y=1.5 width=8 step=2 preview]]    a slide of the deck, by its #id, its top-left corner at (8,1.5)
+[[include: #child, #tile, below=#intro color=GRAY]]      the same, its tile named #tile and framed in grey
 [[include: Orbit at=center:(13,4.5) width=6]]            a class of the deck's classes module or slides/ folder, centered on (13,4.5)
 ```
 
@@ -232,6 +233,16 @@ and the relative references, plus:
 | `force-return` | flag | unset | after the child's own program, zoom back to the parent before the next stop even when a sibling follows at once; includes only, never `::: slide`; `=false` changes nothing |
 | `skip-return` | flag | unset | after the child's own program, go straight on to the next stop, never zooming back to the parent; not together with `force-return`; `=false` changes nothing |
 | `verdict` | inline text | none | a line under the tile, `#child-verdict`, centered and wrapped at the tile's width, shown at the click after the visit; styled by the `verdict` style, which may place it elsewhere (includes only) |
+| `href` | link | none | makes the tile a link, as on an element: `href=#slide=child` jumps to the child, a web address opens in a new tab |
+| `color` | color | none | draws the tile's frame in this color; without it the frame is invisible |
+| `stroke-width` | number ≥ 0 | 2 | the width of the frame `color` draws |
+
+A tile is referenced by the id of the slide it shows. A second `#id`, written after the slide's as a
+box's own name is written after its targets (`[[include: #child, #tile, …]]`), names the tile too:
+`below=#tile`, `at=center:#tile.center`, an arrow's end and an `[[animate]]` then mean the same as
+with `#child`. The tile's name is unique among the slide's element ids and differs from the slides
+it includes; an include of a class written in code takes none, since nothing refers to it. The
+`include` style reaches every tile, so that `include: color=GRAY stroke-width=1` frames them all.
 
 An include written after another include, with nothing that flows between them (directives,
 arrows, lines, pictures, drawings, parts of blocks and anything placed by a point, by `at=` or

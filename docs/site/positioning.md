@@ -201,6 +201,14 @@ Tiles can be placed in all these ways too. A tile has the name of the slide it s
 [An example]{right-of=#example}
 ```
 
+A tile can also have a name of its own, written after the slide's, as a box is named after what
+it surrounds. The other elements can then refer to the tile by either name:
+
+```markdown
+[[include: #example, #example-tile, below=#definition]]
+[An example]{right-of=#example-tile}
+```
+
 ## Place an element at a point of the slide: x and y
 
 Every point of a slide has two coordinates. `x` is its distance from the left edge, and `y` its

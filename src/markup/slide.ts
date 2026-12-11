@@ -1803,9 +1803,13 @@ export class SlideBuilder {
           // Where it stands until the layout places it: at its coordinates, else the parent's middle.
           center: 'x' in attrs || 'y' in attrs ? onCanvas(slideFrame(parent.width, parent.height), [Number(attrs.x ?? 0), Number(attrs.y ?? 0)]) : [0, 0, 0],
           angle: numberValue(attrs, 'angle', item.line, 0) ?? 0,
+          // The tile's frame is drawn only when the include gives it a color.
+          ...(attrs.color ? { strokeColor: parseColor(attrs.color), strokeOpacity: 1, strokeWidth: numberValue(attrs, 'stroke_width', item.line, 2) ?? 2 } : {}),
         });
         if (parent instanceof MarkupSlide) parent.components.set(childKey(index, item), child);
         if (child.viewport) SOURCE_OBJECTS.set(child.viewport as unknown as Mobject, child.placement);
+        // href= makes the tile a link, as on an element: the tile's frame, which the parent shows, is the click area.
+        if (child.viewport && attrs.href) LINKED_OBJECTS.set(child.viewport as unknown as Mobject, attrs.href);
       }
     }
     // Several top-level slides are the pages of a flat document, under a hidden root that is never a stop.
