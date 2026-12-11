@@ -13,3 +13,4 @@ export interface Editor {
 }
 export function editors(options?: { env?: Record<string, string | undefined>; home?: string; platform?: string }): Editor[];
 export function setupEditors(options?: { only?: string[]; remove?: boolean; list?: boolean; log?: (line: string) => void; env?: Record<string, string | undefined>; home?: string; platform?: string }): { chosen: string[] };
+export function registerExtension(folder: string, target: string | null, version: string | null): boolean;

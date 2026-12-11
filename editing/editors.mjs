@@ -5,10 +5,10 @@
  * file between marker lines; the JetBrains IDEs get a copy of the tools file, since they write
  * their configuration folders themselves.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { freeName, hasBlock, linksTo, onPath, placeLink, removeBlock, removeLink, short, writeBlock } from './files.mjs';
 
 const EDITING = dirname(fileURLToPath(import.meta.url));
@@ -46,6 +46,57 @@ function extensionVersion() {
   return JSON.parse(readFileSync(join(VSCODE_EXTENSION, 'package.json'), 'utf8')).version;
 }
 
+const EXTENSION_ID = 'zoomdown.zoomdown-markup';
+
+/**
+ * Write (or with `target` null, take out) the extension's entry in the editor's list of
+ * extensions, extensions.json, which VS Code reads instead of looking at the folder once the list
+ * exists; with no list yet, VS Code makes one from the folder. Also clears a mark that an earlier
+ * uninstall left in .obsolete, which would have VS Code delete the folder. Returns whether the
+ * list changed.
+ */
+export function registerExtension(folder, target, version) {
+  const obsolete = join(folder, '.obsolete');
+  if (target && existsSync(obsolete)) {
+    try {
+      const marks = JSON.parse(readFileSync(obsolete, 'utf8'));
+      if (marks[basename(target)]) {
+        delete marks[basename(target)];
+        writeFileSync(obsolete, JSON.stringify(marks));
+      }
+    } catch {
+      /* not VS Code's format: leave it */
+    }
+  }
+  const list = join(folder, 'extensions.json');
+  if (!existsSync(list)) return false;
+  let entries;
+  try {
+    entries = JSON.parse(readFileSync(list, 'utf8'));
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(entries)) return false;
+  const others = entries.filter((entry) => String(entry?.identifier?.id).toLowerCase() !== EXTENSION_ID);
+  let path = decodeURIComponent(pathToFileURL(target ?? folder).pathname);
+  if (/^\/[A-Z]:/.test(path)) path = `/${path[1].toLowerCase()}${path.slice(2)}`;
+  const next = target ? [...others, { identifier: { id: EXTENSION_ID }, version, location: { $mid: 1, path, scheme: 'file' }, relativeLocation: basename(target) }] : others;
+  if (JSON.stringify(next) === JSON.stringify(entries)) return false;
+  writeFileSync(list, JSON.stringify(next));
+  return true;
+}
+
+/** Whether the editor's list of extensions, when it has one, names the extension at `target`. */
+function registered(folder, target) {
+  const list = join(folder, 'extensions.json');
+  if (!existsSync(list)) return true;
+  try {
+    return JSON.parse(readFileSync(list, 'utf8')).some((entry) => String(entry?.identifier?.id).toLowerCase() === EXTENSION_ID && entry.relativeLocation === basename(target));
+  } catch {
+    return false;
+  }
+}
+
 const VSCODES = [
   { key: 'vscode', name: 'VS Code', config: 'Code', extensions: '.vscode', app: 'Visual Studio Code', cli: 'code' },
   { key: 'vscode-insiders', name: 'VS Code Insiders', config: 'Code - Insiders', extensions: '.vscode-insiders', app: 'Visual Studio Code - Insiders', cli: 'code-insiders' },
@@ -66,7 +117,7 @@ function vscodeLike(spec, context) {
     key: spec.key,
     name: spec.name,
     found,
-    state: () => (linksTo(VSCODE_EXTENSION, target) ? 'set up' : 'not set up'),
+    state: () => (linksTo(VSCODE_EXTENSION, target) && registered(folder, target) ? 'set up' : 'not set up'),
     setup: () => {
       const done = [];
       for (const other of others()) {
@@ -78,12 +129,18 @@ function vscodeLike(spec, context) {
         } else done.push(`removed the older link ${short(other, home)}`);
       }
       const result = placeLink(VSCODE_EXTENSION, target);
+      const listed = registerExtension(folder, target, extensionVersion());
       done.push(linkWords(result, home, 'the extension'));
-      if (result.action !== 'kept') done.push('reload the window (Command Palette ▸ Developer: Reload Window) if the editor is open');
+      if (listed) done.push(`added it to ${short(join(folder, 'extensions.json'), home)}`);
+      if (result.action !== 'kept' || listed) done.push('reload the window (Command Palette ▸ Developer: Reload Window) if the editor is open');
       if (spec.cli === 'code' && !onPath('code', env)) done.push('for the E key of the preview, install the code command: Command Palette ▸ Shell Command: Install \'code\' command in PATH');
       return done;
     },
-    remove: () => [linkWords(removeLink(VSCODE_EXTENSION, target), home, 'the extension')],
+    remove: () => {
+      const done = [linkWords(removeLink(VSCODE_EXTENSION, target), home, 'the extension')];
+      if (registerExtension(folder, null, null)) done.push(`took it out of ${short(join(folder, 'extensions.json'), home)}`);
+      return done;
+    },
   };
 }
 

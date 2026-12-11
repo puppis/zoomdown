@@ -123,6 +123,23 @@ describe('setting up every editor found, and undoing it', () => {
     expect(existsSync(join(jetbrainsTools, 'External Tools.xml.previous'))).toBe(true);
   });
 
+  it('lists the VS Code extension in extensions.json when the editor keeps that list', () => {
+    const extensions = join(home, '.vscode', 'extensions');
+    mkdirSync(extensions, { recursive: true });
+    const other = { identifier: { id: 'someone.else' }, version: '1.0.0', relativeLocation: 'someone.else-1.0.0' };
+    writeFileSync(join(extensions, 'extensions.json'), JSON.stringify([other]));
+    writeFileSync(join(extensions, '.obsolete'), JSON.stringify({ [`zoomdown.zoomdown-markup-${version}`]: true, 'someone.else-0.9.0': true }));
+    run({ only: ['vscode'] });
+    const listed = JSON.parse(readFileSync(join(extensions, 'extensions.json'), 'utf8'));
+    expect(listed[0]).toEqual(other);
+    expect(listed[1]).toMatchObject({ identifier: { id: 'zoomdown.zoomdown-markup' }, version, relativeLocation: `zoomdown.zoomdown-markup-${version}`, location: { scheme: 'file', path: join(extensions, `zoomdown.zoomdown-markup-${version}`) } });
+    expect(JSON.parse(readFileSync(join(extensions, '.obsolete'), 'utf8'))).toEqual({ 'someone.else-0.9.0': true });
+    run({ only: ['vscode'], list: true });
+    expect(lines).toContain('VS Code: set up');
+    run({ only: ['vscode'], remove: true });
+    expect(JSON.parse(readFileSync(join(extensions, 'extensions.json'), 'utf8'))).toEqual([other]);
+  });
+
   it('knows each editor by the folders of its system', () => {
     const found = (platform: string, key: string): boolean => editors({ env: { PATH: bin }, home, platform }).find((editor) => editor.key === key)!.found;
     expect(found('linux', 'vscodium')).toBe(false);
