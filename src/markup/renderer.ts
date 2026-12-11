@@ -1566,7 +1566,8 @@ export class MarkupRenderer {
       } else brace = new Brace(target, { direction, buff, color, strokeWidth });
       obj = brace;
       if (attrs.label) {
-        const size = numberValue(attrs, 'font_size', element.line, this.layout.fontSize * 0.8) as number;
+        // label-font-size, as label-color and label-buff name the label's; font-size says the same.
+        const size = numberValue(attrs, 'label_font_size', element.line, numberValue(attrs, 'font_size', element.line, this.layout.fontSize * 0.8)) as number;
         const text = await this.text(this._parser.parseInlineSpans(attrs.label, element.line), size, 6, attrs.label_color ? parseColor(attrs.label_color) : color, attrs.font);
         placeBeside(text, brace, direction, numberValue(attrs, 'label_buff', element.line, 0.1) as number);
         obj = new Group(brace, text);

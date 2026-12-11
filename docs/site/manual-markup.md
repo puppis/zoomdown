@@ -200,6 +200,7 @@ may hold `::: group`, `::: element` and `::: notes` blocks.
 | `transition` | `zoom`, `cut`, a name | unset | how the camera arrives at this slide; a name is a module of the deck's `transitions/` folder |
 | `preview` | flag | false | show the content before the first visit instead of fading it in on entry |
 | `debug` | flag | false | draw the slide for its design: a frame around its canvas and faint dots at its coordinates, never in an export; see [debug](#debug) |
+| `class` (`.name`) | style names | | give the slide what the `slide` style may: `width`, `height`, `flow-top`, `flow-left`, `transition`, `preview`, `debug`; over the `slide` style and under the slide's own attributes, a size taken whole from the last that gives one; a style's other attributes, which elements take, are passed over |
 
 Rules: a slide identifier is unique; every slide is included by at most one other; the slides
 nothing includes are the **roots**, visited first to last with a cut between them, and a deck
@@ -241,7 +242,8 @@ A tile is referenced by the id of the slide it shows. A second `#id`, written af
 box's own name is written after its targets (`[[include: #child, #tile, …]]`), names the tile too:
 `below=#tile`, `at=center:#tile.center`, `left-aligned=#tile` and an `[[animate]]` then mean the same
 as with `#child`. The tile's name is unique among the slide's element ids and differs from the slides
-it includes; an include of a class written in code takes none, since nothing refers to it. The
+it includes. A slide written in code has no id to reference its tile by: `[[include: Orbit, #orbit,
+…]]` gives it a name, and `right-of=#orbit` then places against it. The
 `include` style reaches every tile, so that `include: color=GRAY stroke-width=1` frames them all.
 
 An include written after another include, with nothing that flows between them (directives,
@@ -880,6 +882,7 @@ box. The targets come first, then `#id` and the attributes.
 | `side` | `left`, `right`, `top`, `bottom` | `bottom` | |
 | `buff` | units, nonnegative | 0.15 | distance from the element |
 | `label`, `font`, `font-size` | | | text beyond the brace, in the brace's `color` |
+| `label-font-size` | points | `font-size` | the label's size, written as `label-color` and `label-buff` are |
 | `label-color` | color | `color` | the label in a color of its own |
 | `label-buff` | units | 0.1 | the distance between the brace and the label's lines |
 | `color`, `stroke-width`, `opacity`, `step`, `hide`, `run-time`, `lag`, `href` | | | as for connections |
@@ -1088,6 +1091,9 @@ on its slide's timeline.
 - **Frame.** Inside a group `#TOP`, `#TOPLEFT` and `#TOPRIGHT` name its frame's top edge and
   corners, `width` wide; with a `height`, `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER` and the
   bottom corners too.
+- **Order.** Its members draw in the order they are written, as a slide's elements do: a filled
+  box written before what it surrounds draws under it. A `[[transform]]` between members leaves
+  both in the group, the target shown where it stands and the source hidden.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -1125,7 +1131,9 @@ What a layout holds stays an element of its slide (or of its group): each keeps 
 `hide` and references, `[[show]]` and arrows reach it by its id, and an include in a layout is a
 child of the slide as any other. The container passes its `step` and its `hide` down to what it
 holds, at any depth: a member without a `step` of its own takes the container's, and one without a
-`hide` takes the container's `hide`. The container itself is placed as a block: in the flow, by
+`hide` takes the container's `hide`. Like a group, it also passes its `font-size`, `font`,
+`color` and `line-height` to what it holds that takes them and sets none, the innermost
+container's first. The container itself is placed as a block: in the flow, by
 `x`, `y` (its top-left corner, unless `anchor` names another point), `at` or a relative placement,
 and `below=#grid` places something under it; it is not drawn, so it takes no `[[show]]`,
 `[[hide]]` or `[[animate]]` of its own. What it holds takes no position (`x`, `y`, `at`, `anchor`,

@@ -98,7 +98,8 @@ describe('a grid of tiles', () => {
   it('places what it holds: a position of their own is refused, and ::: tiles is a former spelling', () => {
     expect(() => parse('::: grid {columns=2}\n[[include: #a x=1]]\n:::')).toThrow(/A ::: grid places what it holds: give the position \(x=\) to the grid/);
     expect(() => parse('::: grid {columns=0}\n[[include: #a]]\n:::')).toThrow(/columns must be at least 1/);
-    expect(() => parse('::: grid {color=RED}\n[[include: #a]]\n:::')).toThrow(/Unknown attributes: color/);
+    // A grid passes color down to what it holds (as a group does); what it neither takes nor passes is refused.
+    expect(() => parse('::: grid {fill-color=RED}\n[[include: #a]]\n:::')).toThrow(/Unknown attributes: fill-color/);
     expect(() => parse('::: grid\n:::')).toThrow(/holds at least one element/);
     expect(() => parse('::: tiles {cols=2 width=3}\n[[include: #a]]\n:::')).toThrow(/"::: tiles \{cols=3 width=3.2 buff=0.5\}" is now written ::: grid \{columns=3 column-width=3.2 gap=0.5\}/);
   });

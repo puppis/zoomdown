@@ -1665,7 +1665,7 @@ export class ASTTransformer {
       if (slide.id === 'LAST') throw new MarkupError(RESERVED_LAST, slide.line);
       if (SLIDE_EDGES.has(slide.id)) throw new MarkupError(reservedEdge(slide.id), slide.line);
       slides.set(slide.id, slide);
-      if (!slide.placeholder) ASTTransformer._slideStyle(slide.attributes, document.styles);
+      if (!slide.placeholder) ASTTransformer._slideStyle(slide.attributes, document.styles, slide.line);
       // How the camera leaves a child for its parent is the include's to say, where the parent places it.
       for (const flag of RETURN_FLAGS) {
         if (flag in slide.attributes) throw new MarkupError(`${shownName(flag)} goes on the include that places this slide, as in [[include: #${slide.id} ${shownName(flag)}]], not on the slide itself`, slide.line);
@@ -1703,6 +1703,18 @@ export class ASTTransformer {
           if (first) opens.set(first, [...(opens.get(first) ?? []), item]);
         }
         const lastBefore = new Map<LayoutSpec, string | null>();
+        // What a layout container passes down, as a group does (the text's size, face, color and
+        // line height), to what it holds that takes it and sets none: the innermost container's first.
+        const fromLayouts = new Map<SlideItem, Attributes>();
+        const layouts = items.filter((item): item is LayoutSpec => item instanceof LayoutSpec);
+        layouts.sort((a, b) => b.contents().length - a.contents().length);
+        for (const layout of layouts) {
+          applyStyles(layout, styles);
+          const passed: Attributes = { ...(fromLayouts.get(layout) ?? {}) };
+          for (const key of INHERITED_ATTRS) if (key in layout.attributes) passed[key] = layout.attributes[key];
+          if (!Object.keys(passed).length) continue;
+          for (const member of layout.contents()) fromLayouts.set(member, { ...(fromLayouts.get(member) ?? {}), ...passed });
+        }
         for (const item of items) {
           for (const spec of opens.get(item) ?? []) lastBefore.set(spec, last);
           if (item instanceof ElementSpec) {
@@ -1726,14 +1738,15 @@ export class ASTTransformer {
               throw new MarkupError(`Invalid or duplicate element ID ${JSON.stringify(item.id)} in ${slide.id}`, item.line);
             }
             const takes = ASTTransformer.allowedAttributes(item);
-            for (const [key, value] of Object.entries(inherited)) {
+            const handed = { ...inherited, ...(fromLayouts.get(item) ?? {}) };
+            for (const [key, value] of Object.entries(handed)) {
               if (!(key in item.attributes) && (takes === null || takes.has(key))) item.attributes[key] = value;
             }
             this._checkElement(item, scope);
             elements.set(item.id, item);
             scopeOf.set(item.id, scope);
             if (item instanceof GroupSpec) {
-              const passed: Attributes = { ...inherited };
+              const passed: Attributes = { ...handed };
               for (const key of INHERITED_ATTRS) if (key in item.attributes) passed[key] = item.attributes[key];
               // Its members count from its own step (one before the slide's visit counts as none);
               // the items after it go on from the last of theirs, when they went further.
@@ -1757,6 +1770,7 @@ export class ASTTransformer {
               throw new MarkupError(`[[include: ${item.className}]] names a class written in code: to include the slide ${item.className}, write [[include: #${item.className}]]`, item.line);
             }
             if (item instanceof IncludeSpec) includeScope.set(item.target, scope);
+            if (item instanceof CodeSlideSpec && item.tileName) includeScope.set(item.tileName, scope);
             applyStyles(item, styles);
             resolveLast(item, last, where);
             ASTTransformer._fit(item);
@@ -1850,7 +1864,8 @@ export class ASTTransformer {
       }
       const positionable = (item: ElementSpec) => !CONNECTIONS.has(item.kind) && !ATTACHMENTS.has(item.kind);
       // An include is a positioning reference by the id of the slide it includes, in its scope.
-      const framed = new Map(placedChildren(slide.items).flatMap(([, item]) => (item instanceof IncludeSpec ? [[item.target, item] as const] : [])));
+      // A child written in code is one by the name of its tile, when it has one.
+      const framed = new Map<string, IncludeSpec | CodeSlideSpec>(placedChildren(slide.items).flatMap(([, item]): Array<[string, IncludeSpec | CodeSlideSpec]> => (item instanceof IncludeSpec ? [[item.target, item]] : item instanceof CodeSlideSpec && item.tileName ? [[item.tileName, item]] : [])));
       for (const item of elements.values()) {
         if (positionable(item)) ASTTransformer._checkPositioning(item, elements, scopeOf, scopeOf.get(item.id) as string, framed, includeScope);
       }
@@ -1859,7 +1874,7 @@ export class ASTTransformer {
       }
       const scopes = new Set([...scopeOf.values(), '']);
       for (const scope of scopes) {
-        const members = new Map<string, ElementSpec | IncludeSpec>([...elements].filter(([id, item]) => positionable(item) && scopeOf.get(id) === scope));
+        const members = new Map<string, ElementSpec | IncludeSpec | CodeSlideSpec>([...elements].filter(([id, item]) => positionable(item) && scopeOf.get(id) === scope));
         for (const [id, item] of framed) if ((includeScope.get(id) ?? '') === scope && !members.has(id)) members.set(id, item);
         // A member of a group inside this scope stands for the group of this scope that holds it.
         positionOrder(members, (id) => {
@@ -2013,7 +2028,7 @@ export class ASTTransformer {
     }
     else if (ATTACHMENTS.has(item.kind)) {
       allowed = new Set(['id', 'target', 'step', 'hide', 'color', 'buff', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);
-      if (item.kind === 'brace') for (const key of ['side', 'label', 'label_buff', 'label_color', 'font_size', 'font']) allowed.add(key);
+      if (item.kind === 'brace') for (const key of ['side', 'label', 'label_buff', 'label_color', 'label_font_size', 'font_size', 'font']) allowed.add(key);
       else if (item.kind === 'blob') for (const key of ['smoothness', ...FILL_ATTRS]) allowed.add(key);
       else for (const key of ['corner_radius', ...FILL_ATTRS]) allowed.add(key);
     } else if (item.kind === 'table') {
@@ -2248,14 +2263,28 @@ export class ASTTransformer {
   }
 
   /**
-   * What the deck's `slide` style gives every slide, under what the slide writes: the attributes a
-   * slide may have in common with others. Its size is taken whole, by a slide that writes none of it.
+   * What the deck's `slide` style, and the slide's own classes over it, give a slide, under what the
+   * slide writes: the attributes a slide may have in common with others (a class's other attributes,
+   * which elements take, are passed over). A size is taken whole, from the last of them that gives
+   * one, by a slide that writes none of it.
    */
-  private static _slideStyle(attrs: Attributes, styles: StyleSheet): void {
+  private static _slideStyle(attrs: Attributes, styles: StyleSheet, line: number): void {
+    const layers: Attributes[] = [styles.slide ?? {}];
+    for (const name of (attrs.class ?? '').split(/\s+/).filter(Boolean)) {
+      const style = styles[name];
+      if (!style) throw new MarkupError(`Unknown style class .${name}`, line);
+      layers.push(style);
+    }
+    delete attrs.class;
     const sized = 'width' in attrs || 'height' in attrs;
-    for (const [key, value] of Object.entries(styles.slide ?? {})) {
-      if (!SLIDE_STYLE.has(key) || key in attrs || (sized && (key === 'width' || key === 'height'))) continue;
-      attrs[key] = value;
+    const sizing = [...layers].reverse().find((layer) => 'width' in layer || 'height' in layer);
+    const merged: Attributes = Object.assign({}, ...layers);
+    for (const [key, value] of Object.entries(merged)) {
+      if (!SLIDE_STYLE.has(key) || key in attrs) continue;
+      if (key === 'width' || key === 'height') {
+        if (sized || !sizing || !(key in sizing)) continue;
+        attrs[key] = sizing[key];
+      } else attrs[key] = value;
     }
   }
 
@@ -2288,6 +2317,7 @@ export class ASTTransformer {
    */
   private static _tileNames(slide: SlideSpec): void {
     const tiles = new Map<string, string>();
+    const coded = new Map<string, string>();
     const ids = new Set<string>();
     const shown = new Set<string>();
     const collect = (items: SlideItem[]) => {
@@ -2297,9 +2327,12 @@ export class ASTTransformer {
           if (!('id' in item.attributes)) continue;
           const name = item.attributes.id;
           delete item.attributes.id;
-          if (item instanceof CodeSlideSpec) throw new MarkupError(`#${name}: only an include of a slide of the deck names its tile, as in [[include: #slide, #${name}]]; a child written in code is not referenced`, item.line);
-          if (!IDENTIFIER.test(name) || tiles.has(name)) throw new MarkupError(`Invalid or duplicate tile name ${JSON.stringify(name)} in ${slide.id}`, item.line);
-          tiles.set(name, item.target);
+          if (!IDENTIFIER.test(name) || tiles.has(name) || coded.has(name)) throw new MarkupError(`Invalid or duplicate tile name ${JSON.stringify(name)} in ${slide.id}`, item.line);
+          // A child written in code has no id: its tile is referenced by its name alone.
+          if (item instanceof CodeSlideSpec) {
+            item.tileName = name;
+            coded.set(name, item.className);
+          } else tiles.set(name, item.target);
         } else if (item instanceof ElementSpec) {
           ids.add(item.id);
           if (item instanceof GroupSpec) collect(item.items);
@@ -2307,6 +2340,10 @@ export class ASTTransformer {
       }
     };
     collect(slide.items);
+    for (const [name, className] of coded) {
+      if (ids.has(name)) throw new MarkupError(`#${name} names both an element and the tile of ${className} in ${slide.id}: give one of them another id`, slide.line);
+      if (shown.has(name)) throw new MarkupError(`#${name} names the tile of ${className} and the included slide #${name} in ${slide.id}: give the tile another name`, slide.line);
+    }
     if (!tiles.size) return;
     for (const [name, target] of tiles) {
       if (ids.has(name)) throw new MarkupError(`#${name} names both an element and the tile of #${target} in ${slide.id}: give one of them another id`, slide.line);
@@ -2699,14 +2736,14 @@ export class ASTTransformer {
 
   private static _checkPositioning(
     item: ElementSpec | IncludeSpec | CodeSlideSpec, elements: Map<string, ElementSpec>, scopeOf: Map<string, string>, scope: string,
-    includes: Map<string, IncludeSpec> = new Map(), includeScope: Map<string, string> = new Map(),
+    includes: Map<string, IncludeSpec | CodeSlideSpec> = new Map(), includeScope: Map<string, string> = new Map(),
   ): void {
     const attrs = item.attributes;
     // A reference names an element of the slide or, when no element has that id, a slide it
     // includes, in the group the include stands in.
-    const lookup = (id: string): ElementSpec | IncludeSpec | undefined => elements.get(id) ?? includes.get(id);
-    const scopeOfTarget = (target: ElementSpec | IncludeSpec) => (target instanceof IncludeSpec ? includeScope.get(target.target) ?? '' : scopeOf.get(target.id));
-    const decoration = (target: ElementSpec | IncludeSpec) => target instanceof ElementSpec && (CONNECTIONS.has(target.kind) || ATTACHMENTS.has(target.kind));
+    const lookup = (id: string): ElementSpec | IncludeSpec | CodeSlideSpec | undefined => elements.get(id) ?? includes.get(id);
+    const scopeOfTarget = (target: ElementSpec | IncludeSpec | CodeSlideSpec) => (target instanceof IncludeSpec ? includeScope.get(target.target) ?? '' : target instanceof CodeSlideSpec ? includeScope.get(target.tileName ?? '') ?? '' : scopeOf.get(target.id));
+    const decoration = (target: ElementSpec | IncludeSpec | CodeSlideSpec) => target instanceof ElementSpec && (CONNECTIONS.has(target.kind) || ATTACHMENTS.has(target.kind));
     const keys = Object.keys(attrs);
     // The edges, corners and center of the slide, or in a group those of the group's frame: its
     // width, and its height, which a group gives for its bottom, its sides and its center.

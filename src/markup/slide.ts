@@ -4,7 +4,7 @@
  */
 import { Group, MoveAlongPath, Rectangle, ReplacementTransform, type Animation, type Mobject } from 'manim-web';
 import { sketchSeed, type OutlineMobject } from '../sketch';
-import { ENTER_STYLES as BUILT_IN_ENTER, EXIT_STYLES as BUILT_IN_EXIT, MemberFade, PropertyAnimation, RATE_FUNCTIONS, Tremble, enterAnimation, exitAnimation, hideMember, makeEffect, type PropertyTargets } from '../animations';
+import { ENTER_STYLES as BUILT_IN_ENTER, EXIT_STYLES as BUILT_IN_EXIT, MemberFade, MemberMorph, PropertyAnimation, RATE_FUNCTIONS, Tremble, enterAnimation, exitAnimation, hideMember, makeEffect, type PropertyTargets } from '../animations';
 import { Slide, PlaceholderSlide, pageSequence, resolveSize, startingSlide, type SourceLocation, type TransitionMode } from '../slides';
 import type { ArtworkModule } from '../icons';
 import type { EffectModule } from '../animations';
@@ -754,13 +754,14 @@ export class MarkupSlide extends Slide {
       written = node;
     }
     // A reference names an element or, at the top level and when no element has that id, an include
-    // by the slide it shows; code-authored children are no references.
+    // by the slide it shows; a child written in code by the name of its tile, when it has one.
     const named = new Map<string, FlowNode>();
     for (const node of nodes) if (node.item instanceof ElementSpec) named.set(node.item.id, node);
     for (const node of nodes) {
-      if (!(node.item instanceof IncludeSpec) || named.has(node.item.target)) continue;
-      named.set(node.item.target, node);
-      scope.local.set(node.item.target, node.obj);
+      const key = node.item instanceof IncludeSpec ? node.item.target : node.item instanceof CodeSlideSpec ? node.item.tileName : null;
+      if (key === null || named.has(key)) continue;
+      named.set(key, node);
+      scope.local.set(key, node.obj);
     }
     // The elements inside this scope's groups, at any depth, may be referenced too: such a
     // reference waits for the group that holds them, placed with its members, which then stand
@@ -1438,7 +1439,19 @@ export class MarkupSlide extends Slide {
     // Made where it stands (its members reference outside it), its frame starts at its origin on the canvas.
     const [x0, y0] = pin ? [pin.origin[0], pin.origin[1]] : [0, 0];
     await this._layout(spec.items, { left: x0, top: y0, width, local, frameSize: [width, height], frame: { x: x0, y: y0 }, outer: pin?.outer }, viewportOf);
-    const members = [...new Set(local.values())].filter((obj) => !isEdge(obj));
+    // Its members draw in source order, as a slide's do: an enclosure or a connection written before
+    // an element draws under it, though it is laid out after the elements (a filled box around code
+    // written before the code covered it). What a layout container holds takes its place in it.
+    const written: string[] = [];
+    const walk = (items: SlideItem[]): void => {
+      for (const item of items) {
+        if (item instanceof LayoutSpec) walk(item.members);
+        else if (item instanceof ElementSpec) written.push(item.id);
+      }
+    };
+    walk(spec.items);
+    const inSourceOrder = written.map((id) => local.get(id)).filter((obj): obj is Mobject => obj !== undefined);
+    const members = [...new Set([...inSourceOrder, ...local.values()])].filter((obj) => !isEdge(obj));
     const group = new Group(...members) as OriginMobject & PartsMobject;
     // Scaled about its origin, the start of its flow.
     if (scale !== 1) scaleAbout(group, scale, [0, 0, 0]);
@@ -1530,11 +1543,16 @@ export class MarkupSlide extends Slide {
     }
     if (change.action === 'transform') {
       const target = this.elements.get(change.to as string) as Mobject;
-      if (!change.copy) return new ReplacementTransform(obj, target, options);
+      // A member of a group stays in its group: shown and hidden there, never swapped out of it.
+      const members = { source: !change.copy && this._members.has(change.target), target: this._members.has(change.to as string) };
+      if (members.source) this._shown.set(change.target, false);
+      if (members.target) this._shown.set(change.to as string, true);
+      const grouped = members.source || members.target;
+      if (!change.copy) return grouped ? new MemberMorph(obj, target, members, options) : new ReplacementTransform(obj, target, options);
       // A copy of the element, as it is now, moves into the target; the element stays where it is.
       const copy = obj.copy();
       TRANSFORM_COPIES.add(copy);
-      return new ReplacementTransform(copy, target, options);
+      return grouped ? new MemberMorph(copy, target, members, options) : new ReplacementTransform(copy, target, options);
     }
     const path = this.elements.get(change.path as string) as OutlineMobject;
     // Sketchy shapes move along the exact geometry they approximate.

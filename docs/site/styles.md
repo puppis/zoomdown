@@ -37,6 +37,10 @@ whole deck.
 the **class** `footnote`. An element can have several classes, `{.footnote .remark}`: when two of
 them set the same attribute, the last one wins. A class that no style defines is an error.
 
+A slide can have classes too, `::: slide {#proof .tall}`. It takes from them what a slide has in
+common with others: its size, where its flow starts (`flow-top`, `flow-left`), its transition,
+`preview` and `debug`. A style named `slide` gives these to every slide, and a class wins over it.
+
 ## Style every heading or every paragraph
 
 A style named after a kind of element applies to every element of that kind, with no class to

@@ -283,6 +283,8 @@ export class IncludeSpec {
 export class CodeSlideSpec {
   /** Whether the deck's `slide` style draws it for its design, unless its class or its directive says otherwise. */
   debug = false;
+  /** The name of its tile, `[[include: ClassName, #tile]]`, by which the slide's elements are placed against it; null without one. */
+  tileName: string | null = null;
 
   constructor(readonly className: string, readonly attributes: Attributes = {}, readonly line = 1) {}
 }
@@ -543,12 +545,14 @@ export const GROUP_ATTRS = new Set([
 const LAYOUT_PLACEMENT = ['id', 'x', 'y', 'width', 'anchor', 'dx', 'dy', 'at', 'class', 'buff', ...POSITION_REFERENCES];
 /** How a graph or a timeline is placed: by its origin, at a point, against elements or in the flow. */
 export const FRAME_PLACEMENT = ['id', 'x', 'y', 'anchor', 'dx', 'dy', 'at', 'buff', ...POSITION_REFERENCES];
+/** What a group, or a layout container, passes down to the members that take it and do not set their own. */
+export const INHERITED_ATTRS = ['font_size', 'font', 'color', 'line_height'] as const;
 export const LAYOUT_ATTRS: Record<string, Set<string>> = {
-  grid: new Set([...LAYOUT_PLACEMENT, 'columns', 'column_width', 'gap', 'column_gap', 'row_gap', 'align', 'justify']),
-  stack: new Set([...LAYOUT_PLACEMENT, 'direction', 'gap', 'align', 'wrap']),
-  columns: new Set([...LAYOUT_PLACEMENT, 'gap', 'align']),
-  column: new Set(['id', 'class', 'width']),
-  multicol: new Set([...LAYOUT_PLACEMENT, 'columns', 'gap', 'height', 'balance']),
+  grid: new Set([...LAYOUT_PLACEMENT, ...INHERITED_ATTRS, 'columns', 'column_width', 'gap', 'column_gap', 'row_gap', 'align', 'justify']),
+  stack: new Set([...LAYOUT_PLACEMENT, ...INHERITED_ATTRS, 'direction', 'gap', 'align', 'wrap']),
+  columns: new Set([...LAYOUT_PLACEMENT, ...INHERITED_ATTRS, 'gap', 'align']),
+  column: new Set(['id', 'class', 'width', ...INHERITED_ATTRS]),
+  multicol: new Set([...LAYOUT_PLACEMENT, ...INHERITED_ATTRS, 'columns', 'gap', 'height', 'balance']),
   // What a graph or a timeline keeps once its lines are made: its position, and a graph's unit.
   graph: new Set([...FRAME_PLACEMENT, 'scale']),
   timeline: new Set(FRAME_PLACEMENT),
@@ -556,8 +560,6 @@ export const LAYOUT_ATTRS: Record<string, Set<string>> = {
 /** What a container places for its members: they take none of it themselves. */
 export const PLACED_BY_LAYOUT = new Set(['x', 'y', 'at', 'anchor', ...POSITION_REFERENCES]);
 
-/** What a group passes down to the members that take it and do not set their own. */
-export const INHERITED_ATTRS = ['font_size', 'font', 'color', 'line_height'] as const;
 /** Anchor points: bounding-box center, edges and corners, plus the first baseline for text-like elements. */
 export const ANCHORS = new Set([
   'center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'left-baseline', 'baseline', 'right-baseline',

@@ -128,7 +128,7 @@ group count on from the group's step, and what comes after the group goes on fro
 
 ## The same text settings for every element of a group
 
-`font-size`, `font` and `color` on a group pass to every element in it that does not set its own. A list in a smaller size needs no attribute on each item:
+`font-size`, `font` and `color` on a group pass to every element in it that does not set its own. A layout container, such as a `::: stack` or a `::: grid`, passes them on in the same way. A list in a smaller size needs no attribute on each item:
 
 ```markdown
 ::: group {font-size=22 color=BLUE}

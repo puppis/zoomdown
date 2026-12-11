@@ -6,7 +6,7 @@
  */
 import {
   Animation, ApplyWave, Circumscribe, Create, DrawBorderThenFill, Flash, FocusOn, GrowFromCenter, Indicate,
-  ShrinkToCenter, Uncreate, VMobject, Wiggle, Write, type Mobject,
+  ShrinkToCenter, Transform, Uncreate, VMobject, Wiggle, Write, type Mobject,
   easeInOutSine, easeInSine, easeOutSine, linear, rushFrom, rushInto, smooth, thereAndBack,
 } from 'manim-web';
 import { FIXED_COLORS } from './bridges';
@@ -406,6 +406,40 @@ export class MemberFade extends Animation {
     if (this._inner) this._inner.finish();
     this._set(this.entering ? 1 : 0);
     super.finish();
+  }
+}
+
+/**
+ * A transform that leaves the groups it touches whole: a member of a group stays in its group, which
+ * stays one object of the slide. The source morphs into the target as the target looks when shown
+ * (a member waiting for its step is at opacity 0), then hides as a member does, at opacity 0, and
+ * the target shows at its own opacities. A source that is not a member (an element of the slide, a
+ * copy) leaves the slide at the end, and a target that is not one joins it, as with a
+ * ReplacementTransform, which would take members out of their groups.
+ */
+export class MemberMorph extends Transform {
+  constructor(mobject: Mobject, target: Mobject, private readonly members: { source: boolean; target: boolean }, options: AnimationTiming = {}) {
+    super(mobject, target, timing(options));
+  }
+
+  override begin(): void {
+    const own = MEMBER_OPACITIES.get(this.target);
+    // The look to morph into: the target's own opacities, which it waits without.
+    if (own) for (const [part, opacity] of own) part.opacity = opacity;
+    super.begin();
+    if (own) for (const part of this.target.getFamily()) part.opacity = 0;
+  }
+
+  override finish(): void {
+    super.finish();
+    if (this.members.source) hideMember(this.mobject);
+    const own = MEMBER_OPACITIES.get(this.target);
+    if (this.members.target && own) for (const [part, opacity] of own) part.opacity = opacity;
+  }
+
+  override cleanUpFromScene(scene: Parameters<Transform['cleanUpFromScene']>[0]): void {
+    if (!this.members.source) scene.remove(this.mobject);
+    if (!this.members.target) scene.add(this.target);
   }
 }
 
