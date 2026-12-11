@@ -34,3 +34,5 @@ export function requestJump(entry: PreviewEntry, file: string, line: number): Pr
 export function documentPath(file: string | null | undefined, root: string): string | null;
 /** Serves the synchronization endpoints and registers the preview. */
 export function editorSync(options?: { editor?: string | null; roots?: string[]; deck?: string | null }): Plugin;
+/** The address Vite serves a file at: /@fs/ and the path with forward slashes (/@fs/D:/… on Windows). */
+export function fsAddress(path: string, separator?: string): string;

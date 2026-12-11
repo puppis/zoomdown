@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { ReloadWatch, ignoredByPreview } from '../bin/zoomdown.mjs';
+import { fsAddress } from '../bin/sync.mjs';
 
 let root = '';
 afterEach(() => {
@@ -40,7 +41,7 @@ describe('a preview reloads for what the deck loads (rule F)', () => {
     const { deck1 } = course();
     const watch = await new ReloadWatch({ deckPath: deck1 }).load();
     const image = join(root, 'course', 'deck1', 'assets', 'a b.png');
-    expect(watch.open(`/@fs${image.split('\\').join('/').replace(' ', '%20')}?import`)).toBe(image);
+    expect(watch.open(`${fsAddress(image).replace(' ', '%20')}?import`)).toBe(image);
     expect(watch.open('/src/dev.ts')).toBeNull();
     expect(watch.concerns(image)).toBe(true);
     expect(watch.concerns(join(root, 'course', 'deck1', 'artworks', 'new.svg'))).toBe(true);
@@ -55,7 +56,7 @@ describe('a preview reloads for what the deck loads (rule F)', () => {
     const watch = await new ReloadWatch({ deckPath: deck1 }).load();
     const image = join(root, 'course', 'deck1', 'assets', 'a.png');
     const reading = watch.reset();
-    watch.open(`/@fs${image}`);
+    watch.open(fsAddress(image));
     await reading;
     expect(watch.concerns(image)).toBe(true);
   });

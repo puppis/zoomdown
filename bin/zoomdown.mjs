@@ -20,7 +20,7 @@ import { exec } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { allowedHosts, lanAddresses, padRelay } from './relay.mjs';
 import { localActions } from './guard.mjs';
-import { EDITOR_PRESETS, editorSync, previewsFor, requestJump } from './sync.mjs';
+import { EDITOR_PRESETS, editorSync, fsAddress, previewsFor, requestJump } from './sync.mjs';
 import { FOLDER as RECORDINGS, isRecordingFile, recordingStore, writeIndex } from './recordings.mjs';
 import { boardStore, isBoardFile } from './whiteboard.mjs';
 import { renderStore } from './render.mjs';
@@ -430,7 +430,8 @@ export async function startPreview(options) {
   await server.listen();
   const address = server.httpServer?.address();
   const port = address && typeof address === 'object' ? address.port : options.port ?? 8000;
-  const deckParam = `/@fs${deckPath.split(sep).join('/')}`;
+  // /@fs/D:/… on Windows: the path begins with its drive, not with a slash.
+  const deckParam = fsAddress(deckPath);
   const query = new URLSearchParams({ deck: deckParam });
   if (options.scene) query.set('scene', options.scene);
   // An exported page is shown as it is, its own player and files; a deck opens in this checkout's player.

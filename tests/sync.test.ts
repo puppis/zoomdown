@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { resolve, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { clipForLine, documentPath, sourceOfClip } from '../src/player/sync';
-import { documentPath as serverDocumentPath, editorCommand, previewsFor, splitCommand } from '../bin/sync.mjs';
+import { documentPath as serverDocumentPath, editorCommand, fsAddress, previewsFor, splitCommand } from '../bin/sync.mjs';
 import { MarkupParser, ASTTransformer } from '../src/markup/parser';
 import type { NavigationData } from '../src/runtime';
 
@@ -128,7 +128,8 @@ describe('step lines', () => {
 import { isBareImport, isInside, resolveFromPackage } from '../bin/resolve.mjs';
 
 describe('resolving a deck\'s imports from the package', () => {
-  const root = '/checkout/ZoomDown';
+  // The package's folder as this system writes it (D:\checkout\ZoomDown on Windows).
+  const root = resolve('/checkout/ZoomDown');
   const plugin = resolveFromPackage(root);
   const resolveId = plugin.resolveId as (this: { resolve: (...args: unknown[]) => Promise<unknown> }, source: string, importer: string | undefined, options: object) => Promise<unknown>;
 
@@ -136,8 +137,10 @@ describe('resolving a deck\'s imports from the package', () => {
     expect(isBareImport('manim-web')).toBe(true);
     expect(isBareImport('@scope/pkg/sub')).toBe(true);
     for (const path of ['./a', '../a', '/abs/a', 'C:/a', 'C:\\a', 'file:///a', 'virtual:x', '\0id']) expect(isBareImport(path)).toBe(false);
-    expect(isInside('/checkout/ZoomDown/src/x.ts', root)).toBe(true);
-    expect(isInside('/checkout/ZoomDown-other/x.ts', root)).toBe(false);
+    expect(isInside(join(root, 'src', 'x.ts'), root)).toBe(true);
+    expect(isInside(`${root}-other${sep}x.ts`, root)).toBe(false);
+    // Vite writes Windows paths with forward slashes, the package's folder may have backslashes.
+    expect(isInside(join(root, 'src', 'x.ts').split(sep).join('/'), root)).toBe(true);
   });
 
   it('answers zoomdown with the source entry and bare imports from elsewhere as if from the package', async () => {
@@ -164,5 +167,15 @@ describe('host names the server answers to', () => {
     expect(names[0]).toBe('.local');
     if (hostname() && !/^localhost$/i.test(hostname())) expect(names).toContain(hostname());
     expect(names.every((name: string) => typeof name === 'string' && name.length > 0)).toBe(true);
+  });
+});
+
+describe('the address of a file served by its path', () => {
+  it('is /@fs/ and the path with forward slashes, the drive first on Windows', () => {
+    expect(fsAddress('/home/me/talk/slides.zd', '/')).toBe('/@fs/home/me/talk/slides.zd');
+    expect(fsAddress('D:\\a\\Ma présentation\\slides.zd', '\\')).toBe('/@fs/D:/a/Ma présentation/slides.zd');
+    // The server reads it back as the same file.
+    const file = resolve('/talks', 'slides.zd');
+    expect(serverDocumentPath(`http://127.0.0.1:8765${encodeURI(fsAddress(file))}`, '/')).toBe(file.split(sep).join('/'));
   });
 });

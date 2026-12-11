@@ -26,6 +26,14 @@ export function slashes(path) {
   return path.split(sep).join('/');
 }
 
+/**
+ * The address Vite serves a file at, by its path: /@fs/ and the path with forward slashes, which
+ * on Windows begins with the drive (/@fs/D:/talks/slides.zd), elsewhere with a slash it drops.
+ */
+export function fsAddress(path, separator = sep) {
+  return `/@fs/${path.split(separator).join('/').replace(/^\/+/, '')}`;
+}
+
 // ---------------------------------------------------------------------------
 // Editor commands
 // ---------------------------------------------------------------------------
@@ -235,7 +243,14 @@ function reply(response, status, payload) {
 /** The file-system path of a document the player names: a URL under this server, or a path. */
 export function documentPath(file, root) {
   if (typeof file !== 'string' || !file) return null;
-  if (file.startsWith('file:')) return slashes(fileURLToPath(file));
+  if (file.startsWith('file:')) {
+    // A file URL that is no path on this system (file:///etc/hosts on Windows) names nothing here.
+    try {
+      return slashes(fileURLToPath(file));
+    } catch {
+      return null;
+    }
+  }
   if (!/^https?:/i.test(file)) return slashes(resolve(file));
   let pathname;
   try {
@@ -243,7 +258,7 @@ export function documentPath(file, root) {
   } catch {
     return null;
   }
-  const path = pathname.startsWith('/@fs/') ? pathname.slice(4) : `${slashes(root).replace(/\/$/, '')}${pathname}`;
+  const path = pathname.startsWith('/@fs/') ? pathname.slice(4) : `${slashes(resolve(root)).replace(/\/$/, '')}${pathname}`;
   return path.replace(/^\/([A-Za-z]:)/, '$1');
 }
 

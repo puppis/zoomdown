@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
+
+/** A path relative to `folder`, with forward slashes on every system. */
+const within = (folder: string, file: string): string => relative(folder, file).split(sep).join('/');
 import { collectAssets, pageReferences } from '../bin/zoomdown.mjs';
 
 const roots: string[] = [];
@@ -38,18 +41,18 @@ const LIBRARY = ['../../dist/renderer.js?v=1', '../dist/renderer.js?v=1'];
 describe('the files an export takes from a deck folder', () => {
   it('follows links to folders, walks each folder once and leaves dangling links and dist folders behind', async () => {
     const { deck } = course();
-    const files = (await collectAssets(deck)).map((file: string) => relative(deck, file)).sort();
+    const files = (await collectAssets(deck)).map((file: string) => within(deck, file)).sort();
     expect(files).toEqual(['animations/echo/events.yaml', 'animations/echo/index.html', 'animations/echo/style.css', 'slides.zd']);
   });
 
   it('finds the files a page loads, also the paths its scripts try, inside the deck only', async () => {
     const { deck } = course();
     const page = join(deck, 'animations', 'echo', 'index.html');
-    const files = (await pageReferences(page, deck)).map((file: string) => relative(deck, file)).sort();
+    const files = (await pageReferences(page, deck)).map((file: string) => within(deck, file)).sort();
     // ../../dist/renderer.js would be slides/dist: it does not exist, so only the other place counts.
     expect(files).toEqual(['animations/dist/renderer.js', 'animations/echo/style.css']);
     // Seen from a root that does not contain the library, nothing outside it is taken.
-    const narrow = (await pageReferences(page, join(deck, 'animations', 'echo'))).map((file: string) => relative(deck, file));
+    const narrow = (await pageReferences(page, join(deck, 'animations', 'echo'))).map((file: string) => within(deck, file));
     expect(narrow).toEqual(['animations/echo/style.css']);
   });
 });

@@ -391,6 +391,10 @@ export async function loadMarkupDeck(options: MarkupDeckOptions): Promise<Resolv
     if (url === undefined) throw new Error('loadMarkupDeck requires source or url');
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Cannot load ${options.url} (${response.status})`);
+    // A server that finds no file may answer with its own page (Vite does): say so, rather than read the page as a deck.
+    if (/text\/html/i.test(response.headers.get('content-type') ?? '') && !/\.html?$/i.test(new URL(url).pathname)) {
+      throw new Error(`Cannot load ${options.url}: the server answered with a web page, not the deck, so the address is wrong`);
+    }
     text = await response.text();
   }
   const where = url ?? options.basePath ?? here ?? 'the deck';

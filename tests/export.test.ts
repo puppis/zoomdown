@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { Writable } from 'node:stream';
 import { deckFileFor, exportName, exportStore, exportWriting, placeTarget } from '../bin/export.mjs';
 import { readDirectory, readEntry } from '../bin/bundle.mjs';
@@ -186,7 +186,7 @@ describe('the export of a deck as a web page, from the player', () => {
     expect(defaultWebExportName(null, 'A title')).toBe('A-title');
     // A PDF's export is named after the PDF, wherever it lies.
     expect(defaultWebExportName({ url: 'http://127.0.0.1:8000/@fs/Users/me/Downloads/Lecture%203.PDF' }, 'Title')).toBe('Lecture-3');
-    expect(deckFileFor('http://localhost:5178/examples/tour/slides.zd', ['/repo/examples'], '/repo')).toBe(join('/repo/examples/tour/slides.zd'));
+    expect(deckFileFor('http://localhost:5178/examples/tour/slides.zd', ['/repo/examples'], '/repo')).toBe(resolve('/repo/examples/tour/slides.zd'));
     expect(deckFileFor('http://localhost:5178/src/index.ts', ['/repo/examples'], '/repo')).toBeNull();
     const dir = mkdtempSync(join(tmpdir(), 'zoomdown-place-'));
     dirs.push(dir);
