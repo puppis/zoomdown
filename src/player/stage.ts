@@ -28,6 +28,15 @@ export interface StageOptions {
 }
 
 /** The WebGL stage the player draws on: the renderer, the camera's viewport and the display layers. */
+/** What to tell the viewer when the stage cannot be made: for WebGL refused, why and what to do. */
+export function drawingError(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (!/webgl/i.test(message)) return message;
+  return `This browser cannot draw the deck: it does not let ZoomDown use WebGL (${message.replace(/\.$/, '')}). `
+    + 'Turn on graphics acceleration in the browser\'s settings (in Chrome and Chromium: Settings, System, "Use graphics acceleration when available") and restart it; '
+    + 'the page chrome://gpu says whether WebGL is on. Another browser, or the ZoomDown app, may draw it where this one does not.';
+}
+
 export class Stage {
   readonly scene: Scene;
   readonly container: HTMLElement;

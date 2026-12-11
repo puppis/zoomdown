@@ -13,6 +13,24 @@ export type SideLane = 'screen' | 'system';
 
 export type RecorderState = 'idle' | 'recording' | 'paused' | 'stopping';
 
+/**
+ * How long the recorder waits for the browser (a media recorder starting or stopping) or for the
+ * sink (the server writing the bundle) before it goes on without them: a talk must end and be
+ * handed over whatever a device or the server does, never wait for ever.
+ */
+export const PATIENCE_MS = 5000;
+
+/** `promise`, or `fallback` when it fails or takes longer than `ms`. */
+function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      () => { clearTimeout(timer); resolve(fallback); },
+    );
+  });
+}
+
 /** The media type MediaRecorder accepts here, preferring WebM with Opus; null when it supports none of them. */
 export function recordingMimeType(video: boolean): string | null {
   if (typeof MediaRecorder === 'undefined') return null;
@@ -286,22 +304,28 @@ export class Recorder {
     // Numbered as it begins, before the sink names it.
     const index = this._nextIndex++;
     const capture: Capture = { recorder, chunks: [], type, video, source, lane, start, index };
-    // The sink's file is begun before the first chunk can arrive; a sink that fails is left to itself.
+    // The sink's file is begun before the first chunk can arrive; a sink that fails, or does not answer, is left to itself.
     const sink = this.options.sink;
-    if (sink) await Promise.resolve(sink.begin({ type, video, source, start, lane, index })).catch(() => undefined);
+    if (sink) await within(Promise.resolve(sink.begin({ type, video, source, start, lane, index })), 2 * PATIENCE_MS, undefined);
     recorder.addEventListener('dataavailable', (event) => {
       if (!event.data.size) return;
       capture.chunks.push(event.data);
       if (sink) void Promise.resolve(sink.write(event.data, lane)).catch(() => undefined);
     });
     try {
+      // A recorder that runs without saying so (no start event) is taken as started; one that never runs is an error.
       await new Promise<void>((resolve, reject) => {
-        recorder.addEventListener('start', () => resolve(), { once: true });
-        recorder.addEventListener('error', () => reject(new Error('The recording could not start')), { once: true });
+        const failed = () => reject(new Error('The recording could not start'));
+        const timer = setTimeout(() => (recorder.state === 'recording' ? resolve() : failed()), PATIENCE_MS);
+        recorder.addEventListener('start', () => { clearTimeout(timer); resolve(); }, { once: true });
+        recorder.addEventListener('error', () => { clearTimeout(timer); failed(); }, { once: true });
         recorder.start(1000);
       });
     } catch (error) {
-      if (sink) await Promise.resolve(sink.end(lane)).catch(() => undefined);
+      if (recorder.state !== 'inactive') {
+        try { recorder.stop(); } catch { /* it never ran */ }
+      }
+      if (sink) await within(Promise.resolve(sink.end(lane)), 2 * PATIENCE_MS, undefined);
       throw error;
     }
     if (this.state === 'paused') recorder.pause();
@@ -326,7 +350,7 @@ export class Recorder {
           clearTimeout(guard);
           resolve();
         };
-        const guard = setTimeout(done, 5000);
+        const guard = setTimeout(done, PATIENCE_MS);
         recorder.addEventListener('stop', done, { once: true });
         recorder.addEventListener('error', done, { once: true });
         try {
@@ -342,7 +366,7 @@ export class Recorder {
     }
     // The last chunk came with the stop event, so the sink's file can close after it.
     const sink = this.options.sink;
-    if (sink) await Promise.resolve(sink.end(capture.lane)).catch(() => undefined);
+    if (sink) await within(Promise.resolve(sink.end(capture.lane)), 2 * PATIENCE_MS, undefined);
     return end;
   }
 }

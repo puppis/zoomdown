@@ -580,8 +580,9 @@ with the choices of the settings):
 
 By default a talk is rendered automatically when its recording stops, where ffmpeg is found: the
 desktop app starts at once, in the background, while a browser, which may not open a tab without a
-click, offers a button. The setting "Make a video when recording stops", under **Recording**, turns
-this off. The list of talks shows the progress and then plays the video (**Rendered video**). A
+click, offers a button. Where ffmpeg is not found, the deck says so and offers to make the video
+in the page instead, as described in [Making the video in the page](#making-the-video-in-the-page).
+The setting "Make a video when recording stops", under **Recording**, turns this off. The list of talks shows the progress and then plays the video (**Rendered video**). A
 render interrupted by quitting the desktop app is taken up again when the deck is opened next;
 stopping the computer right after a talk is therefore safe at any time, since the bundle itself is
 complete the moment the recording stops.

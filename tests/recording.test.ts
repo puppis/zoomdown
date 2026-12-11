@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { appendPart, eventsBetween, formatTime, inCameraLane, repairFileNames, inkUpTo, isTimeline, mediaAt, recordingName, screenAt, screenIntervals, stateAt, stopIndex, stopRef, structureHash, systemAt, timeOfStop, type Timeline, type TimelineEvent, type TimelineMedia } from '../src/player/timeline';
-import { Recorder, initialEvents } from '../src/player/recorder';
+import { PATIENCE_MS, Recorder, initialEvents } from '../src/player/recorder';
 import { Playback } from '../src/player/playback';
 import type { Player } from '../src/player/player';
 import { sanitizeRecording, DEFAULT_RECORDING } from '../src/player/settings';
@@ -281,6 +281,57 @@ describe('the files of a recording', () => {
       // They ended in another order: each keeps the number it began with, which names it where it is written and in the timeline.
       expect(result.media.map((media) => [media.lane ?? 'camera', media.index])).toEqual([['camera', 0], ['screen', 2], ['camera', 3], ['system', 1]]);
     } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('a talk that the browser or the server leaves hanging', () => {
+  it('still ends, and hands over every file, when a recorder never says it started and the server never answers', async () => {
+    class FakeStream {
+      constructor(private readonly tracks: Array<{ kind: string; id: string }> = []) {}
+      getTracks() { return this.tracks; }
+      getAudioTracks() { return this.tracks.filter((track) => track.kind === 'audio'); }
+      getVideoTracks() { return this.tracks.filter((track) => track.kind === 'video'); }
+    }
+    /** A recorder that runs without a start event, as some browsers do with a filmed screen. */
+    class SilentRecorder extends EventTarget {
+      static isTypeSupported() { return true; }
+      state = 'inactive';
+      start() { this.state = 'recording'; }
+      stop() {
+        this.dispatchEvent(Object.assign(new Event('dataavailable'), { data: new Blob(['x']) }));
+        this.state = 'inactive';
+        this.dispatchEvent(new Event('stop'));
+      }
+      pause() {}
+      resume() {}
+    }
+    vi.useFakeTimers();
+    vi.stubGlobal('MediaRecorder', SilentRecorder);
+    vi.stubGlobal('MediaStream', FakeStream);
+    try {
+      // The server answers the camera lane, and never anything about the screen's.
+      const never = new Promise<void>(() => undefined);
+      const recorder = new Recorder({
+        stream: new FakeStream([{ kind: 'audio', id: 'mic' }]) as unknown as MediaStream,
+        sink: { begin: (capture) => (capture.lane === 'screen' ? never : undefined), write: () => undefined, end: (lane) => (lane === 'screen' ? never : undefined) },
+      });
+      const started = recorder.start();
+      await vi.advanceTimersByTimeAsync(PATIENCE_MS);
+      await started;
+      expect(recorder.capturing).toBe(true);
+      const filming = recorder.startScreen(new FakeStream([{ kind: 'video', id: 'screen' }]) as unknown as MediaStream);
+      await vi.advanceTimersByTimeAsync(3 * PATIENCE_MS);
+      await filming;
+      expect(recorder.filming).toBe(true);
+      const stopped = recorder.stop();
+      await vi.advanceTimersByTimeAsync(3 * PATIENCE_MS);
+      const result = await stopped;
+      expect(result.media.map((media) => media.lane ?? 'camera')).toEqual(['camera', 'screen']);
+      expect(recorder.state).toBe('idle');
+    } finally {
+      vi.useRealTimers();
       vi.unstubAllGlobals();
     }
   });

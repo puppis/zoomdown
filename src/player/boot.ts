@@ -9,7 +9,7 @@ import { PlayerUI } from './ui';
 import { renderPixelRatio, type Feature } from './settings';
 import { loadMarkupDeck } from '../markup/deck';
 import type { SlideNamespace } from '../markup/slide';
-import { Stage } from './stage';
+import { drawingError, Stage } from './stage';
 import { SlidePictures } from './pictures';
 import { LinkLayer } from './links';
 import { IframeLayer } from './iframes';
@@ -118,13 +118,20 @@ export async function runDeck(definition: DeckDefinition | ResolvedDeck, options
   const signal = abort.signal;
   const started = performance.now();
   const rendering = ui.settings.rendering;
-  const stage = new Stage(ui.stageHost, {
-    background: deck.background,
-    viewportAspect: deck.viewport.width / deck.viewport.height,
-    antialias: rendering.antialias,
-    pixelRatio: renderPixelRatio(rendering),
-    fewerPixelsMoving: rendering.fewerPixelsMoving,
-  });
+  let stage: Stage;
+  try {
+    stage = new Stage(ui.stageHost, {
+      background: deck.background,
+      viewportAspect: deck.viewport.width / deck.viewport.height,
+      antialias: rendering.antialias,
+      pixelRatio: renderPixelRatio(rendering),
+      fewerPixelsMoving: rendering.fewerPixelsMoving,
+    });
+  } catch (error) {
+    // The stage draws with WebGL: a browser that refuses it gets told how to allow it, not a page that loads for ever.
+    ui.showError(drawingError(error));
+    throw error;
+  }
   await loadDefaultFonts();
   const presenter = new Presenter({
     config: deck.presenter,

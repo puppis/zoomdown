@@ -118,9 +118,18 @@ export function mediaSource(base: string, entry: RecordingEntry, part: TimelineM
   return remoteBundle(base, entry.file).then(async (bundle) => URL.createObjectURL(await bundle.read(part.file)));
 }
 
-async function call(method: string, base: string, name: string, query: Record<string, string>, body?: BodyInit, type?: string): Promise<Record<string, unknown>> {
+/** How long a step of a talk being written may take on the server before the talk is kept for a download instead. */
+const SESSION_TIMEOUT_MS = 60_000;
+
+async function call(method: string, base: string, name: string, query: Record<string, string>, body?: BodyInit, type?: string, timeout?: number): Promise<Record<string, unknown>> {
   const params = new URLSearchParams({ deck: base, name, ...query });
-  const response = await fetch(`${ENDPOINT}?${params}`, { method, body, headers: type ? { 'Content-Type': type } : {} });
+  let response: Response;
+  try {
+    response = await fetch(`${ENDPOINT}?${params}`, { method, body, headers: type ? { 'Content-Type': type } : {}, ...(timeout ? { signal: AbortSignal.timeout(timeout) } : {}) });
+  } catch (error) {
+    if ((error as DOMException).name === 'TimeoutError') throw new Error(`The server did not answer in ${Math.round((timeout ?? 0) / 1000)} s`);
+    throw error;
+  }
   const result = (await response.json().catch(() => ({ ok: false }))) as { ok?: boolean; error?: string } & Record<string, unknown>;
   if (!response.ok || !result.ok) throw new Error(result.error ?? `The server answered ${response.status}`);
   return result;
@@ -160,39 +169,39 @@ export class RecordingSession {
 
   /** Create the bundle, or cut a saved talk's bundle back to its media to continue it; resolves with the media files it holds already. */
   open(): Promise<number> {
-    return this._run(async () => Number((await call('POST', this.base, this.name, { op: 'open' })).parts) || 0);
+    return this._run(async () => Number((await call('POST', this.base, this.name, { op: 'open' }, undefined, undefined, SESSION_TIMEOUT_MS)).parts) || 0);
   }
 
   /** Begin media file number `part` (1 for the first) in a lane (the camera's, or the screen's beside it); resolves with its name in the bundle. */
   begin(part: number, type: string, lane: MediaLane = 'camera'): Promise<string> {
-    return this._run(async () => String((await call('POST', this.base, this.name, { op: 'begin', part: String(part), lane }, undefined, type)).file));
+    return this._run(async () => String((await call('POST', this.base, this.name, { op: 'begin', part: String(part), lane }, undefined, type, SESSION_TIMEOUT_MS)).file));
   }
 
   /** Append a chunk to the media file being written in a lane. */
   chunk(data: Blob, lane: MediaLane = 'camera'): Promise<void> {
     return this._run(async () => {
-      await call('POST', this.base, this.name, { op: 'chunk', lane }, data, data.type || 'application/octet-stream');
+      await call('POST', this.base, this.name, { op: 'chunk', lane }, data, data.type || 'application/octet-stream', SESSION_TIMEOUT_MS);
     });
   }
 
   /** End the media file being written in a lane; its size and checksum are written into its header. */
   end(lane: MediaLane = 'camera'): Promise<void> {
     return this._run(async () => {
-      await call('POST', this.base, this.name, { op: 'end', lane });
+      await call('POST', this.base, this.name, { op: 'end', lane }, undefined, undefined, SESSION_TIMEOUT_MS);
     });
   }
 
   /** Keep a draft of the timeline, so that a talk cut short by a crash is closed from it later. */
   draft(timeline: Timeline): Promise<void> {
     return this._run(async () => {
-      await call('POST', this.base, this.name, { op: 'draft' }, JSON.stringify(timeline), 'application/json');
+      await call('POST', this.base, this.name, { op: 'draft' }, JSON.stringify(timeline), 'application/json', SESSION_TIMEOUT_MS);
     });
   }
 
   /** Write the timeline and the directory: the bundle is complete. */
   finish(timeline: Timeline): Promise<void> {
     return this._run(async () => {
-      await call('POST', this.base, this.name, { op: 'finish' }, JSON.stringify(timeline), 'application/json');
+      await call('POST', this.base, this.name, { op: 'finish' }, JSON.stringify(timeline), 'application/json', SESSION_TIMEOUT_MS);
     });
   }
 }

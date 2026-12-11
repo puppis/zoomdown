@@ -2004,7 +2004,7 @@ export class PlayerUI {
    * in this page from the recorded tracks while the talk plays once, in real time, as the
    * server's render is offered elsewhere. It goes where the viewer chooses, or to the downloads.
    */
-  private _offerVideo(name: string): void {
+  private _offerVideo(name: string, note = ''): void {
     if (!this._features.has('export') || !exportMimeType()) return;
     for (const stale of this.root.querySelectorAll('.render-offer')) stale.remove();
     const offer = el('div', { class: 'render-offer', role: 'status' });
@@ -2029,7 +2029,8 @@ export class PlayerUI {
       })();
     });
     later.addEventListener('click', () => offer.remove());
-    offer.append(el('span', { text: `Make a video of ${name}? The talk plays once in this page while it is filmed, so it takes as long as the talk. Until this page closes, Export (X) can also make it later.` }), go, later);
+    const saved = this._recordings.some((entry) => entry.name === name && !this._memoryTalks.has(name));
+    offer.append(el('span', { text: `${note}Make a video of ${name}? The talk plays once in this page while it is filmed, so it takes as long as the talk. ${saved ? 'Export (X) can also make it later.' : 'Until this page closes, Export (X) can also make it later.'}` }), go, later);
     this.root.append(offer);
   }
 
@@ -2438,7 +2439,11 @@ export class PlayerUI {
     const base = this._deck.base;
     if (!base || !recordingStoreAvailable()) return;
     const status = await renderStatus(base).catch(() => null);
-    if (!status?.ffmpeg) return;
+    if (!status?.ffmpeg) {
+      // Without ffmpeg the video is still made, in this page, as the talk plays: say so rather than offer nothing.
+      this._offerVideo(talk, status ? 'ffmpeg is not installed on this computer, so no MP4 is made in the background (install it for that). ' : '');
+      return;
+    }
     this._render = status;
     if (status.desktop) {
       await this.startRender(talk, `${talk}.video`);
@@ -3495,7 +3500,7 @@ export class PlayerUI {
       setting('Ask for the screen when recording starts', this._screenAskToggle, 'Then other programs are filmed from the first time you switch to them, without pressing S.'),
       setting("Record the computer's sound", this._systemAudioToggle, 'The sound of other programs, with the shared screen. Chrome offers it for a whole screen or a tab, when its sound box is ticked.'),
       settingGroup('Videos of talks'),
-      setting('Make a video when recording stops', this._renderToggle, 'An MP4 file, made in the background where ffmpeg is installed: by the desktop app at once, in a browser after a click.'),
+      setting('Make a video when recording stops', this._renderToggle, 'An MP4 file, made in the background where ffmpeg is installed: by the desktop app at once, in a browser after a click. Without ffmpeg, the deck offers to film the talk as it plays again, which takes as long as the talk.'),
       setting('Size', this._renderSizeSelect),
       setting('Shape', this._renderAspectSelect),
     );

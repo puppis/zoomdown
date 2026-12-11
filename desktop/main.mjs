@@ -59,6 +59,9 @@ const localOnly = argv.includes('--local');
 const options = parseArgs(argv.filter((arg) => arg !== '--local'));
 options.host = options.host || !localOnly;
 const smokeShot = process.env.ZOOMDOWN_SMOKE || null;
+// On Linux the computer's sound comes with a screen share through PulseAudio (or PipeWire's
+// PulseAudio service), which Chromium does behind a feature switch.
+if (process.platform === 'linux') app.commandLine.appendSwitch('enable-features', 'PulseaudioLoopbackForScreenShare');
 
 let win = null;
 let preview = null;
@@ -313,10 +316,11 @@ function createWindow() {
       }
       app.quit();
     });
-    win.webContents.on('console-message', (event) => {
-      if (event.level === 'error' || event.level === 'warning') console.error(`[page] ${event.message}`);
-    });
   }
+  // The page's warnings and errors reach the terminal the app was started from, for a report.
+  win.webContents.on('console-message', (event) => {
+    if (event.level === 'error' || event.level === 'warning') console.error(`[page] ${event.message}`);
+  });
 }
 
 /** Ask for a deck, starting in `folder` (the last one used, by default); whether one was opened. */
