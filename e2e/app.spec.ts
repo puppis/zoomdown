@@ -17,7 +17,9 @@ const EXE = process.env.ZOOMDOWN_EXE ?? join(ROOT, 'release', 'win-unpacked', 'Z
 const RESULTS = join(ROOT, 'e2e-results');
 const BASE = join(process.env.RUNNER_TEMP ?? tmpdir(), 'ZoomDown tests é');
 const WINDOWS = process.platform === 'win32';
-const summary: Record<string, unknown> = {};
+// Playwright starts a new worker after a failed test: keep what the earlier tests found.
+const summaryFile = join(RESULTS, 'summary.json');
+const summary: Record<string, unknown> = existsSync(summaryFile) ? JSON.parse(readFileSync(summaryFile, 'utf8')) : {};
 
 const DECK = `::: slide {#one}
 # Première diapositive
@@ -48,7 +50,7 @@ function note(key: string, value: unknown): void {
   const name = test.info().title;
   const entry = (summary[name] ??= {}) as Record<string, unknown>;
   entry[key] = value;
-  writeFileSync(join(RESULTS, 'summary.json'), JSON.stringify(summary, null, 2));
+  writeFileSync(summaryFile, JSON.stringify(summary, null, 2));
 }
 
 /**
@@ -367,7 +369,8 @@ async function renderVideo(tag: string, env: Record<string, string>, extension: 
     const talk = zip.replace(/\.zip$/, '');
     await page.reload();
     await page.waitForFunction(() => /\d/.test(document.querySelector('.counter')?.textContent ?? ''), null, { timeout: 120_000 });
-    await page.locator('.talks-button').click();
+    // The Talks button sits in a menu: press it in the page.
+    await page.evaluate(() => (document.querySelector('.talks-button') as HTMLButtonElement).click());
     const button = page.locator('table.talks button', { hasText: /Render/ }).first();
     await button.waitFor({ timeout: 30_000 });
     note('renderButton', { text: await button.textContent(), title: await button.getAttribute('title') });
@@ -413,27 +416,56 @@ test('an export to one HTML file opens in Edge', async () => {
   note('files', listing(output));
   const html = listing(output).find((file) => file.endsWith('.html'));
   expect(html, 'an HTML file').toBeTruthy();
-  const browser = await chromium.launch({ channel: 'msedge' });
+  // First Edge as it comes; if it draws nothing for want of WebGL (a runner has no graphics card),
+  // again with Chromium's software WebGL, to tell the export apart from the runner.
+  for (const args of [[], ['--enable-unsafe-swiftshader']]) {
+    const tag = args.length ? 'export-edge-swiftshader' : 'export-edge';
+    const drawn = await openExport(join(output, html!), tag, args);
+    if (drawn) break;
+  }
+});
+
+/** Open an exported page in Edge, picture it, step once; returns whether it drew. */
+async function openExport(file: string, tag: string, args: string[]): Promise<boolean> {
+  const browser = await chromium.launch({ channel: 'msedge', args });
+  const messages: string[] = [];
   try {
     const page = await browser.newPage();
-    const messages: string[] = [];
     page.on('console', (message) => messages.push(`[${message.type()}] ${message.text()}`));
     page.on('pageerror', (error) => messages.push(`[error] ${error.message}`));
-    await page.goto(pathToFileURL(join(output, html!)).href);
+    await page.goto(pathToFileURL(file).href);
     await page.waitForFunction(() => /\d/.test(document.querySelector('.counter')?.textContent ?? '') || Boolean(document.querySelector('p.error:not([hidden])')), null, { timeout: 120_000 });
-    const picture = await pictureDeck(page, 'export-edge');
-    note('picture', picture);
+    const webgl = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const debug = gl?.getExtension('WEBGL_debug_renderer_info');
+      return gl ? { webgl2: true, renderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) } : { webgl2: false };
+    });
+    note(`${tag} webgl`, webgl);
+    note(`${tag} error`, await page.evaluate(() => {
+      const node = document.querySelector('p.error') as HTMLElement | null;
+      return node && !node.hidden ? node.textContent : null;
+    }));
+    // The first frame may come a moment after the counter: wait up to 15 s for a picture with something in it.
+    let picture = await pictureDeck(page, tag);
+    for (let i = 0; i < 15 && picture.colors <= 3; i++) {
+      await page.waitForTimeout(1000);
+      picture = await pictureDeck(page, tag);
+    }
+    note(`${tag} picture`, picture);
     const before = await counter(page);
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(1500);
-    note('counter', [before, await counter(page)]);
-    note('console', messages.slice(0, 40));
-    expect.soft(picture.colors, 'the exported deck is not blank').toBeGreaterThan(3);
+    note(`${tag} counter`, [before, await counter(page)]);
+    await pictureDeck(page, `${tag}-second-stop`);
     expect.soft(await counter(page), '→ moves in the export').not.toBe(before);
+    // Without WebGL the next attempt tells; with it, a blank deck is a failure of the export.
+    if (webgl.webgl2 || args.length) expect.soft(picture.colors, `the exported deck is not blank (${tag})`).toBeGreaterThan(3);
+    return picture.colors > 3;
   } finally {
+    writeFileSync(join(RESULTS, `${tag}-console.log`), messages.join('\n'));
     await browser.close();
   }
-});
+}
 
 /** A fake release, newer than any, served from this process; the first answer waits, so that the dialogs are stubbed first. */
 async function fakeRelease(): Promise<{ server: Server; feed: string; assets: Record<string, Buffer> }> {

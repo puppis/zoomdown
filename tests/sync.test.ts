@@ -43,7 +43,8 @@ describe('document paths', () => {
     expect(documentPath('/already/a/path.md', ROOT)).toBe('/already/a/path.md');
     expect(documentPath('', ROOT)).toBeNull();
     expect(serverDocumentPath(MAIN, ROOT)).toBe('/home/me/decks/talk/slides.zd');
-    expect(serverDocumentPath('http://localhost:5173/examples/tour/slides.zd', ROOT)).toBe('/home/me/ZoomDown/examples/tour/slides.zd');
+    // The server resolves its root first: D:/home/me/… on Windows.
+    expect(serverDocumentPath('http://localhost:5173/examples/tour/slides.zd', ROOT)).toBe(resolve(ROOT, 'examples/tour/slides.zd').split(sep).join('/'));
     expect(serverDocumentPath(null, ROOT)).toBeNull();
   });
 });
