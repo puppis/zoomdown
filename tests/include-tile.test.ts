@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Mobject } from 'manim-web';
-import { MarkupParser } from '../src/markup/parser';
+import { ASTTransformer, MarkupParser } from '../src/markup/parser';
 import { LINKED_OBJECTS } from '../src/links';
 import type { MarkupSlide } from '../src/markup/slide';
 import { built, element, installFakeCanvas, slide } from './helpers/slides';
@@ -24,6 +24,40 @@ describe('the tile of an include', () => {
     // The child's id still names it as well.
     const s = await slide('width=16 height=9', '[[include: #c, #tile, x=8 y=4.5 width=4]]\n\n[[rectangle: #r width=2 height=1 below-right-of=#c buff=0]]');
     expect(bounds(element(s, 'r')).left).toBeCloseTo(4, 6);
+  });
+
+  it('places by its name whatever refers to it, written before or after it, in a group or in a grid', async () => {
+    // Written before the include, beside it and aligned with it, and inside a group.
+    const s = await slide('width=16 height=9', [
+      '[Above]{#above above=#tile left-aligned=#tile buff=0.2}',
+      '[[include: #c, #tile, x=4 y=3 width=4]]',
+      '[Beside]{#beside right-of=#tile top-aligned=#tile buff=0.3}',
+      '::: group {#g x=1 y=7}',
+      '[[rectangle: #member width=1 height=1 below=#tile right-aligned=#tile buff=0]]',
+      ':::',
+    ].join('\n\n'));
+    // The tile spans x 4 to 8 and y 3 to 5.25 of the slide, (-4,1.5) to (0,-0.75) from its center.
+    const t = bounds(tile(s));
+    expect([t.left, t.right, t.top, t.bottom]).toEqual([expect.closeTo(-4, 6), expect.closeTo(0, 6), expect.closeTo(1.5, 6), expect.closeTo(-0.75, 6)]);
+    expect(bounds(element(s, 'above')).left).toBeCloseTo(t.left, 6);
+    expect(bounds(element(s, 'above')).bottom).toBeGreaterThan(t.top);
+    expect(bounds(element(s, 'beside')).left).toBeCloseTo(t.right + 0.3, 6);
+    expect(bounds(element(s, 'beside')).top).toBeCloseTo(t.top, 6);
+    expect(bounds(element(s, 'member')).right).toBeCloseTo(t.right, 6);
+    expect(bounds(element(s, 'member')).top).toBeCloseTo(t.bottom, 6);
+    // A tile of a grid, by its name.
+    const grid = await slide('width=16 height=9', '::: grid {#g columns=2 column-width=3 gap=0.5 x=2 y=1.5}\n[[include: #c, #first]]\n[[include: #d]]\n:::\n\n[Under the first]{#under below=#first left-aligned=#first buff=0.2}');
+    const first = [...grid.components.values()][0].viewport as unknown as Mobject;
+    expect(bounds(element(grid, 'under')).left).toBeCloseTo(bounds(first).left, 6);
+    expect(bounds(element(grid, 'under')).top).toBeLessThan(bounds(first).bottom);
+  });
+
+  it('is what an animation names by the tile name; an arrow ends on no tile, by either name', () => {
+    const document = new MarkupParser().parse('::: slide {#r}\n[[include: #c, #tile, x=0 y=0 width=4]]\n[[animate: #tile, step=1, x=3]]\n:::\n::: slide {#c}\nx\n:::');
+    expect(new ASTTransformer().plan(document.slides[0])[0].changes[0]).toMatchObject({ action: 'animate', target: 'c' });
+    for (const end of ['#tile', '#c']) {
+      expect(() => new MarkupParser().parse(`::: slide {#r}\n[A]{#a x=1 y=1}\n\n[[include: #c, #tile, x=8 y=4 width=4]]\n\n[[arrow: #a -> ${end}]]\n:::\n::: slide {#c}\nx\n:::`)).toThrow(/Unknown arrow endpoint/);
+    }
   });
 
   it('is named once, by a name no element or other include of the slide has', () => {

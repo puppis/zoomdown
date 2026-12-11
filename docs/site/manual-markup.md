@@ -239,8 +239,8 @@ and the relative references, plus:
 
 A tile is referenced by the id of the slide it shows. A second `#id`, written after the slide's as a
 box's own name is written after its targets (`[[include: #child, #tile, …]]`), names the tile too:
-`below=#tile`, `at=center:#tile.center`, an arrow's end and an `[[animate]]` then mean the same as
-with `#child`. The tile's name is unique among the slide's element ids and differs from the slides
+`below=#tile`, `at=center:#tile.center`, `left-aligned=#tile` and an `[[animate]]` then mean the same
+as with `#child`. The tile's name is unique among the slide's element ids and differs from the slides
 it includes; an include of a class written in code takes none, since nothing refers to it. The
 `include` style reaches every tile, so that `include: color=GRAY stroke-width=1` frames them all.
 

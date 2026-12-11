@@ -48,36 +48,28 @@ Two ways in: [open a PDF you already have](#slide=feat-pdf), or [write a deck as
 **That was the tour.** Next: [install ZoomDown and write your first deck ↗](https://puppis.github.io/zoomdown/getting-started.html) {#tour-end at=#tour-start.top-left anchor=top-left width=30.7 font-size=40 color=cue step=9}
 
 [**1** · Slides you already have]{#root-cap-feat-pdf x=4.15 y=8.3 anchor=baseline font-size=36 href=#slide=feat-pdf}
-[[include: #feat-pdf at=center:(4.15,10.72) width=7 step=1 skip-return preview=true]]
-[[rectangle: #root-hit-feat-pdf at=center:(4.15,10.72) width=7 height=3.9375 opacity=0 href=#slide=feat-pdf]]
+[[include: #feat-pdf at=center:(4.15,10.72) width=7 step=1 skip-return preview=true href=#slide=feat-pdf]]
 
 [**2** · Slides written as text]{#root-cap-feat-plain x=12.05 y=8.3 anchor=baseline font-size=36 href=#slide=feat-plain}
-[[include: #feat-plain at=center:(12.05,10.72) width=7 step=2 skip-return preview=true]]
-[[rectangle: #root-hit-feat-plain at=center:(12.05,10.72) width=7 height=3.9375 opacity=0 href=#slide=feat-plain]]
+[[include: #feat-plain at=center:(12.05,10.72) width=7 step=2 skip-return preview=true href=#slide=feat-plain]]
 
 [**3** · Slides inside slides]{#root-cap-feat-tree x=19.95 y=8.3 anchor=baseline font-size=36 href=#slide=feat-tree}
-[[include: #feat-tree at=center:(19.95,10.72) width=7 step=3 skip-return preview=true]]
-[[rectangle: #root-hit-feat-tree at=center:(19.95,10.72) width=7 height=3.9375 opacity=0 href=#slide=feat-tree]]
+[[include: #feat-tree at=center:(19.95,10.72) width=7 step=3 skip-return preview=true href=#slide=feat-tree]]
 
 [**4** · Point with a laser]{#root-cap-feat-spotlight x=27.85 y=8.3 anchor=baseline font-size=36 href=#slide=feat-spotlight}
-[[include: #feat-spotlight at=center:(27.85,10.72) width=7 step=4 skip-return preview=true]]
-[[rectangle: #root-hit-feat-spotlight at=center:(27.85,10.72) width=7 height=3.9375 opacity=0 href=#slide=feat-spotlight]]
+[[include: #feat-spotlight at=center:(27.85,10.72) width=7 step=4 skip-return preview=true href=#slide=feat-spotlight]]
 
 [**5** · Draw on the slides]{#root-cap-feat-pen x=4.15 y=13.35 anchor=baseline font-size=36 href=#slide=feat-pen}
-[[include: #feat-pen at=center:(4.15,15.77) width=7 step=5 skip-return preview=true]]
-[[rectangle: #root-hit-feat-pen at=center:(4.15,15.77) width=7 height=3.9375 opacity=0 href=#slide=feat-pen]]
+[[include: #feat-pen at=center:(4.15,15.77) width=7 step=5 skip-return preview=true href=#slide=feat-pen]]
 
 [**6** · Record the talk]{#root-cap-feat-recording x=12.05 y=13.35 anchor=baseline font-size=36 href=#slide=feat-recording}
-[[include: #feat-recording at=center:(12.05,15.77) width=7 step=6 skip-return preview=true]]
-[[rectangle: #root-hit-feat-recording at=center:(12.05,15.77) width=7 height=3.9375 opacity=0 href=#slide=feat-recording]]
+[[include: #feat-recording at=center:(12.05,15.77) width=7 step=6 skip-return preview=true href=#slide=feat-recording]]
 
 [**7** · Diagrams and animation]{#root-cap-feat-math x=19.95 y=13.35 anchor=baseline font-size=36 href=#slide=feat-math}
-[[include: #feat-math at=center:(19.95,15.77) width=7 step=7 skip-return preview=true]]
-[[rectangle: #root-hit-feat-math at=center:(19.95,15.77) width=7 height=3.9375 opacity=0 href=#slide=feat-math]]
+[[include: #feat-math at=center:(19.95,15.77) width=7 step=7 skip-return preview=true href=#slide=feat-math]]
 
 [**8** · Feature reference]{#root-cap-sections x=27.85 y=13.35 anchor=baseline font-size=36 href=#slide=sections}
-[[include: #sections at=center:(27.85,15.77) width=7 step=8 preview=true]]
-[[rectangle: #root-hit-sections at=center:(27.85,15.77) width=7 height=3.9375 opacity=0 href=#slide=sections]]
+[[include: #sections at=center:(27.85,15.77) width=7 step=8 preview=true href=#slide=sections]]
 
 [[next: step=8]]
 :::
@@ -90,28 +82,22 @@ Selected examples from the guide, in its order: each topic has one slide or more
 [Back to the overview]{#sections-up x=31.35 y=1.5 anchor=right-baseline font-size=34 color=BLUE_E href=#slide=tour}
 
 [**1** · Presenting]{#sections-cap-sec-presenting x=5.55 y=5.0 anchor=baseline font-size=40 href=#slide=sec-presenting}
-[[include: #sec-presenting at=center:(5.55,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sections-hit-sec-presenting at=center:(5.55,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=sec-presenting]]
+[[include: #sec-presenting at=center:(5.55,8.156) width=9.8 skip-return preview=true href=#slide=sec-presenting]]
 
 [**2** · Writing slides]{#sections-cap-sec-content x=16 y=5.0 anchor=baseline font-size=40 href=#slide=sec-content}
-[[include: #sec-content at=center:(16,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sections-hit-sec-content at=center:(16,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=sec-content]]
+[[include: #sec-content at=center:(16,8.156) width=9.8 skip-return preview=true href=#slide=sec-content]]
 
 [**3** · Placing elements]{#sections-cap-sec-layout x=26.45 y=5.0 anchor=baseline font-size=40 href=#slide=sec-layout}
-[[include: #sec-layout at=center:(26.45,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sections-hit-sec-layout at=center:(26.45,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=sec-layout]]
+[[include: #sec-layout at=center:(26.45,8.156) width=9.8 skip-return preview=true href=#slide=sec-layout]]
 
 [**4** · Diagrams]{#sections-cap-sec-diagrams x=5.55 y=11.55 anchor=baseline font-size=40 href=#slide=sec-diagrams}
-[[include: #sec-diagrams at=center:(5.55,14.706) width=9.8 skip-return preview=true]]
-[[rectangle: #sections-hit-sec-diagrams at=center:(5.55,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=sec-diagrams]]
+[[include: #sec-diagrams at=center:(5.55,14.706) width=9.8 skip-return preview=true href=#slide=sec-diagrams]]
 
 [**5** · Steps and animation]{#sections-cap-sec-motion x=16 y=11.55 anchor=baseline font-size=40 href=#slide=sec-motion}
-[[include: #sec-motion at=center:(16,14.706) width=9.8 skip-return preview=true]]
-[[rectangle: #sections-hit-sec-motion at=center:(16,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=sec-motion]]
+[[include: #sec-motion at=center:(16,14.706) width=9.8 skip-return preview=true href=#slide=sec-motion]]
 
 [**6** · Going further]{#sections-cap-sec-structure x=26.45 y=11.55 anchor=baseline font-size=40 href=#slide=sec-structure}
-[[include: #sec-structure at=center:(26.45,14.706) width=9.8 preview=true]]
-[[rectangle: #sections-hit-sec-structure at=center:(26.45,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=sec-structure]]
+[[include: #sec-structure at=center:(26.45,14.706) width=9.8 preview=true href=#slide=sec-structure]]
 :::
 
 ::: slide {#feat-pdf width=20}
@@ -138,9 +124,7 @@ zoomdown build lecture.pdf -o out
 
 [A PDF of three pages, inside this slide]{#feat-pdf-label x=9.2 y=3.05 anchor=left-baseline font-size=18 color=muted}
 
-[[rectangle: #feat-pdf-frame at=center:(14.3,6.125) width=10.2 height=5.74 color=GRAY stroke-width=1]]
-
-[[pdf: assets/slides.pdf #feat-paper at=center:(14.3,6.125) width=10.2 preview=true]]
+[[pdf: assets/slides.pdf #feat-paper at=center:(14.3,6.125) width=10.2 preview=true color=GRAY stroke-width=1]]
 
 Press →: the camera zooms into the PDF and turns its three pages, then zooms back out, and the tour goes on. {.next at=left-baseline:(0.65,10.4) width=18.7 font-size=19}
 :::
@@ -234,15 +218,11 @@ Red is a new pigment, not an old one.
 :::
 ```
 
-[[rectangle: #feat-tree-f1 at=center:(15.6,3.95) width=6.2 height=3.4875 color=BLUE_E stroke-width=2]]
-
-[[include: #feat-first at=center:(15.6,3.95) width=6.2 preview=true]]
+[[include: #feat-first at=center:(15.6,3.95) width=6.2 preview=true color=BLUE_E stroke-width=2]]
 
 [① #first]{#feat-tree-n1 at=right-baseline:(12.3,2.55) font-size=20 color=BLUE_E}
 
-[[rectangle: #feat-tree-f2 at=center:(15.6,7.75) width=6.2 height=3.4875 color=GREEN_E stroke-width=2]]
-
-[[include: #feat-second at=center:(15.6,7.75) width=6.2 preview=true]]
+[[include: #feat-second at=center:(15.6,7.75) width=6.2 preview=true color=GREEN_E stroke-width=2]]
 
 [② #second]{#feat-tree-n2 at=right-baseline:(12.3,6.35) font-size=20 color=GREEN_E}
 
@@ -258,9 +238,7 @@ The next → goes straight to its sibling, without zooming back out. {x=0.65 wid
 ::: slide {#feat-second}
 ## ② Second child {color=GREEN_E}
 
-[[rectangle: #feat-second-f at=center:(11,6) width=7 height=3.94 color=ORANGE stroke-width=3]]
-
-[[include: #feat-detail at=center:(11,6) width=7 preview=true]]
+[[include: #feat-detail at=center:(11,6) width=7 preview=true color=ORANGE stroke-width=3]]
 
 [③ #detail]{at=right-baseline:(7.3,4.3) font-size=26 color=ORANGE}
 
@@ -422,28 +400,22 @@ What a slide can hold. On each slide, the text that writes an example is on the 
 [Back to the overview]{#sec-content-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
 
 [Slides inside slides]{#sec-content-cap-tree x=5.55 y=5.0 anchor=baseline font-size=38 href=#slide=tree}
-[[include: #tree at=center:(5.55,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-content-hit-tree at=center:(5.55,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=tree]]
+[[include: #tree at=center:(5.55,8.156) width=9.8 skip-return preview=true href=#slide=tree]]
 
 [Text and lists]{#sec-content-cap-prose x=16.0 y=5.0 anchor=baseline font-size=38 href=#slide=prose}
-[[include: #prose at=center:(16.0,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-content-hit-prose at=center:(16.0,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=prose]]
+[[include: #prose at=center:(16.0,8.156) width=9.8 skip-return preview=true href=#slide=prose]]
 
 [Formulas]{#sec-content-cap-math x=26.45 y=5.0 anchor=baseline font-size=38 href=#slide=math}
-[[include: #math at=center:(26.45,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-content-hit-math at=center:(26.45,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=math]]
+[[include: #math at=center:(26.45,8.156) width=9.8 skip-return preview=true href=#slide=math]]
 
 [Pictures]{#sec-content-cap-images x=5.55 y=11.55 anchor=baseline font-size=38 href=#slide=images}
-[[include: #images at=center:(5.55,14.706) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-content-hit-images at=center:(5.55,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=images]]
+[[include: #images at=center:(5.55,14.706) width=9.8 skip-return preview=true href=#slide=images]]
 
 [Code listings]{#sec-content-cap-listings x=16.0 y=11.55 anchor=baseline font-size=38 href=#slide=listings}
-[[include: #listings at=center:(16.0,14.706) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-content-hit-listings at=center:(16.0,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=listings]]
+[[include: #listings at=center:(16.0,14.706) width=9.8 skip-return preview=true href=#slide=listings]]
 
 [Tables and charts]{#sec-content-cap-tables x=26.45 y=11.55 anchor=baseline font-size=38 href=#slide=tables}
-[[include: #tables at=center:(26.45,14.706) width=9.8 preview=true]]
-[[rectangle: #sec-content-hit-tables at=center:(26.45,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=tables]]
+[[include: #tables at=center:(26.45,14.706) width=9.8 preview=true href=#slide=tables]]
 :::
 
 ::: slide {#sec-presenting width=32}
@@ -456,16 +428,13 @@ The keys and tools of the player, a page to try a pen or a tablet, and recording
 [Back to the overview]{#sec-presenting-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
 
 [Move, point, draw: the keys]{#sec-presenting-cap-player x=5.55 y=8.2 anchor=baseline font-size=38 href=#slide=player}
-[[include: #player at=center:(5.55,11.356) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-presenting-hit-player at=center:(5.55,11.356) width=9.8 height=5.5125 opacity=0 href=#slide=player]]
+[[include: #player at=center:(5.55,11.356) width=9.8 skip-return preview=true href=#slide=player]]
 
 [Try a pen or a tablet]{#sec-presenting-cap-tablet x=16.0 y=8.2 anchor=baseline font-size=38 href=#slide=tablet}
-[[include: #tablet at=center:(16.0,11.356) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-presenting-hit-tablet at=center:(16.0,11.356) width=9.8 height=5.5125 opacity=0 href=#slide=tablet]]
+[[include: #tablet at=center:(16.0,11.356) width=9.8 skip-return preview=true href=#slide=tablet]]
 
 [Record and replay a talk]{#sec-presenting-cap-recording x=26.45 y=8.2 anchor=baseline font-size=38 href=#slide=recording}
-[[include: #recording at=center:(26.45,11.356) width=9.8 preview=true]]
-[[rectangle: #sec-presenting-hit-recording at=center:(26.45,11.356) width=9.8 height=5.5125 opacity=0 href=#slide=recording]]
+[[include: #recording at=center:(26.45,11.356) width=9.8 preview=true href=#slide=recording]]
 :::
 
 ::: slide {#sec-diagrams width=32}
@@ -478,24 +447,19 @@ Shapes and arrows, icons, braces, boxes and blobs, drawn crisply or by hand. {at
 [Back to the overview]{#sec-diagrams-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
 
 [Shapes and arrows]{#sec-diagrams-cap-shapes x=5.55 y=5.0 anchor=baseline font-size=38 href=#slide=shapes}
-[[include: #shapes at=center:(5.55,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-diagrams-hit-shapes at=center:(5.55,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=shapes]]
+[[include: #shapes at=center:(5.55,8.156) width=9.8 skip-return preview=true href=#slide=shapes]]
 
 [More shapes, braces and boxes]{#sec-diagrams-cap-more-shapes x=16.0 y=5.0 anchor=baseline font-size=38 href=#slide=more-shapes}
-[[include: #more-shapes at=center:(16.0,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-diagrams-hit-more-shapes at=center:(16.0,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=more-shapes]]
+[[include: #more-shapes at=center:(16.0,8.156) width=9.8 skip-return preview=true href=#slide=more-shapes]]
 
 [Hand-drawn style]{#sec-diagrams-cap-sketch x=26.45 y=5.0 anchor=baseline font-size=38 href=#slide=sketch}
-[[include: #sketch at=center:(26.45,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-diagrams-hit-sketch at=center:(26.45,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=sketch]]
+[[include: #sketch at=center:(26.45,8.156) width=9.8 skip-return preview=true href=#slide=sketch]]
 
 [Icons]{#sec-diagrams-cap-icons x=10.775 y=11.55 anchor=baseline font-size=38 href=#slide=icons}
-[[include: #icons at=center:(10.775,14.706) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-diagrams-hit-icons at=center:(10.775,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=icons]]
+[[include: #icons at=center:(10.775,14.706) width=9.8 skip-return preview=true href=#slide=icons]]
 
 [Boxes and blobs]{#sec-diagrams-cap-enclosures x=21.225 y=11.55 anchor=baseline font-size=38 href=#slide=enclosures}
-[[include: #enclosures at=center:(21.225,14.706) width=9.8 preview=true]]
-[[rectangle: #sec-diagrams-hit-enclosures at=center:(21.225,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=enclosures]]
+[[include: #enclosures at=center:(21.225,14.706) width=9.8 preview=true href=#slide=enclosures]]
 :::
 
 ::: slide {#sec-layout width=32}
@@ -508,28 +472,22 @@ Where elements go and how they look: placing, anchors, styles, groups, rows and 
 [Back to the overview]{#sec-layout-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
 
 [Placing elements]{#sec-layout-cap-layout x=5.55 y=5.0 anchor=baseline font-size=38 href=#slide=layout}
-[[include: #layout at=center:(5.55,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-layout-hit-layout at=center:(5.55,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=layout]]
+[[include: #layout at=center:(5.55,8.156) width=9.8 skip-return preview=true href=#slide=layout]]
 
 [Anchors, shifts and timing]{#sec-layout-cap-anchors x=16.0 y=5.0 anchor=baseline font-size=38 href=#slide=anchors}
-[[include: #anchors at=center:(16.0,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-layout-hit-anchors at=center:(16.0,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=anchors]]
+[[include: #anchors at=center:(16.0,8.156) width=9.8 skip-return preview=true href=#slide=anchors]]
 
 [Styles, and points on points]{#sec-layout-cap-styles x=26.45 y=5.0 anchor=baseline font-size=38 href=#slide=styles}
-[[include: #styles at=center:(26.45,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-layout-hit-styles at=center:(26.45,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=styles]]
+[[include: #styles at=center:(26.45,8.156) width=9.8 skip-return preview=true href=#slide=styles]]
 
 [Groups]{#sec-layout-cap-groups x=5.55 y=11.55 anchor=baseline font-size=38 href=#slide=groups}
-[[include: #groups at=center:(5.55,14.706) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-layout-hit-groups at=center:(5.55,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=groups]]
+[[include: #groups at=center:(5.55,14.706) width=9.8 skip-return preview=true href=#slide=groups]]
 
 [Rows, columns and grids]{#sec-layout-cap-layouts x=16.0 y=11.55 anchor=baseline font-size=38 href=#slide=layouts}
-[[include: #layouts at=center:(16.0,14.706) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-layout-hit-layouts at=center:(16.0,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=layouts]]
+[[include: #layouts at=center:(16.0,14.706) width=9.8 skip-return preview=true href=#slide=layouts]]
 
 [Deck settings and the command]{#sec-layout-cap-config x=26.45 y=11.55 anchor=baseline font-size=38 href=#slide=config}
-[[include: #config at=center:(26.45,14.706) width=9.8 preview=true]]
-[[rectangle: #sec-layout-hit-config at=center:(26.45,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=config]]
+[[include: #config at=center:(26.45,14.706) width=9.8 preview=true href=#slide=config]]
 :::
 
 ::: slide {#sec-motion width=32}
@@ -542,29 +500,23 @@ What happens at each click: what appears, the order of visits, animations, a sli
 [Back to the overview]{#sec-motion-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
 
 [One click at a time]{#sec-motion-cap-fragments x=5.55 y=5.0 anchor=baseline font-size=38 href=#slide=fragments}
-[[include: #fragments at=center:(5.55,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-motion-hit-fragments at=center:(5.55,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=fragments]]
+[[include: #fragments at=center:(5.55,8.156) width=9.8 skip-return preview=true href=#slide=fragments]]
 
 [The order of visits]{#sec-motion-cap-children x=16.0 y=5.0 anchor=baseline font-size=38 href=#slide=children}
-[[include: #children at=center:(16.0,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-motion-hit-children at=center:(16.0,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=children]]
+[[include: #children at=center:(16.0,8.156) width=9.8 skip-return preview=true href=#slide=children]]
 
 [Shown only in focus]{#sec-motion-cap-focus x=26.45 y=5.0 anchor=baseline font-size=38 href=#slide=focus}
-[[include: #focus at=center:(26.45,8.156) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-motion-hit-focus at=center:(26.45,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=focus]]
+[[include: #focus at=center:(26.45,8.156) width=9.8 skip-return preview=true href=#slide=focus]]
 
 [Animations]{#sec-motion-cap-animations x=5.55 y=11.55 anchor=baseline font-size=38 href=#slide=animations}
-[[include: #animations at=center:(5.55,14.706) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-motion-hit-animations at=center:(5.55,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=animations]]
+[[include: #animations at=center:(5.55,14.706) width=9.8 skip-return preview=true href=#slide=animations]]
 
 <!-- A slide longer than the screen shows whole in its tile: a tall page, as high as the tiles beside it. -->
 [A long slide]{#sec-motion-cap-long x=16.0 y=11.55 anchor=baseline font-size=38 href=#slide=long-slide}
-[[include: #long-slide at=top:(16.0,11.95) width=6.4 skip-return preview=true]]
-[[rectangle: #sec-motion-hit-long at=center:#long-slide width=6.4 height=5.5 opacity=0 href=#slide=long-slide]]
+[[include: #long-slide at=top:(16.0,11.95) width=6.4 skip-return preview=true href=#slide=long-slide]]
 
 [Videos, web pages and going back]{#sec-motion-cap-media x=26.45 y=11.55 anchor=baseline font-size=38 href=#slide=media}
-[[include: #media at=center:(26.45,14.706) width=9.8 preview=true]]
-[[rectangle: #sec-motion-hit-media at=center:(26.45,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=media]]
+[[include: #media at=center:(26.45,14.706) width=9.8 preview=true href=#slide=media]]
 :::
 
 ::: slide {#sec-structure width=32}
@@ -577,12 +529,10 @@ Larger decks: splitting a deck into files, and slides written in TypeScript. {at
 [Back to the overview]{#sec-structure-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
 
 [Splitting a deck into files]{#sec-structure-cap-imports x=10.775 y=8.2 anchor=baseline font-size=38 href=#slide=imports}
-[[include: #imports at=center:(10.775,11.356) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-structure-hit-imports at=center:(10.775,11.356) width=9.8 height=5.5125 opacity=0 href=#slide=imports]]
+[[include: #imports at=center:(10.775,11.356) width=9.8 skip-return preview=true href=#slide=imports]]
 
 [Slides written in TypeScript]{#sec-structure-cap-code-slides x=21.225 y=8.2 anchor=baseline font-size=38 href=#slide=code-slides}
-[[include: #code-slides at=center:(21.225,11.356) width=9.8 preview=true]]
-[[rectangle: #sec-structure-hit-code-slides at=center:(21.225,11.356) width=9.8 height=5.5125 opacity=0 href=#slide=code-slides]]
+[[include: #code-slides at=center:(21.225,11.356) width=9.8 preview=true href=#slide=code-slides]]
 
 [Reuse parts across a long deck]{x=10.775 y=15.0 anchor=baseline font-size=32 color=muted}
 
@@ -624,9 +574,7 @@ Every slide has a canvas of its own, 16 units by 9 unless it says otherwise; `[[
 
 A child has a canvas of its own and may include children in turn. {x=0.65 width=14.7 font-size=22}
 
-[[rectangle: #branch-tile at=center:(11,6) width=6 height=3.375 color=ORANGE stroke-width=2]]
-
-[[include: #leaf at=center:(11,6) width=6]]
+[[include: #leaf, #branch-tile, at=center:(11,6) width=6 color=ORANGE stroke-width=2]]
 
 [a tile 6 units wide, in this slide]{at=bottom-left:#branch-tile.top-left dy=-0.12 font-size=18 color=ORANGE}
 :::
@@ -1462,17 +1410,13 @@ Then two directives change the clicks themselves: `[[next: step=2]]` goes on to 
 [[include: #missing at=center:(17.3,3.025) width=4]]
 ```
 
-[[rectangle: #children-tile-1 at=center:(5.3,6.925) width=6 height=3.375 color=BLUE_E stroke-width=2]]
-
 [1]{at=right:(2.1,5.6) font-size=40 color=BLUE_E}
-
-[[rectangle: #children-tile-2 at=center:(14.7,6.925) width=6 height=3.375 color=GREEN_E stroke-width=2]]
 
 [2]{at=right:(11.5,5.6) font-size=40 color=GREEN_E}
 
-[[include: #visited-second at=center:(14.7,6.925) width=6 step=2 skip-return]]
+[[include: #visited-second at=center:(14.7,6.925) width=6 step=2 skip-return color=GREEN_E stroke-width=2]]
 
-[[include: #visited-first at=center:(5.3,6.925) width=6 step=1 transition=cut force-return]]
+[[include: #visited-first at=center:(5.3,6.925) width=6 step=1 transition=cut force-return color=BLUE_E stroke-width=2]]
 
 [Click 1 shows this, then visits the left child]{#between at=left-baseline:(0.65,4.925) step=1}
 
