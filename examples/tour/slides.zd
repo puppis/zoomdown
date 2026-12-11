@@ -155,9 +155,7 @@ Red is a new pigment, not an old one.
 
 [The slides it makes]{#feat-plain-res-label x=10.6 y=1.95 anchor=left-baseline font-size=18 color=muted}
 
-[[rectangle: #feat-plain-frame at=top-left:(10.5,2.2) width=8.95 height=5.03 color=GRAY stroke-width=1]]
-
-[[include: #feat-one at=center:#feat-plain-frame.center width=8.75 preview=true]]
+[[include: #feat-one, #feat-plain-frame, at=center:(14.975,4.715) width=8.75 preview=true color=GRAY stroke-width=1]]
 
 [[include: #feat-two at=center:#feat-plain-frame.center width=8.75 transition=cut]]
 
@@ -560,9 +558,7 @@ Larger decks: splitting a deck into files, and slides written in TypeScript. {at
 :::
 ```
 
-[[rectangle: #tree-frame at=center:(14.7,5.4) width=9.1 height=5.12 color=GRAY stroke-width=1]]
-
-[[include: #branch at=center:(14.7,5.4) width=9 preview=true]]
+[[include: #branch at=center:(14.7,5.4) width=9 preview=true color=GRAY stroke-width=1]]
 
 Every slide has a canvas of its own, 16 units by 9 unless it says otherwise; `[[include: #name]]` shows it as a tile, which the camera zooms into. `preview` shows a child from the start; without it, the tile stays empty until the first visit. {#tree-key at=left-baseline:(0.65,8.75) width=18.7 font-size=18}
 
@@ -1479,9 +1475,7 @@ Its include says `skip-return`: although it is the last child, the next → does
 
 [[import: parts/footer.zd]]
 
-[[rectangle: #imports-tile at=center:(15,6.9) width=5.1 height=2.87 color=GOLD_E stroke-width=2]]
-
-[[include: #appendix at=center:(15,6.9) width=5 preview=true]]
+[[include: #appendix, #imports-tile, at=center:(15,6.9) width=5 preview=true color=GOLD_E stroke-width=2]]
 
 [② #appendix, from parts/appendix.zd]{at=top:#imports-tile.bottom dy=0.15 font-size=15 color=cue}
 

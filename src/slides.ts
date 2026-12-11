@@ -295,6 +295,7 @@ export class Slide {
       strokeWidth: options.strokeWidth ?? 4,
     });
     viewport.setStrokeOpacity(options.strokeOpacity ?? 0);
+    if ((options.strokeOpacity ?? 0) > 0) SHOWN_FRAMES.add(viewport);
     if (options.fillColor !== undefined) viewport.fillColor = options.fillColor;
     if (angle !== 0) viewport.rotate(angle);
     viewport.moveTo(point(options.center ?? [0, 0, 0]));
@@ -407,6 +408,12 @@ export function startingSlide(root: Slide): Slide | null {
 }
 
 /** Yield a slide tree in preorder using parent and sibling links only. */
+/**
+ * The frames of tiles that are drawn (a stroke opacity given when the child was added): they draw
+ * over what the parent's children show, so that a child with an opaque page does not hide its frame.
+ */
+export const SHOWN_FRAMES = new WeakSet<Rectangle>();
+
 export function* walk(root: Slide): Generator<Slide> {
   let node: Slide | null = root;
   while (node !== null) {

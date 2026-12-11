@@ -31,6 +31,7 @@ import {
   startingSlide,
   viewportCorners,
   walk,
+  SHOWN_FRAMES,
 } from './slides';
 import { Transform, point, positive, type Vec3 } from './geometry';
 import { cameraNearness, coordinateGrid, SlideGuides } from './guides';
@@ -1712,6 +1713,44 @@ export class Presenter {
       }
       index += 1;
     }
+    for (const ctx of this._framed().keys()) this._raiseFrames(ctx);
+  }
+
+  /** Where each slide's band ends: the band after its last descendant's, the walk being depth first. */
+  private _subtreeEnd: Map<SlideContext, number> | null = null;
+
+  /** The slides with drawn tile frames, and those frames, found once (most decks have none). */
+  private _framedSlides: Map<SlideContext, Rectangle[]> | null = null;
+
+  private _framed(): Map<SlideContext, Rectangle[]> {
+    if (!this._framedSlides) {
+      this._framedSlides = new Map();
+      for (const ctx of this.contexts.values()) {
+        const frames = ctx.slide._children.map((child) => child.viewport).filter((viewport): viewport is Rectangle => viewport !== null && SHOWN_FRAMES.has(viewport));
+        if (frames.length) this._framedSlides.set(ctx, frames);
+      }
+    }
+    return this._framedSlides;
+  }
+
+  /**
+   * The drawn frames of a slide's tiles go over everything its children show, their own pages and
+   * children included, and under what follows the slide: at the end of the bands of its subtree.
+   */
+  private _raiseFrames(ctx: SlideContext): void {
+    const frames = this._framed().get(ctx);
+    if (!frames) return;
+    if (!this._subtreeEnd) {
+      const order = [...this.contexts.values()];
+      this._subtreeEnd = new Map(order.map((context, index) => [context, index + [...walk(context.slide)].filter((slide) => this.contexts.has(slide)).length]));
+    }
+    const end = (this._subtreeEnd.get(ctx) ?? 0) * ORDER_BAND;
+    frames.forEach((frame, index) => {
+      const order = end - frames.length + index;
+      frame.getThreeObject().traverse((node) => {
+        node.renderOrder = order;
+      });
+    });
   }
 
   /** The place of each slide in the draw order, the order `prepareRender` walks them in. */
@@ -1727,6 +1766,7 @@ export class Presenter {
     if (!this._drawIndex) this._drawIndex = new Map([...this.contexts.values()].map((context, index) => [context, index]));
     let order = (this._drawIndex.get(ctx) ?? 0) * ORDER_BAND;
     ctx.display.prepareRender(rendererWidth, rendererHeight, cameraWidth, () => order++);
+    this._raiseFrames(ctx);
   }
 }
 

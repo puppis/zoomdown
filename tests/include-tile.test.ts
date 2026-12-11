@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Mobject } from 'manim-web';
 import { ASTTransformer, MarkupParser } from '../src/markup/parser';
+import { SlideBuilder } from '../src/markup/slide';
+import { Presenter, PresenterConfig, type SlideContext } from '../src/runtime';
 import { LINKED_OBJECTS } from '../src/links';
 import type { MarkupSlide } from '../src/markup/slide';
 import { built, element, installFakeCanvas, slide } from './helpers/slides';
@@ -91,5 +93,28 @@ describe('the tile of an include', () => {
     expect(tile(styled).strokeWidth).toBe(1);
     expect(() => parse('[[include: #c color=nocolor]]')).toThrow();
     expect(() => parse('[[include: #c color=RED stroke-width=-1]]')).toThrow(/stroke-width must be nonnegative/);
+  });
+
+  it('draws its frame over the pages of the children inside its parent, an unframed tile staying under them', async () => {
+    const page = (id: string) => `::: slide {#${id}}\n[[rectangle: #sheet-${id} at=center:(8,4.5) width=16 height=9 color=WHITE fill-color=WHITE fill-opacity=1]]\n:::`;
+    const document = new MarkupParser().parse(`::: slide {#a}\n[[include: #b at=center:(8,4.5) width=4 color=RED preview]]\n[[include: #c at=center:(8,4.5) width=4 preview]]\n:::\n${page('b')}\n${page('c')}`);
+    const root = new SlideBuilder().build(document);
+    const presenter = new Presenter({ config: new PresenterConfig({}) });
+    await presenter.prepare(root);
+    presenter.prepareRender(800, 450, { min: [-100, -100, 0], max: [100, 100, 0] }, 16);
+    // The orders of what draws (meshes and lines; the groups that hold them draw nothing).
+    const orders = (object: { traverse: (visit: (node: { renderOrder: number; geometry?: unknown }) => void) => void }) => {
+      const found: number[] = [];
+      object.traverse((node) => {
+        if (node.geometry) found.push(node.renderOrder);
+      });
+      return found;
+    };
+    const [b, c] = root.children;
+    const inside = [b, c].flatMap((child) => orders((presenter.contexts.get(child) as SlideContext).display.group));
+    const framed = orders((b.viewport as unknown as Mobject).getThreeObject());
+    const plain = orders((c.viewport as unknown as Mobject).getThreeObject());
+    expect(Math.min(...framed)).toBeGreaterThan(Math.max(...inside));
+    expect(Math.max(...plain)).toBeLessThan(Math.min(...inside));
   });
 });

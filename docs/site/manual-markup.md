@@ -234,7 +234,7 @@ and the relative references, plus:
 | `skip-return` | flag | unset | after the child's own program, go straight on to the next stop, never zooming back to the parent; not together with `force-return`; `=false` changes nothing |
 | `verdict` | inline text | none | a line under the tile, `#child-verdict`, centered and wrapped at the tile's width, shown at the click after the visit; styled by the `verdict` style, which may place it elsewhere (includes only) |
 | `href` | link | none | makes the tile a link, as on an element: `href=#slide=child` jumps to the child, a web address opens in a new tab |
-| `color` | color | none | draws the tile's frame in this color; without it the frame is invisible |
+| `color` | color | none | draws the tile's frame in this color, over what the child shows, so that a child with an opaque page keeps its frame; without it the frame is invisible |
 | `stroke-width` | number ≥ 0 | 2 | the width of the frame `color` draws |
 
 A tile is referenced by the id of the slide it shows. A second `#id`, written after the slide's as a
