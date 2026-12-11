@@ -1,0 +1,221 @@
+---
+title: Euclid's algorithm
+extends: ../../assets/theme.yaml
+# Concept colors of this deck, one meaning each (from the theme's spare hues).
+colors:
+  rem: '#0e7490'   # teal: a remainder, a mod b, and the strip it leaves in the picture
+  div: '#7e22ce'   # purple: a common divisor d, and the gcd it leads to
+macros:
+  CD: '\mathrm{CD}'
+---
+
+<!-- Plan: a 10-minute part of a first-year lecture. One message: one rule,
+     (a, b) -> (b, a mod b), keeps the gcd and halves b every two rounds.
+     euclid        root, the map at once (preview: the four parts are the plan, no caption
+                   clicks); hook: "what is gcd(1071, 462)?", answered in the run; take-home last.
+       algorithm   rules: the loop in code beside one round as a formula, and the two claims
+                   it needs (same gcd, b shrinks), each answered by a later part.
+       same-gcd    theorem and proof as a long thread (2 views): lemma, division, the goal
+                   CD(a,b) = CD(b,r), the fact used; the view moves down; both inclusions
+                   side by side (parallel columns); conclusion.
+       run         rules and a run, steps on a fixed drawing: one division per click, aligned
+                   on = and +, beside a 1071 x 462 rectangle cut into squares at the same clicks.
+       stops       a long thread (3 views): it stops (b decreases, chart of the run); two
+                   rounds halve b (two cases); hence at most 2k rounds for k binary digits.
+     Colors: rem (teal) the remainder, div (purple) a common divisor and the gcd, term (blue)
+     the heads of inclusions and cases, and the take-home line.
+     27 stops for 10 minutes: one per sentence of the proofs; the map is previewed to save the
+     four caption clicks and the returns between parts.
+     #stops holds about 130 words over three views, some 45 per view, as on the other slides. -->
+
+
+::: slide {#euclid}
+# Euclid's algorithm {.title}
+
+**What is $\gcd(1071, 462)$?** Listing divisors takes long; three divisions are enough. {#hook}
+
+::: grid {columns=4 gap=0.5 .medskip}
+[[include: #algorithm preview]]
+[[include: #same-gcd preview]]
+[[include: #run preview]]
+[[include: #stops preview]]
+:::
+
+**One rule, $(a, b) \to (b,\ a \bmod b)$: the gcd stays, and $b$ halves every two rounds.** {.bigskip color=term step=+}
+:::
+
+<!-- ============================ The algorithm ============================ -->
+
+::: slide {#algorithm}
+# One rule, repeated {.title step=-1}
+
+$\gcd(a, b)$ is the greatest number that divides both $a$ and $b$. {.note}
+
+:::: columns {gap=1 .bigskip}
+::: column {width=2fr}
+```python
+def gcd(a, b):
+    while b != 0:
+        a, b = b, a % b
+    return a
+```
+
+At the end: $\gcd(a, 0) = a$. {.note .medskip}
+:::
+::: column {width=3fr}
+$$ (a,\ b) \;\longrightarrow\; (b,\ \textcolor{rem}{a \bmod b}) $$ {#round}
+
+It is correct if two claims hold: {.bigskip step=+}
+
+1. a round does not change the gcd; {#keeps}
+2. the second number shrinks, so the loop ends. {#ends step=+}
+:::
+::::
+:::
+
+<!-- ============================ The key lemma, a long thread ============================ -->
+
+::: slide {#same-gcd}
+# One round keeps the gcd {.title step=-1}
+
+::: group {#lemma}
+**Lemma.** For $b > 0$: $\gcd(a, b) = \gcd(b,\ \textcolor{rem}{a \bmod b})$.
+:::
+
+[[box: #lemma, .statement]]
+
+Divide: $a = q\,b + \textcolor{rem}{r}$ with $0 \le \textcolor{rem}{r} < b$. {#divide .bigskip step=+}
+
+Show more: the same common divisors, $\CD(a, b) = \CD(b, \textcolor{rem}{r})$, so the same greatest. {#goal .medskip step=+}
+
+One fact: $x = \textcolor{div}{d}\,x'$ and $y = \textcolor{div}{d}\,y'$ give $m\,x + n\,y = \textcolor{div}{d}\,(m\,x' + n\,y')$, a multiple of $\textcolor{div}{d}$. {#fact .medskip step=+}
+
+[[move-viewport: below=#lemma buff=0.4 step=+]]
+
+:::: columns {gap=1 .bigskip}
+::: column
+**$\CD(a, b) \subseteq \CD(b, r)$** {color=term}
+
+$\textcolor{div}{d}$ divides $a$ and $b$, so also $a - q\,b = \textcolor{rem}{r}$.
+:::
+::: column
+**$\CD(b, r) \subseteq \CD(a, b)$** {color=term step=+}
+
+$\textcolor{div}{d}$ divides $b$ and $\textcolor{rem}{r}$, so also $q\,b + \textcolor{rem}{r} = a$.
+:::
+::::
+
+Same common divisors, so the same greatest: $\gcd(a, b) = \gcd(b, \textcolor{rem}{r})$. $\blacksquare$ {.bigskip step=+}
+:::
+
+<!-- ============================ The run ============================ -->
+
+::: slide {#run}
+# A run on (1071, 462) {.title step=-1}
+
+:::: columns {gap=0.8}
+::: column {width=7.2}
+Start: $(a, b) = (1071,\ 462)$.
+
+::: align {gap=0.3 .medskip}
+$1071$ && $=$ && $2 \cdot 462$ && $+$ && $\textcolor{rem}{147}$ && $\to\ (462,\ \textcolor{rem}{147})$ {step=+}
+$462$ && $=$ && $3 \cdot 147$ && $+$ && $\textcolor{rem}{21}$ && $\to\ (147,\ \textcolor{rem}{21})$ {step=+}
+$147$ && $=$ && $7 \cdot 21$ && $+$ && $\textcolor{rem}{0}$ && $\to\ (21,\ \textcolor{rem}{0})$ {step=+}
+:::
+
+$b = 0$: $\gcd(1071, 462) = \textcolor{div}{21}$. {.bigskip step=+}
+
+Check: $1071 = 51 \cdot 21$, $462 = 22 \cdot 21$. {.note .medskip}
+:::
+::: column
+Cut off the largest squares that fit: the [remainder]{color=rem} is the strip left over. {.note step=0}
+
+<!-- The picture's frame: 1071 x 462 at 0.0055 units per unit of length. -->
+::: group {#pic .medskip}
+[[rectangle: #whole x=0 y=0 width=5.8905 height=2.541]]
+[[rectangle: x=0 y=0 width=2.541 height=2.541 fill-color=pale fill-opacity=1 step=+]]
+[[rectangle: x=2.541 y=0 width=2.541 height=2.541 fill-color=pale fill-opacity=1]]
+[[rectangle: x=5.082 y=0 width=0.8085 height=2.541 color=rem fill-color=rem fill-opacity=0.15]]
+[[rectangle: x=5.082 y=0 width=0.8085 height=0.8085 fill-color=pale fill-opacity=1 step=+]]
+[[rectangle: x=5.082 y=0.8085 width=0.8085 height=0.8085 fill-color=pale fill-opacity=1]]
+[[rectangle: x=5.082 y=1.617 width=0.8085 height=0.8085 fill-color=pale fill-opacity=1]]
+[[rectangle: x=5.082 y=2.4255 width=0.8085 height=0.1155 color=rem fill-color=rem fill-opacity=0.3]]
+[[rectangle: x=5.082 y=2.4255 width=0.1155 height=0.1155 color=white stroke-width=1 fill-color=div fill-opacity=1 step=+]]
+[[rectangle: x=5.1975 y=2.4255 width=0.1155 height=0.1155 color=white stroke-width=1 fill-color=div fill-opacity=1]]
+[[rectangle: x=5.313 y=2.4255 width=0.1155 height=0.1155 color=white stroke-width=1 fill-color=div fill-opacity=1]]
+[[rectangle: x=5.4285 y=2.4255 width=0.1155 height=0.1155 color=white stroke-width=1 fill-color=div fill-opacity=1]]
+[[rectangle: x=5.544 y=2.4255 width=0.1155 height=0.1155 color=white stroke-width=1 fill-color=div fill-opacity=1]]
+[[rectangle: x=5.6595 y=2.4255 width=0.1155 height=0.1155 color=white stroke-width=1 fill-color=div fill-opacity=1]]
+[[rectangle: x=5.775 y=2.4255 width=0.1155 height=0.1155 color=white stroke-width=1 fill-color=div fill-opacity=1]]
+
+[1071]{.small below=#whole}
+
+[462]{.small left-of=#whole}
+:::
+
+[Squares of side 21]{color=div} tile it all. {.note .medskip step=+}
+:::
+::::
+:::
+
+<!-- ============================ Termination, a long thread ============================ -->
+
+::: slide {#stops}
+# Why it stops, and when {.title step=-1}
+
+:::: columns {#opening gap=0.8}
+::: column {width=2fr}
+```chart {#fall width=4.4 height=1.6 colors="rem" values=true}
+Round, b
+0, 462
+1, 147
+2, 21
+3, 0
+```
+
+[$b$ on the run, round by round]{.caption}
+:::
+::: column {width=3fr}
+**It stops.** Each round replaces $b$ by $\textcolor{rem}{a \bmod b} < b$. {#stops-claim}
+
+It decreases and stays $\ge 0$: within $b$ rounds it is $0$. {#finite .medskip step=+}
+:::
+::::
+
+**How soon?** $b$ rounds is hopeless for a 30-digit $b$. Two rounds: {#soon .bigskip step=+}
+
+$$ (a,\ b) \;\to\; (b,\ \textcolor{rem}{r}) \;\to\; (\textcolor{rem}{r},\ \textcolor{rem}{s}) \qquad \text{with } 0 < \textcolor{rem}{r} < b,\ \ \textcolor{rem}{s} = b \bmod \textcolor{rem}{r}. $$ {#two .medskip}
+
+[[move-viewport: below=#opening buff=0.4 step=+]]
+
+**Claim.** $\textcolor{rem}{s} < b/2$: two rounds at least halve the second number. {#halve .bigskip}
+
+:::: grid {columns=2 gap=0.8 .medskip}
+::: group {step=+}
+**$\textcolor{rem}{r} \le b/2$** {color=term}
+
+$\textcolor{rem}{s} < \textcolor{rem}{r} \le b/2$.
+:::
+::: group {step=+}
+**$\textcolor{rem}{r} > b/2$** {color=term}
+
+$b = 1 \cdot \textcolor{rem}{r} + (b - \textcolor{rem}{r})$ with $0 \le b - \textcolor{rem}{r} < \textcolor{rem}{r}$, so $\textcolor{rem}{s} = b - \textcolor{rem}{r} < b/2$.
+:::
+::::
+
+[[move-viewport: below=#two buff=0.3 step=+]]
+
+After $2k$ rounds the second number is below $b/2^k$. {#fall-k .bigskip}
+
+If $b$ has $k$ binary digits, $b < 2^k$: below $1$ means $0$, and the loop has stopped. {step=+}
+
+::: group {#bound .bigskip step=+}
+**At most $2k$ rounds** for a $b$ of $k$ binary digits: linear in the length of $b$.
+:::
+
+[[box: #bound, .statement]]
+
+On the run: $462 < 2^9$, so at most 18 rounds; it took three. {.bigskip}
+
+The worst inputs are consecutive Fibonacci numbers (Lamé, 1844). {.caption above-right-of=#BOTTOMLEFT}
+:::

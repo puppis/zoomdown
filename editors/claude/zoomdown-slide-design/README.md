@@ -20,6 +20,7 @@ writes need ZoomDown 0.9.7 or later.
 | `assets/gallery.zd` | every pattern rendered: `zoomdown serve assets/gallery.zd` |
 | `scripts/lint_zd.py` | source lint: coordinates on text, sizes on blocks, hex colors, long titles, wordy slides, deep trees, chains of pages |
 | `scripts/layout_check.js` | run in the page of a loaded deck: text leaving its slide, overlaps, unreadable tiles, text outside its view on a long slide, chains of pages, stops |
+| `examples/euclid/` | a deck the skill wrote from a one-sentence request, as it wrote it, with what it shows |
 | `evals/` | test prompts for the skill (`claude plugin eval .` runs them, with and without the skill) |
 
 ## Install

@@ -240,6 +240,9 @@ unless the user or an existing deck says otherwise.
   the final checklist. Read the patterns you are about to use.
 - `references/markup.md`: the markup cookbook: layouts, relative placement, tiles, steps, styles,
   drawings, and the traps.
+- `examples/euclid/`: a deck this skill wrote from a one-sentence request (a map shown at once,
+  a run on a fixed drawing, two long proofs whose viewport moves). Look at it for the level of
+  result to aim at.
 - `references/evidence.md`: why these rules hold: published advice on scientific talks,
   multimedia learning, color and zooming presentations, and what the author's earlier zooming
   lectures do. Read it when a rule seems arguable or a case is not covered.
