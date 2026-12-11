@@ -1878,8 +1878,10 @@ export class PlayerUI {
     this._recordLabel.textContent = `${recorder.state === 'paused' ? '❚❚' : '●'} ${formatTime(offset + recorder.elapsed)}`;
     this._recordLabel.classList.toggle('paused', recorder.state === 'paused');
     this._renderState();
-    // Every ten seconds the server gets a draft of the timeline, so that a talk cut short by a crash is closed from it.
-    if (this._session && this._talkName && recorder.state === 'recording' && ++this._draftTick % 20 === 0) {
+    // The server gets a draft of the timeline, so that a talk cut short by a crash is closed from it: every two seconds
+    // in the first ten (a talk cut short that early is still listed), every ten seconds after, as the draft grows.
+    const tick = ++this._draftTick;
+    if (this._session && this._talkName && recorder.state === 'recording' && (tick <= 20 ? tick % 4 === 0 : tick % 20 === 0)) {
       void this._session.draft(this._timelineSoFar(recorder, this._talkName)).catch(() => undefined);
     }
   }

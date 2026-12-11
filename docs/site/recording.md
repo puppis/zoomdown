@@ -41,7 +41,7 @@ the deck, as one file named after the date and time, such as `talk-2026-12-10-10
 desktop app, **Reveal Deck Folder** opens the folder. The file is written while you talk, so the
 computer can be shut down the moment you stop. A talk cut short by a crash or a flat battery
 keeps what reached the disk: the sound and video up to the last second, and the list of what you
-did up to the last ten seconds.
+did up to the last ten seconds. It is in the list of talks the next time you open the deck.
 
 To take a deck and its talks to another computer, copy the deck's whole folder, with its
 `recordings/` folder inside: a talk plays only with its deck.

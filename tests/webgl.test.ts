@@ -8,6 +8,8 @@ describe('a browser that refuses WebGL', () => {
     expect(told).toMatch(/Error creating WebGL context\)/);
     expect(told).toMatch(/graphics acceleration/);
     expect(told).toMatch(/chrome:\/\/gpu/);
+    // A driver Chromium refuses, as on Linux drawing in software, has its own way out.
+    expect(told).toMatch(/Override software rendering list/);
     expect(drawingError(new Error('Line 5: Expected ::: slide'))).toBe('Line 5: Expected ::: slide');
     expect(drawingError('plain')).toBe('plain');
   });

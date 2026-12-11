@@ -398,9 +398,11 @@ kilobytes, so that nothing is copied or compressed afterwards and the computer c
 moment the talk is over.
 
 - **After a crash.** A talk cut short by a crash, a dead battery or a closed laptop is closed from
-  what reached the disk the next time its folder is read: the media up to the last second, and
-  the timeline from its draft, kept every ten seconds, so the last few seconds of what you did on
-  the deck may be missing.
+  what reached the disk the next time the deck is opened on this computer, and listed with the
+  other talks: the media up to the last second, and the timeline from its draft, kept every two
+  seconds in the first ten and every ten seconds after, so the last few seconds of what you did
+  on the deck may be missing. A talk that another ZoomDown on the same computer is still
+  recording is left alone.
 - **Without the server.** On a deck without the server (an exported deck, or one on a static
   host, such as the online tour) the same bundle is built in memory and downloaded at Stop, to
   put, as it is, into the deck's `recordings/` folder. It is the talk's only lasting copy,

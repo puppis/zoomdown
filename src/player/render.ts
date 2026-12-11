@@ -22,6 +22,13 @@ export interface VirtualClock {
   readonly now: number;
   /** Run every timer due up to `ms`, in order, then one animation frame at `ms`. */
   advanceTo(ms: number): Promise<void>;
+  /**
+   * Wait for `work` without moving the clock: the animation frames and the timers due now that
+   * it asks for meanwhile run at this same moment (a PDF page draws in steps, each after an
+   * animation frame, which the clock would otherwise hold until it moves on). After `patience`
+   * milliseconds of real time the wait ends anyway. Resolves with whether the work was done.
+   */
+  wait(work: Promise<unknown>, patience: number): Promise<boolean>;
   /** Give the page its real clock back. */
   uninstall(): void;
 }
@@ -88,6 +95,18 @@ export function installVirtualClock(): VirtualClock {
     return id;
   };
   window.cancelAnimationFrame = (id: number) => { frames.delete(id); };
+  const runFrames = () => {
+    const due = [...frames.values()];
+    frames.clear();
+    for (const callback of due) {
+      try {
+        callback(now);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  };
+  const realDelay = (ms: number) => new Promise<void>((resolve) => original.setTimeout(resolve, ms));
   return {
     get now() {
       return now;
@@ -111,16 +130,29 @@ export function installVirtualClock(): VirtualClock {
         await Promise.resolve();
       }
       now = target;
-      const due = [...frames.values()];
-      frames.clear();
-      for (const callback of due) {
-        try {
-          callback(now);
-        } catch (error) {
-          console.error(error);
-        }
-      }
+      runFrames();
       await realYield();
+    },
+    async wait(work, patience) {
+      const done = work.then(() => true, () => true);
+      // Most frames wait for nothing: no real delay then.
+      if (await Promise.race([done, realYield().then(() => false)])) return true;
+      const deadline = original.now() + patience;
+      for (;;) {
+        if (await Promise.race([done, realDelay(10).then(() => false)])) return true;
+        if (original.now() > deadline) return false;
+        for (const [id, timer] of [...timers]) {
+          if (timer.due > now || !timers.has(id)) continue;
+          if (timer.interval === null) timers.delete(id);
+          else timer.due = now + timer.interval;
+          try {
+            timer.run();
+          } catch (error) {
+            console.error(error);
+          }
+        }
+        runFrames();
+      }
     },
     uninstall() {
       performance.now = original.now;
@@ -322,6 +354,9 @@ export interface RenderResult {
  * clock is then the page's, which the virtual clock drives; `source` draws as the export does.
  * Resolves with what was rendered, or null when cancelled.
  */
+/** How long, in real time, a frame waits for its pictures to draw: a page drawn in software can take a while, but a render never hangs on one. */
+const DRAWING_PATIENCE_MS = 60_000;
+
 export async function renderTalk(playback: Playback, player: Player, stage: Stage, source: Omit<ExportSource, 'stage' | 'camera'>, options: RenderOptions): Promise<RenderResult | null> {
   const fps = options.fps ?? 30;
   const width = options.width ?? 1920;
@@ -353,10 +388,13 @@ export async function renderTalk(playback: Playback, player: Player, stage: Stag
         }
         const t = Math.min(duration, Math.round((index * 1000) / fps));
         await clock.advanceTo(t);
-        // Pictures decode and pages draw after the fact: wait for what this frame shows.
-        await RasterImage.settle();
-        await VideoClip.settle();
-        await PageImage.settle();
+        // Pictures decode and pages draw after the fact: wait for what this frame shows, but not forever.
+        const drawn = await clock.wait((async () => {
+          await RasterImage.settle();
+          await VideoClip.settle();
+          await PageImage.settle();
+        })(), DRAWING_PATIENCE_MS);
+        if (!drawn) console.warn(`[zoomdown] A picture was still drawing after ${DRAWING_PATIENCE_MS / 1000} s; the frame at ${(t / 1000).toFixed(2)} s shows it as it was`);
         const state = playback.state;
         const ink = (['slide', 'board'] as const).map((surface) => source.strokes(surface).reduce((total, stroke) => total + stroke.samples.length + 1, 0)).join(',');
         const signature = `${state.board}|${state.pan.x},${state.pan.y}|${state.pointer ? `${state.pointer.mode},${state.pointer.x},${state.pointer.y},${state.pointer.r}` : ''}|${ink}`;
@@ -453,9 +491,9 @@ export class RenderSession {
     return this._failure;
   }
 
-  /** Begin: the server makes room for the frames. */
+  /** Begin: the server makes room for the frames, and keeps this page's address to open it again if the render is cut short. */
   async open(): Promise<void> {
-    await call('POST', this.base, { op: 'open', name: this.talk, as: this.output });
+    await call('POST', this.base, { op: 'open', name: this.talk, as: this.output, url: location.href.split('#')[0] });
   }
 
   /** Send frame `index`, shown from `t` milliseconds; a few go out at once, so rendering need not wait for the network. */

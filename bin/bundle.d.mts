@@ -28,6 +28,8 @@ export function readEntry(path: string, entry: BundleEntry): Promise<Buffer>;
 export function journalPath(path: string): string;
 /** Whether a file in a recordings folder is a bundle's journal. */
 export function isJournal(file: string): boolean;
+/** Whether another ZoomDown process that still runs is writing the bundle, by its journal. */
+export function writtenElsewhere(path: string): Promise<boolean>;
 /** Close a bundle left without its directory from its journal; true when it was repaired. */
 export function recoverBundle(path: string): Promise<boolean>;
 /** Unpack a bundle's entries into `folder` as plain files; resolves with their names. */

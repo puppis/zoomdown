@@ -4,7 +4,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BundleWriter, crc32, extractBundle, headers, journalPath, readDirectory, readEntry, recoverBundle } from '../bin/bundle.mjs';
+import { BundleWriter, crc32, extractBundle, headers, journalPath, readDirectory, readEntry, recoverBundle, writtenElsewhere } from '../bin/bundle.mjs';
+import { repairRecordings } from '../bin/recordings.mjs';
 
 /** What a zip tool reads from the file: name, size and checksum of every entry; null when the machine has no python. */
 function listedByPython(file: string, verify = true): Array<[string, number, number]> | null {
@@ -157,6 +158,73 @@ describe('talk bundles', () => {
     expect(await recoverBundle(join(dir, 'other.zip'))).toBe(false);
     const listed = listedByPython(file);
     if (listed) expect(listed.map(([name, size]) => [name, size])).toEqual([['talk.webm', 10], ['talk.part2.webm', 11], ['talk.json', 71]]);
+  });
+
+  it('recovers a talk from the side files beside it, also once its folder was moved', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'zoomdown-bundle-'));
+    const recorded = join(dir, 'recorded');
+    const file = join(recorded, 'talk.zip');
+    const writer = await BundleWriter.open(file, 'talk.json');
+    await writer.begin('talk.webm');
+    await writer.write(Buffer.from('voice'));
+    await writer.beginSide('talk.part2.webm', 'system');
+    await writer.writeSide(Buffer.from('sound'), 'system');
+    await writer.release();
+    // The folder is moved before anything opens it again: the journal still names the old place.
+    const moved = join(dir, 'moved');
+    await fs.rename(recorded, moved);
+    expect(await recoverBundle(join(moved, 'talk.zip'))).toBe(true);
+    const listing = await readDirectory(join(moved, 'talk.zip'));
+    expect(listing?.entries.map((entry) => [entry.name, entry.size])).toEqual([['talk.webm', 5], ['talk.part2.webm', 5]]);
+    expect(existsSync(join(moved, 'talk.zip.talk.part2.webm.side'))).toBe(false);
+  });
+
+  it('knows a talk another ZoomDown still writes from one left behind', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'zoomdown-bundle-'));
+    const file = join(dir, 'talk.zip');
+    const writer = await BundleWriter.open(file, 'talk.json');
+    await writer.begin('talk.webm');
+    await writer.release();
+    const journal = JSON.parse(readFileSync(journalPath(file), 'utf8'));
+    // Written by this process: its own server decides by its sessions, not by the journal.
+    expect(journal.pid).toBe(process.pid);
+    expect(await writtenElsewhere(file)).toBe(false);
+    // Another process that runs (this one's parent) is writing it.
+    writeFileSync(journalPath(file), JSON.stringify({ ...journal, pid: process.ppid }));
+    expect(await writtenElsewhere(file)).toBe(true);
+    // A day without a change, or a process that has ended: the talk was left.
+    const old = new Date(Date.now() - 25 * 60 * 60 * 1000);
+    await fs.utimes(journalPath(file), old, old);
+    expect(await writtenElsewhere(file)).toBe(false);
+    writeFileSync(journalPath(file), JSON.stringify({ ...journal, pid: 2 ** 22 + 1 }));
+    expect(await writtenElsewhere(file)).toBe(false);
+    // Journals of earlier versions name no process.
+    writeFileSync(journalPath(file), JSON.stringify({ ...journal, pid: undefined }));
+    expect(await writtenElsewhere(file)).toBe(false);
+  });
+
+  it('lists a talk cut short again when the list is next read, and leaves the one another ZoomDown writes', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'zoomdown-bundle-'));
+    const folder = join(dir, 'recordings');
+    const cut = await BundleWriter.open(join(folder, 'cut.zip'), 'cut.json');
+    await cut.begin('cut.webm');
+    await cut.write(Buffer.from('half a talk'));
+    await cut.draft({ version: 1, recorded: '2026-12-11T10:00:00.000Z', duration: 4000, events: [{ t: 0, type: 'go' }], media: [{ file: 'cut.webm', type: 'audio/webm', video: false, start: 0, duration: 4000 }] });
+    await cut.release();
+    const busy = await BundleWriter.open(join(folder, 'busy.zip'), 'busy.json');
+    await busy.begin('busy.webm');
+    await busy.release();
+    const journal = JSON.parse(readFileSync(journalPath(join(folder, 'busy.zip')), 'utf8'));
+    writeFileSync(journalPath(join(folder, 'busy.zip')), JSON.stringify({ ...journal, pid: process.ppid }));
+    expect(existsSync(join(folder, 'index.json'))).toBe(false);
+    expect(await repairRecordings(folder)).toBe(true);
+    const index = JSON.parse(readFileSync(join(folder, 'index.json'), 'utf8'));
+    expect(index.recordings.map((entry: { name: string; duration: number }) => [entry.name, entry.duration])).toEqual([['cut', 4000]]);
+    expect(existsSync(journalPath(join(folder, 'cut.zip')))).toBe(false);
+    expect(existsSync(journalPath(join(folder, 'busy.zip')))).toBe(true);
+    // Nothing left to close: the list is not written again.
+    expect(await repairRecordings(folder)).toBe(false);
+    expect(await repairRecordings(join(dir, 'missing'))).toBe(false);
   });
 
   it('describes files and offsets past 4 GiB in zip64 fields, which the reader follows', async () => {

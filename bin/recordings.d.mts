@@ -23,8 +23,10 @@ export function recordingFiles(name: string, entries: string[]): string[];
 export function mediaFileName(name: string, type: string, part: number): string;
 /** Build the index of a recordings folder from the bundles and timelines it holds. */
 export function buildIndex(folder: string): Promise<{ recordings: RecordingIndexEntry[] }>;
-/** Write `index.json` in a recordings folder. */
+/** Write `index.json` in a recordings folder, one write at a time per folder. */
 export function writeIndex(folder: string): Promise<{ recordings: RecordingIndexEntry[] }>;
+/** Close the talks of a recordings folder that were cut short and list them again; true when the list was rewritten. */
+export function repairRecordings(folder: string): Promise<boolean>;
 /** The deck folder a request names, when it lies inside one of the served roots; null otherwise. */
 export function deckFolderFor(deck: string, roots: string[], root: string): string | null;
 /** Whether a changed file belongs to a recordings folder. */

@@ -42,6 +42,42 @@ describe('the virtual clock', () => {
     expect(performance.now()).toBeGreaterThan(before);
     expect(typeof realNow).toBe('function');
   });
+
+  it('lets drawing that waits for animation frames finish without moving, and gives up on drawing that never does', async () => {
+    const clock = installVirtualClock();
+    try {
+      await clock.advanceTo(40);
+      // As a PDF page draws: a step after an animation frame, another after a zero-delay timer, then done.
+      const steps: number[] = [];
+      const drawing = new Promise<void>((resolve) => {
+        requestAnimationFrame((t) => {
+          steps.push(t);
+          setTimeout(() => {
+            steps.push(performance.now());
+            requestAnimationFrame((u) => {
+              steps.push(u);
+              resolve();
+            });
+          }, 0);
+        });
+      });
+      expect(await clock.wait(drawing, 5000)).toBe(true);
+      expect(steps).toEqual([40, 40, 40]);
+      expect(performance.now()).toBe(40);
+      // Nothing to wait for: done at once.
+      expect(await clock.wait(Promise.resolve(), 5000)).toBe(true);
+      // A picture that never draws, or a timer later than now, does not hold the render for longer than its patience.
+      let late = false;
+      setTimeout(() => { late = true; }, 10);
+      const started = Date.now();
+      expect(await clock.wait(new Promise(() => undefined), 50)).toBe(false);
+      expect(late).toBe(false);
+      expect(performance.now()).toBe(40);
+      expect(started).toBe(Date.now());
+    } finally {
+      clock.uninstall();
+    }
+  });
 });
 
 describe('render plans', () => {

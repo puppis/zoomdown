@@ -77,7 +77,8 @@ The sources are at [github.com/puppis/zoomdown](https://github.com/puppis/zoomdo
 site and the tour are published from there. What you need depends on what you do:
 
 - **Watching a deck**, such as the tour or an exported deck: a browser with WebGL 2, which Chrome,
-  Edge, Firefox and Safari have had since 2021.
+  Edge, Firefox and Safari have had since 2021. On a Linux computer without a graphics driver,
+  Chrome and Chromium turn WebGL off; the deck then says how to turn it on.
 - **Writing and presenting with the desktop app**: nothing else. The app brings everything,
   formulas included, so there is no LaTeX or Python to install.
 - **Installing the `zoomdown` command** instead of the app: Git, and Node.js with npm, version

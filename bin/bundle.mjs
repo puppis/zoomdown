@@ -267,6 +267,29 @@ export function isJournal(file) {
   return file.endsWith('.journal');
 }
 
+/** How long a journal names its writer: after a day without a change, the talk counts as left, whatever runs under that process number now. */
+const WRITER_TRUSTED_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whether another ZoomDown process is writing the bundle at `path` now: its journal names a
+ * process that still runs and was written lately. Such a talk is not to be closed from here.
+ */
+export async function writtenElsewhere(path) {
+  try {
+    const [text, info] = await Promise.all([fs.readFile(journalPath(path), 'utf8'), fs.stat(journalPath(path))]);
+    const pid = JSON.parse(text).pid;
+    if (!Number.isInteger(pid) || pid === process.pid || Date.now() - info.mtimeMs > WRITER_TRUSTED_MS) return false;
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (error) {
+      return error.code === 'EPERM';
+    }
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Close a bundle left without its directory (the browser or the server went away while the
  * talk was recorded): the entry cut short gets its size and checksum from the bytes present,
@@ -285,9 +308,11 @@ export async function recoverBundle(path) {
   writer._timelineName = journal.timelineName ?? null;
   await writer._reopen(journal.open ?? null);
   // Side files cut short (the filmed screen, the computer's sound) join as they are, in the order they were begun.
+  // The one beside this bundle comes first: the journal's path is where the talk was recorded, which a moved or copied folder no longer is.
   for (const side of [...(journal.pending ?? []), ...(journal.sides ?? []), ...(journal.side ? [journal.side] : [])]) {
-    if (!side?.path || !existsSync(side.path) || writer.entries.some((entry) => entry.name === side.name)) continue;
-    writer._pending.push({ name: side.name, path: side.path, size: 0 });
+    if (!side?.name || writer.entries.some((entry) => entry.name === side.name)) continue;
+    const found = [writer._sidePath(side.name), side.path].find((candidate) => candidate && existsSync(candidate));
+    if (found) writer._pending.push({ name: side.name, path: found, size: 0 });
   }
   await writer._appendPending();
   if (journal.draft && !writer.entries.some((entry) => entry.name === journal.timelineName)) {
@@ -548,7 +573,8 @@ export class BundleWriter {
 
   async _journal() {
     const sides = [...this._sides.values()].map(({ lane, name, path }) => ({ lane, name, path }));
-    const journal = { date: this.date.toISOString(), timelineName: this._timelineName, entries: this.entries, open: this._open, draft: this._draft, sides, pending: this._pending.map(({ name, path }) => ({ name, path })) };
+    // The process writing is named, so that another server leaves the talk alone while this one runs.
+    const journal = { pid: process.pid, date: this.date.toISOString(), timelineName: this._timelineName, entries: this.entries, open: this._open, draft: this._draft, sides, pending: this._pending.map(({ name, path }) => ({ name, path })) };
     await fs.writeFile(journalPath(this.path), JSON.stringify(journal));
   }
 }

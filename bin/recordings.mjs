@@ -13,7 +13,8 @@ import { promises as fs } from 'node:fs';
 import { createReadStream, existsSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { documentPath, slashes } from './sync.mjs';
-import { BundleWriter, isJournal, readDirectory, readEntry, recoverBundle } from './bundle.mjs';
+import { BundleWriter, isJournal, readDirectory, readEntry, recoverBundle, writtenElsewhere } from './bundle.mjs';
+import { mayAct } from './guard.mjs';
 
 export const FOLDER = 'recordings';
 
@@ -86,7 +87,11 @@ export async function buildIndex(folder) {
     const path = join(folder, file);
     // A talk being recorded right now has no directory yet and is not to be closed by the index.
     if (sessions.has(path)) continue;
-    if (!(await readDirectory(path))) await recoverBundle(path).catch(() => false);
+    if (!(await readDirectory(path))) {
+      // Another ZoomDown is recording it: not ours to close.
+      if (await writtenElsewhere(path)) continue;
+      await recoverBundle(path).catch(() => false);
+    }
     const entry = indexEntry(name, await bundleTimeline(path, name), file, movieOf(name, entries));
     if (!entry) continue;
     recordings.push(entry);
@@ -105,11 +110,45 @@ export async function buildIndex(folder) {
   return { recordings };
 }
 
-export async function writeIndex(folder) {
-  const index = await buildIndex(folder);
-  await fs.mkdir(folder, { recursive: true });
-  await fs.writeFile(join(folder, 'index.json'), JSON.stringify(index, null, 2));
-  return index;
+/** The index being written, by folder: one at a time, so that two never close the same talk. */
+const indexing = new Map();
+
+export function writeIndex(folder) {
+  const run = (indexing.get(folder) ?? Promise.resolve()).catch(() => undefined).then(async () => {
+    const index = await buildIndex(folder);
+    await fs.mkdir(folder, { recursive: true });
+    await fs.writeFile(join(folder, 'index.json'), JSON.stringify(index, null, 2));
+    return index;
+  });
+  indexing.set(folder, run);
+  void run.catch(() => undefined).finally(() => {
+    if (indexing.get(folder) === run) indexing.delete(folder);
+  });
+  return run;
+}
+
+/**
+ * Close the talks of a recordings folder that were cut short (the app closed, the computer
+ * stopped, the page stuck while recording) and list them again: true when the list was
+ * rewritten. A talk this server or another ZoomDown still writes is left alone.
+ */
+export async function repairRecordings(folder) {
+  let files;
+  try {
+    files = await fs.readdir(folder);
+  } catch {
+    return false;
+  }
+  let left = false;
+  for (const file of files) {
+    if (!isJournal(file)) continue;
+    const bundle = join(folder, file.slice(0, -'.journal'.length));
+    if (sessions.has(bundle) || (await writtenElsewhere(bundle))) continue;
+    left = true;
+  }
+  if (!left) return false;
+  await writeIndex(folder);
+  return true;
 }
 
 /** The deck folder a request names, when it lies inside one of the served roots; null otherwise. */
@@ -219,6 +258,20 @@ export function recordingStore({ roots = [], limit = 4 * 1024 * 1024 * 1024 } = 
     name: 'zoomdown-recordings',
     configureServer(server) {
       server.httpServer?.on('close', () => void releaseBundles());
+      // A talk cut short is closed and listed when the player of this computer next reads the list of talks.
+      server.middlewares.use(async (request, response, next) => {
+        const path = (request.url ?? '').split('?')[0];
+        const listing = `/${FOLDER}/index.json`;
+        if ((request.method === 'GET' || request.method === 'HEAD') && path.endsWith(listing) && mayAct(request)) {
+          try {
+            const folder = deckFolderFor(`http://localhost${path.slice(0, -listing.length)}/`, roots.length ? roots : [server.config.root], server.config.root);
+            if (folder) await repairRecordings(join(folder, FOLDER));
+          } catch {
+            /* the list is served as it is */
+          }
+        }
+        next();
+      });
       server.middlewares.use('/__zoomdown/recordings', async (request, response) => {
         const url = new URL(request.url ?? '/', 'http://localhost');
         const name = url.searchParams.get('name') ?? '';
