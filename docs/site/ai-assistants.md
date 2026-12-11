@@ -58,9 +58,17 @@ Install it for your assistant:
   then the **Skills** tab, **Add** and **Upload from your computer**. At present, ChatGPT offers
   skills on its Business, Enterprise, Healthcare and Edu plans.
 
-The assistant then uses the skill whenever you ask for a ZoomDown deck. You can also call it by
-name: `/zoomdown-slide-design` in Claude Code, `$zoomdown-slide-design` in Codex, or `@` followed
-by its name in ChatGPT.
+A copy you upload to an app doesn't follow changes to the folder: upload the zip again when the
+skill changes.
+
+The assistant then uses the skill whenever you ask for a ZoomDown deck. It often uses it also
+when you only ask for a change to a `.zd` file and don't say ZoomDown, as in *shorten the title
+of the proof slide in my deck*: Claude Code and Codex, for instance, read the skill on their own
+before they change the deck. If your assistant doesn't, call the skill by name:
+`/zoomdown-slide-design` in Claude Code, `$zoomdown-slide-design` in Codex, or `@` followed by its
+name in ChatGPT. To make it a rule, add a sentence such as *Use the zoomdown-slide-design skill
+whenever you work on a .zd file* to the assistant's standing instructions: `~/.claude/CLAUDE.md`
+for Claude Code, `~/.codex/AGENTS.md` for Codex, the custom instructions in ChatGPT's settings.
 
 To check a deck, the skill runs commands: Python to lint the source, ZoomDown to load the deck,
 and a browser to look at it. The browser is the assistant's own browser tool when it has one, or

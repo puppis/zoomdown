@@ -57,6 +57,17 @@ sidebar, then the **Skills** tab, **Add** and **Upload from your computer**. At 
 offers skills on its Business, Enterprise, Healthcare and Edu plans. It uses the skill when you
 ask for a deck; you can also pick it by typing `@`.
 
+An uploaded copy does not follow changes to the folder: upload the zip again when the skill
+changes.
+
+Assistants pick a skill by its description, and this one also covers any change to a `.zd` file.
+So the assistant often uses the skill when you only ask for a change to a deck and don't say
+ZoomDown (*shorten the title of the proof slide in my deck*); Claude Code and Codex, for
+instance, read the skill on their own before they change the deck. To make it a rule, add a
+sentence such as *Use the zoomdown-slide-design skill whenever you work on a .zd file* to the
+assistant's standing instructions: `~/.claude/CLAUDE.md` for Claude Code, `~/.codex/AGENTS.md`
+for Codex, the custom instructions in ChatGPT's settings.
+
 ## Use
 
 Describe the content of the talk. This is the exact request, given with nothing else, that
