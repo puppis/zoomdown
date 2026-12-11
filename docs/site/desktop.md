@@ -32,11 +32,13 @@ and open it with File ▸ Open Deck.
 The app lets other devices on the same network open the deck it shows, so that a tablet can
 serve as a drawing pad and a companion screen (see Presenting a deck, in the section
 Presenting). This means that someone else on the same network, who knows your computer's address,
-can open the deck in a browser too, as a tablet does: watch it, and save a recorded talk or a
-whiteboard into the deck's folder. They cannot read or change other files. On a network you do
-not trust, start the app with the option `--local`, as in
-[Start the app from a terminal](#start-the-app-from-a-terminal), to keep the deck to this
-computer.
+can open the deck in a browser too, as a tablet does: watch it and play its recorded talks. They
+cannot change anything: saving a recorded talk or the whiteboard into the deck's folder, deleting
+or rendering a talk, exporting the deck and opening a source line in your editor work only from
+this computer, and a website open in your browser cannot do them either. Nor can anyone read
+your other files. On a network you do not trust, start the app with the option `--local`, as in
+[Start the app from a terminal](#start-the-app-from-a-terminal), so that only this computer can
+open the deck.
 
 The first time, macOS may ask whether ZoomDown may accept incoming connections: answer Allow, or
 the tablet cannot reach the app. The app uses port 8765 when it is free, and its Help menu shows

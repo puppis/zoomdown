@@ -21,6 +21,7 @@ import { RasterImage } from '../raster';
 import { PageImage, pdfDeck } from '../pdfdeck';
 import { PadLink, padLinkAvailable, padRoom } from './pad';
 import { EditorSync, editorSyncAvailable } from './sync';
+import { askServer } from './server';
 
 /** How `runDeck` builds the page: the host element, embedding, the URL, logging and the feature flags. */
 export interface RunDeckOptions {
@@ -110,6 +111,8 @@ export async function runDeck(definition: DeckDefinition | ResolvedDeck, options
   // A page that holds the player as one of its elements keeps its own URL and history.
   const useLocation = options.useLocation ?? !embedded;
   const log = options.log ?? true;
+  // Whether this page may save, render and export through the preview server: on this computer only.
+  await askServer();
   const ui = new PlayerUI(host, deck, { useLocation, embedded, features: options.features });
   const abort = new AbortController();
   const signal = abort.signal;

@@ -5,6 +5,7 @@
  * surface units, with their samples packed as flat lists of numbers.
  */
 import type { InkSample, InkStroke, InkTool } from './ink';
+import { serverActions, serverAvailable } from './server';
 
 const ENDPOINT = '/__zoomdown/whiteboard';
 
@@ -31,9 +32,14 @@ interface BoardFile {
   strokes: PackedStroke[];
 }
 
-/** Whether this page runs under the preview or development server, which reads and writes the deck folder. */
+/** Whether this page runs under the preview or development server, which reads the whiteboard beside the deck. */
 export function boardStoreAvailable(): boolean {
-  return Boolean(import.meta.hot);
+  return serverAvailable();
+}
+
+/** Whether this page may also save the whiteboard: on the computer that runs the server. */
+export function boardSaveAvailable(): boolean {
+  return serverActions();
 }
 
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);

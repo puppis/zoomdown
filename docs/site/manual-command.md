@@ -95,6 +95,13 @@ With `--host` the server answers to the computer's addresses, to any `.local` na
 computer's own host name; a request under another name is refused, as a guard against DNS
 rebinding.
 
+Other devices on the network can then open the deck, watch it and play its recorded talks. Only
+this computer can change anything through the preview: save a recorded talk or the whiteboard,
+delete or render a talk, export the deck, or open a source line in the editor. The server refuses
+these requests when they come from another device, and when they come from a page of another
+site that is open in a browser on this computer. On another device the player records and exports
+as an exported deck does, by downloads.
+
 ### What reloads the preview
 
 The preview serves the deck's folder, the folders its settings name and those of the files it

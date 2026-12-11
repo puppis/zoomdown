@@ -111,6 +111,9 @@ zoomdown build talk/slides.zd -o out --without-talks --without-notes
 
 This line also leaves out the presenter notes, for a folder that the audience sees.
 
+The exported folder only reads from the web server: nothing a visitor does writes into it. A talk
+that a visitor records is downloaded to their own computer, and a whiteboard is not saved.
+
 ## Export the video of a talk
 
 The Export dialog (**X**) also lists every recorded talk. Choose one, then how the video is made

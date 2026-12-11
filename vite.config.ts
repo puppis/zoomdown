@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { resolve, sep } from 'node:path';
 import { allowedHosts, padRelay } from './bin/relay.mjs';
+import { localActions } from './bin/guard.mjs';
 import { editorSync } from './bin/sync.mjs';
 import { isRecordingFile, recordingStore } from './bin/recordings.mjs';
 import { boardStore, isBoardFile } from './bin/whiteboard.mjs';
@@ -55,6 +56,8 @@ function deckReload(): Plugin {
 export default defineConfig({
   root: resolve(__dirname),
   plugins: [
+    // Saving, deleting, rendering, exporting and opening files: for this computer only.
+    localActions(),
     dropEngineMuxers(resolve(__dirname, 'src/stubs/empty.ts')), deckReload(), padRelay(),
     // Editor jumps for the example decks; ZOOMDOWN_EDITOR names the editor the player opens.
     editorSync({ editor: process.env.ZOOMDOWN_EDITOR ?? null, roots: [resolve(__dirname, 'examples')] }),

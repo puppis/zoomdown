@@ -4,6 +4,7 @@
  * browser's downloads, or has the server copy it into the `build/` folder next to the deck.
  */
 import type { DeckFile } from '../deck';
+import { serverActions } from './server';
 
 const ENDPOINT = '/__zoomdown/export';
 
@@ -35,9 +36,9 @@ export interface DirectoryPickerWindow extends Window {
   showDirectoryPicker?: (options?: { id?: string; mode?: 'read' | 'readwrite' }) => Promise<FileSystemDirectoryHandle>;
 }
 
-/** Whether the deck can be exported as a web page here: a preview server serves it and the page knows its file. */
+/** Whether the deck can be exported as a web page here: a preview server serves it, on this computer, and the page knows its file. */
 export function webExportAvailable(file: DeckFile | null | undefined): boolean {
-  return Boolean(file?.url && import.meta.hot);
+  return Boolean(file?.url) && serverActions();
 }
 
 /** A name for the exported file or folder: letters, digits, dots, dashes and underscores (the server applies the same rule). */

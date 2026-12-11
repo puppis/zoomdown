@@ -31,7 +31,7 @@ import {
 } from './webpage';
 import { deleteRecording, describeMedia, download, listRecordings, loadTimeline, mediaFileName, mediaSource, recordingStoreAvailable, RecordingSession, recordingUrl, saveFile, type RecordingEntry } from './store';
 import { awayFromDeck } from './away';
-import { boardStoreAvailable, loadBoard, saveBoard } from './board';
+import { boardSaveAvailable, boardStoreAvailable, loadBoard, saveBoard } from './board';
 import { displayWidth, frameAspect, frameSize, renderPageUrl, renderPlan, RenderSession, renderStatus, renderTalk, requestRender, VIDEO_HEIGHTS, type AspectChoice, type RenderStatus } from './render';
 import { appendPart, aspectName, formatTime, inCameraLane, presentedAspect, recordingName, stopRef, structureHash, timeOfStop, type Corner, type MediaLane, type PointerKind, type Timeline, type TimelineEvent, type TimelineMedia, type UntimedEvent } from './timeline';
 
@@ -1083,6 +1083,10 @@ export class PlayerUI {
     const deck = this._deck.file?.url;
     if (!deck || !boardStoreAvailable()) {
       this.notice('Saving the whiteboard needs the desktop app or zoomdown serve');
+      return;
+    }
+    if (!boardSaveAvailable()) {
+      this.notice('Only the computer that shows the deck can save its whiteboard');
       return;
     }
     this._finishStroke();

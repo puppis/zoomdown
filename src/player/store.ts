@@ -8,6 +8,7 @@
  */
 import { isTimeline, repairFileNames, type MediaLane, type Timeline, type TimelineMedia } from './timeline';
 import { openRemoteZip, type RemoteZip } from './zip';
+import { serverActions, serverAvailable } from './server';
 
 export interface RecordingEntry {
   name: string;
@@ -38,9 +39,9 @@ export interface RecordingIndex {
 
 const ENDPOINT = '/__zoomdown/recordings';
 
-/** Whether this page runs under the preview or development server, which can write the deck folder. */
+/** Whether this page may save talks into the deck folder: under the preview or development server, on the computer that runs it. */
 export function recordingStoreAvailable(): boolean {
-  return Boolean(import.meta.hot);
+  return serverActions();
 }
 
 /** The URL of a file in the deck's recordings folder. */
@@ -89,7 +90,7 @@ function remoteBundle(base: string, file: string): Promise<RemoteZip> {
 export async function loadTimeline(base: string, entry: RecordingEntry): Promise<Timeline> {
   const name = entry.name;
   let value: unknown;
-  if (entry.file && recordingStoreAvailable()) {
+  if (entry.file && serverAvailable()) {
     const response = await fetch(entryUrl(base, name, `${name}.json`), { cache: 'no-store' });
     if (!response.ok) throw new Error(`Cannot load the recording ${name}`);
     value = await response.json();
@@ -113,7 +114,7 @@ export async function loadTimeline(base: string, entry: RecordingEntry): Promise
  */
 export function mediaSource(base: string, entry: RecordingEntry, part: TimelineMedia): string | Promise<string> {
   if (!entry.file) return recordingUrl(base, part.file);
-  if (recordingStoreAvailable()) return entryUrl(base, entry.name, part.file);
+  if (serverAvailable()) return entryUrl(base, entry.name, part.file);
   return remoteBundle(base, entry.file).then(async (bundle) => URL.createObjectURL(await bundle.read(part.file)));
 }
 

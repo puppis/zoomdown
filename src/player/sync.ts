@@ -7,6 +7,7 @@
 import type { NavigationData } from '../runtime';
 import type { SourceLocation } from '../slides';
 import type { Player } from './player';
+import { serverActions } from './server';
 
 /** What the server broadcasts for a forward search: a file path, a line and the server's root, all with forward slashes. */
 export interface JumpMessage {
@@ -18,9 +19,9 @@ export interface JumpMessage {
 const EVENT = 'zoomdown:jump';
 const ENDPOINT = '/__zoomdown/sync';
 
-/** Whether this page can reach the server's endpoints (only under the preview or development server). */
+/** Whether this page can follow and drive the editor: under the preview or development server, on the computer that runs it. */
 export function editorSyncAvailable(): boolean {
-  return Boolean(import.meta.hot);
+  return serverActions();
 }
 
 /**
