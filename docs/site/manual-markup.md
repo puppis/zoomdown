@@ -225,7 +225,7 @@ and the relative references, plus:
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
-| `width`, `height` | units | width 6, or the parent's width minus the margins when smaller; in a row of tiles, a share of the flow's width ([Default widths](#default-widths)) | the child's size in the parent; one of them keeps the child's proportions |
+| `width`, `height` | units | width 6, or the parent's width minus the margins when smaller; in a row of tiles, a share of the flow's width ([Default widths](#default-widths)) | the child's size in the parent; one of them keeps the child's proportions; for a child whose viewport moves, the size of its first view, the tile showing all its views at that scale |
 | `angle` | radians | 0 | rotation of the child's viewport |
 | `step` | integer ≥ 1 | after the numbered steps, in source order | the step at which the child is visited; children without a step are visited after the last numbered one, in order |
 | `start-here`, `only-this`, `transition`, `preview`, `debug` | as for slides | | the same flags, set from the parent's side |
@@ -1328,7 +1328,9 @@ coordinate of the same axis. References may chain; a cycle is an error.
 
 `#TOP`, `#BOTTOM`, `#LEFTMOST` and `#RIGHTMOST` name the edges of the slide, lines along the sides
 of its canvas, `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT` and `#BOTTOMRIGHT` its corners, and `#CENTER`
-its center, in any reference and in `at=` (with a box anchor: `at=top-right:#RIGHTMOST.top`). Beside
+its center, and `#VIEWPORT` the whole box (`at=top-left:#VIEWPORT.left`), in any reference and in
+`at=` (with a box anchor: `at=top-right:#RIGHTMOST.top`); on a slide whose viewport moves, they
+name the view of the element's step ([[[move-viewport]]](#move-viewport)). Beside
 an edge or a corner an element stands `layout.margin` from it unless `buff` says otherwise, beside a
 corner against the side of the slide the two share; aligned with an edge, it is against it; at a
 corner (`at=#TOPRIGHT`), it fills the corner. The names are reserved; inside a group they name the
@@ -1527,13 +1529,52 @@ Moves an element along a shape (`circle`, `arc`, `polyline`, `polygon`, `ellipse
 
 The element moves to the start of the outline and follows it; a circle's outline starts at its rightmost point and runs counterclockwise. The path is a shape: an arrow or a line cannot be one.
 
+### [[move-viewport]]
+
+```markdown
+[[move-viewport: below=#claim step=+]]
+[[move-viewport: top-aligned=#rounds buff=0.2 run-time=1.2]]
+[[move-viewport: at=top-left:#VIEWPORT.left]]
+```
+
+Moves the slide's viewport, what the camera shows of it, at a step: a thread longer than one view
+stays one slide, its content going on past the slide's bottom edge. The viewport keeps the size of
+the slide's first view and moves right or down from it, never above or left of it: the slide's
+coordinates keep their origin at the first view's top-left corner. One move per step; the camera
+pans before what the same step shows appears.
+
+The move places the viewport as elements are placed, each relation fixing one of its edges on its
+own axis, an axis it does not name kept where the view before left it: `below=#x` puts its top
+edge `buff` under #x, `above=#x` its bottom edge over #x, `right-of` and `left-of` across, the
+diagonals both; `top-aligned=#x`, `bottom-aligned`, `left-aligned`, `right-aligned` put that edge
+on #x's; `at=anchor:#x.anchor` or `at=anchor:(x,y)` one of its anchors (top-left by default) on a
+point; `x`, `y` its top-left corner; then `dx`, `dy` (downward) shift it. A reference names an
+element, a tile, or the slide's own names, which then name the view before the move.
+
+| Attribute | Values | Default | Meaning |
+| --- | --- | --- | --- |
+| the relative references, `at`, `x`, `y`, `dx`, `dy` | as for elements | | where the viewport goes; at least one |
+| `buff` | units | 0 | the gap after a direction (`below`, `right-of`, …) |
+| `step` | integer ≥ 1, `+` | as directives | the step of the move |
+| `run-time` | seconds | `transition-time` of the presenter | the pan's duration |
+| `rate` | as for animations | `smooth` | the pan's easing |
+
+On a slide whose viewport moves, `#TOP`, `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER`, the
+corners and `#VIEWPORT` name the view of the element's step (a tile's: of its visit), and an
+element placed against them waits for what the moves up to its step are placed against; a move
+placed against such an element of its own step is a cycle. The slide's canvas is the union of its
+views: a parent's tile shows all of it, at the scale its `width` or `height` gives the first view,
+and the parent's flow and references see the whole box. A return from a child, a link to a stop
+and the player's seeking find the camera on the view of that stop; printing the last stage of each
+slide prints the last stage at each view.
+
 ### Timing: run-time, lag, rate
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
 | `run-time` | seconds, positive | `layout.animation-time` (0.35) | the duration of the change |
 | `lag` | seconds, nonnegative | 0 | a delay before it, within the step, counted from the click (the start of the step), not from other changes |
-| `rate` | `smooth`, `linear`, `rush-into`, `rush-from`, `there-and-back`, `ease-in`, `ease-out`, `ease-in-out` | `smooth` | the easing, for `animate`, `effect`, `transform` and `move-along` |
+| `rate` | `smooth`, `linear`, `rush-into`, `rush-from`, `there-and-back`, `ease-in`, `ease-out`, `ease-in-out` | `smooth` | the easing, for `animate`, `effect`, `transform`, `move-along` and `move-viewport` |
 
 ### tremble
 

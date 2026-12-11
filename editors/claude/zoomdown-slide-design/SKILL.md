@@ -76,7 +76,7 @@ For each pair of related units, say how they relate. This vocabulary covers almo
 | B details, proves, explains or exemplifies a part of A | B is a **child** of A, its tile beside that part |
 | B comes after A at the same level (next topic, phase, theorem) | **siblings**, tiles in visit order |
 | B is the next state of the same picture (a run, a derivation) | **steps** on one slide, the picture fixed |
-| A and B are one thread too long for a view (a long derivation, listing or run) | a **chain of pages**: siblings of one size, each overlapping the one before by half, read through a moving window |
+| A and B are one thread too long for a view (a long derivation, listing or run) | **one long slide** whose content runs past its bottom, the viewport moving down at clicks (`[[move-viewport]]`) |
 | A and B are compared (models, algorithms, naive and improved) | **columns** side by side, parallel rows |
 | A splits into cases or kinds | a **grid** of cells, one per case, with colored heads |
 | B is an instance of A, or A a rule and B its run | **columns**: rule left, example right, shared colors |
@@ -98,11 +98,11 @@ For each pair of related units, say how they relate. This vocabulary covers almo
 - Prefer a click on the same slide over a child when the scope does not change (the next line of
   a derivation, the next step of a run). Prefer a sibling over a child when B is not part of A.
 - **A node too big for one view** but continuous (a derivation of many lines, an algorithm with
-  its data, rounds and cost) becomes a chain of pages, not smaller text and not unrelated
-  children: pages of one size, each starting halfway down (or along) the one before, so that the
-  camera pans and each view keeps the end of the page before as context. On the parent the
-  chain is one long page under one title, and counts as one node of the plan. See
-  `references/patterns.md`, *A long thread, in pages*.
+  its data, rounds and cost) stays one slide, not smaller text and not unrelated children: its
+  content runs past the bottom edge and `[[move-viewport: below=#x step=+]]` moves the view down
+  at the clicks that need it, each view keeping the end of what came before. On the parent it is
+  one tall tile, and counts as one node of the plan. See `references/patterns.md`, *A long
+  thread*.
 - Plan the returns: by default the camera goes from one child straight to the next sibling.
   Use `force-return` only where the parent has something to say between two children.
 - Write the plan as a comment at the top of the deck: one line per slide with its role and its
@@ -164,14 +164,15 @@ Do not hand over a deck you have not looked at. In order:
    error shows the line; fix it before anything else.
 3. **Run the layout check**: evaluate `scripts/layout_check.js` in the page (any browser tool
    that runs JavaScript). It lists texts leaving their slide, texts that overlap while both are on
-   screen, tiles too small for their title, the chains of pages with their problems (content of
-   two pages crossing, a block cut by the next view, the camera zooming out between two pages),
-   and the stops per slide.
+   screen, tiles too small for their title, text appearing outside the view of its click on a
+   slide whose viewport moves, the chains of pages with their problems (content of two pages
+   crossing, a block cut by the next view, the camera zooming out between two pages), and the
+   stops and views per slide.
 4. **Look at every stop**: step through with `window.zoomdown.player.goTo(i, false)` (the clips
    are `window.zoomdown.navigation.clips`) and screenshot each. Look at each parent at its own
    scale too: every tile must read as a landmark (a title and one recognizable visual), not as a
    blur of small text. Check the neighbors: a child's view must not show half of the next tile,
-   unless the two are pages of one chain.
+   unless the two are pages of one chain. On a slide whose viewport moves, look at every view.
 5. Fix, reload, recheck the stops you changed.
 
 The full checklist is at the end of `references/patterns.md`.

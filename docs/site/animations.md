@@ -1,6 +1,6 @@
 ---
 title: Animations
-description: Move, turn, scale, recolor or fade an element on a click, draw attention to it, turn one element into another, move it along a path, make it tremble, set the speed, play animations one after another, and move the tile of a child slide.
+description: Move, turn, scale, recolor or fade an element on a click, draw attention to it, turn one element into another, move it along a path, make it tremble, set the speed, play animations one after another, move the tile of a child slide, and move the view along a long slide.
 ---
 
 <a class="try" href="tour.html#slide=animations">Open in the tour ↗</a>
@@ -251,6 +251,52 @@ It moved with its tile.
 The first click slides and tilts the tile, and the second visits the child where the tile now
 stands. `preview` matters here: without it the tile would be empty before the visit, and the move
 would not be seen.
+
+## Move the view along a long slide
+
+Some content is longer than one view: a derivation of many lines, an algorithm with its data and
+its cost, a long run of an example. Write it on one slide, where the text goes on past the bottom
+of the slide, and move what the audience sees with `[[move-viewport]]`, at a click, as a page is
+scrolled down.
+
+```zoomdown caption="The view stays on the claim for two clicks, then moves down twice: each time the end of what came before stays in view, above what is new."
+::: slide {#sum}
+## The first n numbers
+
+**Claim.** $1 + 2 + \dots + n = \frac{n(n+1)}{2}$ {#claim}
+
+Write the sum twice, the second time backwards: {step=1}
+
+$$ \begin{aligned} S &= 1 + 2 + \dots + n \\ S &= n + (n-1) + \dots + 1 \end{aligned} $$ {step=2}
+
+[[move-viewport: below=#claim step=3]]
+
+Add them column by column: each column sums to $n+1$. {#add step=3}
+
+$$ 2S = (n+1) + (n+1) + \dots + (n+1) = n(n+1) $$ {step=4}
+
+[[move-viewport: top-aligned=#add step=5]]
+
+Halve: $S = \frac{n(n+1)}{2}$. {step=5}
+
+The same trick sums any arithmetic sequence. {above-right-of=#BOTTOMLEFT step=6}
+:::
+```
+
+`below=#claim` moves the view down until the claim has just left it; `top-aligned=#add` moves it
+until the line "Add them" is at its top. The view keeps the size of the slide: a direction moves
+it along its own axis and leaves the other as it was, and it only goes right or down. It also takes
+`at=`, `dx` and `dy`, and `buff` adds a gap after a direction. What the step of a move shows appears
+once the view has arrived.
+
+On such a slide, `#TOP`, `#BOTTOM`, the corners and `#CENTER` name the view the audience sees at
+the element's click, and `#VIEWPORT` the view itself: the last line above stands at the bottom of
+the last view. `[[move-viewport: at=top-left:#VIEWPORT.left]]` moves the view down by half its
+height.
+
+A parent shows the whole slide in its tile, at the size the include gives its first view, and
+what is placed under the tile goes under the whole slide. Printing gives one page for each place
+the view stops at.
 
 ## All the options
 

@@ -535,7 +535,7 @@ Where elements go and how they look: placing, anchors, styles, groups, rows and 
 ::: slide {#sec-motion width=32}
 ## 5 · Steps and animation {at=left-baseline:(0.65,1.5) font-size=72}
 
-What happens at each click: what appears, the order of visits, animations, videos and web pages. {at=left-baseline:(0.65,2.9) width=23 font-size=38}
+What happens at each click: what appears, the order of visits, animations, a slide longer than the screen, videos and web pages. {at=left-baseline:(0.65,2.9) width=23 font-size=38}
 
 [Documentation: Steps and animation ↗]{#sec-motion-docs x=31.35 y=1.2 anchor=right-baseline font-size=32 color=BLUE_E href=https://puppis.github.io/zoomdown/fragments.html}
 
@@ -553,13 +553,18 @@ What happens at each click: what appears, the order of visits, animations, video
 [[include: #focus at=center:(26.45,8.156) width=9.8 skip-return preview=true]]
 [[rectangle: #sec-motion-hit-focus at=center:(26.45,8.156) width=9.8 height=5.5125 opacity=0 href=#slide=focus]]
 
-[Animations]{#sec-motion-cap-animations x=10.775 y=11.55 anchor=baseline font-size=38 href=#slide=animations}
-[[include: #animations at=center:(10.775,14.706) width=9.8 skip-return preview=true]]
-[[rectangle: #sec-motion-hit-animations at=center:(10.775,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=animations]]
+[Animations]{#sec-motion-cap-animations x=5.55 y=11.55 anchor=baseline font-size=38 href=#slide=animations}
+[[include: #animations at=center:(5.55,14.706) width=9.8 skip-return preview=true]]
+[[rectangle: #sec-motion-hit-animations at=center:(5.55,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=animations]]
 
-[Videos, web pages and going back]{#sec-motion-cap-media x=21.225 y=11.55 anchor=baseline font-size=38 href=#slide=media}
-[[include: #media at=center:(21.225,14.706) width=9.8 preview=true]]
-[[rectangle: #sec-motion-hit-media at=center:(21.225,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=media]]
+<!-- A slide longer than the screen shows whole in its tile: a tall page, as high as the tiles beside it. -->
+[A long slide]{#sec-motion-cap-long x=16.0 y=11.55 anchor=baseline font-size=38 href=#slide=long-slide}
+[[include: #long-slide at=top:(16.0,11.95) width=6.4 skip-return preview=true]]
+[[rectangle: #sec-motion-hit-long at=center:#long-slide width=6.4 height=5.5 opacity=0 href=#slide=long-slide]]
+
+[Videos, web pages and going back]{#sec-motion-cap-media x=26.45 y=11.55 anchor=baseline font-size=38 href=#slide=media}
+[[include: #media at=center:(26.45,14.706) width=9.8 preview=true]]
+[[rectangle: #sec-motion-hit-media at=center:(26.45,14.706) width=9.8 height=5.5125 opacity=0 href=#slide=media]]
 :::
 
 ::: slide {#sec-structure width=32}
@@ -1756,6 +1761,60 @@ Each happens at a click (`step`) and takes the time you give it (`run-time`). Ev
 [[icon: star #satellite-star at=center:(12.6,5.4) size=3.2 color=GOLD_E]]
 
 Its parent moved this tile with `[[animate: #satellite …]]` before the camera came in. `preview` on the include showed the tile from the start, so you could watch it move. {x=0.65 width=9.2 font-size=24}
+:::
+
+<!-- One slide longer than the screen: the proof goes on past the bottom edge; one move of the
+     viewport puts its fourth line at the top and brings the rest of the proof in. The cues stand
+     at the bottom-left corner of the view of their click. -->
+::: slide {#long-slide width=20}
+## A slide longer than the screen
+
+[[docs: id=long-slide page=animations.html#move-the-view-along-a-long-slide]]
+
+```markdown {#long-slide-source at=left-baseline:(0.65,1.725) width=9.1 font-size=17}
+**Claim.** $1 + 2 + \dots + n = …$ {#claim}
+Write the sum twice, … {step=1}
+…
+Add them column by column, … {#add step=3}
+$$ 2S = … $$ {step=4}
+
+[[move-viewport: top-aligned=#add step=5]]
+
+There are $n$ columns, … {step=5}
+Halve: … {step=6}
+
+[Next →: …]{.next above-right-of=#BOTTOMLEFT step=4 hide=5}
+```
+
+The proof on the right goes on past the bottom edge of the slide. At a click, `[[move-viewport]]` moves what the camera shows down along it. {#long-slide-key at=left-baseline:(0.65,8.4) width=9.1 font-size=19}
+
+::: stack {#long-slide-thread at=top-left:(10.4,1.3) width=9.1 gap=0.9}
+**Claim.** $1 + 2 + \dots + n = \dfrac{n(n+1)}{2}$
+
+Write the sum twice, the second time backwards: {step=1}
+
+$$ \begin{aligned} S &= 1 + 2 + \dots + n \\ S &= n + (n-1) + \dots + 1 \end{aligned} $$ {step=2}
+
+Add them column by column: each column sums to $n+1$. {#long-slide-add step=3}
+
+$$ 2S = (n+1) + (n+1) + \dots + (n+1) $$ {step=4}
+
+There are $n$ columns, so $2S = n(n+1)$. {step=5}
+
+Halve: $S = \dfrac{n(n+1)}{2}$. {step=6}
+
+The same trick sums any arithmetic sequence. {step=7}
+:::
+
+[[move-viewport: top-aligned=#long-slide-add step=5]]
+
+`top-aligned=#add`: the view moved down until *Add them* stood at its top, its size unchanged, so the end of the proof stays above what is new. `#BOTTOMLEFT` now names the corner of this view: the link below stands there. {below=#long-slide-key left-aligned=#long-slide-key buff=0.6 width=9.1 font-size=19 step=5}
+
+[From its parent, this slide is one tall tile ↗]{above-right-of=#BOTTOMLEFT font-size=18 color=BLUE_E href=#slide=sec-motion step=7}
+
+[Next →: the proof, line by line]{.next above-right-of=#BOTTOMLEFT hide=1}
+
+[Next →: the view moves down, *Add them* to its top]{.next above-right-of=#BOTTOMLEFT step=4 hide=5}
 :::
 
 ::: slide {#media width=20}

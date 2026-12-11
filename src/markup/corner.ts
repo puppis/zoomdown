@@ -566,7 +566,7 @@ function styledOf(styles: Record<string, Attributes>, roles: string[], classes: 
 }
 
 /** The directives that are no element: steps and actions, which place nothing (an animation aside). */
-const ACTIONS = new Set(['show', 'hide', 'effect', 'transform', 'move-along', 'next', 'skip-next', 'snippet', 'import', 'focus', 'unfocus', 'wait', 'pause', 'play', 'stop']);
+const ACTIONS = new Set(['show', 'hide', 'effect', 'transform', 'move-along', 'move-viewport', 'next', 'skip-next', 'snippet', 'import', 'focus', 'unfocus', 'wait', 'pause', 'play', 'stop']);
 
 /** Each `[[kind: …]]` of a line: where its list starts and ends, its kind, and its list. */
 function directives(line: string): Array<{ start: number; end: number; kind: string; list: string }> {

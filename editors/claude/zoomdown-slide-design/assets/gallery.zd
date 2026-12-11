@@ -14,8 +14,8 @@ macros:
 <!-- A gallery of slide patterns: each slide shows one relationship between ideas and the layout
      that carries it. Every pattern's markup is the one the skill's references/patterns.md quotes.
      Tree: gallery -> four sections (maps of their patterns) -> one slide per pattern; the
-     overview pattern also has a child, to show a tile placed beside what it details, and the two
-     chains of pages have their pages as children. -->
+     overview pattern also has a child, to show a tile placed beside what it details, and the chain
+     of pages has its pages as children. -->
 
 ::: slide {#gallery}
 # Slide patterns {.title}
@@ -37,13 +37,20 @@ macros:
 ::: slide {#structure}
 # Maps and zooms {.title step=-1}
 
-::: grid {columns=3 gap=0.6}
+<!-- Four landscape tiles in a grid, and the long thread beside them, a tall page. -->
+:::: columns {gap=0.6}
+::: column {width=2fr}
+::: grid {columns=2 gap=0.6}
 [[include: #overview-detail preview]]
 [[include: #in-place preview]]
 [[include: #aside preview]]
-[[include: #pages-down preview]]
 [[include: #pages-across preview]]
 :::
+:::
+::: column
+[[include: #long-thread preview width=4.8]]
+:::
+::::
 :::
 
 ::: slide {#overview-detail}
@@ -112,46 +119,36 @@ Assumes distinct keys; ties change nothing. {.caption above-right-of=#BOTTOMLEFT
 A decision tree with $n!$ leaves has depth at least $\log_2 n! = \Theta(n \log n)$.
 :::
 
-<!-- A thread too long for one view: pages of one size, each starting halfway down the one before
-     (or halfway along it), so that each view shows the end of the page before above (or beside)
-     what is new. The camera pans from page to page; the last one returns to the parent. -->
+<!-- A thread too long for one view: one slide, its content going on past the bottom edge, and the
+     viewport moving down at the clicks that need it; each view keeps the end of what came before.
+     The parent's tile shows the whole thread, a tall page. -->
 
-::: slide {#pages-down}
-# A long thread, in pages {.title step=-1}
+::: slide {#long-thread}
+# A long thread {.title step=-1}
 
-Pages of one size, each starting halfway down the one before: one long page, read through a moving window. {.note right-of=#sum-1 top-aligned=#sum-1 buff=0.8 width=6}
-
-[[include: #sum-1 width=5]]
-[[include: #sum-2 at=top-left:#sum-1.left width=5]]
-[[include: #sum-3 at=top-left:#sum-2.left width=5 force-return]]
-:::
-
-::: slide {#sum-1}
-# The first $n$ numbers {.title step=-1}
-
-**Claim.**
-
-$$ 1 + 2 + \dots + n = \frac{n(n+1)}{2} $$
+**Claim.** $1 + 2 + \dots + n = \frac{n(n+1)}{2}$ {#claim}
 
 Write the sum twice, the second time backwards: {.bigskip step=+}
 
 $$ \begin{aligned} S &= 1 + 2 + \dots + n \\ S &= n + (n-1) + \dots + 1 \end{aligned} $$ {step=+}
-:::
 
-<!-- A page that continues another starts its flow at its middle plus the margin: its top half is the bottom half of the page before. -->
-::: slide {#sum-2 flow-top=5}
-Add them column by column: each column sums to $n+1$. {step=+}
+[[move-viewport: below=#claim step=+]]
+
+Add them column by column: each column sums to $n+1$. {#add .bigskip}
 
 $$ 2S = \underbrace{(n+1) + (n+1) + \dots + (n+1)}_{n \text{ columns}} = n(n+1) $$ {step=+}
-:::
 
-::: slide {#sum-3 flow-top=5}
-Halve: {step=+}
+[[move-viewport: top-aligned=#add step=+]]
+
+Halve: {.bigskip}
 
 $$ S = \frac{n(n+1)}{2} \qquad \blacksquare $$ {step=+}
 
-The same trick sums any arithmetic sequence. {.note .medskip step=+}
+The same trick sums any arithmetic sequence. {.note above-right-of=#BOTTOMLEFT step=+}
 :::
+
+<!-- Pages that are slides of their own, each starting halfway along the one before: a chain of
+     pages, read through a moving window. The camera pans from page to page; the last one returns. -->
 
 ::: slide {#pages-across}
 # Pages side by side {.title step=-1}

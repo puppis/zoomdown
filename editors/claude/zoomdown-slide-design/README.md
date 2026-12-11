@@ -5,7 +5,8 @@ content as a tree of slides and picks a layout for each relationship between ide
 places elements by flow, layouts and relations rather than by coordinates. Then it checks what
 the audience will see. You describe the technical content and add directives only where you
 want something different from the defaults (audience, length, aspect, theme). The decks it
-writes need ZoomDown 0.9.6 or later.
+writes need ZoomDown 0.9.6 or later, and their long slides
+(`[[move-viewport]]`) the first release after 0.9.6.
 
 ## Files
 
@@ -19,7 +20,7 @@ writes need ZoomDown 0.9.6 or later.
 | `assets/starter.zd` | the skeleton of a new deck |
 | `assets/gallery.zd` | every pattern rendered: `zoomdown serve assets/gallery.zd` |
 | `scripts/lint_zd.py` | source lint: coordinates on text, sizes on blocks, hex colors, long titles, wordy slides, deep trees, chains of pages |
-| `scripts/layout_check.js` | run in the page of a loaded deck: text leaving its slide, overlaps, unreadable tiles, chains of pages, stops |
+| `scripts/layout_check.js` | run in the page of a loaded deck: text leaving its slide, overlaps, unreadable tiles, text outside its view on a long slide, chains of pages, stops |
 | `evals/` | test prompts for the skill (`claude plugin eval .` runs them, with and without the skill) |
 
 ## Install

@@ -5,6 +5,8 @@
 //   - OUT: an element or a tile that leaves its slide (its content shows in the parent's view);
 //   - OVERLAP: two texts (or a text and a tile) whose boxes cross while both are on screen;
 //   - TILE: a tile too small for the child's title to be read from its parent;
+//   - VIEW: on a slide whose viewport moves ([[move-viewport]]), a text that appears at a click
+//     outside the view the audience sees then (or cut by its edge);
 //   - CHAIN: in a chain of pages (sibling tiles of one size, each overlapping the one before and
 //     sharing its left or top edge, a long section read through a moving window), content of two
 //     pages that crosses on the parent, or the camera zooming out between two pages;
@@ -92,14 +94,16 @@
   const near = (u, v, by) => Math.abs(u - v) <= by;
   // Two tiles chained: one size, crossing, the same left edge (a column) or top edge (a row).
   const chained = (a, b) => near(a.x1 - a.x0, b.x1 - b.x0, TOL) && near(a.y1 - a.y0, b.y1 - b.y0, TOL) && cross(a, b) && (near(a.x0, b.x0, TOL) || near(a.y0, b.y0, TOL));
-  const slideIndex = new Map(z.navigation.slides.map((sl, i) => [sl.key, i]));
+  // Clips name their slide by its id, which is not its place in the list when a deck has hidden slides.
+  const keyOf = new Map(z.navigation.slides.map((sl) => [sl.id, sl.key]));
+  const slideIndex = new Map(z.navigation.slides.map((sl) => [sl.key, sl.id]));
 
   const out = [];
   const perSlide = [];
   // The stops the player plays on each slide: its entry, its clicks, the returns to it from a child.
   const clipsOf = new Map();
   for (const c of z.navigation.clips) {
-    const key = z.navigation.slides[c.slide]?.key ?? String(c.slide);
+    const key = keyOf.get(c.slide) ?? String(c.slide);
     clipsOf.set(key, (clipsOf.get(key) ?? 0) + 1);
   }
   for (const { s, depth } of slides) {
@@ -176,8 +180,8 @@
           out.push(`CHAIN   #${id}: #${kb}'s ${y.id} crosses #${ka}'s ${x.id} where the pages overlap: start #${kb}'s flow lower (flow-top) or end #${ka} sooner`);
         }
       }
-      const ea = clips.findIndex((c) => z.navigation.slides[c.slide]?.key === `markup:${ka}` && c.kind === 'entry');
-      const eb = clips.findIndex((c) => z.navigation.slides[c.slide]?.key === `markup:${kb}` && c.kind === 'entry');
+      const ea = clips.findIndex((c) => keyOf.get(c.slide) === `markup:${ka}` && c.kind === 'entry');
+      const eb = clips.findIndex((c) => keyOf.get(c.slide) === `markup:${kb}` && c.kind === 'entry');
       if (next && ea >= 0 && eb > ea && clips.slice(ea + 1, eb).some((c) => c.slide === here)) {
         out.push(`CHAIN   #${id}: the camera zooms out between #${ka} and #${kb}: give the pages' includes preview when they have step=-1 captions, and let nothing of #${id} change between them`);
       }
@@ -188,9 +192,25 @@
       if (last && last[last.length - 1] === a) last.push(b);
       else chains.push([a, b]);
     }
+    // VIEW: what appears at a click stands inside the view of that click.
+    const views = s.views && s.views.length > 1 ? s.views : null;
+    if (views) {
+      const [vw, vh] = s.viewSize;
+      const appear = new Map();
+      for (const st of s.animationSteps ?? []) for (const ch of st.changes ?? []) if (ch.action === 'show' && !appear.has(ch.target)) appear.set(ch.target, st.number);
+      for (const it of items.filter((x) => TEXTUAL.has(x.kind))) {
+        const step = appear.get(it.id) ?? 0;
+        let view = views[0];
+        for (const v of views) if (v.step <= step) view = v;
+        const { b } = it;
+        const outside = b.x0 < view.x - TOL || b.x1 > view.x + vw + TOL || b.y0 < view.y - TOL || b.y1 > view.y + vh + TOL;
+        if (outside) out.push(`VIEW    #${id}: ${it.id} (${it.kind}) appears at click ${step} at ${fmt(b)}, not inside the view then, (${r2(view.x)},${r2(view.y)})-(${r2(view.x + vw)},${r2(view.y + vh)}): move the viewport first, or give it a later step`);
+      }
+    }
     const n = clipsOf.get(`markup:${id}`) ?? 0;
     const chainText = chains.length ? `, chain${chains.length > 1 ? 's' : ''} ${chains.map((ch) => ch.map((t) => `#${t.child.spec.id}`).join(' > ')).join('; ')}` : '';
-    perSlide.push(`${'  '.repeat(depth)}#${id}: ${n} stop(s), ${items.filter((x) => x.kind !== 'tile').length} elements, ${(s.children ?? []).length} children${chainText}`);
+    const viewText = views ? `, ${views.length} views` : '';
+    perSlide.push(`${'  '.repeat(depth)}#${id}: ${n} stop(s), ${items.filter((x) => x.kind !== 'tile').length} elements, ${(s.children ?? []).length} children${viewText}${chainText}`);
   }
   const head = `${slides.length} slides, ${z.navigation.clips.length} stops (each entry, click and return to a parent is one).`;
   return [head, ...perSlide, '', out.length ? `${out.length} problem(s):` : 'No problem found.', ...out].join('\n');

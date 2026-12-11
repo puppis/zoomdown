@@ -24,7 +24,7 @@ const PLACEHOLDER = /\{\{\s*([A-Za-z_][\w-]*)\s*(?:\|([^}]*))?\}\}/g;
 /** The directives and containers of the dialect itself, whose names no component takes. */
 export const BUILT_IN_NAMES = new Set([
   'next', 'skip-next', 'brace', 'box', 'blob', 'icon', 'artwork', 'pdf', 'import', 'include', 'subslide', 'iframe', 'animate',
-  'move-along', 'effect', 'transform', 'show', 'hide', 'rectangle', 'circle', 'dot', 'ellipse', 'polygon', 'polyline', 'arc',
+  'move-along', 'move-viewport', 'effect', 'transform', 'show', 'hide', 'rectangle', 'circle', 'dot', 'ellipse', 'polygon', 'polyline', 'arc',
   'arrow', 'line', 'image', 'snippet', 'component', 'slot', 'slide', 'styles', 'group',
   'element', 'align', 'grid', 'stack', 'columns', 'column', 'multicol', 'graph', 'timeline', 'notes',
 ]);
@@ -171,7 +171,7 @@ function definedIds(body: string): Set<string> {
   const ids = new Set<string>();
   for (const match of body.matchAll(/\{\s*#([A-Za-z_][\w.-]*)/g)) ids.add(match[1]);
   for (const match of body.matchAll(/\[\[([\w-]+):\s*(?:[^#\]\s,]+\s+)?#([A-Za-z_][\w.-]*)/g)) {
-    if (!['arrow', 'line', 'brace', 'box', 'blob', 'animate', 'show', 'hide', 'effect', 'transform', 'move-along'].includes(match[1])) ids.add(match[2]);
+    if (!['arrow', 'line', 'brace', 'box', 'blob', 'animate', 'show', 'hide', 'effect', 'transform', 'move-along', 'move-viewport'].includes(match[1])) ids.add(match[2]);
   }
   return ids;
 }

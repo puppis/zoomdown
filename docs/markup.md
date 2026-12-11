@@ -290,6 +290,12 @@ default), `label-buff`/`sublabel-buff` (0.1) away, at `font-size` and `sublabel-
 the shape's color unless `label-color`/`sublabel-color` say otherwise; the shape alone places the
 whole and is what connections reach.
 
+`[[move-viewport: below=#x step=+]]` moves what the camera shows of a long slide at a step: a box of
+the first view's size, placed by the relations elements use (an axis not named stays), `buff` 0, `at=`,
+`dx`, `dy`; only right or down; the slide's edges (`#TOP`, `#BOTTOMRIGHT`, …) and `#VIEWPORT` then name
+the view of each element's step, the canvas is the union of the views (the parent's tile shows it all),
+and printing gives a page per view.
+
 `::: timeline {processes="p q" length=10}` draws a space-time diagram: a lifeline per process from
 its origin over `width` units, time flowing right or as `direction=left|down|up` says, `spacing`
 apart (one gap or a list), names at their start (`$p$`, or a line

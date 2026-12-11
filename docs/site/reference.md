@@ -113,6 +113,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `at` | elements, children | `[anchor:]#id[.text][.anchor]` or `[anchor:](x,y)` |
 | `#TOP`, `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER` | any reference and `at=` | the edges of the slide and its center: `above=#BOTTOM` stands a margin above the bottom edge, `left-aligned=#LEFTMOST` against the left one |
 | `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT`, `#BOTTOMRIGHT` | any reference and `at=` | the corners of the slide: `at=#TOPRIGHT` fills the top-right corner, `below=#TOPLEFT` stands a margin below the top edge, on the left one |
+| `#VIEWPORT` | any reference and `at=` | the slide's box, or on a slide whose viewport moves the view at the element's step (as the edges and corners then are): `at=top-left:#VIEWPORT.left` |
 | `#LAST`, `#id.text` | any reference | the element written just before in the same slide or group; a list item's text without its marker |
 | `below`, `above`, `left-of`, `right-of` | elements, children | place beside `#id`, at distance `buff` |
 | `above-left-of`, `above-right-of`, `below-left-of`, `below-right-of` | elements, children | place diagonally beyond that corner of `#id`, `buff` away along both axes |
@@ -135,6 +136,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `effect` | `[[effect: name #id, step=N, color, scale, run-time, lag, rate]]`; a name that is not built in is `effects/name.ts` |
 | `transform` | `[[transform: #a -> #b, step=N, copy, run-time, lag, rate]]` |
 | `move-along` | `[[move-along: #id, step=N, path=#shape, rotate, run-time, lag, rate]]` |
+| `move-viewport` | `[[move-viewport: below=#id, step=N, buff, at, dx, dy, run-time, rate]]`: what the camera shows of a long slide moves right or down ([Move the view along a long slide](animations.html#move-the-view-along-a-long-slide)) |
 | `next`, `skip-next` | `[[next: step=N]]`, `[[skip-next: step=N]]` |
 
 | Attribute | On | Meaning |

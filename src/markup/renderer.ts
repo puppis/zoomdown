@@ -504,11 +504,19 @@ export function frameEdges(frame: Frame, width: number, height: number): Map<str
     TOPLEFT: [point(left, top), point(left, top)], TOPRIGHT: [point(right, top), point(right, top)],
     BOTTOMLEFT: [point(left, bottom), point(left, bottom)], BOTTOMRIGHT: [point(right, bottom), point(right, bottom)],
   };
-  return new Map(Object.entries(ends).map(([name, [a, b]]) => {
+  const edges = new Map(Object.entries(ends).map(([name, [a, b]]) => {
     const line = new Line({ start: [a[0], a[1], 0], end: [b[0], b[1], 0] }) as EdgeMobject;
     line.markupEdge = name;
-    return [name, line];
+    return [name, line as Mobject];
   }));
+  // The whole box, whose anchors are the edges' points: at=top-left:#VIEWPORT.left.
+  const [x0, y0] = point(left, top);
+  const [x1, y1] = point(right, bottom);
+  const box = new Rectangle({ width: Math.abs(x1 - x0) || 1e-9, height: Math.abs(y1 - y0) || 1e-9, strokeWidth: 0, fillOpacity: 0 }) as EdgeMobject;
+  box.moveTo([(x0 + x1) / 2, (y0 + y1) / 2, 0]);
+  box.markupEdge = 'VIEWPORT';
+  edges.set('VIEWPORT', box);
+  return edges;
 }
 
 /**

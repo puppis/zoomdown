@@ -310,8 +310,12 @@ export class SkipNextSpec {
   constructor(readonly step: number, readonly line = 1, readonly attributes: Attributes = {}) {}
 }
 
-/** The animation directives as the parsed document names them: `animate`, `effect`, `transform`, and `move_along` for `[[move-along: …]]` (the underscore belongs to this value only). */
-export type ActionKind = 'animate' | 'effect' | 'transform' | 'move_along';
+/**
+ * The animation directives as the parsed document names them: `animate`, `effect`, `transform`,
+ * `move_along` for `[[move-along: …]]` and `move_viewport` for `[[move-viewport: …]]`, which has
+ * no target (the underscores belong to these values only).
+ */
+export type ActionKind = 'animate' | 'effect' | 'transform' | 'move_along' | 'move_viewport';
 
 /** An animation directive at a numbered step: `[[animate: #id ...]]`, `[[effect: name #id ...]]`, … */
 export class ActionSpec {
@@ -325,6 +329,8 @@ export type SlideItem = ElementSpec | IncludeSpec | CodeSlideSpec | EventSpec | 
 export interface StepChange {
   action: 'show' | 'hide' | ActionKind;
   target: string;
+  /** `move_viewport`: the line it is written on, for the errors of its placement. */
+  line?: number;
   runTime?: number;
   lag?: number;
   /** Rate function name (`RATE_NAMES`). */
@@ -483,7 +489,7 @@ export function insideFence(lines: string[], start: number, end: number): string
     return ' '.repeat(Math.max(0, column - width)) + text.slice(index);
   });
 }
-export const DIRECTIVE = /^\s*\[\[(include|subslide|import|pdf|arrow|line|rectangle|circle|polyline|dot|ellipse|polygon|arc|icon|artwork|brace|box|blob|iframe|show|hide|animate|effect|transform|move-along|move_along|next|skip-next|skip_next):\s*(.*?)\]\]\s*$/;
+export const DIRECTIVE = /^\s*\[\[(include|subslide|import|pdf|arrow|line|rectangle|circle|polyline|dot|ellipse|polygon|arc|icon|artwork|brace|box|blob|iframe|show|hide|animate|effect|transform|move-along|move_along|move-viewport|next|skip-next|skip_next):\s*(.*?)\]\]\s*$/;
 /** A directive of the deck's own, `[[name: …]]` with any other name: drawn by `directives/name.ts`. */
 export const CUSTOM_DIRECTIVE = /^\s*\[\[([A-Za-z_][\w-]*):\s*(.*?)\]\]\s*$/;
 /** The name of an enter or exit style, an effect or a camera transition of the deck's own. */
@@ -668,13 +674,16 @@ export const SLIDE_CORNERS: Record<string, string> = { TOPLEFT: 'top-left', TOPR
 /**
  * The names of the slide's own edges, corners and center, which positions may reference as they
  * reference elements (`above=#BOTTOM`, `right-of=#LEFTMOST`, `at=#CENTER`, `at=#TOPRIGHT`): each
- * edge a line along the side of the canvas, each corner and the center a point.
+ * edge a line along the side of the canvas, each corner and the center a point; `#VIEWPORT` is
+ * the whole box (`at=top-left:#VIEWPORT.left`). On a slide that moves its viewport they are those
+ * of the viewport the audience sees at the element's step.
  */
-export const SLIDE_EDGES = new Set(['TOP', 'BOTTOM', 'LEFTMOST', 'RIGHTMOST', 'CENTER', ...Object.keys(SLIDE_CORNERS)]);
+export const SLIDE_EDGES = new Set(['TOP', 'BOTTOM', 'LEFTMOST', 'RIGHTMOST', 'CENTER', 'VIEWPORT', ...Object.keys(SLIDE_CORNERS)]);
 
 /** What one of the slide's names stands for, in messages: its top edge, its top-left corner, its center. */
 export function slidePart(id: string): string {
   if (id === 'CENTER') return 'center';
+  if (id === 'VIEWPORT') return 'viewport';
   if (id in SLIDE_CORNERS) return `${SLIDE_CORNERS[id]} corner`;
   return `${id.toLowerCase().replace(/most$/, '')} edge`;
 }

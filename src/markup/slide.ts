@@ -14,11 +14,11 @@ import { LINKED_OBJECTS, SOURCE_OBJECTS } from '../links';
 import { RasterImage, RasterMovie } from '../raster';
 import { VideoClip, VideoPlay } from '../video';
 import { IframeHost } from './iframe';
-import { DelayedAnimation, TRANSFORM_COPIES, type SlideContext } from '../runtime';
+import { DelayedAnimation, TRANSFORM_COPIES, type CameraState, type SlideContext } from '../runtime';
 import { markEarly, setSourceRank } from '../display';
 import { BRIDGE_PATHS, findBridges, withBridges, type BridgePath } from '../bridges';
 import {
-  ATTACHMENTS, CONNECTIONS, EFFECT_NAMES, ENTER_STYLES, EXIT_STYLES, NEIGHBORS, POSITION_REFERENCES, TEXT_LIKE, VERTICAL_POSITION,
+  ALIGNMENTS, ATTACHMENTS, CONNECTIONS, EFFECT_NAMES, ENTER_STYLES, EXIT_STYLES, NEIGHBORS, POSITION_REFERENCES, TEXT_LIKE, VERTICAL_POSITION, textReference, type Attributes,
   ActionSpec, ALIGN_BLOCK, type AlignSpec, AnimationStep, ElementSpec, placedChildren, EventSpec, GroupSpec, CodeSlideSpec, INCLUDE_ROW, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
   SkipNextSpec, SlideItem, SlideSpec, StepChange, SLIDE_EDGES, attachmentTargets, childKey, connectionEnd, numberValue, parseAt, parseColor, parseTremble, positionTargets,
   elementStep, roleStyledKeys, trackList, trackSize, trackWidths, type TrackSize,
@@ -237,6 +237,151 @@ class Reach extends Map<string, Mobject> {
 }
 
 /** A compiled markup component using normal local membership and child calls. */
+/** One view of a slide whose viewport moves: the top-left corner of its box in the slide's coordinates, the step it comes at, and how its pan is timed. */
+interface ViewBox {
+  step: number;
+  x: number;
+  y: number;
+  runTime: number | null;
+  rate: string | null;
+}
+
+/** Whether an item is placed against the slide's own names, which name the viewport of its step. */
+function namesViewport(item: ElementSpec | IncludeSpec | CodeSlideSpec): boolean {
+  const attrs = item.attributes;
+  for (const [key, value] of Object.entries(attrs)) {
+    if (POSITION_REFERENCES.has(key) && value.startsWith('#') && SLIDE_EDGES.has(textReference(value.slice(1)).id)) return true;
+  }
+  if ('at' in attrs) {
+    const at = parseAt(attrs.at, item.line);
+    if ('id' in at.target && SLIDE_EDGES.has(at.target.id)) return true;
+  }
+  return false;
+}
+
+/**
+ * The views of a slide whose viewport moves, worked out as its layout goes: each move places a
+ * box of the first view's size by the relations elements use, an axis it does not mention kept
+ * where the view before left it. A view is computed when an element placed against the viewport
+ * of its step needs it, the elements its moves name placed first.
+ */
+class ViewportPlan {
+  readonly views: ViewBox[] = [{ step: 0, x: 0, y: 0, runTime: null, rate: null }];
+  /** What a name stands for, as the layout knows it, and whether its element is placed yet. */
+  objects: ReadonlyMap<string, Mobject> = new Map();
+  placed: (id: string) => boolean = () => true;
+  private _next = 0;
+
+  constructor(
+    private readonly moves: ReadonlyArray<{ step: number; props: Attributes; line: number; runTime: number | null; rate: string | null }>,
+    readonly width: number,
+    readonly height: number,
+    private readonly frame: Frame,
+  ) {}
+
+  /** The elements the moves up to `step` are placed against, which an element of that step placed against the viewport waits for. */
+  needs(step: number): string[] {
+    const ids: string[] = [];
+    for (const move of this.moves) {
+      if (move.step > step) break;
+      for (const [key, value] of Object.entries(move.props)) {
+        if (POSITION_REFERENCES.has(key) && value.startsWith('#')) ids.push(textReference(value.slice(1)).id);
+      }
+      if ('at' in move.props) {
+        const at = parseAt(move.props.at, move.line);
+        if ('id' in at.target) ids.push(at.target.id);
+      }
+    }
+    return ids.filter((id) => !SLIDE_EDGES.has(id));
+  }
+
+  /** The view the audience sees at `step`: the last one that comes at it or before. */
+  at(step: number): ViewBox {
+    while (this._next < this.moves.length && this.moves[this._next].step <= step) this._compute(this.moves[this._next++]);
+    let found = this.views[0];
+    for (const view of this.views) if (view.step <= step) found = view;
+    return found;
+  }
+
+  /** Every view, once the whole slide is placed. */
+  finish(): ViewBox[] {
+    this.at(Infinity);
+    return this.views;
+  }
+
+  /** The slide's own names for a view: its edges, corners and center, and the whole box. */
+  edges(view: ViewBox): Map<string, Mobject> {
+    const unit = this.frame.unit ?? 1;
+    return frameEdges({ ...this.frame, x: this.frame.x + view.x * unit, y: this.frame.y - view.y * unit }, this.width, this.height);
+  }
+
+  private _compute(move: { step: number; props: Attributes; line: number; runTime: number | null; rate: string | null }): void {
+    const before = this.views[this.views.length - 1];
+    const own = this.edges(before);
+    const unit = this.frame.unit ?? 1;
+    const find = (reference: { id: string; text?: boolean }): Mobject => {
+      const edge = own.get(reference.id);
+      if (edge) return edge;
+      if (!this.placed(reference.id)) {
+        throw new MarkupError(`The viewport move of step ${move.step} is placed against #${reference.id}, which is placed against the viewport of that step or a later one: place one of them otherwise`, move.line);
+      }
+      const obj = referenced(this.objects, reference);
+      if (!obj) throw new MarkupError(`Unknown move-viewport reference #${reference.id}`, move.line);
+      return obj;
+    };
+    // A box in the slide's coordinates, from its top-left corner, y downward.
+    const box = (obj: Mobject) => ({
+      left: (obj.getLeft()[0] - this.frame.x) / unit,
+      right: (obj.getRight()[0] - this.frame.x) / unit,
+      top: (this.frame.y - obj.getTop()[1]) / unit,
+      bottom: (this.frame.y - obj.getBottom()[1]) / unit,
+    });
+    const props = move.props;
+    const [w, h] = [this.width, this.height];
+    let { x, y } = before;
+    const buff = Number(props.buff ?? 0);
+    for (const [key, [across, up]] of Object.entries(NEIGHBORS)) {
+      if (!(key in props)) continue;
+      const r = box(find(textReference(props[key].slice(1))));
+      if (across > 0) x = r.right + buff;
+      if (across < 0) x = r.left - buff - w;
+      if (up < 0) y = r.bottom + buff;
+      if (up > 0) y = r.top - buff - h;
+    }
+    for (const [key, [across, up]] of Object.entries(ALIGNMENTS)) {
+      if (!(key in props)) continue;
+      const r = box(find(textReference(props[key].slice(1))));
+      if (across < 0) x = r.left;
+      if (across > 0) x = r.right - w;
+      if (up > 0) y = r.top;
+      if (up < 0) y = r.bottom - h;
+    }
+    if ('x' in props) x = Number(props.x);
+    if ('y' in props) y = Number(props.y);
+    if ('at' in props) {
+      const at = parseAt(props.at, move.line);
+      let point: [number, number];
+      if ('point' in at.target) point = [at.target.point[0], at.target.point[1]];
+      else {
+        const target = find(at.target);
+        const p = anchorPoint(target, at.target.anchor ?? 'center');
+        point = [(p[0] - this.frame.x) / unit, (this.frame.y - p[1]) / unit];
+      }
+      const anchor = at.anchor ?? 'top-left';
+      const fx = anchor.includes('left') ? 0 : anchor.includes('right') ? 1 : 0.5;
+      const fy = anchor.includes('top') ? 0 : anchor.includes('bottom') ? 1 : 0.5;
+      x = point[0] - fx * w;
+      y = point[1] - fy * h;
+    }
+    x += Number(props.dx ?? 0);
+    y += Number(props.dy ?? 0);
+    if (x < -1e-6 || y < -1e-6) {
+      throw new MarkupError(`This move puts the viewport ${y < -1e-6 ? 'above' : 'left of'} the slide's first view: a viewport moves right or down from it, the slide's coordinates starting at its first view's top-left corner`, move.line);
+    }
+    this.views.push({ step: move.step, x: Math.max(0, x), y: Math.max(0, y), runTime: move.runTime, rate: move.rate });
+  }
+}
+
 export class MarkupSlide extends Slide {
   readonly spec: SlideSpec;
   readonly renderer: MarkupRenderer;
@@ -256,6 +401,16 @@ export class MarkupSlide extends Slide {
   private _shown = new Map<string, boolean>();
   /** The lines a graph or a timeline made, each with its container's box and unit: they are drawn in its frame. */
   private readonly _framed = new Map<ElementSpec, { box: Mobject; unit: number }>();
+  /** The size of the slide's first view, which a moving viewport keeps: the canvas may grow past it. */
+  readonly viewSize: readonly [number, number];
+  /** The `[[move-viewport: …]]` of the slide, in the order of their steps. */
+  private readonly _moves: Array<{ step: number; props: Attributes; line: number; runTime: number | null; rate: string | null }>;
+  /** The views the viewport moves through, the first at step 0 (one alone when it never moves). */
+  private _views: ViewBox[] = [{ step: 0, x: 0, y: 0, runTime: null, rate: null }];
+  /** The view the camera is on, while the slide's program plays. */
+  private _view = 0;
+  /** The layout, made once: early, when the parent places a slide whose viewport moves. */
+  private _prepared: Promise<void> | null = null;
 
   constructor(spec: SlideSpec, options: { renderer: MarkupRenderer; locate?: (line: number) => SourceLocation }) {
     const heading = spec.items.find((item): item is ElementSpec => item instanceof ElementSpec && item.level > 0);
@@ -282,6 +437,45 @@ export class MarkupSlide extends Slide {
     this.flowLeft = numberValue(spec.attributes, 'flow_left', spec.line, margin) as number;
     if (this.flowTop < 0 || this.flowTop >= this.height) throw new MarkupError(`flow-top must be nonnegative and less than the slide's height, ${this.height}`, spec.line);
     if (this.flowLeft < 0 || this.flowLeft >= this.width) throw new MarkupError(`flow-left must be nonnegative and less than the slide's width, ${this.width}`, spec.line);
+    this.viewSize = [this.width, this.height];
+    this._moves = this.animationSteps.flatMap((step) => step.changes
+      .filter((change) => change.action === 'move_viewport')
+      .map((change) => ({ step: step.number, props: change.props ?? {}, line: change.line ?? step.line, runTime: change.runTime ?? null, rate: change.rate ?? null })));
+  }
+
+  /** Whether the slide's viewport moves at some step: its canvas is then the union of its views. */
+  get movesViewport(): boolean {
+    return this._moves.length > 0;
+  }
+
+  /** The views the viewport moves through: the top-left corner of each in the slide's coordinates, and its step. */
+  get views(): ReadonlyArray<{ step: number; x: number; y: number }> {
+    return this._views;
+  }
+
+  override get viewIndex(): number {
+    return this._view;
+  }
+
+  override get viewCount(): number {
+    return this._views.length;
+  }
+
+  override cameraView(index: number): { center: [number, number]; width: number; height: number } | null {
+    if (!this._moves.length) return null;
+    const view = this._views[index] ?? this._views[0];
+    const [w, h] = this.viewSize;
+    return { center: [view.x + w / 2 - this.width / 2, this.height / 2 - view.y - h / 2], width: w, height: h };
+  }
+
+  /** A slide whose viewport moves lays itself out before its parent places it, to give its whole extent. */
+  override prepareCanvas(): void | Promise<void> {
+    if (this._moves.length) return this._prepare();
+  }
+
+  private _prepare(): Promise<void> {
+    this._prepared ??= this._layoutCanvas();
+    return this._prepared;
   }
 
   /** A deck's coordinates start at the slide's top-left corner, y downward. */
@@ -305,8 +499,12 @@ export class MarkupSlide extends Slide {
     if (!clip.notes) clip.notes = this.stopNotes(step);
   }
 
-  /** Lay out content and component previews once in this logical canvas. */
-  override async build(ctx: SlideContext): Promise<void> {
+  /**
+   * Load the deck's effects the slide plays, then lay out its content and its children's tiles in
+   * its canvas; a slide whose viewport moves then knows its views, and its canvas becomes their
+   * union.
+   */
+  private async _layoutCanvas(): Promise<void> {
     const layout = this.renderer.layout;
     // Effects of the deck's own, played by name or as enter and exit styles, load now: they are
     // made later, when their step plays, without waiting.
@@ -321,6 +519,8 @@ export class MarkupSlide extends Slide {
         }
       }
     }
+    // Children whose viewport moves know their whole extent before their tiles are placed here.
+    for (const child of this.components.values()) if (child instanceof MarkupSlide && child.movesViewport) await child._prepare();
     // The flow starts `flowTop` below the top edge and `flowLeft` right of the left edge, and its
     // paragraphs wrap at the right margin.
     const available = this.width - this.flowLeft - layout.margin;
@@ -331,11 +531,55 @@ export class MarkupSlide extends Slide {
     // The slide's coordinates start at its top-left corner, y downward; so does its flow, at
     // (flow-left, flow-top).
     const frame = slideFrame(this.width, this.height);
+    const views = this._moves.length ? new ViewportPlan(this._moves, this.width, this.height, frame) : undefined;
     await this._layout(
       this.spec.items,
-      { left: frame.x + this.flowLeft, top: frame.y - this.flowTop, width: available, local: new Map(), frame },
+      { left: frame.x + this.flowLeft, top: frame.y - this.flowTop, width: available, local: new Map(), frame, views },
       (index, item) => (this.components.get(childKey(index, item)) as Slide).viewport as Mobject,
     );
+    if (views) this._extend(views.finish());
+  }
+
+  /**
+   * The canvas of a slide whose viewport moves: the union of its views, its top-left corner the
+   * first view's, so that the slide's coordinates do not change. What the layout placed moves with
+   * the canvas's center, and the tile on the parent grows to the whole extent, at the scale the
+   * include gave the first view.
+   */
+  private _extend(views: ViewBox[]): void {
+    this._views = views;
+    const [w, h] = this.viewSize;
+    const width = Math.max(...views.map((view) => view.x + w));
+    const height = Math.max(...views.map((view) => view.y + h));
+    if (width <= w + 1e-9 && height <= h + 1e-9) return;
+    const objects: Mobject[] = [];
+    this.spec.items.forEach((item, index) => {
+      if (item instanceof ElementSpec && !(item instanceof LayoutSpec)) {
+        const obj = this.elements.get(item.id);
+        if (obj) objects.push(obj);
+      } else if (item instanceof IncludeSpec || item instanceof CodeSlideSpec) {
+        const tile = this.components.get(childKey(index, item))?.viewport;
+        if (tile) objects.push(tile as Mobject);
+      }
+    });
+    // Each object once, and none inside another, which moves with it.
+    const inside = new Set<Mobject>();
+    const unique = [...new Set(objects)];
+    for (const obj of unique) for (const member of obj.getFamily().slice(1)) inside.add(member);
+    moveObjects(unique.filter((obj) => !inside.has(obj)), [-(width - w) / 2, (height - h) / 2, 0]);
+    this.width = width;
+    this.height = height;
+    const tile = this.viewport as unknown as Rectangle | null;
+    if (tile) {
+      const scale = tile.getWidth() / w;
+      tile.setWidth(width * scale);
+      tile.setHeight(height * scale);
+    }
+  }
+
+  /** Lay out content and component previews once in this logical canvas. */
+  override async build(ctx: SlideContext): Promise<void> {
+    await this._prepare();
     // Elements draw in source order, whichever click reveals each one.
     for (const [rank, item] of this.spec.items.entries()) {
       if (item instanceof ElementSpec && this.elements.has(item.id)) setSourceRank(this.elements.get(item.id) as Mobject, rank);
@@ -381,7 +625,7 @@ export class MarkupSlide extends Slide {
    */
   private async _layout(
     items: SlideItem[],
-    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean; frame?: Frame; frameSize?: [number, number]; outer?: ReadonlyMap<string, Mobject> },
+    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean; frame?: Frame; frameSize?: [number, number]; outer?: ReadonlyMap<string, Mobject>; views?: ViewportPlan },
     viewportOf: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null,
   ): Promise<void> {
     const layout = this.renderer.layout;
@@ -536,7 +780,23 @@ export class MarkupSlide extends Slide {
     }
     // What is outside the scope, placed already, its elements may reference too.
     const reach = new Reach(scope.local, (id) => (inside.has(id) ? this.elements.get(id) : scope.outer?.get(id)));
-    const references = (node: FlowNode) => [...positionTargets(node.item), ...(node.outward ?? [])].map((id) => named.get(id) ?? inside.get(id)).filter((target): target is FlowNode => target !== undefined && target !== node);
+    const placed = new Set<FlowNode>();
+    // On a slide whose viewport moves, the slide's own names (#TOP, #BOTTOMRIGHT, #VIEWPORT, …) are
+    // those of the view of each element's step, a tile's at its visit: an element placed against
+    // them waits for what the moves up to its step are placed against.
+    const views = scope.views ?? null;
+    const visits = new Map<string, number>();
+    if (views) {
+      for (const step of this.animationSteps) for (const key of step.visits) visits.set(key, step.number);
+      views.objects = reach;
+      views.placed = (id) => {
+        const holder = named.get(id) ?? inside.get(id);
+        return !holder || placed.has(holder);
+      };
+    }
+    const stepOf = (node: FlowNode) => (node.item instanceof ElementSpec ? Math.max(0, elementStep(node.item.attributes, node.item.line)) : visits.get(childKey(node.index, node.item)) ?? 0);
+    const viewNeeds = (node: FlowNode) => (views && namesViewport(node.item) ? views.needs(stepOf(node)) : []);
+    const references = (node: FlowNode) => [...positionTargets(node.item), ...(node.outward ?? []), ...viewNeeds(node)].map((id) => named.get(id) ?? inside.get(id)).filter((target): target is FlowNode => target !== undefined && target !== node);
     // Whether `from` is placed, through references and the flow, from `to`.
     const reaches = (from: FlowNode, to: FlowNode): boolean => {
       const seen = new Set<FlowNode>();
@@ -599,7 +859,6 @@ export class MarkupSlide extends Slide {
     };
     // Each element is placed once what it is placed from is: the elements it references and the one
     // it flows after, in the order of the source otherwise.
-    const placed = new Set<FlowNode>();
     while (placed.size < nodes.length) {
       const node = nodes.find((candidate) => !placed.has(candidate) && references(candidate).every((target) => placed.has(target)) && (!candidate.after || placed.has(candidate.after)) && (!candidate.besideOf || placed.has(candidate.besideOf)));
       if (!node) {
@@ -607,6 +866,8 @@ export class MarkupSlide extends Slide {
         const name = stuck.item instanceof IncludeSpec ? stuck.item.target : stuck.item instanceof ElementSpec ? stuck.item.id : '?';
         throw new MarkupError(`Relative positioning cycle involving #${name}`, stuck.item.line);
       }
+      // The view of its step, before it counts as placed: a move of that step placed against it is a cycle.
+      if (views && (namesViewport(node.item) || node.outward)) for (const [name, edge] of views.edges(views.at(stepOf(node)))) scope.local.set(name, edge);
       placed.add(node);
       const { item, indent } = node;
       const attrs = item.attributes;
@@ -1212,7 +1473,25 @@ export class MarkupSlide extends Slide {
   }
 
   /** Build the engine animation for one step change, or null when the state already matches. */
+  /** Pan the camera to the view the viewport moves to at `step`. */
+  private _pan(ctx: SlideContext, step: number): void {
+    const index = this._views.findIndex((view) => view.step === step);
+    if (index <= 0) return;
+    this._view = index;
+    const view = this._views[index];
+    const rate = view.rate ? RATE_FUNCTIONS[view.rate] : null;
+    const path = rate ? (start: CameraState, target: CameraState, alpha: number): CameraState => {
+      const t = rate(alpha);
+      return {
+        center: [0, 1, 2].map((axis) => start.center[axis] + (target.center[axis] - start.center[axis]) * t) as CameraState['center'],
+        width: start.width + (target.width - start.width) * t,
+      };
+    } : null;
+    ctx.presenter.pan(ctx, view.runTime ?? ctx.presenter.config.transitionTime, path);
+  }
+
   private _changeAnimation(ctx: SlideContext, change: StepChange, movies: string[]): Animation | null {
+    if (change.action === 'move_viewport') return null;
     const duration = change.runTime ?? this.renderer.layout.animationTime;
     const rateFunc = change.rate ? RATE_FUNCTIONS[change.rate] : undefined;
     const options = rateFunc ? { duration, rateFunc } : { duration };
@@ -1382,6 +1661,7 @@ export class MarkupSlide extends Slide {
   override async *construct(ctx: SlideContext): AsyncGenerator<ReturnType<SlideContext['visit']>> {
     const presenter = ctx.presenter;
     this._shown = new Map(this._members);
+    this._view = 0;
     // Every stop remembers the line it shows: the slide's own until a numbered step names another.
     ctx.source(this.source);
     if (!presenter.config.pauseOnEntry) this._stop(ctx, 0);
@@ -1404,6 +1684,8 @@ export class MarkupSlide extends Slide {
       if (step.changes.length) {
         eventSkipped = presenter.consumeSkipNext();
         if (!eventSkipped) {
+          // The viewport moves first: what the step shows appears inside the new view.
+          if (step.changes.some((change) => change.action === 'move_viewport')) this._pan(ctx, step.number);
           const animations: Animation[] = [];
           const movies: string[] = [];
           for (const change of step.changes) {

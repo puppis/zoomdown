@@ -37,9 +37,12 @@ export function printPages(navigation: NavigationData, mode: PrintPages): PrintP
     pages.push({ clip: index, slide: clip.slide });
   });
   if (mode === 'stages') return pages;
-  const lastOfSlide = new Map<number, PrintPage>();
-  for (const page of pages) lastOfSlide.set(page.slide, page);
-  return pages.filter((page) => lastOfSlide.get(page.slide) === page);
+  // The last stage of each slide, and of each view of a slide whose viewport moves: a long thread
+  // prints as many pages as the views it moves through.
+  const key = (page: PrintPage) => `${page.slide}:${navigation.clips[page.clip].view ?? 0}`;
+  const lastOfSlide = new Map<string, PrintPage>();
+  for (const page of pages) lastOfSlide.set(key(page), page);
+  return pages.filter((page) => lastOfSlide.get(key(page)) === page);
 }
 
 /** The slide tree as PDF bookmarks, each pointing at the first page of its slide. */

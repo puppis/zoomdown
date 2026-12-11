@@ -1243,6 +1243,10 @@ export class MarkupParser {
           const attrs = parseAttributes(match[2] ?? '', line, { commas: true });
           attrs.url = match[1];
           items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length - containers + 1}`, 'iframe', [], attrs, match[1], line));
+        } else if (kind === 'move_viewport') {
+          // No target: where the viewport goes, by the relations elements use.
+          const attrs = parseAttributes(value, line, { commas: true });
+          items.push(new ActionSpec('move_viewport', '', this._directiveStep(attrs, line, 'move-viewport requires step=N'), attrs, line));
         } else if (kind === 'animate' || kind === 'move_along') {
           const match = /^#?([\w.-]+)(.*)$/s.exec(value);
           if (!match) throw new MarkupError('Expected a referenced #id', line);
@@ -1631,6 +1635,10 @@ function rewriteReferences(item: SlideItem, lookup: (name: string) => string | u
   } else if (item instanceof EventSpec || item instanceof ActionSpec) {
     (item as { target: string }).target = bare(item.target);
     if (item instanceof ActionSpec) {
+      if (item.action === 'move_viewport') {
+        for (const key of NAMING_KEYS) if (item.attributes[key] !== undefined) item.attributes[key] = swap(item.attributes[key]);
+        return;
+      }
       if (item.attributes.to) item.attributes.to = bare(item.attributes.to);
       if (item.attributes.path) item.attributes.path = swap(item.attributes.path);
       if (item.attributes.at) item.attributes.at = swap(item.attributes.at);
@@ -2431,6 +2439,10 @@ export class ASTTransformer {
   /** Validate an animation directive against the slide's elements and included viewports. */
   private _checkAction(item: ActionSpec, elements: Map<string, ElementSpec>, scopeOf: Map<string, string>, includes: Set<string>): void {
     const attrs = item.attributes;
+    if (item.action === 'move_viewport') {
+      ASTTransformer._checkViewportMove(item, elements, includes);
+      return;
+    }
     const resolve = (id: string, what: string): ElementSpec | null => {
       const element = elements.get(id);
       if (element) return element;
@@ -2482,6 +2494,53 @@ export class ASTTransformer {
       const path = resolve(attrs.path.slice(1), 'move_along path') as ElementSpec;
       if (!SHAPES.has(path.kind)) throw new MarkupError('move_along paths must be shapes (circle, arc, polyline, ...)', item.line);
       if ('rotate' in attrs && !['true', 'false'].includes(attrs.rotate)) throw new MarkupError('rotate must be true or false', item.line);
+    }
+  }
+
+  /**
+   * A viewport move places the viewport as elements are placed, each relation fixing one of its
+   * edges on its own axis: one per axis, `at=` alone, references to elements, includes and the
+   * slide's own names (the viewport before the move).
+   */
+  private static _checkViewportMove(item: ActionSpec, elements: Map<string, ElementSpec>, includes: Set<string>): void {
+    const attrs = item.attributes;
+    const placing = [...Object.keys(NEIGHBORS), ...Object.keys(ALIGNMENTS), 'at', 'x', 'y', 'dx', 'dy'];
+    const allowed = new Set(['step', 'buff', 'rate', ...TIMING_ATTRS, ...placing]);
+    for (const key of Object.keys(attrs)) {
+      if (!allowed.has(key)) {
+        const hint = key === 'baseline-aligned' ? ': a viewport has no baseline' : key === 'width' || key === 'height' ? ': a viewport keeps the size of the slide\'s first view' : '';
+        throw new MarkupError(`move-viewport takes a placement (below, right-of, top-aligned, at, dx, dy, …), buff, step, run-time and rate, not ${shownName(key)}=${hint}`, item.line);
+      }
+    }
+    if (item.step === 0) throw new MarkupError('move-viewport steps must be at least one', item.line);
+    if ('rate' in attrs && !RATE_NAMES.has(attrs.rate)) throw new MarkupError(`Unknown rate ${JSON.stringify(attrs.rate)}`, item.line);
+    if (!placing.some((key) => key in attrs)) {
+      throw new MarkupError('move-viewport needs a placement: below=#id, right-of=#id, top-aligned=#id, at=top-left:#id.bottom-left, dx=, dy=, …', item.line);
+    }
+    const keys = Object.keys(attrs);
+    if ('at' in attrs) {
+      const others = keys.filter((key) => POSITION_REFERENCES.has(key) || ['x', 'y', 'buff'].includes(key));
+      if (others.length) throw new MarkupError(`at= cannot be combined with ${listed(others)}: it places the viewport by itself; dx and dy move it from there`, item.line);
+    }
+    for (const [coordinate, constraints] of [['x', HORIZONTAL_POSITION], ['y', VERTICAL_POSITION]] as const) {
+      const specified = [...keys.filter((key) => constraints.has(key)), ...(coordinate in attrs ? [coordinate] : [])];
+      if (specified.length > 1) throw new MarkupError(`${listed(specified)} cannot be combined: each sets the ${coordinate === 'x' ? 'horizontal' : 'vertical'} position of the viewport. Keep one of them`, item.line);
+    }
+    if ('buff' in attrs && !keys.some((key) => key in NEIGHBORS)) throw new MarkupError('buff requires a direction (below, right-of, …)', item.line);
+    const named = (id: string) => {
+      if (SLIDE_EDGES.has(id) || includes.has(id)) return;
+      const target = elements.get(id);
+      if (!target) throw new MarkupError(`Unknown move-viewport reference #${id}`, item.line);
+      if (CONNECTIONS.has(target.kind) || ATTACHMENTS.has(target.kind)) throw new MarkupError('A viewport is placed against text, an image, math, code, a shape, a group or a tile, not an arrow, a line, a brace, a box or a blob', item.line);
+    };
+    for (const key of keys.filter((key) => POSITION_REFERENCES.has(key))) {
+      if (!attrs[key].startsWith('#')) throw new MarkupError(`${key} requires a slide-local #element ID`, item.line);
+      named(textReference(attrs[key].slice(1)).id);
+    }
+    if ('at' in attrs) {
+      const at = parseAt(attrs.at, item.line);
+      if (at.anchor && !BOX_ANCHORS.has(at.anchor)) throw new MarkupError(`A viewport takes a box anchor, such as top-left or center, not ${at.anchor}`, item.line);
+      if ('id' in at.target) named(at.target.id);
     }
   }
 
@@ -2764,6 +2823,8 @@ export class ASTTransformer {
     else if (action === 'move_along') {
       change.path = attrs.path.slice(1);
       change.rotate = attrs.rotate === 'true';
+    } else if (action === 'move_viewport') {
+      change.props = Object.fromEntries(Object.entries(attrs).filter(([key]) => !['step', 'rate', 'run_time', 'lag'].includes(key)));
     }
     return change;
   }
@@ -2902,6 +2963,9 @@ export class ASTTransformer {
           }
           touch(attrs.to, line, action);
           states.set(attrs.to, true);
+        } else if (action === 'move_viewport') {
+          if (seen.has('#viewport')) throw new MarkupError(`Two viewport moves at step ${number}: one per step`, line);
+          seen.add('#viewport');
         } else {
           // Elements must be visible to be animated; included viewports always are.
           if (states.has(target) && states.get(target) !== true) {
@@ -2912,7 +2976,11 @@ export class ASTTransformer {
       }
       result.push({
         number,
-        changes: (changes.get(number) ?? []).map(([action, target, , attrs]) => ASTTransformer._change(action, target, attrs)),
+        changes: (changes.get(number) ?? []).map(([action, target, line, attrs]) => {
+          const change = ASTTransformer._change(action, target, attrs);
+          if (action === 'move_viewport') change.line = line;
+          return change;
+        }),
         visits: visits.get(number) ?? [],
         autoNext: nextSteps.has(number),
         skipNext: skipSteps.has(number),

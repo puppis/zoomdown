@@ -305,6 +305,31 @@ export class Slide {
     return child;
   }
 
+  /**
+   * Settle the size of the canvas before the parent places the slide, once, before `build`: a
+   * slide whose viewport moves lays itself out then, its canvas the union of the views it moves
+   * through. Nothing to do for most slides.
+   */
+  prepareCanvas(): void | Promise<void> {}
+
+  /**
+   * The part of the canvas the camera shows on this slide at its view `view` (see `viewIndex`), in
+   * its canvas coordinates (from the center, y upward), or null for the whole canvas.
+   */
+  cameraView(_view: number): { center: [number, number]; width: number; height: number } | null {
+    return null;
+  }
+
+  /** How many views the slide has: one, unless its viewport moves. */
+  get viewCount(): number {
+    return 1;
+  }
+
+  /** Which of its views the slide is at while its program plays: 0, the first, unless its viewport moved. */
+  get viewIndex(): number {
+    return 0;
+  }
+
   /** Declare children once before resource preparation and selection. */
   declare(): void {
     if (this._declareCallback) this._declareCallback(this);

@@ -378,11 +378,13 @@ export class FocusOp implements Op {
     readonly target: CameraState,
     readonly cameraTime: number,
     readonly path: CameraTransition | null = null,
+    /** A pan inside one slide (its viewport moving): the camera alone moves, nothing fades. */
+    pan = false,
   ) {
     this.slide = destination.slide;
-    this._gridOutTime = source.display.gridOpacity > 0 ? source.slide.fadeTime : 0;
-    this._gridInTime = destination.display.backgrounds.length > 0 ? destination.slide.fadeTime : 0;
-    this._contentTime = destination.display.contentOpacity < 1 || destination.display.earlyOpacity < 1 ? destination.slide.fadeTime : 0;
+    this._gridOutTime = !pan && source.display.gridOpacity > 0 ? source.slide.fadeTime : 0;
+    this._gridInTime = !pan && destination.display.backgrounds.length > 0 ? destination.slide.fadeTime : 0;
+    this._contentTime = !pan && (destination.display.contentOpacity < 1 || destination.display.earlyOpacity < 1) ? destination.slide.fadeTime : 0;
     this.duration = Math.max(cameraTime, this._gridOutTime + this._gridInTime, this._contentTime);
   }
 
@@ -521,6 +523,8 @@ export class Clip {
   playbackRate = 1;
   /** The source line this clip's stop shows, when the deck was written in Markdown; see `SlideContext.source`. */
   source: SourceLocation | null = null;
+  /** Which of its views the clip's slide is at when the clip stops (see `Slide.viewIndex`). */
+  view = 0;
   readonly ops: Op[] = [];
 
   constructor(options: StopOptions = {}) {
@@ -628,6 +632,7 @@ export class History {
   close(options: StopOptions = {}): Clip {
     const clip = this._open;
     clip.index = this.clips.length;
+    clip.view = clip.slide?.viewIndex ?? 0;
     this.clips.push(clip);
     this.snapshot(clip.index);
     this._open = new Clip(options);
@@ -1234,6 +1239,8 @@ export class Presenter {
         total += countSubtrees(slide.children.slice(before));
       }
       if (this.contexts.has(slide)) throw new Error('A slide cannot be reused in the tree');
+      // Its canvas settled (a slide whose viewport moves has laid itself out when its parent did).
+      await slide.prepareCanvas();
       let transform: Transform;
       let corners: Vec3[] | null = null;
       if (slide === root) transform = new Transform();
@@ -1339,6 +1346,15 @@ export class Presenter {
 
   /** Center and width of the presentation viewport that fits a slide. */
   cameraTarget(ctx: SlideContext): CameraState {
+    // A slide whose viewport moves: the view it is at, not the whole canvas.
+    const view = ctx.slide.viewCount > 1 ? ctx.slide.cameraView(this._viewOf(ctx)) : null;
+    if (view) {
+      const box = ctx.transform.boundsOfCanvas(view.width, view.height);
+      return {
+        center: ctx.transform.apply([view.center[0], view.center[1], 0]),
+        width: Math.max(box.max[0] - box.min[0], (box.max[1] - box.min[1]) * this.viewportAspect) * this.config.padding,
+      };
+    }
     const bounds = ctx.transform.boundsOfCanvas(ctx.width, ctx.height);
     const width = bounds.max[0] - bounds.min[0];
     const height = bounds.max[1] - bounds.min[1];
@@ -1489,6 +1505,30 @@ export class Presenter {
   }
 
   /**
+   * Which of its views a slide is at: as its program left it while the deck is recorded, else as
+   * the stop the scene shows (or the clip it plays) left it, the last clip of that slide before it.
+   */
+  private _viewOf(ctx: SlideContext): number {
+    const at = this.sceneClip ?? this.sceneStop;
+    if (at === null) return ctx.slide.viewIndex;
+    const clips = this.history.clips;
+    for (let index = Math.min(at, clips.length - 1); index >= 0; index--) if (clips[index].slide === ctx.slide) return clips[index].view;
+    return 0;
+  }
+
+  /**
+   * @internal Pan the camera inside `ctx` to the view its slide is now at (a slide whose viewport
+   * moves, at a step): recorded in the open clip as a camera move without fades.
+   */
+  pan(ctx: SlideContext, time: number, path: CameraTransition | null = null): void {
+    this.comeBack(ctx);
+    if (this.focused !== ctx || ctx.slide.hidden) return;
+    const target = this.cameraTarget(ctx);
+    if (time > 0) this.history.record(new FocusOp(this, ctx, ctx, target, time, path, true));
+    else this.camera = target;
+  }
+
+  /**
    * @internal Bring the camera back to `ctx` before it plays or stops, when it stayed in a child
    * whose return was skipped only because other children were left (a construct program cannot
    * tell ahead that it plays steps of its own between two children).
@@ -1632,6 +1672,7 @@ export class Presenter {
         rate: clip.playbackRate,
         duration: clip.duration,
         source: clip.source,
+        ...(clip.view ? { view: clip.view } : {}),
       })),
       startSlide: this.startSlide ? (this._ids.get(this.startSlide) as number) : null,
     };
@@ -1712,6 +1753,8 @@ export interface NavigationClip {
   duration: number;
   /** The source line the clip's stop shows, for Markdown decks; absent in older recordings. */
   source?: SourceLocation | null;
+  /** Which of its views the clip's slide is at when it stops, for a slide whose viewport moves; absent means the first. */
+  view?: number;
 }
 
 /** Everything the player needs to navigate a recorded deck: its slides, its clips and the starting slide. */

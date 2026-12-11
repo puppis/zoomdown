@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: euclid-long-argument
+expected_outcome: |
+  A deck that loads in ZoomDown without errors, whose long continuous parts (the proof of the
+  invariant, the run of the algorithm division by division) stay readable at the deck's sizes: one
+  slide whose content runs past its bottom edge and whose viewport moves down at clicks
+  ([[move-viewport]]), not smaller text and not unrelated children. The layout check reports no
+  OUT, OVERLAP, VIEW or CHAIN problem; text is placed by flow, layouts and relations.

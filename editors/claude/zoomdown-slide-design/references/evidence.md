@@ -121,9 +121,10 @@ From converting lectures to ZoomDown and reviewing the result:
 - Relative placement over coordinates, above all for text.
 - Gaps by three named spacings; options only where they change something.
 - Succinct text; ideas, not numbers.
-- A node of the plan that needs long text or many elements is best a chain of sibling pages,
-  side by side or one under the other and partly overlapping, presented in one flow through a
-  moving window: very convenient for organizing long sections of a talk.
+- A node of the plan that needs long text or many elements is best presented in one flow through
+  a moving window, as sibling pages partly overlapping or as one slide whose viewport moves
+  down at clicks (`[[move-viewport]]`, designed with the author): very
+  convenient for organizing long sections of a talk.
 
 From a review of the ZoomDown tour deck:
 
