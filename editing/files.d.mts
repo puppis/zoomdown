@@ -1,0 +1,11 @@
+export function freeName(path: string): string;
+export function placeLink(source: string, target: string, options?: { ours?: (folder: string) => boolean; aside?: string }): { action: string; target: string; from?: string };
+export function removeLink(source: string, target: string): { action: string; target: string };
+export function linksTo(source: string, target: string): boolean;
+export function withBlock(text: string, body: string, begin: string, end: string): string;
+export function withoutBlock(text: string, begin: string, end: string): string;
+export function hasBlock(file: string, begin: string): boolean;
+export function writeBlock(file: string, body: string, begin: string, end: string): 'added' | 'updated' | 'kept';
+export function removeBlock(file: string, begin: string, end: string): 'removed' | 'absent';
+export function onPath(name: string, env?: Record<string, string | undefined>): string | null;
+export function short(path: string, home?: string): string;

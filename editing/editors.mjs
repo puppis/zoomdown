@@ -1,0 +1,276 @@
+/**
+ * The text editors that `npm run setup:editors` finds and sets up with the files of this folder:
+ * VS Code (and Insiders, VSCodium, Cursor), Sublime Text, Emacs, Vim, Neovim and the JetBrains
+ * IDEs. Folders are linked, so that `git pull` updates them; Emacs gets two lines in its init
+ * file between marker lines; the JetBrains IDEs get a copy of the tools file, since they write
+ * their configuration folders themselves.
+ */
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { freeName, hasBlock, linksTo, onPath, placeLink, removeBlock, removeLink, short, writeBlock } from './files.mjs';
+
+const EDITING = dirname(fileURLToPath(import.meta.url));
+const VSCODE_EXTENSION = join(EDITING, 'vscode', 'zoomdown-markup');
+const SUBLIME_PACKAGE = join(EDITING, 'sublime', 'ZoomDown');
+const VIM_PACKAGE = join(EDITING, 'vim');
+const EMACS_FOLDER = join(EDITING, 'emacs');
+const JETBRAINS_TOOLS = join(EDITING, 'jetbrains', 'ZoomDown.xml');
+
+export const EMACS_BEGIN = ';; zoomdown: begin (added by ZoomDown\'s npm run setup:editors, which also takes it out)';
+export const EMACS_END = ';; zoomdown: end';
+
+/** The folders where programs keep their settings, on this system. */
+function places({ env, home, platform }) {
+  const roaming = env.APPDATA || join(home, 'AppData', 'Roaming');
+  const local = env.LOCALAPPDATA || join(home, 'AppData', 'Local');
+  const config = platform === 'darwin' ? join(home, 'Library', 'Application Support') : platform === 'win32' ? roaming : env.XDG_CONFIG_HOME || join(home, '.config');
+  const xdgConfig = env.XDG_CONFIG_HOME || join(home, '.config');
+  const xdgData = env.XDG_DATA_HOME || join(home, '.local', 'share');
+  return { config, xdgConfig, xdgData, local };
+}
+
+/** Whether the macOS app `name` is installed. */
+function macApp(name, { home, platform }) {
+  return platform === 'darwin' && [join('/Applications', `${name}.app`), join(home, 'Applications', `${name}.app`)].some(existsSync);
+}
+
+/** The first of `paths` that exists, or null. */
+function firstExisting(paths) {
+  return paths.find((path) => existsSync(path)) ?? null;
+}
+
+/** The version of the VS Code extension of this copy. */
+function extensionVersion() {
+  return JSON.parse(readFileSync(join(VSCODE_EXTENSION, 'package.json'), 'utf8')).version;
+}
+
+const VSCODES = [
+  { key: 'vscode', name: 'VS Code', config: 'Code', extensions: '.vscode', app: 'Visual Studio Code', cli: 'code' },
+  { key: 'vscode-insiders', name: 'VS Code Insiders', config: 'Code - Insiders', extensions: '.vscode-insiders', app: 'Visual Studio Code - Insiders', cli: 'code-insiders' },
+  { key: 'vscodium', name: 'VSCodium', config: 'VSCodium', extensions: '.vscode-oss', app: 'VSCodium', cli: 'codium' },
+  { key: 'cursor', name: 'Cursor', config: 'Cursor', extensions: '.cursor', app: 'Cursor', cli: 'cursor' },
+];
+
+/** VS Code and the editors built on it: the extension, linked into the editor's extensions. */
+function vscodeLike(spec, context) {
+  const { home, env } = context;
+  const { config } = places(context);
+  const folder = join(home, spec.extensions, 'extensions');
+  const target = join(folder, `zoomdown.zoomdown-markup-${extensionVersion()}`);
+  const found = existsSync(join(config, spec.config)) || existsSync(join(home, spec.extensions)) || macApp(spec.app, context) || Boolean(onPath(spec.cli, env));
+  /** Other versions of the extension in the same folder: links and copies made by earlier setups. */
+  const others = () => (existsSync(folder) ? readdirSync(folder).filter((name) => /^zoomdown\.zoomdown-markup-/.test(name)).map((name) => join(folder, name)).filter((path) => path !== target) : []);
+  return {
+    key: spec.key,
+    name: spec.name,
+    found,
+    state: () => (linksTo(VSCODE_EXTENSION, target) ? 'set up' : 'not set up'),
+    setup: () => {
+      const done = [];
+      for (const other of others()) {
+        const removed = removeLink(VSCODE_EXTENSION, other);
+        if (removed.action === 'left') {
+          const aside = freeName(join(home, spec.extensions, 'zoomdown-markup.previous'));
+          renameSync(other, aside);
+          done.push(`moved an older copy of the extension to ${short(aside, home)}`);
+        } else done.push(`removed the older link ${short(other, home)}`);
+      }
+      const result = placeLink(VSCODE_EXTENSION, target);
+      done.push(linkWords(result, home, 'the extension'));
+      if (result.action !== 'kept') done.push('reload the window (Command Palette ▸ Developer: Reload Window) if the editor is open');
+      if (spec.cli === 'code' && !onPath('code', env)) done.push('for the E key of the preview, install the code command: Command Palette ▸ Shell Command: Install \'code\' command in PATH');
+      return done;
+    },
+    remove: () => [linkWords(removeLink(VSCODE_EXTENSION, target), home, 'the extension')],
+  };
+}
+
+/** Sublime Text: the package, linked into Packages. */
+function sublime(context) {
+  const { home, env, platform } = context;
+  const { config } = places(context);
+  const names = platform === 'darwin' || platform === 'win32' ? ['Sublime Text', 'Sublime Text 3'] : ['sublime-text', 'sublime-text-3'];
+  const base = firstExisting(names.map((name) => join(config, name))) ?? join(config, names[0]);
+  const target = join(base, 'Packages', 'ZoomDown');
+  const found = existsSync(base) || macApp('Sublime Text', context) || Boolean(onPath('subl', env));
+  return {
+    key: 'sublime',
+    name: 'Sublime Text',
+    found,
+    state: () => (linksTo(SUBLIME_PACKAGE, target) ? 'set up' : 'not set up'),
+    setup: () => [linkWords(placeLink(SUBLIME_PACKAGE, target, { ours: (folder) => existsSync(join(folder, 'ZoomDown.sublime-syntax')), aside: join(base, 'ZoomDown.previous') }), home, 'the package')],
+    remove: () => [linkWords(removeLink(SUBLIME_PACKAGE, target), home, 'the package')],
+  };
+}
+
+/** Emacs: two lines in the init file, between marker lines. */
+function emacs(context) {
+  const { home, env } = context;
+  const { xdgConfig } = places(context);
+  const candidates = [join(home, '.emacs'), join(home, '.emacs.el'), join(home, '.emacs.d', 'init.el'), join(xdgConfig, 'emacs', 'init.el')];
+  const init = firstExisting(candidates) ?? (existsSync(join(xdgConfig, 'emacs')) ? join(xdgConfig, 'emacs', 'init.el') : join(home, '.emacs.d', 'init.el'));
+  const found = Boolean(onPath('emacs', env)) || macApp('Emacs', context) || candidates.some(existsSync);
+  const folder = EMACS_FOLDER.replace(/\\/g, '/').replace(/"/g, '\\"');
+  const body = `(add-to-list 'load-path "${folder}")\n(require 'zoomdown)`;
+  return {
+    key: 'emacs',
+    name: 'Emacs',
+    found,
+    state: () => (candidates.some((file) => hasBlock(file, EMACS_BEGIN)) ? 'set up' : 'not set up'),
+    setup: () => {
+      const done = writeBlock(init, body, EMACS_BEGIN, EMACS_END);
+      return [`${{ added: 'added the two lines to', updated: 'updated the two lines in', kept: 'the two lines are already in' }[done]} ${short(init, home)}`];
+    },
+    remove: () => {
+      const removed = candidates.filter((file) => removeBlock(file, EMACS_BEGIN, EMACS_END) === 'removed');
+      return removed.length ? removed.map((file) => `removed the two lines from ${short(file, home)}`) : ['no lines of ZoomDown in the init file'];
+    },
+  };
+}
+
+/** Vim and Neovim: the folder editing/vim, linked as a package that starts with the editor. */
+function vimLike(kind, context) {
+  const { home, env, platform } = context;
+  const { xdgConfig, xdgData, local } = places(context);
+  let target;
+  let found;
+  let absent;
+  const notes = [];
+  if (kind === 'vim') {
+    const root = platform === 'win32' ? join(home, 'vimfiles') : join(home, '.vim');
+    target = join(root, 'pack', 'zoomdown', 'start', 'zoomdown');
+    const program = onPath('vim', env) || onPath('gvim', env) || onPath('mvim', env) || macApp('MacVim', context);
+    // Vim comes with macOS and most Linux systems: it counts once it has been set up at all.
+    const used = [join(home, '.vimrc'), join(home, '_vimrc'), root].some(existsSync) || macApp('MacVim', context) || Boolean(onPath('gvim', env));
+    found = Boolean(program) && used;
+    if (program && !used) absent = 'installed but never set up for you (no ~/.vimrc): left alone; --only vim sets it up';
+    const older = join(root, 'plugin', 'zoomdown.vim');
+    if (existsSync(older)) notes.push(`an older copy is in ${short(older, home)}: remove it, with ftdetect/zoomdown.vim and after/syntax/markdown.vim next to it if they came from ZoomDown`);
+  } else {
+    const data = platform === 'win32' ? join(local, 'nvim-data') : join(xdgData, 'nvim');
+    target = join(data, 'site', 'pack', 'zoomdown', 'start', 'zoomdown');
+    found = Boolean(onPath('nvim', env)) || existsSync(join(platform === 'win32' ? local : xdgConfig, 'nvim'));
+  }
+  const aside = join(dirname(dirname(target)), 'zoomdown.previous');
+  return {
+    key: kind,
+    name: kind === 'vim' ? 'Vim' : 'Neovim',
+    found,
+    absent,
+    state: () => (linksTo(VIM_PACKAGE, target) ? 'set up' : 'not set up'),
+    setup: () => [linkWords(placeLink(VIM_PACKAGE, target, { ours: (folder) => existsSync(join(folder, 'plugin', 'zoomdown.vim')), aside }), home, 'the plugin'), ...notes],
+    remove: () => [linkWords(removeLink(VIM_PACKAGE, target), home, 'the plugin')],
+  };
+}
+
+/** The newest configuration folder of each JetBrains IDE, such as WebStorm2025.3. */
+function jetbrainsFolders(context) {
+  const { home, env, platform } = context;
+  const base = platform === 'darwin' ? join(home, 'Library', 'Application Support', 'JetBrains') : platform === 'win32' ? join(env.APPDATA || join(home, 'AppData', 'Roaming'), 'JetBrains') : join(env.XDG_CONFIG_HOME || join(home, '.config'), 'JetBrains');
+  if (!existsSync(base)) return [];
+  const newest = new Map();
+  for (const name of readdirSync(base)) {
+    const match = /^([A-Za-z]+?)(\d{4})\.(\d+)$/.exec(name);
+    if (!match) continue;
+    const version = Number(match[2]) * 100 + Number(match[3]);
+    const known = newest.get(match[1]);
+    if (!known || known.version < version) newest.set(match[1], { name, version, folder: join(base, name) });
+  }
+  return [...newest.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** A JetBrains IDE: the tools file, copied into its configuration folder. */
+function jetbrains(ide, context) {
+  const { home } = context;
+  const target = join(ide.folder, 'tools', 'ZoomDown.xml');
+  const older = join(ide.folder, 'tools', 'External Tools.xml');
+  const ours = (file) => existsSync(file) && readFileSync(file, 'utf8').includes('<toolSet name="ZoomDown">');
+  return {
+    key: 'jetbrains',
+    name: ide.name.replace(/(\d{4}\.\d+)$/, ' $1'),
+    found: true,
+    state: () => (existsSync(target) && readFileSync(target, 'utf8') === readFileSync(JETBRAINS_TOOLS, 'utf8') ? 'set up' : 'not set up'),
+    setup: () => {
+      const done = [];
+      if (ours(older) && (readFileSync(older, 'utf8').match(/<toolSet /g) ?? []).length === 1) {
+        const aside = freeName(`${older}.previous`);
+        renameSync(older, aside);
+        done.push(`moved an older copy of the tools to ${short(aside, home)}`);
+      }
+      const same = existsSync(target) && readFileSync(target, 'utf8') === readFileSync(JETBRAINS_TOOLS, 'utf8');
+      if (!same) {
+        mkdirSync(dirname(target), { recursive: true });
+        copyFileSync(JETBRAINS_TOOLS, target);
+      }
+      done.push(same ? `the tools are already in ${short(target, home)}` : `copied the tools to ${short(target, home)}`);
+      if (!same) done.push('restart the IDE; then give the tools keys (Settings ▸ Keymap ▸ External Tools ▸ ZoomDown) and add *.zd under Settings ▸ Editor ▸ File Types ▸ Markdown');
+      return done;
+    },
+    remove: () => {
+      if (!ours(target)) return ['no tools of ZoomDown in this IDE'];
+      unlinkSync(target);
+      return [`removed ${short(target, home)}`];
+    },
+  };
+}
+
+/** What a link step did, in words. */
+function linkWords(result, home, what) {
+  const at = short(result.target, home);
+  return {
+    kept: `${what} is already linked: ${at}`,
+    linked: `linked ${what}: ${at}`,
+    relinked: `linked ${what}: ${at} (it pointed to ${short(result.from ?? '', home)})`,
+    moved: `linked ${what}: ${at}; the copy that was there is now ${short(result.from ?? '', home)}`,
+    copied: `copied ${what} to ${at}: this system made no link, so run this again after each update of ZoomDown`,
+    removed: `removed the link ${at}`,
+    absent: `nothing at ${at}`,
+    left: `left ${at} in place: it is not a link to this copy of ZoomDown`,
+  }[result.action];
+}
+
+/**
+ * Every editor this script knows, found or not, in a fixed order. `found` says whether it looks
+ * installed; `state()`, `setup()` and `remove()` describe, make and undo its setup.
+ */
+export function editors({ env = process.env, home = homedir(), platform = process.platform } = {}) {
+  const context = { env, home, platform };
+  const ides = jetbrainsFolders(context).map((ide) => jetbrains(ide, context));
+  return [
+    ...VSCODES.map((spec) => vscodeLike(spec, context)),
+    sublime(context),
+    emacs(context),
+    vimLike('vim', context),
+    vimLike('nvim', context),
+    ...(ides.length ? ides : [{ key: 'jetbrains', name: 'JetBrains IDEs', found: false, state: () => 'not set up', setup: () => [], remove: () => [] }]),
+  ];
+}
+
+/** The keys `--only` accepts. */
+export const EDITOR_KEYS = [...VSCODES.map((spec) => spec.key), 'sublime', 'emacs', 'vim', 'nvim', 'jetbrains'];
+
+/**
+ * Set up (or with `remove`, undo; with `list`, only describe) the editors found, or those named in
+ * `only`. Prints what it does through `log`.
+ */
+export function setupEditors({ only = [], remove = false, list = false, log = console.log, env = process.env, home = homedir(), platform = process.platform } = {}) {
+  for (const key of only) if (!EDITOR_KEYS.includes(key)) throw new Error(`unknown editor ${key}: one of ${EDITOR_KEYS.join(', ')}`);
+  const all = editors({ env, home, platform });
+  const chosen = only.length ? all.filter((editor) => only.includes(editor.key) && (editor.found || editor.key !== 'jetbrains')) : all.filter((editor) => editor.found);
+  for (const editor of all) {
+    if (!chosen.includes(editor)) {
+      if (!only.length || only.includes(editor.key)) log(`${editor.name}: ${editor.absent ?? 'not found'}`);
+      continue;
+    }
+    if (list) {
+      log(`${editor.name}: ${editor.state()}`);
+      continue;
+    }
+    log(editor.name);
+    for (const line of remove ? editor.remove() : editor.setup()) log(`  ${line}`);
+  }
+  if (!chosen.length && !list) log('No editor to set up: any text editor works, with the preview open next to it.');
+  return { chosen: chosen.map((editor) => editor.key) };
+}

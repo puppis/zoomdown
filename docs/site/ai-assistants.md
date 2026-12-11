@@ -54,15 +54,15 @@ The same sentence is in the file `editing/skills/instruction.md`.
 
 ### Claude Code and Codex
 
-You need a full copy of ZoomDown, and Claude Code or Codex installed. In a terminal, go into the
-folder `ZoomDown` and run the installer of the skill:
+You need a full copy of ZoomDown, and Claude Code or Codex installed. If you installed the
+assistant before you ran `npm run setup`, its setup is done already. Otherwise, in a terminal, go
+into the folder `ZoomDown` and type:
 
 ```bash
-cd ZoomDown
-node editing/skills/install.mjs
+npm run setup:ai
 ```
 
-For each of the two assistants that it finds on your computer, the installer:
+For each of the two assistants that it finds on your computer, the command:
 
 1. links the skill's folder into the assistant's skills: `~/.claude/skills/` for Claude Code,
    `~/.agents/skills/` for Codex. Through the link, `git pull` in the folder `ZoomDown` updates
@@ -72,10 +72,15 @@ For each of the two assistants that it finds on your computer, the installer:
    and leaves the rest of the file as it is;
 3. lists the programs that the skill's checks use and that are missing, with what to install.
 
-Then start a new session of the assistant. Running the installer again changes nothing that is
-already in place. Add `--claude` or `--codex` to set up only one of the two assistants, or
-`--no-instruction` to leave the instruction files alone. `--remove` takes out the links and the
-instruction again.
+Then start a new session of the assistant. Running the command again changes nothing that is
+already in place. After `--`, it takes a few options: `--list` shows which assistants it finds and
+whether they are set up, `--only claude` or `--only codex` sets up one of them,
+`--no-instruction` leaves the instruction files alone, and `--remove` takes out the links and the
+instruction again:
+
+```bash
+npm run setup:ai -- --list
+```
 
 To use the skill in one project only, copy the folder `zoomdown-slide-design` into the project's
 `.claude/skills/` folder for Claude Code, or `.agents/skills/` for Codex, instead.
@@ -85,7 +90,7 @@ To use the skill in one project only, copy the folder `zoomdown-slide-design` in
 Claude on the web, on the desktop and on phones takes the skill as a zip file:
 
 1. Download [zoomdown-slide-design.zip](zoomdown-slide-design.zip). With a full copy,
-   `node editing/skills/install.mjs --zip` makes the same file in your Downloads folder.
+   `npm run setup:ai -- --zip` makes the same file in your Downloads folder.
 2. In Claude, choose **Plugins** in the sidebar, then **Add** and **Upload plugin**, and choose the
    zip. If your sidebar shows **Customize** instead, choose **Customize ▸ Skills**, then **+**,
    and upload the zip there. Skills need code execution: if Claude does not offer the upload,

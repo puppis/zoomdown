@@ -20,11 +20,13 @@ describe('the editor setups leave saving to the author', () => {
   });
 
   it('no shortcut goes through a command of the editor that saves first', () => {
-    // Sublime Text's build saves as Tools > Save All on Build says, VS Code's tasks as task.saveBeforeRun does.
+    // Sublime Text's build saves as Tools > Save All on Build says, VS Code's tasks as task.saveBeforeRun
+    // does: the VS Code extension runs terminals instead of tasks, and saves nothing.
     for (const file of ['Default.sublime-keymap', 'Default (OSX).sublime-keymap', 'Default.sublime-commands']) {
       expect(read(join('sublime', 'ZoomDown', file))).not.toMatch(/"command"\s*:\s*"build"/);
     }
-    expect(JSON.parse(read(join('vscode', 'settings.json')))['task.saveBeforeRun']).toBe('never');
+    const extension = read(join('vscode', 'zoomdown-markup', 'extension.js'));
+    expect(extension).not.toMatch(/\.save\(|saveAll|tasks\.executeTask|workbench\.action\.files\.save/);
     // Emacs's `compile` saves the buffers; `compilation-start` does not.
     expect(read(join('emacs', 'zoomdown.el'))).not.toMatch(/\((compile|recompile)\s/);
   });

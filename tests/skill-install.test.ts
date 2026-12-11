@@ -106,7 +106,7 @@ describe('the skill folder', () => {
     const skills = join(home, 'skills');
     mkdirSync(join(skills, 'zoomdown-slide-design'), { recursive: true });
     writeFileSync(join(skills, 'zoomdown-slide-design', 'notes.txt'), 'mine');
-    expect(() => linkSkill(skills)).toThrow(/is not this skill/);
+    expect(() => linkSkill(skills)).toThrow(/is not ZoomDown's/);
     expect(unlinkSkill(skills).action).toBe('left');
     expect(readFileSync(join(skills, 'zoomdown-slide-design', 'notes.txt'), 'utf8')).toBe('mine');
   });

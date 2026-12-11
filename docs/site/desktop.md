@@ -13,7 +13,8 @@ The app is ZoomDown's engine and nothing more: it does not include the tools for
 The setups for text editors and the installer of the skill for AI assistants are files of a
 [full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown), which can live
 beside the app on the same computer. With the app alone, you write decks in any text editor, and
-the app shows each change when you save.
+the app shows each change when you save. A full copy can also build the app itself, with
+`npm run build:app` ([Build the desktop app yourself](getting-started.html#build-the-desktop-app-yourself)).
 
 ## Open a deck in the app
 

@@ -33,22 +33,24 @@ works with Claude and with OpenAI's ChatGPT and Codex.
 [Write decks with an AI assistant](https://puppis.github.io/zoomdown/ai-assistants.html#set-up-the-skill)
 explains the setup step by step, for each assistant.
 
-**Claude Code and Codex.** From a full copy of ZoomDown (cloned with Git), run
+**Claude Code and Codex.** In a full copy of ZoomDown (cloned with Git), `npm run setup` sets the
+skill up along with the rest; to set up the skill alone, run
 
 ```bash
-node editing/skills/install.mjs
+npm run setup:ai
 ```
 
 It links this folder into `~/.claude/skills/` for Claude Code and into `~/.agents/skills/` for
 Codex, so that `git pull` updates the skill. It adds the standing instruction of
 `editing/skills/instruction.md` to `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, between two
-marker lines, and it lists the programs that the checks need and that are missing. `--remove`
-undoes all of it; `--help` lists the other options. To use the skill in one project only, copy
+marker lines, and it lists the programs that the checks need and that are missing.
+`npm run setup:ai -- --remove` undoes all of it; `npm run setup:ai -- --help` lists the other
+options. To use the skill in one project only, copy
 this folder into the project's `.claude/skills/` or `.agents/skills/` instead. You can then also
 name the skill: `/zoomdown-slide-design` in Claude Code, `$zoomdown-slide-design` in Codex.
 
 **The Claude apps and ChatGPT.** Upload the zip that the documentation offers
-(`node editing/skills/install.mjs --zip` makes the same one): in Claude, **Plugins ▸ Add ▸ Upload
+(`npm run setup:ai -- --zip` makes the same one): in Claude, **Plugins ▸ Add ▸ Upload
 plugin**; in ChatGPT, **Plugins ▸ Skills ▸ Add ▸ Upload from your computer** (at present on its
 Business, Enterprise, Healthcare and Edu plans). Then paste the standing instruction into the
 app's settings: **Settings ▸ Your Claude ▸ Instructions** in Claude, **Settings ▸ Personalization

@@ -13,15 +13,15 @@ There are two ways to get ZoomDown, and they give you different things:
   gives you the `zoomdown` command, which does what the app does from a terminal and shows decks
   in your usual browser. It also holds the tools for writing decks: setups that teach your text
   editor the markup of decks and give it keys for the preview, and a skill that lets an AI
-  assistant write and revise decks, each with what installs it.
+  assistant write and revise decks. One command sets all of them up.
 
 | | The desktop app | A full copy |
 | --- | --- | --- |
 | Open, present and preview decks, record and export talks | yes | yes, with the `zoomdown` command |
-| What you install | one file | Git and Node.js, then four commands |
-| Updates | the app offers them | `git pull` in its folder |
-| Highlighting and keys in your text editor | no | yes, with the editor setups |
-| Claude Code and Codex set up to write decks | no | yes, with one command |
+| What you install | one file | Git and Node.js, then three commands |
+| Updates | the app offers them | `git pull` and `npm run setup` in its folder |
+| Highlighting and keys in your text editor | no | yes, set up by `npm run setup` |
+| Claude Code and Codex set up to write decks | no | yes, set up by `npm run setup` |
 
 To present slides, and to write a deck now and then, the app is enough. If you write decks often,
 get a full copy too: the two work side by side, the app to present and your editor, with its
@@ -58,8 +58,8 @@ anyway**. After that the app opens normally, and it tells you when a new version
 
 Skip this part if the app is all you need: the rest of this guide works with either.
 
-A full copy needs three programs that are often installed already: Git, Node.js, and npm, which comes
-with Node.js. In a terminal, check them:
+A full copy needs three programs that are often installed already: Git, Node.js, and npm, which
+comes with Node.js. In a terminal, check them:
 
 ```bash
 git --version
@@ -75,14 +75,22 @@ terminal. Then go to a folder where you keep programs, such as your home folder,
 ```bash
 git clone https://github.com/puppis/zoomdown.git ZoomDown
 cd ZoomDown
-npm install
-npm link
-cd ..
+npm run setup
 ```
 
-These lines make a folder `ZoomDown` with the sources, install what they need, and make the
-`zoomdown` command available in every folder; the last one leaves the folder again. Check that
-the command is found:
+The first line copies ZoomDown into a new folder `ZoomDown`, and the second goes into it. The
+third does the rest, in three steps, and says what it did at each one:
+
+1. **The command.** It installs what ZoomDown needs, which also builds a copy of this
+   documentation and takes a minute or two, and makes the `zoomdown` command, available in every
+   folder.
+2. **The text editors.** It finds the editors on your computer (VS Code, Sublime Text, Emacs,
+   Vim, Neovim, the JetBrains IDEs) and sets each of them up, as
+   [Write decks in your editor](editors.html) explains.
+3. **The AI assistants.** It finds Claude Code and Codex and gives them the skill that writes
+   decks, as [Write decks with an AI assistant](ai-assistants.html) explains.
+
+Then open a new terminal and check that the command is found:
 
 ```bash
 zoomdown --help
@@ -92,14 +100,58 @@ It lists the commands. If it answers `command not found` instead, the
 [command line manual](manual-command.html#installing-the-command) says what to do.
 
 The folder `ZoomDown` is now your copy. Leave it where it is: the command, the editor setups and
-the skill for AI assistants all run from it. To update all of them at once, get the latest version
-of the folder:
+the skill all run from it.
+
+### The commands of a full copy
+
+`npm run setup` runs three steps, which you can also run one at a time. Each one is typed in the
+folder `ZoomDown`:
+
+| Command | What it does |
+| --- | --- |
+| `npm run setup` | the three steps below, one after the other |
+| `npm run setup:command` | installs what ZoomDown needs and makes the `zoomdown` command |
+| `npm run setup:editors` | finds your text editors and sets them up |
+| `npm run setup:ai` | finds your AI assistants and gives them the skill |
+| `npm run build:app` | builds the desktop app for this computer |
+
+Running a step again leaves alone what is already in place, so you can run `npm run setup` again
+whenever you install a new editor or assistant. After `--`, the first four commands take two
+options: `--list` shows what is installed and set up, and changes nothing; `--remove` takes out
+what the command put in.
 
 ```bash
-cd ZoomDown
-git pull
-cd ..
+npm run setup -- --list
+npm run setup:editors -- --remove
 ```
+
+`--only` followed by names keeps `npm run setup:editors` to some of the editors (`vscode`,
+`vscode-insiders`, `vscodium`, `cursor`, `sublime`, `emacs`, `vim`, `nvim`, `jetbrains`) and
+`npm run setup:ai` to one of the assistants (`claude` or `codex`):
+
+```bash
+npm run setup:editors -- --only vscode,vim
+```
+
+### Update a full copy
+
+In the folder `ZoomDown`, get the latest version and run the setup again:
+
+```bash
+git pull
+npm run setup
+```
+
+The setup installs only what changed. The command, the editor setups and the skill come from the
+folder, so they are up to date too.
+
+### Build the desktop app yourself
+
+`npm run build:app` builds the desktop app from your copy: a disk image on macOS, an AppImage and
+a `.deb` package on Linux, an installer and a program that runs without installing on Windows. It
+builds them for the processor of your computer only, and is useful to try a change before it is
+released. The build takes a few minutes and puts the files in the folder `release/`, listing them
+at the end. Install them as in [Install the desktop app](#install-the-desktop-app).
 
 ## Open a PDF
 

@@ -1,8 +1,0 @@
-{
-  "files.associations": { "*.zd": "markdown" },
-  "task.saveBeforeRun": "never",
-  "[markdown]": {
-    "editor.wordWrap": "on",
-    "editor.quickSuggestions": { "other": false, "comments": false, "strings": false }
-  }
-}

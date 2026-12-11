@@ -39,16 +39,19 @@ out. As it is not signed by a registered developer, the system warns the first t
 
 The app is ZoomDown's engine: it opens, presents and previews decks. **A full copy** of ZoomDown
 adds the tools for writing them: the `zoomdown` command, which shows decks in your usual browser,
-setups for text editors (`editing/`), and a skill for AI assistants with its installer
-(`node editing/skills/install.mjs`). It needs [Node.js](https://nodejs.org) 22.12 or newer, or
-20.19 or newer on the 20 line:
+setups for text editors (`editing/`), and a skill for AI assistants. It needs Git and
+[Node.js](https://nodejs.org) 22.12 or newer, or 20.19 or newer on the 20 line:
 
 ```bash
 git clone https://github.com/puppis/zoomdown.git ZoomDown
 cd ZoomDown
-npm install
-npm link        # makes the zoomdown command available everywhere
+npm run setup   # the zoomdown command, then the editors and AI assistants it finds
 ```
+
+`npm run setup:command`, `setup:editors` and `setup:ai` run one step each, and `npm run build:app`
+builds the desktop app for this computer;
+[Install ZoomDown](https://puppis.github.io/zoomdown/getting-started.html#or-get-a-full-copy-of-zoomdown)
+explains them.
 
 ## A first deck
 

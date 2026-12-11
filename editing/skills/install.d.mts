@@ -31,3 +31,9 @@ export function removeInstruction(file: string): 'removed' | 'absent';
 export function packSkill(zipPath: string, source?: string): Promise<{ files: number; bytes: number }>;
 
 export function programs(env?: Record<string, string | undefined>): Array<{ name: string; use: string; found: boolean; fix: string }>;
+
+export function apps(options?: { home?: string }): Array<{ name: string; installed: boolean }>;
+export interface AssistantOptions { only?: string[]; remove?: boolean; list?: boolean; instruction?: boolean; zip?: string | null }
+export function setupAssistants(options?: AssistantOptions & { log?: (line: string) => void; env?: Record<string, string | undefined>; home?: string }): Promise<{ chosen: string[] }>;
+export function parseOptions(argv: string[], home?: string): Required<AssistantOptions>;
+export const HELP: string;

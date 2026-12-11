@@ -36,17 +36,19 @@ npm --version          # comes with Node.js
 ```bash
 git clone https://github.com/puppis/zoomdown.git ZoomDown
 cd ZoomDown
-npm install        # the dependencies, and this documentation into docs/html/
-npm link           # the zoomdown command, from any folder
+npm run setup:command   # the dependencies, this documentation into docs/html/, the zoomdown command
 ```
 
 ```bash
 zoomdown --help        # lists the commands: the command is found
 ```
 
-`npm link` puts a `zoomdown` command on your path that runs the checkout as it is, so `git pull`
-updates it; `npm unlink -g zoomdown` removes it. Without it, `node bin/zoomdown.mjs` from the
-checkout does the same. If `zoomdown --help` answers `command not found` in a terminal, npm's
+`npm run setup:command` runs `npm install`, then `npm link`, which puts a `zoomdown` command on
+your path that runs the checkout as it is, so `git pull` updates it;
+`npm run setup:command -- --remove` removes it. (`npm run setup` does the same, and sets up the
+editors and AI assistants too.) Without the link, `node bin/zoomdown.mjs` from the checkout does
+the same. When npm may not write to its global folder, as with a Node.js installed by the system's
+packages on Linux, the command says so and what to do. If `zoomdown --help` answers `command not found` in a terminal, npm's
 global `bin` folder is not on the terminal's `PATH`: `npm prefix -g` prints the folder that holds
 it (its `bin` subfolder on macOS and Linux, the folder itself on Windows), which your shell's
 configuration should add to `PATH`. An editor started from the Dock or a menu may not see the

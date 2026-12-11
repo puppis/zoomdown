@@ -18,7 +18,8 @@ if exists('g:loaded_zoomdown') | finish | endif
 let g:loaded_zoomdown = 1
 
 let g:zoomdown_command = get(g:, 'zoomdown_command', 'zoomdown')
-let s:plugin_dir = expand('<sfile>:p:h')
+" Through links too (npm run setup:editors links this folder into Vim's packages).
+let s:plugin_dir = fnamemodify(resolve(expand('<sfile>:p')), ':h')
 
 " PROGRAM's path according to the login shell (which reads the files where nvm and npm set PATH), or ''.
 function! s:LoginShellWhich(program) abort

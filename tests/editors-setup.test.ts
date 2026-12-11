@@ -1,0 +1,160 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { EMACS_BEGIN, editors, setupEditors } from '../editing/editors.mjs';
+import { builderArguments } from '../scripts/build-app.mjs';
+import { dependenciesStale } from '../scripts/setup.mjs';
+
+const editing = resolve(__dirname, '..', 'editing');
+const version = JSON.parse(readFileSync(join(editing, 'vscode', 'zoomdown-markup', 'package.json'), 'utf8')).version as string;
+let home: string;
+let bin: string;
+let lines: string[];
+
+/** A program named `name` in the fake PATH. */
+function program(name: string): void {
+  writeFileSync(join(bin, name), '#!/bin/sh\n');
+  chmodSync(join(bin, name), 0o755);
+}
+
+function run(options: { only?: string[]; remove?: boolean; list?: boolean } = {}): void {
+  lines = [];
+  setupEditors({ ...options, env: { PATH: bin }, home, platform: 'linux', log: (line: string) => lines.push(line) });
+}
+
+const linkedTo = (path: string, source: string): boolean => lstatSync(path).isSymbolicLink() && realpathSync(path) === realpathSync(source);
+
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), 'zoomdown-editors-'));
+  bin = join(home, 'bin');
+  mkdirSync(bin);
+});
+afterEach(() => {
+  rmSync(home, { recursive: true, force: true });
+});
+
+describe('finding the editors', () => {
+  it('finds nothing in an empty home, and says so for each editor', () => {
+    run();
+    expect(lines).toContain('VS Code: not found');
+    expect(lines).toContain('JetBrains IDEs: not found');
+    expect(lines.at(-1)).toMatch(/No editor to set up/);
+  });
+
+  it('leaves alone a Vim that came with the system and was never set up', () => {
+    program('vim');
+    run();
+    expect(lines.find((line) => line.startsWith('Vim:'))).toMatch(/never set up for you/);
+    expect(existsSync(join(home, '.vim'))).toBe(false);
+    run({ only: ['vim'] });
+    expect(linkedTo(join(home, '.vim', 'pack', 'zoomdown', 'start', 'zoomdown'), join(editing, 'vim'))).toBe(true);
+  });
+
+  it('refuses an editor it does not know', () => {
+    expect(() => run({ only: ['notepad'] })).toThrow(/unknown editor notepad/);
+  });
+});
+
+describe('setting up every editor found, and undoing it', () => {
+  beforeEach(() => {
+    mkdirSync(join(home, '.config', 'Code'), { recursive: true });
+    mkdirSync(join(home, '.config', 'sublime-text'), { recursive: true });
+    mkdirSync(join(home, '.emacs.d'), { recursive: true });
+    writeFileSync(join(home, '.emacs.d', 'init.el'), '(setq inhibit-startup-screen t)\n');
+    writeFileSync(join(home, '.vimrc'), 'set number\n');
+    program('vim');
+    program('nvim');
+    mkdirSync(join(home, '.config', 'JetBrains', 'WebStorm2025.2'), { recursive: true });
+    mkdirSync(join(home, '.config', 'JetBrains', 'WebStorm2025.3'), { recursive: true });
+    mkdirSync(join(home, '.config', 'JetBrains', 'PyCharm2025.3'), { recursive: true });
+  });
+
+  it('links the folders, adds the Emacs lines and copies the JetBrains tools, once', () => {
+    run();
+    const extension = join(home, '.vscode', 'extensions', `zoomdown.zoomdown-markup-${version}`);
+    expect(linkedTo(extension, join(editing, 'vscode', 'zoomdown-markup'))).toBe(true);
+    expect(linkedTo(join(home, '.config', 'sublime-text', 'Packages', 'ZoomDown'), join(editing, 'sublime', 'ZoomDown'))).toBe(true);
+    expect(linkedTo(join(home, '.vim', 'pack', 'zoomdown', 'start', 'zoomdown'), join(editing, 'vim'))).toBe(true);
+    expect(linkedTo(join(home, '.local', 'share', 'nvim', 'site', 'pack', 'zoomdown', 'start', 'zoomdown'), join(editing, 'vim'))).toBe(true);
+    const init = readFileSync(join(home, '.emacs.d', 'init.el'), 'utf8');
+    expect(init.startsWith('(setq inhibit-startup-screen t)\n\n')).toBe(true);
+    expect(init).toContain(`(add-to-list 'load-path "${join(editing, 'emacs')}")\n(require 'zoomdown)`);
+    const tools = readFileSync(join(editing, 'jetbrains', 'ZoomDown.xml'), 'utf8');
+    expect(readFileSync(join(home, '.config', 'JetBrains', 'WebStorm2025.3', 'tools', 'ZoomDown.xml'), 'utf8')).toBe(tools);
+    expect(readFileSync(join(home, '.config', 'JetBrains', 'PyCharm2025.3', 'tools', 'ZoomDown.xml'), 'utf8')).toBe(tools);
+    expect(existsSync(join(home, '.config', 'JetBrains', 'WebStorm2025.2', 'tools'))).toBe(false);
+
+    run({ list: true });
+    for (const name of ['VS Code', 'Sublime Text', 'Emacs', 'Vim', 'Neovim', 'WebStorm 2025.3', 'PyCharm 2025.3']) expect(lines).toContain(`${name}: set up`);
+    run();
+    expect(lines.filter((line) => /linked|added|copied/.test(line) && !/already/.test(line))).toEqual([]);
+    expect(readFileSync(join(home, '.emacs.d', 'init.el'), 'utf8').split(EMACS_BEGIN).length).toBe(2);
+  });
+
+  it('takes everything out again and leaves the rest as it was', () => {
+    run();
+    run({ remove: true });
+    expect(existsSync(join(home, '.vscode', 'extensions', `zoomdown.zoomdown-markup-${version}`))).toBe(false);
+    expect(existsSync(join(home, '.config', 'sublime-text', 'Packages', 'ZoomDown'))).toBe(false);
+    expect(existsSync(join(home, '.vim', 'pack', 'zoomdown', 'start', 'zoomdown'))).toBe(false);
+    expect(readFileSync(join(home, '.emacs.d', 'init.el'), 'utf8')).toBe('(setq inhibit-startup-screen t)\n');
+    expect(existsSync(join(home, '.config', 'JetBrains', 'WebStorm2025.3', 'tools', 'ZoomDown.xml'))).toBe(false);
+  });
+
+  it('replaces what earlier setups left: other versions, copies, the old tools file', () => {
+    const extensions = join(home, '.vscode', 'extensions');
+    mkdirSync(extensions, { recursive: true });
+    symlinkSync(join(home, 'gone'), join(extensions, 'zoomdown.zoomdown-markup-0.2.4'));
+    mkdirSync(join(extensions, 'zoomdown.zoomdown-markup-0.1.0'));
+    const packages = join(home, '.config', 'sublime-text', 'Packages', 'ZoomDown');
+    mkdirSync(packages, { recursive: true });
+    writeFileSync(join(packages, 'ZoomDown.sublime-syntax'), 'old');
+    const jetbrainsTools = join(home, '.config', 'JetBrains', 'WebStorm2025.3', 'tools');
+    mkdirSync(jetbrainsTools, { recursive: true });
+    writeFileSync(join(jetbrainsTools, 'External Tools.xml'), readFileSync(join(editing, 'jetbrains', 'ZoomDown.xml')));
+    run({ only: ['vscode', 'sublime', 'jetbrains'] });
+    expect(existsSync(join(extensions, 'zoomdown.zoomdown-markup-0.2.4'))).toBe(false);
+    expect(existsSync(join(extensions, 'zoomdown.zoomdown-markup-0.1.0'))).toBe(false);
+    expect(existsSync(join(home, '.vscode', 'zoomdown-markup.previous'))).toBe(true);
+    expect(readFileSync(join(home, '.config', 'sublime-text', 'ZoomDown.previous', 'ZoomDown.sublime-syntax'), 'utf8')).toBe('old');
+    expect(linkedTo(packages, join(editing, 'sublime', 'ZoomDown'))).toBe(true);
+    expect(existsSync(join(jetbrainsTools, 'External Tools.xml'))).toBe(false);
+    expect(existsSync(join(jetbrainsTools, 'External Tools.xml.previous'))).toBe(true);
+  });
+
+  it('knows each editor by the folders of its system', () => {
+    const found = (platform: string, key: string): boolean => editors({ env: { PATH: bin }, home, platform }).find((editor) => editor.key === key)!.found;
+    expect(found('linux', 'vscodium')).toBe(false);
+    mkdirSync(join(home, '.config', 'VSCodium'), { recursive: true });
+    expect(found('linux', 'vscodium')).toBe(true);
+    mkdirSync(join(home, 'Library', 'Application Support', 'Cursor'), { recursive: true });
+    expect(found('darwin', 'cursor')).toBe(true);
+    expect(found('linux', 'cursor')).toBe(false);
+  });
+});
+
+describe('building the desktop app', () => {
+  it('builds what the releases offer, for this system and processor only', () => {
+    expect(builderArguments('darwin', 'arm64')).toEqual(['--mac', 'dmg:arm64', '--publish', 'never']);
+    expect(builderArguments('darwin', 'x64')).toEqual(['--mac', 'dmg:x64', '--publish', 'never']);
+    expect(builderArguments('linux', 'x64')).toEqual(['--linux', 'AppImage', 'deb', '--x64', '--publish', 'never']);
+    expect(builderArguments('win32', 'x64')).toEqual(['--win', 'nsis', 'portable', '--x64', '--publish', 'never']);
+  });
+});
+
+describe('installing the dependencies', () => {
+  it('happens when a package of the lock is missing or in another version, not when only the dates differ', () => {
+    const lock = { packages: { '': { name: 'zoomdown' }, 'node_modules/a': { version: '1.0.0' }, 'node_modules/b': { version: '2.0.0', optional: true } } };
+    writeFileSync(join(home, 'package-lock.json'), JSON.stringify(lock));
+    expect(dependenciesStale(home)).toBe(true);
+    mkdirSync(join(home, 'node_modules'));
+    const installed = (packages: object): void => writeFileSync(join(home, 'node_modules', '.package-lock.json'), JSON.stringify({ packages }));
+    installed({ 'node_modules/a': { version: '1.0.0' } });
+    expect(dependenciesStale(home)).toBe(false);
+    installed({ 'node_modules/a': { version: '0.9.0' } });
+    expect(dependenciesStale(home)).toBe(true);
+    installed({ 'node_modules/b': { version: '2.0.0' } });
+    expect(dependenciesStale(home)).toBe(true);
+  });
+});

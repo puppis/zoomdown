@@ -1,12 +1,13 @@
 {
   "name": "zoomdown-markup",
-  "displayName": "ZoomDown markup",
-  "description": "Opens ZoomDown decks (.zd) as Markdown and highlights their slide containers, directives and attributes.",
-  "version": "0.2.4",
+  "displayName": "ZoomDown",
+  "description": "Opens ZoomDown decks (.zd) as Markdown, highlights their slide containers, directives and attributes, and starts the preview, shows the line under the cursor in it, and exports the deck, on Ctrl+Alt+B, J and P.",
+  "version": "0.3.0",
   "publisher": "zoomdown",
   "license": "MIT",
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Programming Languages"],
+  "main": "./extension.js",
   "contributes": {
     "languages": [
       { "id": "markdown", "extensions": [".zd"] }
@@ -17,6 +18,27 @@
         "path": "./syntaxes/zoomdown.injection.json",
         "injectTo": ["text.html.markdown"]
       }
-    ]
+    ],
+    "commands": [
+      { "command": "zoomdown.preview", "title": "Start the preview", "category": "ZoomDown" },
+      { "command": "zoomdown.jump", "title": "Show this line in the preview", "category": "ZoomDown" },
+      { "command": "zoomdown.build", "title": "Export the deck as one HTML file", "category": "ZoomDown" },
+      { "command": "zoomdown.stop", "title": "Stop the preview", "category": "ZoomDown" }
+    ],
+    "keybindings": [
+      { "command": "zoomdown.preview", "key": "ctrl+alt+b", "mac": "cmd+alt+b", "when": "editorTextFocus && resourceExtname == .zd" },
+      { "command": "zoomdown.jump", "key": "ctrl+alt+j", "mac": "cmd+alt+j", "when": "editorTextFocus && resourceExtname == .zd" },
+      { "command": "zoomdown.build", "key": "ctrl+alt+p", "mac": "cmd+alt+p", "when": "editorTextFocus && resourceExtname == .zd" }
+    ],
+    "configuration": {
+      "title": "ZoomDown",
+      "properties": {
+        "zoomdown.command": {
+          "type": "string",
+          "default": "zoomdown",
+          "markdownDescription": "The command that runs ZoomDown: `zoomdown` when `npm run setup:command` made it, or its full path (`which zoomdown` prints it), or `node /path/to/ZoomDown/bin/zoomdown.mjs`."
+        }
+      }
+    }
   }
 }
