@@ -25,23 +25,23 @@ opened by `:::` and closed by as many colons. Former spellings (`font_size`, `be
 
 ```markdown
 ---
-title: Leader election
+title: Euclid's algorithm
 extends: theme.yaml
 colors:
-  leader: '#7e22ce'
+  rem: '#0e7490'
 macros:
-  id: ['\mathit{id}_{#1}', 1]
+  CD: '\mathrm{CD}'
 ---
 
 <!-- Plan: one line per slide, its role and its pattern. -->
 
 ::: styles
-request: color=term
-reply: .request color=good
+claim: color=term
+proved: .claim color=good
 :::
 
 ::: slide {#front}
-# Leader election {.title}
+# Euclid's algorithm {.title}
 ...
 :::
 ```
@@ -49,7 +49,7 @@ reply: .request color=good
 - `extends: theme.yaml` takes the theme's colors, layout, macros and styles; the deck's own
   entries win, name by name. Unknown settings are errors.
 - A `::: styles` block between slides holds the deck's own styles, one per line. A style may build
-  on others (`reply: .request color=good`), defined before it.
+  on others (`proved: .claim color=good`), defined before it.
 - Slides are 16 × 9 by default (the theme's viewport). A slide that needs more room gets
   `width=` and `height=` on its `::: slide` line; its tile on the parent keeps the child's
   proportions.

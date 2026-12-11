@@ -50,10 +50,7 @@ Claude then uses the skill whenever you ask for a ZoomDown deck.
 ## Ask for a deck
 
 Describe the content as you would to a colleague: the topic, what the audience already knows, how
-long the talk is, and the parts it must cover.
-
-> Make a deck for a 20-minute lecture on Paxos for my distributed systems course: the problem,
-> the two phases, a run with a competing proposer, and why it is safe but not live.
+long the talk is, and the parts it must cover, as the request for the deck above does.
 
 What you do not say, Claude chooses: slides of 16 by 9, the skill's own colors and sizes, about
 one stop per minute of talk. It says what it chose, and its report gives the plan of the deck,
@@ -71,7 +68,7 @@ It works better when you:
 > Revise `slides.zd`: the run on the second slide is too dense. Split it, and keep the rest as
 > it is.
 
-> Turn `notes/consensus.md` into a ZoomDown deck that extends `../course.yaml`.
+> Turn `notes.md` into a ZoomDown deck that extends `../course.yaml`.
 
 When it converts slides or notes, the skill keeps every definition, result and example. It
 shortens prose by drawing it, by moving details into slides of their own or onto later clicks,

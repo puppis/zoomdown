@@ -39,10 +39,13 @@ where you manage your skills.
 
 ## Use
 
-> Make a deck for a 20-minute lecture on Paxos for my distributed systems course: the problem,
-> the two phases, a run with a competing proposer, and why it is safe but not live.
+Describe the content of the talk. This is the exact request, given with nothing else, that
+produced `examples/euclid/slides.zd`:
 
-> Turn `notes/consensus.md` into a ZoomDown deck; extend `../course.yaml`; 4:3 slides.
+> Make me a ZoomDown deck (slides.zd) for a 10-minute part of a first-year lecture on Euclid's
+> algorithm: the algorithm, why gcd(a, b) = gcd(b, a mod b) (with the full proof, both
+> directions), a run on (1071, 462) division by division, and why it terminates with a bound on
+> the number of steps.
 
 The skill writes the deck with a plan comment at its top, lints it, loads it, runs the layout
 check, looks at every stop, and reports the tree, the colors, what it dropped or demoted and what

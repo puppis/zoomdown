@@ -91,11 +91,11 @@ What worked:
   symbol.
 - Trees are shallow (mostly one or two levels below the root); siblings are visited in a run and
   the map is revisited at section boundaries.
-- Long sections are chains of overlapping pages: Toueg's algorithm as four pages down one column
-  of the front page (the idea, the tables, a round, the cost), the WhatsApp architecture
-  continued by its backend half a page lower, the warm-up cases of leader election (star, ring,
-  directed ring) each half a page right of the one before. The camera pans, each view keeps the
-  end of the previous page, and the column reads as one page on the map.
+- Long sections are chains of overlapping pages: an algorithm as four pages down one column of
+  the front page (the idea, its data, a round, its cost), an architecture continued by a second
+  page half a page lower, three warm-up cases each half a page right of the one before. The
+  camera pans, each view keeps the end of the previous page, and the column reads as one page on
+  the map.
 
 What did not work, and became rules:
 
