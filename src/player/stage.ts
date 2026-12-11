@@ -87,10 +87,33 @@ export class Stage {
     this.textBatcher = new TextBatcher(this.scene.threeScene);
     const canvas = this.scene.getCanvas();
     canvas.style.display = 'block';
+    // A lost WebGL context (a driver reset, a graphics card switched, a browser restarting its GPU
+    // process) comes back empty. three.js uploads the meshes and canvas textures again, but what
+    // was drawn into textures (the slides' pictures, the text batches) is gone: draw it all again.
+    // The clear color goes with the context: keep it, to set it again.
+    const renderer = this.scene.renderer.getThreeRenderer();
+    const clearColor = new THREE.Color();
+    let clearAlpha = 1;
+    canvas.addEventListener('webglcontextlost', () => {
+      renderer.getClearColor(clearColor);
+      clearAlpha = renderer.getClearAlpha();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      renderer.setClearColor(clearColor, clearAlpha);
+      this._contextRestored();
+    });
     if (typeof ResizeObserver !== 'undefined') {
       this._observer = new ResizeObserver(() => this.fit());
       this._observer.observe(container);
     }
+  }
+
+  /** Draw everything again after the WebGL context came back: nothing drawn into a texture survived it. */
+  private _contextRestored(): void {
+    this.pictures?.clear();
+    this.textBatcher.clear();
+    this.render();
+    this.refreshText();
   }
 
   /** Draws runs of text lines with one call each; rebuilt whenever the text has settled. */

@@ -297,6 +297,20 @@ test('the window opens, the deck draws, WebGL works and → moves through the st
     await pictureDeck(page, 'draw-2-last-stop');
     note('counter', counts);
     expect.soft(new Set(counts).size, '→ changes the stop').toBeGreaterThan(2);
+    // A lost WebGL context (a driver reset, a browser restarting its GPU process): the deck must draw again.
+    const restored = await page.evaluate(async () => {
+      const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+      const lose = canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+      if (!lose) return false;
+      lose.loseContext();
+      await new Promise((done) => setTimeout(done, 500));
+      lose.restoreContext();
+      await new Promise((done) => setTimeout(done, 2000));
+      return true;
+    });
+    const afterLoss = await pictureDeck(page, 'draw-3-after-context-loss');
+    note('afterContextLoss', { restored, ...afterLoss });
+    if (restored) expect.soft(afterLoss.colors, 'the deck draws again after a lost WebGL context').toBeGreaterThan(3);
   } finally {
     await close(running);
   }
@@ -369,7 +383,8 @@ async function renderVideo(tag: string, env: Record<string, string>, extension: 
     const talk = zip.replace(/\.zip$/, '');
     await page.reload();
     await page.waitForFunction(() => /\d/.test(document.querySelector('.counter')?.textContent ?? ''), null, { timeout: 120_000 });
-    // The Talks button sits in a menu: press it in the page.
+    // The list opens once the page has read the talks (a ▶ Talk button shows then); its button sits in a menu.
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some((button) => /^▶ Talk$/.test(button.textContent?.trim() ?? '')), null, { timeout: 30_000 }).catch(() => undefined);
     await page.evaluate(() => (document.querySelector('.talks-button') as HTMLButtonElement).click());
     await page.waitForFunction(() => Boolean(document.querySelector('table.talks .video-button')), null, { timeout: 30_000 }).catch(() => undefined);
     await page.screenshot({ path: join(RESULTS, `${tag}-talks.png`) });
