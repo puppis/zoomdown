@@ -412,9 +412,28 @@ async function renderVideo(tag: string, env: Record<string, string>, extension: 
     note('talksDialog', offered);
     expect(offered.button, 'a video button in the talks list').toBeTruthy();
     expect(offered.button!.hidden, 'the video button is shown').toBe(false);
+    // Every text the header shows (notices last a few seconds), to tell what the export said.
+    await page.evaluate(() => {
+      const state = window as unknown as { __notices: string[] };
+      state.__notices = [];
+      const node = document.querySelector('.state');
+      if (node) new MutationObserver(() => state.__notices.push(`${(performance.now() / 1000).toFixed(1)} ${node.textContent}`)).observe(node, { childList: true, characterData: true, subtree: true });
+    });
     await page.locator('table.talks .video-button').first().click();
     const started = Date.now();
-    const video = await waitFor(`${talk}.video.${extension}`, () => listing(recordings).find((file) => file === `${talk}.video.${extension}`), minutes * 60);
+    let video: string;
+    try {
+      video = await waitFor(`${talk}.video.${extension}`, () => listing(recordings).find((file) => file === `${talk}.video.${extension}`), minutes * 60);
+    } catch (error) {
+      // What the page said, and what its media element did.
+      note('notices', await page.evaluate(() => (window as unknown as { __notices?: string[] }).__notices ?? []));
+      note('media', await page.evaluate(() => [...document.querySelectorAll('audio, video')].map((media) => ({
+        tag: media.tagName, src: (media as HTMLMediaElement).currentSrc.slice(0, 120), readyState: (media as HTMLMediaElement).readyState,
+        networkState: (media as HTMLMediaElement).networkState, paused: (media as HTMLMediaElement).paused, error: (media as HTMLMediaElement).error?.code ?? null,
+      }))));
+      await page.screenshot({ path: join(RESULTS, `${tag}-stuck.png`) });
+      throw error;
+    }
     // The file may still grow: wait until its size holds.
     let size = -1;
     while (statSync(join(recordings, video)).size !== size) {
@@ -436,7 +455,7 @@ async function renderVideo(tag: string, env: Record<string, string>, extension: 
 
 test('a talk becomes a WebM video in the page, without ffmpeg', async () => {
   note('ffmpeg', ffmpegOnPath());
-  await renderVideo('webm', { PATH: pathWithoutFfmpeg() }, 'webm', 5);
+  await renderVideo('webm', { PATH: pathWithoutFfmpeg() }, 'webm', 2);
 });
 
 test('a talk becomes an MP4 video through the render endpoint, with ffmpeg', async () => {

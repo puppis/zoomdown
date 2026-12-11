@@ -168,7 +168,9 @@ export class Playback {
       if (!this._part) await this._loadPart(0);
       try {
         await media.play();
-      } catch {
+      } catch (error) {
+        // Said once in the console: the player shows the talk as paused, the export says it could not play it.
+        console.warn('[zoomdown] The talk\'s media could not play:', (error as Error)?.message ?? error, media.error ? `(media error ${media.error.code})` : '');
         this._playing = false;
         return;
       }

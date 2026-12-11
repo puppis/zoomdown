@@ -235,7 +235,9 @@ export function exportVideo(playback: Playback, source: ExportSource, options: E
     });
     recorder.addEventListener('error', () => reject(new Error('The video could not be written')));
     let timer: number | null = null;
+    let settled = false;
     const finish = () => {
+      settled = true;
       if (timer !== null) clearInterval(timer);
       timer = null;
       playback.pause();
@@ -250,16 +252,34 @@ export function exportVideo(playback: Playback, source: ExportSource, options: E
       options.onProgress?.(playback.duration ? playback.time / playback.duration : 1);
       if (!playback.playing && (playback.ended || playback.time >= playback.duration)) finish();
     };
+    // An export that cannot play the talk ends with a message, rather than waiting without end.
+    const fail = (message: string) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== null) clearInterval(timer);
+      playback.pause();
+      if (recorder.state !== 'inactive') recorder.stop();
+      console.warn(`[zoomdown] ${message}`);
+      reject(new Error(message));
+    };
     playback.seek(0);
     recorder.start(1000);
-    void playback.play().then(() => {
+    // Its sound may never start (a media error, a computer without a sound device): give up after a while.
+    const watchdog = window.setTimeout(() => {
+      if (!playback.playing) fail('The recording could not be played: its sound did not start');
+    }, 15_000);
+    playback.play().then(() => {
+      clearTimeout(watchdog);
+      if (settled) return;
       if (!playback.playing) {
-        reject(new Error('The recording could not be played'));
-        recorder.stop();
+        fail('The recording could not be played');
         return;
       }
       // A timer rather than animation frames: it keeps drawing at the chosen rate wherever the tab is painted.
       timer = window.setInterval(draw, Math.round(1000 / fps));
+    }, (error: unknown) => {
+      clearTimeout(watchdog);
+      fail(`The recording could not be played: ${(error as Error)?.message ?? error}`);
     });
   });
 }
