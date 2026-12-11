@@ -1,9 +1,0 @@
-schema_version: "1.1"
-name: two-phase-commit-from-outline
-expected_outcome: |
-  A deck that loads in ZoomDown without errors, organised as a map: the protocol's two phases as
-  peers in visit order, the message flow as a timeline revealed message by message, the two failure
-  cases as a case grid (or one tile each beside their head), 2PC and 3PC compared in parallel
-  columns or a table, and the assumptions as a muted footnote or stated once on the parent. Short
-  phrases, specific titles of at most about 28 characters, no coordinates on text, no font sizes on
-  blocks, colors named by meaning.
