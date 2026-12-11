@@ -207,6 +207,15 @@ function readIndex(recordings: string): Array<{ name: string; duration?: number 
   }
 }
 
+/** The zip of a talk once it is saved: written and closed, its journal gone. */
+async function savedTalk(recordings: string, seconds = 90): Promise<string> {
+  return waitFor('a saved talk in recordings/', () => {
+    const files = listing(recordings);
+    const zip = files.find((file) => file.endsWith('.zip'));
+    return zip && !files.some((file) => file.startsWith(zip) && file.endsWith('.journal')) ? zip : undefined;
+  }, seconds);
+}
+
 /** Record a short talk with the keys: R, the dialog's default button, a few steps, R again. */
 async function recordTalk(page: Page, steps: number, { stop = true } = {}): Promise<string> {
   await page.bringToFront();
@@ -323,7 +332,7 @@ test('a talk is recorded with the keys and listed', async () => {
     running = await launch(deck, 'record');
     const { page } = running;
     note('dialog', await recordTalk(page, 2));
-    const zip = await waitFor('a zip in recordings/', () => listing(recordings).find((file) => file.endsWith('.zip')), 90);
+    const zip = await savedTalk(recordings);
     const talk = zip.replace(/\.zip$/, '');
     note('files', listing(recordings));
     note('entries', await zipEntries(join(recordings, zip)));
@@ -379,7 +388,8 @@ async function renderVideo(tag: string, env: Record<string, string>, extension: 
     running = await launch(deck, tag, { env });
     const { page } = running;
     await recordTalk(page, 2);
-    const zip = await waitFor('the talk\'s zip', () => listing(recordings).find((file) => file.endsWith('.zip')), 90);
+    // Reloaded while the talk is still being saved, the page would not list it until the next start.
+    const zip = await savedTalk(recordings);
     const talk = zip.replace(/\.zip$/, '');
     await page.reload();
     await page.waitForFunction(() => /\d/.test(document.querySelector('.counter')?.textContent ?? ''), null, { timeout: 120_000 });
