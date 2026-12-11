@@ -137,7 +137,8 @@ export function removeBlock(file, begin, end) {
 
 /** The full path of the program `name` on the PATH, or null. */
 export function onPath(name, env = process.env) {
-  const extensions = process.platform === 'win32' ? ['', ...(env.PATHEXT || '.EXE;.CMD;.BAT').split(';')] : [''];
+  // On Windows, what PATHEXT names first: npm also writes an extensionless shell script, which Windows cannot run.
+  const extensions = process.platform === 'win32' ? [...(env.PATHEXT || '.EXE;.CMD;.BAT').split(';'), ''] : [''];
   for (const dir of (env.PATH || env.Path || '').split(delimiter)) {
     if (!dir) continue;
     for (const extension of extensions) {

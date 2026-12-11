@@ -10,9 +10,9 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSyn
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ROOT = resolve(__dirname, '..');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const EXE = process.env.ZOOMDOWN_EXE ?? join(ROOT, 'release', 'win-unpacked', 'ZoomDown.exe');
 const RESULTS = join(ROOT, 'e2e-results');
 const BASE = join(process.env.RUNNER_TEMP ?? tmpdir(), 'ZoomDown tests é');
@@ -51,13 +51,16 @@ function note(key: string, value: unknown): void {
   writeFileSync(join(RESULTS, 'summary.json'), JSON.stringify(summary, null, 2));
 }
 
-/** A fresh folder for a test, its path with spaces and non-ASCII letters, holding the deck. */
-function workspace(name: string): { folder: string; deck: string; recordings: string } {
+/**
+ * A fresh folder for a test, its path with spaces and non-ASCII letters, holding the deck; with
+ * `crlf`, the deck has Windows line endings, as Notepad writes them.
+ */
+function workspace(name: string, { crlf = false } = {}): { folder: string; deck: string; recordings: string } {
   const folder = join(BASE, `${name} déck ü`);
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
   const deck = join(folder, 'slides.zd');
-  writeFileSync(deck, DECK);
+  writeFileSync(deck, crlf ? DECK.replace(/\n/g, '\r\n') : DECK);
   return { folder, deck, recordings: join(folder, 'recordings') };
 }
 
@@ -245,7 +248,8 @@ function lockErrors(log: string): string[] {
 test.afterAll(() => stopStrays());
 
 test('the window opens, the deck draws, WebGL works and → moves through the stops', async () => {
-  const { deck } = workspace('draw');
+  // Written with CRLF line endings, as a deck saved by Notepad is.
+  const { deck } = workspace('draw', { crlf: true });
   let running: Running | null = null;
   try {
     running = await launch(deck, 'draw');

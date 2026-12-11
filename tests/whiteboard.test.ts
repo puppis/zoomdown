@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { join, resolve, sep } from 'node:path';
 import { packBoard, unpackBoard } from '../src/player/board';
 import { boardFileFor, isBoardFile } from '../bin/whiteboard.mjs';
 import { initialEvents } from '../src/player/recorder';
@@ -37,11 +38,13 @@ describe('the whiteboard kept beside a deck', () => {
   });
 
   it('is named after the deck, in its folder, and only for a deck served from the roots', () => {
-    const root = '/decks';
-    expect(boardFileFor('http://127.0.0.1:8000/@fs/decks/talk/slides.zd', ['/decks'], root)).toBe('/decks/talk/slides.whiteboard.json');
-    expect(boardFileFor('http://127.0.0.1:8000/talk/lecture.md', ['/decks'], root)).toBe('/decks/talk/lecture.whiteboard.json');
-    expect(boardFileFor('http://127.0.0.1:8000/@fs/elsewhere/slides.zd', ['/decks'], root)).toBeNull();
-    expect(boardFileFor('http://127.0.0.1:8000/@fs/decks/talk/', ['/decks'], root)).toBeNull();
+    // The folder as this system writes it (D:\decks on Windows, whose /@fs/ addresses name the drive).
+    const root = resolve('/decks');
+    const fs = `/@fs/${root.split(sep).join('/').replace(/^\//, '')}`;
+    expect(boardFileFor(`http://127.0.0.1:8000${fs}/talk/slides.zd`, [root], root)).toBe(join(root, 'talk', 'slides.whiteboard.json'));
+    expect(boardFileFor('http://127.0.0.1:8000/talk/lecture.md', [root], root)).toBe(join(root, 'talk', 'lecture.whiteboard.json'));
+    expect(boardFileFor('http://127.0.0.1:8000/@fs/elsewhere/slides.zd', [root], root)).toBeNull();
+    expect(boardFileFor(`http://127.0.0.1:8000${fs}/talk/`, [root], root)).toBeNull();
     expect(isBoardFile('/decks/talk/slides.whiteboard.json')).toBe(true);
     expect(isBoardFile('/decks/talk/slides.zd')).toBe(false);
   });

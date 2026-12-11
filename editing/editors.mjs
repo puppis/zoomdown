@@ -138,7 +138,12 @@ function vscodeLike(spec, context) {
       done.push(linkWords(result, home, 'the extension'));
       if (listed) done.push(`added it to ${short(join(folder, 'extensions.json'), home)}`);
       if (result.action !== 'kept' || listed) done.push(todo('reload the window (Command Palette ▸ Developer: Reload Window) if the editor is open'));
-      if (spec.cli === 'code' && !onPath('code', env)) done.push(todo('for the E key of the preview, install the code command: Command Palette ▸ Shell Command: Install \'code\' command in PATH'));
+      if (spec.cli === 'code' && !onPath('code', env)) {
+        // The Command Palette installs the command on macOS only; elsewhere VS Code's installer puts it on the PATH.
+        done.push(todo(context.platform === 'darwin'
+          ? 'for the E key of the preview, install the code command: Command Palette ▸ Shell Command: Install \'code\' command in PATH'
+          : 'for the E key of the preview, put VS Code\'s code command on the PATH (its installer\'s option "Add to PATH", then a new terminal)'));
+      }
       return done;
     },
     remove: () => {
@@ -207,7 +212,7 @@ function vimLike(kind, context) {
     // Vim comes with macOS and most Linux systems: it counts once it has been set up at all.
     const used = [join(home, '.vimrc'), join(home, '_vimrc'), root].some(existsSync) || macApp('MacVim', context) || Boolean(onPath('gvim', env));
     found = Boolean(program) && used;
-    if (program && !used) absent = 'installed but never set up for you (no ~/.vimrc): left alone; --only vim sets it up';
+    if (program && !used) absent = `installed but never set up for you (no ${platform === 'win32' ? '_vimrc' : '~/.vimrc'}): left alone; --only vim sets it up`;
     const older = join(root, 'plugin', 'zoomdown.vim');
     if (existsSync(older)) notes.push(todo(`an older copy is in ${short(older, home)}: remove it, with ftdetect/zoomdown.vim and after/syntax/markdown.vim next to it if they came from ZoomDown`));
   } else {

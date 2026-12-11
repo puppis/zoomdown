@@ -2,12 +2,15 @@
 // Run after `npm run build:app`: npx playwright test -c e2e/playwright.config.ts
 // ZOOMDOWN_EXE names another build of the app than release/win-unpacked/ZoomDown.exe.
 import { defineConfig } from '@playwright/test';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const results = join(__dirname, '..', 'e2e-results');
+// The package is an ES module: no __dirname.
+const here = dirname(fileURLToPath(import.meta.url));
+const results = join(here, '..', 'e2e-results');
 
 export default defineConfig({
-  testDir: __dirname,
+  testDir: here,
   testMatch: '*.spec.ts',
   // One app at a time: it holds a single-instance lock and a port.
   workers: 1,

@@ -1,2 +1,5 @@
+# Text files keep LF line endings in every checkout, Windows included: Vitest cannot load a module
+# whose first line (#!/usr/bin/env node) ends with CRLF, and the shell scripts need LF too.
+* text=auto eol=lf
 # Decks (.zd) are Markdown with the ZoomDown dialect: GitHub highlights them as Markdown.
 *.zd linguist-language=Markdown

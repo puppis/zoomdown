@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolve, sep } from 'node:path';
 import { clipForLine, documentPath, sourceOfClip } from '../src/player/sync';
 import { documentPath as serverDocumentPath, editorCommand, previewsFor, splitCommand } from '../bin/sync.mjs';
 import { MarkupParser, ASTTransformer } from '../src/markup/parser';
@@ -101,13 +102,16 @@ describe('inverse search', () => {
   });
 
   it('sends a jump to the previews watching the file, else to every running one', () => {
+    // The roots as registerPreview writes them on this system (D:/home/me/… on Windows).
+    const abs = (path: string) => resolve(path).split(sep).join('/');
     const entries = [
-      { port: 8001, pid: 1, roots: ['/home/me/decks/talk'], deck: null, editor: null, started: 2 },
-      { port: 8000, pid: 1, roots: ['/home/me/decks/other', '/home/me/shared'], deck: null, editor: null, started: 1 },
+      { port: 8001, pid: 1, roots: [abs('/home/me/decks/talk')], deck: null, editor: null, started: 2 },
+      { port: 8000, pid: 1, roots: [abs('/home/me/decks/other'), abs('/home/me/shared')], deck: null, editor: null, started: 1 },
     ];
     expect(previewsFor('/home/me/decks/talk/slides.zd', entries).map((entry) => entry.port)).toEqual([8001]);
     expect(previewsFor('/home/me/shared/footer.md', entries).map((entry) => entry.port)).toEqual([8000]);
     expect(previewsFor('/home/me/decks/talkative/x.md', entries).map((entry) => entry.port)).toEqual([8001, 8000]);
+    if (process.platform === 'win32') expect(previewsFor(abs('/home/me/decks/talk/slides.zd').toLowerCase(), entries).map((entry) => entry.port)).toEqual([8001]);
   });
 });
 
@@ -139,14 +143,16 @@ describe('resolving a deck\'s imports from the package', () => {
   it('answers zoomdown with the source entry and bare imports from elsewhere as if from the package', async () => {
     const calls: unknown[][] = [];
     const context = { resolve: async (...args: unknown[]) => { calls.push(args); return { id: '/checkout/ZoomDown/node_modules/manim-web/index.js' }; } };
-    expect(await resolveId.call(context, 'zoomdown', '/elsewhere/deck/code-slides.ts', {})).toBe('/checkout/ZoomDown/src/index.ts');
+    // The entry as this system writes the path (D:\checkout\… on Windows).
+    const entry = resolve(root, 'src/index.ts');
+    expect(await resolveId.call(context, 'zoomdown', '/elsewhere/deck/code-slides.ts', {})).toBe(entry);
     expect(await resolveId.call(context, './other', '/elsewhere/deck/code-slides.ts', {})).toBeNull();
-    expect(await resolveId.call(context, 'manim-web', '/checkout/ZoomDown/src/index.ts', {})).toBeNull();
+    expect(await resolveId.call(context, 'manim-web', entry, {})).toBeNull();
     expect(await resolveId.call(context, 'manim-web', undefined, {})).toBeNull();
     expect(calls.length).toBe(0);
     const resolved = await resolveId.call(context, 'manim-web', '/elsewhere/deck/code-slides.ts', { isEntry: false });
     expect(resolved).toEqual({ id: '/checkout/ZoomDown/node_modules/manim-web/index.js' });
-    expect(calls).toEqual([['manim-web', '/checkout/ZoomDown/src/index.ts', { isEntry: false, skipSelf: true }]]);
+    expect(calls).toEqual([['manim-web', entry, { isEntry: false, skipSelf: true }]]);
   });
 });
 

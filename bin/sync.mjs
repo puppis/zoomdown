@@ -190,8 +190,10 @@ export function previews() {
 
 /** The previews that watch `file`'s folder; when none does, every running preview, as the file may be imported from elsewhere. */
 export function previewsFor(file, entries = previews()) {
-  const path = slashes(resolve(file));
-  const watching = entries.filter((entry) => entry.roots.some((root) => path === root || path.startsWith(`${root}/`)));
+  // Windows paths name the same file in any case: an editor may write c:\ where the preview has C:\.
+  const fold = (text) => (process.platform === 'win32' ? text.toLowerCase() : text);
+  const path = fold(slashes(resolve(file)));
+  const watching = entries.filter((entry) => entry.roots.some((root) => path === fold(root) || path.startsWith(`${fold(root)}/`)));
   return watching.length ? watching : entries;
 }
 

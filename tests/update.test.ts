@@ -246,7 +246,8 @@ describe('the update cycle', () => {
     return { updater, prompts, events, relaunched, asked, old, apps, folder, timeline };
   }
 
-  it('downloads in the background when asked, then installs and starts the new version', async () => {
+  // These two run the AppImage install, Linux's, whose paths are POSIX on purpose: not on Windows.
+  it.skipIf(process.platform === 'win32')('downloads in the background when asked, then installs and starts the new version', async () => {
     const { updater, prompts, events, relaunched, old, apps, timeline } = cycle([0, 0]);
     await updater.check();
     // Each prompt waits for the app to be free (a deck shown, no dialog open), and so does quitting.
@@ -259,7 +260,7 @@ describe('the update cycle', () => {
     expect(events).toEqual(['quit']);
   });
 
-  it('keeps a download left for later, and offers to install it at the next start', async () => {
+  it.skipIf(process.platform === 'win32')('keeps a download left for later, and offers to install it at the next start', async () => {
     const first = cycle([0, 1]);
     await first.updater.check();
     expect(first.updater.state).toBe('ready');

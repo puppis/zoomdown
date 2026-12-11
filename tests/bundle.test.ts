@@ -227,6 +227,7 @@ describe('talk bundles', () => {
     expect(await repairRecordings(join(dir, 'missing'))).toBe(false);
   });
 
+  // A sparse file past 4 GiB: seconds on a Windows runner, so a longer timeout.
   it('describes files and offsets past 4 GiB in zip64 fields, which the reader follows', async () => {
     dir = mkdtempSync(join(tmpdir(), 'zoomdown-bundle-'));
     const file = join(dir, 'huge.zip');
@@ -250,5 +251,5 @@ describe('talk bundles', () => {
     expect(listing?.directoryOffset).toBe(local.length + size + small.length + 2);
     const listed = listedByPython(file, false);
     if (listed) expect(listed.map(([name, length]) => [name, length])).toEqual([['big.webm', size], ['small.json', 2]]);
-  });
+  }, 60_000);
 });

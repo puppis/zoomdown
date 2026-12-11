@@ -70,7 +70,8 @@ jobs:
         run: |
           Get-ChildItem release -File | Select-Object Name, Length | Format-Table -AutoSize | Out-String -Width 200 | Tee-Object e2e-results/release-files.log
           if (-not (Test-Path release/win-unpacked/ZoomDown.exe)) { 'release/win-unpacked/ZoomDown.exe is missing'; exit 1 }
-          foreach ($name in @("ZoomDown.Setup.*.exe", "ZoomDown.*.exe")) { if (-not (Get-ChildItem release -Filter $name)) { "no $name"; exit 1 } }
+          # Locally the names have spaces; the release page writes dots in their place.
+          foreach ($pattern in @('^ZoomDown Setup \d.*\.exe$', '^ZoomDown \d.*\.exe$')) { if (-not (Get-ChildItem release -File | Where-Object Name -match $pattern)) { "no file matches $pattern"; exit 1 } }
       - name: The app, driven by Playwright
         continue-on-error: true
         run: npx playwright test -c e2e/playwright.config.ts 2>&1 | Tee-Object e2e-results/playwright.log; exit $LASTEXITCODE
