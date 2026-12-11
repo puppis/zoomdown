@@ -1,0 +1,234 @@
+---
+name: zoomdown-slide-design
+description: Design and write ZoomDown decks (zooming slides in .zd markup) that teach well and look clean. Plans the content as a tree of slides, picks a layout for each relationship between ideas (overview and detail, contrast, cases, categories, definition and example, theorem and proof, algorithm and run), and writes markup that places elements relative to one another and to the slide's edges instead of by coordinates. Use it whenever the user asks to create, generate, draft, convert, restructure, revise or review a ZoomDown deck, a .zd file, or a lecture or talk to present with ZoomDown, including when they only describe the technical content (math, computer science, science) and say nothing about design.
+---
+
+# Designing ZoomDown decks
+
+A ZoomDown deck is a tree of slides. A parent shows its children as small tiles; the camera
+zooms into a tile, plays the child's clicks and zooms back out. This skill turns technical
+content into such a deck: a plan first, then a layout for every relationship between ideas, then
+markup that a person could have written, then a check of what the audience will see.
+
+The user should be able to give little more than the content. Defaults below cover the rest;
+ask a question only when the answer changes the deck's shape (see *Inputs*).
+
+## What a good deck does
+
+- **It keeps the audience oriented.** Zoom exists to show where a detail belongs: the parent
+  stays on screen around the child, and coming back out recalls the context. Zoom is never an
+  effect, and it never replaces a plain next slide or a click.
+- **The layout carries the logic.** Side by side means "compare". A tile beside a word means
+  "this is the detail of that word". Top to bottom means "this follows" or "this refines that".
+  A color means one kind of thing, everywhere. A reader who skims only the shapes should guess
+  the argument.
+- **One idea per view, few words.** At most three or four items visible at once. Phrases, not
+  paragraphs. Ideas, not numbers. Pictures, diagrams, tables and formulas instead of prose
+  wherever they carry the same facts.
+- **The eye knows where to look.** What changes at a click is marked where it happens (a color,
+  a box, a short label beside it), not described in a footer. Everything else stays still.
+- **It is consistent.** One set of text sizes, three spacings, one table look, one meaning per
+  color, the same title placement on every slide.
+- **The source reads like a document.** Elements flow and relate to one another; numbers in the
+  markup are rare. When the content changes, the layout follows by itself.
+
+## Inputs
+
+Read what the user gives (notes, a paper, an old PDF, an outline, a list of results). Before
+writing, look for what already exists:
+
+- An existing deck or a course theme (`course.yaml`, a deck's front matter with `extends:`).
+  Then **its** colors, sizes and styles win over this skill's theme, and new slides must look
+  native to it.
+- The ZoomDown documentation, if the checkout is at hand: `docs/markup.md` (compact reference),
+  `docs/site/*.md` (one page per topic). The engine changes; the docs beat this skill when they
+  disagree. Report engine bugs or missing features to the user with a minimal repro rather than
+  working around them silently.
+
+Directives the user may give, with the defaults when they do not:
+
+| Directive | Default |
+| --- | --- |
+| audience and level | students who know the prerequisites of the topic |
+| length | about one stop per minute of talk; each child also costs its caption click and a return, so use `preview` on a big map to save the captions |
+| aspect | 16 × 9 (`viewport: 16x9`); an existing course keeps its own |
+| map | progressive: each tile shows its title just before its visit (`step=-1`) |
+| theme | `assets/theme.yaml` of this skill, copied next to the deck |
+| language and notation | the user's; macros for every recurring notation |
+
+## The process
+
+### 1. Understand the content
+
+List the units of content: definitions, results, proofs, algorithms, examples, counterexamples,
+models, assumptions. Mark each as **core** (the talk fails without it), **support** (an example,
+a proof step) or **optional** (a side remark, a backup detail). Find the one message the audience
+should take home, and keep every unit that serves it. When converting existing slides, nothing
+substantive may disappear silently: encode it, nest it, split it or demote it (see
+`references/patterns.md`, *Lossless compression*), and list what you dropped.
+
+### 2. Name the relationships
+
+For each pair of related units, say how they relate. This vocabulary covers almost everything:
+
+| Relationship | Typical mechanism |
+| --- | --- |
+| B details, proves, explains or exemplifies a part of A | B is a **child** of A, its tile beside that part |
+| B comes after A at the same level (next topic, phase, theorem) | **siblings**, tiles in visit order |
+| B is the next state of the same picture (a run, a derivation) | **steps** on one slide, the picture fixed |
+| A and B are compared (models, algorithms, naive and improved) | **columns** side by side, parallel rows |
+| A splits into cases or kinds | a **grid** of cells, one per case, with colored heads |
+| B is an instance of A, or A a rule and B its run | **columns**: rule left, example right, shared colors |
+| A is a claim and B refutes it | B under A, in the `bad` color with a cross |
+| A is a question and B its answer | B at the next click, or in a child |
+| A is an assumption or convention for everything here | a muted footnote, or stated once on the section's parent |
+
+### 3. Build the tree
+
+- The root is a **map** of the talk: its title, one line saying what the audience will take home,
+  and one tile per part, in visit order (left to right, top to bottom). Three to six parts. Its
+  tiles fill in as the talk goes, so its opening view needs a hook of its own (a question, a
+  picture of the problem, a small drawing), or the talk opens on a title and a blank page.
+- Each part is again a map or a content slide. Keep depth to **three levels below the root**
+  at most; a fourth level is rare and must be a detail on demand (a proof step, a backup).
+- **A tile sits beside what it details**: next to the list item, under the term, on the branch
+  of the tree, at the node of the diagram. A tile in a separate gallery says nothing about
+  where it belongs.
+- Prefer a click on the same slide over a child when the scope does not change (the next line of
+  a derivation, the next step of a run). Prefer a sibling over a child when B is not part of A.
+- Plan the returns: by default the camera goes from one child straight to the next sibling.
+  Use `force-return` only where the parent has something to say between two children.
+- Write the plan as a comment at the top of the deck: one line per slide with its role and its
+  pattern. It is the deck's table of contents for whoever edits it later.
+
+### 4. Choose a pattern for each slide
+
+Each slide has one job. Pick the pattern for its main relationship from
+`references/patterns.md`. That file gives, for each pattern, when to use it, the layout, markup
+rendered and checked in `assets/gallery.zd`, and its pitfalls. Then decide:
+
+- **the visual**: a diagram, a table, an icon, a formula with named parts. A slide that is only
+  text is the exception, and then it is short.
+- **the clicks**: one idea per click, in reading order, revealed cumulatively (what appeared
+  stays). Do not use reveals to hide an overfull slide; split it instead.
+- **the colors**: which concepts recur across slides and deserve a color of their own (see
+  *Color*). Decide them for the whole deck before writing any slide.
+
+### 5. Write the markup
+
+Start from `assets/starter.zd` and `assets/theme.yaml` (or the deck's existing theme). Follow
+`references/markup.md`, the cookbook for layouts, relative placement, tiles, steps, styles and
+the traps that cost time. The essentials:
+
+- **Placement, in order of preference**: the flow (just write blocks in reading order); a
+  layout (`::: columns`, `::: grid`, `::: stack`, `::: multicol`, `::: align`); a relation to
+  another element or to the slide's edges (`below=#x`, `right-of=#x`, `left-aligned=#x`,
+  `above=#BOTTOM`, `above-left-of=#BOTTOMRIGHT`, `#LAST`); an anchor on an anchor
+  (`at=top-left:#x.bottom-right`). Coordinates only for points inside a drawing's own frame (the
+  nodes of a `::: graph`, the members of a `::: group`), and then the drawing itself is placed by
+  relation. Never fix a text's position by coordinates.
+- **Sizes**: never set `font-size=` on a block. The theme's sizes are the deck's: body, headings,
+  code, one `small` style, and the `title` style. When something does not fit, change the layout
+  (split the slide, move a detail into a child, widen a column), never the size.
+- **Spacing**: the flow's own, or `.smallskip`, `.medskip`, `.bigskip`. An explicit `buff=` only
+  where a style would make things collide.
+- **Titles**: every slide's title is `# Title {.title}`; a child's title is its own caption,
+  `# Title {.title step=-1}`, which shows on its tile just before the visit and stays as the
+  slide's title. Keep titles to about 28 characters: at the title size a 16-unit slide holds no
+  more on one line. Make them specific ("Echo: one wave", not "Algorithm"); a claim that needs a
+  sentence goes on the slide's first line, under the title.
+- **Names**: ids only where something refers to them; meaningful ones (`#claim`, `#run`).
+  Styles named by meaning (`.request`, `.reply`), classes first in the braces.
+- **Steps**: decks use `steps: sequential`. No `step` means "with the element before", `step=+`
+  the next click. An include is visited at the click after the element before it, and what is
+  written after an include appears after the visit: write the slide's persistent content (notes,
+  footnotes, labels) before its includes.
+
+### 6. Check what the audience sees
+
+Do not hand over a deck you have not looked at. In order:
+
+1. **Lint the source**: `python3 scripts/lint_zd.py deck.zd` flags coordinates on text, sizes on
+   blocks, hex colors inside slides, long lists, wordy slides, long titles, deep trees, tiles
+   without titles, arrows between tiles and verdict lines.
+2. **Load it**: serve the deck (`zoomdown serve deck.zd --no-open --port 8123`, run in the
+   background, or the development page of a ZoomDown checkout with `?deck=path`). A markup
+   error shows the line; fix it before anything else.
+3. **Run the layout check**: evaluate `scripts/layout_check.js` in the page (any browser tool
+   that runs JavaScript). It lists texts leaving their slide, texts that overlap while both are on
+   screen, tiles too small for their title, and the stops per slide.
+4. **Look at every stop**: step through with `window.zoomdown.player.goTo(i, false)` (the clips
+   are `window.zoomdown.navigation.clips`) and screenshot each. Look at each parent at its own
+   scale too: every tile must read as a landmark (a title and one recognizable visual), not as a
+   blur of small text. Check the neighbors: a child's view must not show half of the next tile.
+5. Fix, reload, recheck the stops you changed.
+
+The full checklist is at the end of `references/patterns.md`.
+
+### 7. Report
+
+Give the user the tree (slides and stops), the patterns used, the colors and what each means,
+anything dropped or demoted, deliberate deviations from their material, engine problems found,
+and the open questions. Say what you checked and what you could not.
+
+## Engagement
+
+Engagement comes from content, not decoration:
+
+- **Open with a reason to care**: a question, a puzzle, a failure story, a picture of the
+  problem. It goes on the root, or in the first child.
+- **Use a running example**: one small instance that comes back on several slides, always drawn
+  the same way.
+- **Show things happening**: a run that unfolds click by click, a formula that morphs, a message
+  that travels. Each animation shows a change in the subject.
+- **Use icons as words** (a server, a cross, a clock), each with one meaning, and pictures that
+  carry content. Use the hand-drawn style (`sketch=true`) for intuition, as opposed to the formal
+  statement.
+- **Ask**: a quiz in a corner tile, a question with its answer at the next click.
+- **Close**: the last view is the root map again. Give it a last click that shows the take-home
+  line or the next step, so the talk does not end on its opening view.
+
+## House style
+
+These come from the lecture decks of ZoomDown's author and from reviews of them; apply them
+unless the user or an existing deck says otherwise.
+
+- **Text sizes**: body 27, headings 40.5, code 20, one `small` 20, titles 80 (the `title` style,
+  at the top-left corner). A step never changes the size of a text, and a caption has the same size
+  on the tile as in the slide.
+- **Tiles**: no arrows or lines between tiles, nor from text to a tile: the zoom already shows
+  the connection. No verdict lines under visited tiles (`verdict=`). No caption on the parent
+  that repeats the child's title: the child's `step=-1` title is the caption.
+- **Tables**: one look for the whole deck (the theme's `table` style: grey cells, white row gaps,
+  black column rules, italic header cells written `| *Name* |`). A table drawn from rectangles is
+  a mistake; so is an icon drawn from ellipses: use `[[icon: …]]` or an artwork.
+- **Colors** by name, defined in the front matter, never hex inside slides.
+- **Line breaks**: `\\` only where the line break matters; none at the end of a paragraph.
+- **Prose**: succinct, plain words, no clumsy phrasing; never verbose. Ideas, not numbers.
+
+## Color
+
+- Black text on white; color only to encode meaning or to point. Define meanings before
+  writing: the theme has `term` (the object a slide is about), `good` (what works), `bad` (what
+  fails), `muted` and `faded` (secondary), `pale` (quiet fills). Add the deck's own concepts
+  (`crash`, `leader`, `request`) from the theme's spare hues, at most three or four.
+- One meaning per color for the whole deck, on the parent and in the child alike. The same
+  object keeps its color in the formula, in the diagram and in the text
+  (`$\textcolor{term}{d(u)}$`, `[d(u)]{color=term}`, `color=term` on the node).
+- Gray says "inherited, assumed, secondary": what a variant shares with the version before,
+  standing assumptions, side remarks.
+- Color is never the only cue: pair it with an icon (check, cross), a label, a position, a
+  dashed line. Never say "the red node".
+
+## References
+
+- `references/patterns.md`: the catalog of slide and deck patterns, with markup, pitfalls and
+  the final checklist. Read the patterns you are about to use.
+- `references/markup.md`: the markup cookbook: layouts, relative placement, tiles, steps, styles,
+  drawings, and the traps.
+- `references/evidence.md`: why these rules hold: published advice on scientific talks,
+  multimedia learning, color and zooming presentations, and what the author's earlier zooming
+  lectures do. Read it when a rule seems arguable or a case is not covered.
+- `assets/theme.yaml`, `assets/starter.zd`: the theme and the skeleton of a new deck.
+- `assets/gallery.zd`: every pattern, rendered; open it to see one before using it.
+- `scripts/lint_zd.py`, `scripts/layout_check.js`: the two checks above.

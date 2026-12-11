@@ -1,0 +1,311 @@
+# Markup cookbook: placing, stepping and styling without coordinates
+
+How to write what `patterns.md` designs. Everything here is the current canonical syntax:
+hyphenated names (`font-size`, `right-of`), `key=value` attributes, `#id` targets, containers
+opened by `:::` and closed by as many colons. Former spellings (`font_size`, `below:#a`,
+`[[subslide:]]`, `::: tiles`) are refused with a message. When in doubt, the ZoomDown docs
+(`docs/markup.md`, `docs/site/*.md`) are the authority.
+
+## Contents
+
+1. A deck's skeleton
+2. The flow
+3. Layouts: columns, grid, stack, multicol, align, group
+4. Relative placement
+5. When a coordinate is right
+6. Tiles: includes, sizes, captions, order, returns
+7. Steps
+8. Styles and colors
+9. Drawings: graphs, timelines, shapes, arrows, attachments, icons, tables, code, math
+10. Traps
+
+---
+
+## 1. A deck's skeleton
+
+```markdown
+---
+title: Leader election
+extends: theme.yaml
+colors:
+  leader: '#7e22ce'
+macros:
+  id: ['\mathit{id}_{#1}', 1]
+---
+
+<!-- Plan: one line per slide, its role and its pattern. -->
+
+::: styles
+request: color=term
+reply: .request color=good
+:::
+
+::: slide {#front}
+# Leader election {.title}
+...
+:::
+```
+
+- `extends: theme.yaml` takes the theme's colors, layout, macros and styles; the deck's own
+  entries win, name by name. Unknown settings are errors.
+- A `::: styles` block between slides holds the deck's own styles, one per line. A style may build
+  on others (`reply: .request color=good`), defined before it.
+- Slides are 16 × 9 by default (the theme's viewport). A slide that needs more room gets
+  `width=` and `height=` on its `::: slide` line; its tile on the parent keeps the child's
+  proportions.
+
+## 2. The flow
+
+Blocks without a position follow one another from the top-left, each under the block written
+before it, at its left edge, wherever that block is: under a block placed beside something, the
+flow continues there. So a column needs a position only at its top, and the source written in
+reading order lays itself out.
+
+- The theme's `slide: flow-top=2.7` starts every slide's flow below the title. It matters for
+  children: a `step=-1` title is passed over by the flow, so without `flow-top` the first
+  paragraph would be drawn over it. A slide with no title, or a taller title, sets its own
+  `flow-top=` on its `::: slide` line.
+- Paragraphs wrap at the flow's width (the slide less its margins) or at the `width` of the block
+  placed at the top of their column.
+- `buff=` alone sets the space before a block; prefer `.smallskip`, `.medskip`, `.bigskip`.
+- Lines written without a blank line between them merge into one paragraph. A forced line break
+  is `\\` at the end of a line; spaces collapse unless written `&nbsp;` or `&emsp;`.
+- What the flow passes over: pictures, drawings and tiles placed at a point, blocks placed by
+  their right end or middle, `step=-1` captions, overlays. They do not move the flow.
+
+## 3. Layouts
+
+A layout places what it holds; its members take no position of their own. A layout is placed as
+one block: in the flow, by a relation, or at a point. A block that holds other blocks opens and
+closes with four colons (`::::`), the blocks inside with three.
+
+| Layout | For |
+| --- | --- |
+| `::: columns` / `::: column` | blocks you assign to columns: two lists side by side, text beside a drawing |
+| `::: grid {columns=N}` | cells in rows and columns, filled row by row: cases, categories, tiles |
+| `::: stack {direction=right}` | elements one after another, equally spaced: icons of a pipeline, pieces of a formula |
+| `::: multicol {columns=N}` | one long list poured over columns |
+| `::: align` | texts sharing columns across rows: glossaries, `term && gloss`, case tables |
+| `::: group` | a block made of several elements, placed and stepped as one |
+
+```markdown
+:::: columns {gap=1}
+::: column {width=3fr}
+Text on the left, three fifths of the width.
+:::
+::: column {width=2fr}
+[[include: #detail]]
+:::
+::::
+```
+
+- Columns: `width=` as `2fr` (a share), units, or a percentage; `gap` between them; `align` for
+  their vertical alignment. Each column is a small flow.
+- Grid: `columns=3` or `columns="3 1fr 1fr"`; `gap`, `column-gap`, `row-gap`; `justify=center`
+  (across a column) and `align=center` (within a row); `span=2` on a member. A cell holding
+  several elements is a `::: group`.
+- Stack: `direction=right|down|left|up`, `gap`, `align=start|center|end`, `wrap`. Members share
+  the stack's width when they would not fit.
+- Multicol: `columns`, `gap`, `height`; an item is never split.
+- Align: rows written with `&&`; a line ending with `{…}` ends its row; rows may carry their own
+  `step`; anything may stand between rows. Lines that do not end with `{…}` make one element, so
+  for one row per click end each row with `{step=+}`. In plain text a single line with `&&` is
+  two ampersands, not columns.
+- A layout's `step` and `hide` pass to what it holds; a member with its own `step` waits for it.
+- Group members cannot carry `step` or `hide`; give the group the step, or use a layout.
+
+## 4. Relative placement
+
+```markdown
+$$ a^2 + b^2 = c^2 $$ {#pythagoras}
+[the theorem of Pythagoras]{right-of=#pythagoras color=muted}
+[Euler's identity]{below=#LAST}
+```
+
+- Directions: `below`, `above`, `left-of`, `right-of` (centered on the other axis; a text beside
+  a text shares its baseline); diagonals `below-right-of`, `above-left-of`, … past a corner.
+- Alignments: `left-aligned`, `right-aligned`, `top-aligned`, `bottom-aligned`,
+  `baseline-aligned`, combined with a direction on the other axis (`below=#a left-aligned=#a`).
+- `buff` is the distance (0.3 in the theme); a negative one overlaps.
+- The slide's edges and corners: `#TOP`, `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER`,
+  `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT`, `#BOTTOMRIGHT`. Next to an edge an element keeps the
+  margin: `above=#BOTTOM` is a footer centered at the bottom, `above-right-of=#BOTTOMLEFT` a
+  footnote in the corner, `above-left-of=#BOTTOMRIGHT` a corner tile. Group members cannot use them.
+- `#LAST` is the element written just before (arrows, lines, attachments passed over), so a
+  style can hold a placement: `caption: below=#LAST font-size=20 color=muted`.
+- `#item.text` is a list item's text without its marker: `left-aligned=#item.text` lines a block
+  up with the item's words.
+- `at=anchor:#id.anchor` puts one point on another: `at=top-left:#box.bottom-right`,
+  `at=center:#node`. `dx`, `dy` nudge a placed element (`dy` downward); keep them small and rare.
+- Parts of a block from outside: `#graph.A` (a node), `#timeline.p` (a lifeline).
+
+## 5. When a coordinate is right
+
+Only for points inside a drawing's own frame:
+
+- the nodes of a `::: graph` (`A (2,0)`, measured from the graph's origin, `scale` its unit) and
+  the times of a `::: timeline` (`p@3`);
+- the members of a `::: group` that form a picture (a hand-made icon, a construction);
+- the origin of such a drawing when nothing else can place it (`::: graph {#g x=1 y=3.4}`).
+
+Then the text around the drawing is placed against it (`right-of=#g`,
+`at=top-left:#g.top-right dx=1.6`), and labels of the drawing go inside its block, so they move
+with it. Never a coordinate on a paragraph, a heading, a list or a formula: if you reach for one,
+the slide wants a layout or a relation.
+
+## 6. Tiles
+
+```markdown
+[[include: #detail]]
+[[include: #detail preview width=5 right-of=#claim]]
+```
+
+- An include places the child's whole slide as a tile. Without a width a tile is 6 wide (or the
+  width of its column or grid cell); tiles written one after another form a row and share the
+  width. A slide appears in one tile only.
+- **Legibility**: a child's 80-point title shows at about `80 × tile width / child width` points
+  on the parent: a 4.6-wide tile of a 16-wide child shows it at 23, readable; at 2 units wide it is
+  10, a smudge. Body text (27) on a tile is never readable: tiles are read by their title and
+  their shapes.
+- **Caption**: the child's title, `# Title {.title step=-1}`, shows on the tile at the parent's
+  click just before the visit, then is the slide's title. With `preview` on the include, the
+  child's first view shows on the tile from the start, and the caption costs no click.
+- **Order**: without `step`, a child is visited at the click after the element written before it
+  (sequential steps). Everything written after an include comes after the visit, so put the
+  slide's lasting content before its includes, and the includes in visit order.
+- **Returns**: from a child the camera goes straight to the next sibling; it zooms back to the
+  parent when the parent plays a step before the next child, and after the last child.
+  `force-return` on an include zooms back after that child anyway; `skip-return` never does. Both
+  are written bare, on the include.
+- **The child's view**: the camera shows the child's whole box. A child smaller than the
+  viewport is shown centered in a 16 × 9 window, so its neighbors on the parent show around it:
+  keep siblings apart enough, or make children full-size.
+- `focus-only` elements of a child appear only while it fills the screen, never on the tile:
+  a background, a long note.
+- An include whose slide does not exist yet draws a red placeholder: useful while writing.
+- `[[skip-next: step=N]]` drops the event after click N (a visit, a step, a return): a short
+  version of the talk without deleting slides.
+
+## 7. Steps
+
+The theme sets `steps: sequential`:
+
+| Written | The element |
+| --- | --- |
+| nothing | comes with the element before (at the top of a slide, from the start) |
+| `step=+` | comes one click after the element before |
+| `step=3` | comes at click 3, and the elements after it without a step come with it |
+| `hide=+` | goes one click after it came |
+| `step=-1` | a child's caption, shown on its tile just before the visit |
+
+- `[[show: #x step=+]]`, `[[hide: #x step=+]]` for repeated changes; showing a shown element is
+  an error.
+- Elements are drawn in source order: a background box is written before the text it sits under.
+- A step never moves or resizes the rest: what appears already had its place.
+- `[[next: step=N]]` goes on without a click after step N; use it rarely (a sequence the
+  presenter does not want to click through).
+- Attachments (braces, boxes, blobs) and connections take their own `step`; they do not follow
+  their targets'.
+- Animations: `[[animate: #x, step=+, color=term]]` (also `x`, `y`, `at=`, `dx`, `scale`,
+  `opacity`), `[[effect: circumscribe #x, step=+]]` (`indicate`, `flash`, `wiggle`, …),
+  `[[transform: #a -> #b]]` with `step=` on `#b`, `[[move-along: #token, path=#ring, step=+]]`,
+  `enter=write|grow|create|draw` and `exit=shrink|uncreate` on elements. Animate only to show
+  change; never animate the camera for effect.
+
+## 8. Styles and colors
+
+- Roles style every element of a kind: `heading`, `h1`…`h6`, `body`, `math`, `code`, `table`,
+  `shape`, `rectangle`, `arrow`, `line`, `connection`, `brace`, `box`, `blob`, `include`,
+  `slide`, and the parts of blocks (`node`, `edge`, `lifeline`, `process`, `message`, `event`).
+- Classes: `{.note .medskip step=+}`, classes first. A class gives an element only what its kind
+  takes; a placement in a style fills in only what the element leaves free.
+- Name styles after meaning (`request`, `leader`, `invariant`), never after looks (`blue20`).
+- A block names its parts' classes and passes them attributes: `::: graph {node=tree-node
+  edge=tree-edge node-radius=0.2}`, `::: timeline {message=request process-font-size=20}`.
+- Colors by name, from the front matter's `colors:`, usable in attributes, styles, spans
+  (`[word]{color=term}`) and formulas (`$\textcolor{term}{x}$`). `layout.color` takes a hex value,
+  not a deck name.
+- Macros for recurring notation: `macros: { pair: ['\langle #1, #2 \rangle', 2] }`.
+
+## 9. Drawings
+
+**Graphs.** One node or edge per line; nodes are circles unless `rectangle`, `ellipse`, `dot`;
+`labels=true` writes names inside; a quoted text is a label; attributes in braces.
+
+```markdown
+::: graph {#g scale=1.4 labels=true node-radius=0.3}
+i (0,0)
+p (2.5,0) {color=term}
+i -> p "request" {color=term step=+}
+p -> i {color=good bend=35}
+:::
+[start]{.small below=#g.i}
+```
+
+A node may be drawn by a directive (`A (0,0) [[icon: server]]`). Two arrows between the same
+nodes, one each way, bend apart by themselves. An edge's `step` reveals it; a run is a sequence
+of edges with `step=+`.
+
+**Timelines.** `::: timeline {processes="p q" length=10 spacing=1.1}`; `p@1 -> q@3 "m"` a
+message, `q@5 "decides"` an event, `p: Name` a lifeline's name, `direction=down` for time
+downward; other elements inside place themselves at `p@t`.
+
+**Shapes.** `[[rectangle: …]]`, `circle`, `ellipse`, `dot`, `polygon`, `arc`, `polyline`, with
+`label=` inside or `label-side=` beside, `sublabel=`, `fill-color`, `fill-opacity`,
+`corner-radius`, `dashed=true`, `sketch=true` (hand-drawn: say "intuition", not "formal").
+
+**Arrows and lines** between elements: `[[arrow: #a -> #b, label="…", step=+]]`; ends may name
+anchors (`#a.right -> #b.left`); curves `bend=`, `loop=above`, `via=`. Never between tiles.
+
+**Attachments**: `[[brace: #x, label="…"]]` (`side=`), `[[box: #a #b, .statement]]`,
+`[[blob: #g.a #g.b, color=term fill-opacity=0.08]]` (follows the lines between its members).
+They surround their targets' places, shown or not, and cannot be referenced.
+
+**Icons**: `[[icon: name size=1 color=… label="…"]]`, names: user, users, client, desktop, phone,
+server, database, cloud, globe, document, folder, message, calendar, chart, check, cross,
+question, exclamation, info, warning, star, flag, pin, home, download, upload, search, arrival,
+departure, recycle, trash, key, lock, shield, bolt, gear, gears, puzzle, clock. A drawing of the
+deck's own is an artwork (`artworks/name.svg` with `currentColor`, `[[artwork: name #id size=…]]`).
+
+**Tables** inside `::: element {…}`; header cells in italics; the theme's `table` style gives the
+look; `col-width`, `padding`, `width` when needed; a table takes no `height`. **Charts** are a
+`chart` fence (`type=bar|line|pie`).
+
+**Code** in fences with the language (`python {width=9}`); `math=true` for formulas in
+pseudocode; lines never wrap, a listing too wide shrinks: keep listings short.
+
+**Math**: `$…$` inline, `$$…$$` display, attributes after the closing `$$`. Inline `\frac` is
+tall: use `\tfrac` or a slash. Subscripts of text are `x~i~`, not Unicode.
+
+## 10. Traps
+
+- A child's `step=-1` title is passed over by the flow: the theme's `slide: flow-top=2.7` keeps
+  the first paragraph clear of it.
+- Text written after an include appears after the visit.
+- A title over about 28 characters wraps at 80 points on a 16-wide slide and runs into the text
+  below.
+- A `::: graph` inside a `::: column` (or another layout) cannot be reached by an arrow from
+  outside its block (`Unknown arrow endpoint #run.i`): put the edges inside the graph instead.
+  (A bug in ZoomDown 0.9.5; outside layouts the reference works.)
+- `layout.color` refuses a deck color name: write the hex value there.
+- A `::: align` inside a `::: stack` does not share its columns across rows (a bug in ZoomDown
+  0.9.5): keep align blocks in the flow, or in a column.
+- A `[[transform]]`'s source formula is drawn with its glyph holes filled until the morph plays
+  (∞ shows as two blobs; a bug in ZoomDown 0.9.5): until fixed, replace a changing value by a
+  crossfade (`[[hide: #old step=+]]` and the new value with the same step).
+- A span inside text, `[word]{…}`, takes only `color` and `underline`: no classes, so
+  `[YES]{.yes}` is refused; write `[YES]{color=good}`.
+- A `::: grid` placed outside the flow (by a relation or at a point) needs a `width`;
+  `columns="0.8 1fr"` is a list of column widths, not a count.
+- In a timeline, a lifeline part with a step (`q@4 .. q@8 {dashed=true step=+}`) takes the
+  slide's first click and hides the process's name until then; a label on a lifeline part is
+  dropped; the pieces of a split lifeline cannot be shown or hidden. (Bugs in ZoomDown 0.9.5.)
+  Until fixed, draw such a stretch as a stepped `[[line: q@4 -> q@8, …]]` inside the timeline.
+- `font-size` is refused on layouts; it is also against the house style on any block.
+- Group members cannot carry `step`; members of a layout can.
+- A brace, box or blob is drawn around where its targets stand, even before they appear: give it
+  the step of its targets.
+- Connections and attachments cannot be references for placement.
+- IDs are unique within a slide, including inside groups; parts of graphs and timelines are local
+  to their block.
+- The layout check reports a transform's two ends as overlapping only if they are shown together.

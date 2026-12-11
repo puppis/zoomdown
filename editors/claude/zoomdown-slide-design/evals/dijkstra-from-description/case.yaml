@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: dijkstra-from-description
+expected_outcome: |
+  A deck that loads in ZoomDown without errors: a root map of the lecture with one tile per part,
+  each child titled by its own step=-1 caption; the invariant shown beside the algorithm; a run on
+  a small graph revealed click by click on a fixed drawing; a negative-weight counterexample in the
+  deck's "bad" color; the running time as a short formula or table. Text placed by flow, layouts and
+  relations, not coordinates; no font sizes on blocks; colors named in the front matter.

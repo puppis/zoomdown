@@ -1,0 +1,33 @@
+---
+title: Deck title
+extends: theme.yaml
+---
+
+<!-- Plan. One line per slide: its role and the pattern that shows it.
+     front: map of the talk, one tile per part, visited left to right.
+       part-one: ...
+       part-two: ...
+-->
+
+::: slide {#front}
+# Deck title {.title}
+
+*One line that says what the audience will take home.*
+
+::: grid {columns=2 gap=0.6 .bigskip}
+[[include: #part-one preview]]
+[[include: #part-two preview]]
+:::
+:::
+
+::: slide {#part-one}
+# First part {.title step=-1}
+
+The first idea, in one sentence.
+:::
+
+::: slide {#part-two}
+# Second part {.title step=-1}
+
+The second idea, in one sentence.
+:::

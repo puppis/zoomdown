@@ -1,0 +1,48 @@
+# A ZoomDown theme for lecture decks: colors by meaning, one set of sizes, three spacings, one table look.
+# A deck builds on it with `extends: theme.yaml` in its front matter (copy this file next to the deck,
+# or one folder up for all the decks of a course) and adds only what is its own.
+viewport: 16x9
+# Colors by meaning. Each name means one thing for the whole deck; text and formulas use them too
+# ([word]{color=term}, $\textcolor{bad}{x}$). Add the deck's own concept colors below, named after
+# what they mark (crash, byzantine, leader), picked from the spare hues.
+colors:
+  ink: '#1f2328'    # text and the lines of drawings
+  muted: '#5f6368'  # notes, assumptions, secondary labels
+  faded: '#a0a4a8'  # guide lines, inactive parts of a drawing
+  pale: '#eceff1'   # quiet fills: cells, backgrounds of a part
+  cell: '#d9d9d9'   # table cells
+  term: '#1d4ed8'   # defined terms and the object a slide is about
+  good: '#047857'   # what holds, works, is safe
+  bad: '#c2410c'    # what fails: counterexamples, attacks, wrong turns
+  # spare hues, all distinguishable by color-blind viewers: '#7e22ce' purple, '#0e7490' teal,
+  # '#a16207' ochre, '#be185d' magenta
+layout:
+  color: '#1f2328'  # ink: layout.color takes no deck color name
+  font-size: 27
+  heading-size: 40.5
+  code-size: 20
+  margin: 0.5
+  gap: 0.3
+  # Steps follow the source: an element without step comes with the one before, step=+ is the next click.
+  steps: sequential
+macros:
+  N: '\mathbb{N}'
+styles:
+  # Every slide's flow starts below its title, also when the title is a caption (step=-1), which the flow passes over.
+  slide: 'flow-top=2.7'
+  # Every slide's title, also when it is the child's caption on its parent's tile (step=-1).
+  title: 'font-size=80 below-right-of=#TOPLEFT buff=0.5'
+  # The one size besides body, headings and titles: labels inside drawings, notes that do not fit.
+  small: 'font-size=20'
+  note: 'color=muted'
+  caption: 'font-size=20 color=muted'
+  # A small label on the element written just before it (a node's name, a value in a box).
+  on: 'font-size=20 at=center:#LAST'
+  # Spacing between blocks: the flow's own, or one of three steps.
+  smallskip: 'buff=0.15'
+  medskip: 'buff=0.4'
+  bigskip: 'buff=0.7'
+  # One table look for the whole deck.
+  table: 'rules=all border-color=white stroke-width=2 col-rule-color=black col-rule-width=1.5 fill-color=cell fill-opacity=1 header-color=white header-opacity=1'
+  # The statement to remember (a definition, a theorem): a quiet frame, used sparingly.
+  statement: 'color=term fill-color=term fill-opacity=0.06 corner-radius=0.12 buff=0.25 stroke-width=1.5'

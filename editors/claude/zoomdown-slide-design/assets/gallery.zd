@@ -1,0 +1,423 @@
+---
+title: Slide patterns
+extends: theme.yaml
+# Concept colors of this deck, each with one meaning (picked from the theme's spare hues).
+colors:
+  sync: '#0e7490'
+  async: '#7e22ce'
+  crash: '#a16207'
+  omission: '#be185d'
+macros:
+  dist: '\mathit{d}'
+---
+
+<!-- A gallery of slide patterns: each slide shows one relationship between ideas and the layout
+     that carries it. Every pattern's markup is the one the skill's references/patterns.md quotes.
+     Tree: gallery -> three sections (maps of their patterns) -> one slide per pattern; the
+     overview pattern also has a child, to show a tile placed beside what it details. -->
+
+::: slide {#gallery}
+# Slide patterns {.title}
+
+*One relationship between ideas, one layout that shows it.*
+
+::: grid {columns=4 gap=0.5 .medskip}
+[[include: #structure preview]]
+[[include: #relations preview]]
+[[include: #change preview]]
+[[include: #emphasis preview]]
+:::
+
+**Name the relationship first; the layout follows from it.** {.bigskip color=term step=+}
+:::
+
+<!-- ============================ Maps and zooms ============================ -->
+
+::: slide {#structure}
+# Maps and zooms {.title step=-1}
+
+::: grid {columns=3 gap=0.6}
+[[include: #overview-detail preview]]
+[[include: #in-place preview]]
+[[include: #aside preview]]
+:::
+:::
+
+::: slide {#overview-detail}
+# A tile beside its claim {.title step=-1}
+
+:::: columns {gap=0.8}
+::: column {width=3fr}
+**Theorem.** Every connected graph has a spanning tree. {#claim}
+
+The proof is one zoom away, next to the claim it proves. {.note .medskip}
+:::
+::: column {width=2fr}
+[[include: #proof-idea]]
+:::
+::::
+:::
+
+::: slide {#proof-idea}
+# Proof idea {.title step=-1}
+
+Remove an edge of a cycle: the graph stays connected.
+
+Repeat until no cycle is left. {step=+}
+:::
+
+::: slide {#in-place}
+# Steps on a fixed drawing {.title step=-1}
+
+::: graph {#g x=1 y=3.4 scale=1.6 labels=true node-radius=0.32}
+a (0,0)
+b (2,0)
+c (4,0)
+d (1,2)
+e (3,2)
+a -- b
+b -- c
+a -- d
+d -- e
+b -- e
+c -- e
+:::
+
+[[blob: #g.a #g.b #g.d, color=term fill-opacity=0.08 step=+]]
+[[blob: #g.c #g.e, color=good fill-opacity=0.08 step=+]]
+
+::: stack {at=top-left:#g.top-right dx=1.6 width=6}
+The drawing never moves.
+
+Each click marks a part: [first the left cluster]{color=term}, [then the right one]{color=good}.
+:::
+:::
+
+::: slide {#aside}
+# An aside in a corner {.title step=-1}
+
+The main claim fills the slide: **sorting $n$ keys by comparisons needs $\Omega(n \log n)$ of them.**
+
+Assumes distinct keys; ties change nothing. {.caption above-right-of=#BOTTOMLEFT}
+
+[[include: #aside-detail width=3.6 above-left-of=#BOTTOMRIGHT]]
+:::
+
+::: slide {#aside-detail}
+# Why $\log n!$ {.title step=-1}
+
+A decision tree with $n!$ leaves has depth at least $\log_2 n! = \Theta(n \log n)$.
+:::
+
+<!-- ============================ Relations between ideas ============================ -->
+
+::: slide {#relations}
+# Relations between ideas {.title step=-1}
+
+::: grid {columns=3 gap=0.6}
+[[include: #contrast preview]]
+[[include: #cases preview]]
+[[include: #categories preview]]
+[[include: #definition-example preview]]
+[[include: #rules-run preview]]
+[[include: #pipeline preview]]
+:::
+:::
+
+::: slide {#contrast}
+# Two models, side by side {.title step=-1}
+
+:::: columns {gap=1}
+::: column
+[[icon: clock size=1 color=sync]]
+
+**Synchronous** {color=sync .smallskip}
+
+- known bound on delays
+- rounds, in lockstep
+- timeouts detect crashes
+:::
+::: column
+[[icon: question size=1 color=async]]
+
+**Asynchronous** {color=async .smallskip}
+
+- no bound on delays {step=+}
+- events, in any order
+- a slow process looks crashed
+:::
+::::
+:::
+
+::: slide {#cases}
+# A proof by cases {.title step=-1}
+
+**Claim.** $n^2 - n$ is even for every integer $n$.
+
+:::: grid {columns=2 gap=0.8 .medskip}
+::: group {step=+}
+**$n$ even** {color=term}
+
+$n = 2k$, so $n^2 - n = 2(2k^2 - k)$.
+:::
+::: group {step=+}
+**$n$ odd** {color=term}
+
+$n = 2k+1$, so $n^2 - n = 2(2k^2 + k)$.
+:::
+::::
+
+In both cases the result is twice an integer. {.medskip step=+}
+:::
+
+::: slide {#categories}
+# Kinds of failure {.title step=-1}
+
+A process may fail in three ways, each harder to tolerate than the one before:
+
+:::: grid {columns=3 gap=0.6 justify=center .medskip}
+::: group
+[[icon: cross size=0.9 color=crash]]
+
+**Crash** {color=crash}
+
+stops for good
+:::
+::: group
+[[icon: warning size=0.9 color=omission]]
+
+**Omission** {color=omission}
+
+loses messages
+:::
+::: group
+[[icon: bolt size=0.9 color=bad]]
+
+**Byzantine** {color=bad}
+
+does anything
+:::
+::::
+:::
+
+::: slide {#definition-example}
+# Definition, example {.title step=-1}
+
+:::: columns {gap=1}
+::: column
+A **spanning tree** of a connected graph $G$ is a tree that contains [every node]{color=term} of $G$ and only edges of $G$.
+:::
+::: column
+::: graph {scale=1.3 node-radius=0.18}
+a (0,0) {fill-color=term fill-opacity=1 color=term}
+b (2,0) {fill-color=term fill-opacity=1 color=term}
+c (4,0) {fill-color=term fill-opacity=1 color=term}
+d (1,1.8) {fill-color=term fill-opacity=1 color=term}
+e (3,1.8) {fill-color=term fill-opacity=1 color=term}
+a -- b {color=term stroke-width=5}
+b -- c {color=faded}
+a -- d {color=term stroke-width=5}
+d -- e {color=faded}
+b -- e {color=term stroke-width=5}
+c -- e {color=term stroke-width=5}
+:::
+:::
+::::
+:::
+
+::: slide {#rules-run}
+# The rules, then a run {.title step=-1}
+
+:::: columns {gap=1}
+::: column {width=2fr}
+**Echo**
+
+1. The initiator sends to all neighbors.
+2. A first message makes its sender the parent; forward to the others.
+3. When all neighbors answered, reply to the parent.
+:::
+::: column {width=3fr}
+::: graph {#run scale=1.4 labels=true node-radius=0.3}
+i (0,0)
+p (2.5,0)
+q (1.25,2)
+i -- p {color=faded}
+i -- q {color=faded}
+p -- q {color=faded}
+i -> p {color=term step=+}
+i -> q {color=term}
+p -> q {color=term step=+}
+q -> i {color=good bend=-35 step=+}
+p -> i {color=good bend=35}
+:::
+:::
+::::
+:::
+
+::: slide {#pipeline}
+# A pipeline, left to right {.title step=-1}
+
+::: stack {#flow direction=right gap=2.2 align=center .bigskip}
+[[icon: user #client size=1.3 label="client"]]
+[[icon: server #web size=1.3 label="web server"]]
+[[icon: database #store size=1.3 label="store"]]
+:::
+
+[[arrow: #client -> #web, label="request"]]
+[[arrow: #web -> #store, label="query", step=+]]
+
+Each stage sees only its neighbors. {.note .bigskip step=+}
+:::
+
+<!-- ============================ Change over time ============================ -->
+
+::: slide {#change}
+# Change over time {.title step=-1}
+
+::: grid {columns=3 gap=0.6}
+[[include: #messages preview]]
+[[include: #rewrite preview]]
+[[include: #question preview]]
+[[include: #glossary preview]]
+:::
+:::
+
+::: slide {#messages}
+# Messages over time {.title step=-1}
+
+::: timeline {processes="p q r" length=10 spacing=1.1 .medskip}
+p@1 -> q@3 "request"
+q@4 -> r@6 "forward" {step=+}
+r@7 -> p@9 "reply" {color=good step=+}
+:::
+
+Time flows right; each arrow is one message. {.note .bigskip}
+:::
+
+::: slide {#rewrite}
+# One formula, rewritten {.title step=-1}
+
+$$ (a+b)^2 $$ {#before .bigskip}
+
+$$ a^2 + 2ab + b^2 $$ {#after at=top-left:#before.top-left step=+}
+
+[[transform: #before -> #after]]
+
+The new form takes the place of the old one. {.note .bigskip}
+:::
+
+::: slide {#question}
+# Ask, then answer {.title step=-1}
+
+**How many edges does a tree with $n$ nodes have?**
+
+$n - 1$: each node but the root has one edge to its parent. {.bigskip color=good step=+}
+:::
+
+::: slide {#glossary}
+# Notation, aligned {.title step=-1}
+
+::: align {gap=0.5}
+$N$ && the number of processes
+$E$ && the number of channels
+$D$ && the diameter of the network
+:::
+:::
+
+<!-- ============================ Pointing and color ============================ -->
+
+::: slide {#emphasis}
+# Pointing and color {.title step=-1}
+
+::: grid {columns=3 gap=0.6}
+[[include: #color-binding preview]]
+[[include: #formula-parts preview]]
+[[include: #counterexample preview]]
+[[include: #statement preview]]
+[[include: #numbers preview]]
+[[include: #pointing preview]]
+:::
+:::
+
+::: slide {#color-binding}
+# One color, one thing {.title step=-1}
+
+$$ \dist(v) = \min_{u} \big( \textcolor{term}{\dist(u)} + \textcolor{good}{w(u,v)} \big) $$
+
+::: graph {#sp scale=1.6 labels=true node-radius=0.3 .medskip}
+s (0,0)
+u (2.5,0) {color=term}
+v (5,0)
+s -- u
+u -> v "w(u,v)" {color=good}
+:::
+
+[$\dist(u)$, known]{.small color=term below=#sp.u}
+:::
+
+::: slide {#formula-parts}
+# Name the parts of a formula {.title step=-1}
+
+::: stack {#parts direction=right gap=0.15 align=center .bigskip}
+$T(n)$
+
+$=$
+
+$2\,T(n/2)$ {#halves}
+
+$+$
+
+$\Theta(n)$ {#merge}
+:::
+
+[[brace: #halves, label="two halves"]]
+[[brace: #merge, label="merging", step=+]]
+:::
+
+::: slide {#counterexample}
+# A counterexample {.title step=-1}
+
+[[icon: question size=0.8 color=muted]]
+
+**Claim:** a greedy choice of coins always gives the fewest coins. {right-of=#LAST}
+
+::: stack {direction=right gap=0.4 align=center .bigskip step=+}
+[[icon: cross size=0.8 color=bad]]
+
+Coins 1, 3, 4 and the amount 6: greedy takes [4 + 1 + 1]{color=bad}, but [3 + 3]{color=good} is fewer.
+:::
+:::
+
+::: slide {#statement}
+# The statement to remember {.title step=-1}
+
+A few words to read the box by. {.note}
+
+::: group {#thm .bigskip}
+**Theorem (FLP).** No deterministic algorithm solves consensus in an asynchronous system with one crash.
+:::
+
+[[box: #thm, .statement]]
+:::
+
+::: slide {#pointing}
+# Point at a part {.title step=-1}
+
+$$ \sum_{k=1}^{n} k = \frac{n(n+1)}{2} $$ {#sum .medskip}
+
+[[effect: circumscribe #sum, step=+, color=term]]
+
+Pairs $k$ and $n+1-k$ give $n$ times $n+1$, counted twice. {.note .medskip}
+:::
+
+::: slide {#numbers}
+# Numbers in a table {.title step=-1}
+
+::: element {.medskip}
+| *Algorithm* | *Messages* | *Time* |
+| --- | --- | --- |
+| Echo | $2E$ | $O(N)$ |
+| Tarry | $2E$ | $O(E)$ |
+| DFS | $2E$ | $O(N)$ |
+:::
+:::
