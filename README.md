@@ -143,7 +143,7 @@ ZoomDown/
 │   └── pad/      the page of a tablet paired as a drawing pad
 ├── docs/         site/ (the documentation's sources), markup.md, roadmap.md, design/
 ├── examples/     the tour deck, a flat document, a deck inside a page, a deck written in code
-├── editors/      setups for VS Code, Sublime Text, Emacs, Vim and JetBrains IDEs
+├── editors/      setups for VS Code, Sublime Text, Emacs, Vim and JetBrains IDEs, and a skill for Claude
 ├── desktop/      the desktop app
 ├── scripts/      the documentation build, the sample PDFs and their LaTeX sources
 └── tests/        the unit tests, one file per area

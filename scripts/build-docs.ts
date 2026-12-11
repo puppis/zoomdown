@@ -31,7 +31,7 @@ const standaloneDir = join(root, 'dist', 'standalone');
  */
 const NAV: Array<{ title: string; blurb: string; pages: string[] }> = [
   { title: 'Introduction', blurb: 'What ZoomDown is, and a gallery of what it can do, each shown by a live presentation.', pages: ['index', 'features'] },
-  { title: 'Getting started', blurb: 'Install the desktop app or the command, open a PDF or a deck, write a first slide, set up your editor, and present slides you already have: a PDF, several PDFs as the chapters of one talk, Slajdomat.', pages: ['getting-started', 'editors', 'desktop', 'existing-slides'] },
+  { title: 'Getting started', blurb: 'Install the desktop app or the command, open a PDF or a deck, write a first slide, set up your editor, have an AI assistant write or revise decks, and present slides you already have: a PDF, several PDFs as the chapters of one talk, Slajdomat.', pages: ['getting-started', 'editors', 'ai-assistants', 'desktop', 'existing-slides'] },
   { title: 'Presenting', blurb: 'The ideas behind a presentation (slides, slides inside slides, clicks), the tools of the player (laser, pen, whiteboard, camera, tablet), recording a talk, and what a deck can become: a PDF, a web page, a video.', pages: ['concepts', 'player', 'recording', 'exporting'] },
   { title: 'Writing slides', blurb: 'A first deck step by step; then slides and child slides, text, formulas, images and videos, code, tables and charts, web pages, and a notebook to try them.', pages: ['first-deck', 'slides', 'text', 'math', 'images', 'code', 'tables-charts', 'live-pages', 'content'] },
   { title: 'Placing elements', blurb: 'Where elements go and how they look: placing them, rows, columns and grids, groups, styles, the settings of a deck, and a notebook to try them.', pages: ['positioning', 'layouts', 'groups', 'styles', 'configuration', 'layout'] },
@@ -563,6 +563,12 @@ async function main(): Promise<void> {
     const info = await packTour(join(root, 'examples', 'tour'), join(outDir, 'tour.zip'), version);
     await fs.writeFile(join(outDir, 'tour.json'), `${JSON.stringify(info, null, 2)}\n`);
     console.log(`Packed the tour deck into docs/html/tour.zip (${info.files} files, ${Math.round(info.bytes / 1024)} KB)`);
+    // The deck the design skill wrote, as one page, which the page on AI assistants opens.
+    const example = await fs.mkdtemp(join(tmpdir(), 'zoomdown-euclid-'));
+    execFileSync(process.execPath, [join(root, 'bin', 'zoomdown.mjs'), 'build', join(root, 'editors', 'claude', 'zoomdown-slide-design', 'examples', 'euclid', 'slides.zd'), '-o', example, '--one-file'], { stdio: 'inherit' });
+    await fs.copyFile(join(example, 'offline.html'), join(outDir, 'euclid.html'));
+    await fs.rm(example, { recursive: true, force: true });
+    console.log('Exported the design skill\'s example deck to docs/html/euclid.html');
   }
 }
 
