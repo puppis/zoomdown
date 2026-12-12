@@ -17,6 +17,7 @@ import {
 } from './clip';
 import { splitCubic, type Cubic, type Vec } from './curves';
 import { RasterImage, RasterSource } from './raster';
+import { SvgPicture } from './svg-picture';
 
 type Matrix = [number, number, number, number, number, number];
 
@@ -208,6 +209,40 @@ export interface SvgImage {
   angle: number;
   mirrored: boolean;
   opacity: number;
+  /**
+   * How the picture fills its box, as its `preserveAspectRatio` says: stretched over it, or fitted
+   * inside it at an alignment, 0, 0.5 or 1 of the room left along each side.
+   */
+  fit: { stretch: boolean; x: number; y: number };
+  /** The world directions of the box's sides: right along its top edge, and down along its left one. */
+  axes: [Vec, Vec];
+  /**
+   * A picture under a mask or a clip path, which the browser draws: the document's markup cut down
+   * to it (its definitions, and the elements that hold it), and the region shown, in the document's units.
+   */
+  drawn?: { body: string; viewBox: [number, number, number, number] };
+}
+
+/** How an `<image>` fills its box, from its `preserveAspectRatio` (`xMidYMid meet` when it has none). */
+function aspectOf(element: Element): { stretch: boolean; x: number; y: number; slice: boolean } {
+  const words = (element.getAttribute('preserveAspectRatio') ?? '').trim().split(/\s+/).filter((word) => word && word !== 'defer');
+  const align = words[0] ?? 'xMidYMid';
+  if (align === 'none') return { stretch: true, x: 0.5, y: 0.5, slice: false };
+  const at = (name: string) => (name === 'Min' ? 0 : name === 'Max' ? 1 : 0.5);
+  const parts = /^x(Min|Mid|Max)Y(Min|Mid|Max)$/.exec(align);
+  return { stretch: false, x: parts ? at(parts[1]) : 0.5, y: parts ? at(parts[2]) : 0.5, slice: words[1] === 'slice' };
+}
+
+/** The ids an element and everything under it refer to: `url(#id)` in its attributes and styles, and `#id` links. */
+function referencedIds(element: Element): Set<string> {
+  const ids = new Set<string>();
+  for (const node of [element, ...Array.from(element.querySelectorAll('*'))]) {
+    for (const attribute of Array.from(node.attributes)) {
+      for (const match of attribute.value.matchAll(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g)) ids.add(match[1]);
+      if (attribute.localName === 'href' && attribute.value.startsWith('#')) ids.add(attribute.value.slice(1));
+    }
+  }
+  return ids;
 }
 
 /** Where the importer puts what it draws: shapes, and pictures when the caller takes them. */
@@ -312,7 +347,10 @@ function svgImporter(svgText: string, options: SvgImportOptions, framed = false)
       const picture = tag === 'image' ? hrefOf(element) : tag === 'rect' ? patternPicture(element) : null;
       if (picture) {
         const attr = (name: string, fallback = '0') => parseFloat(element.getAttribute(name) || fallback) || 0;
-        emitImage(picture, attr('x'), attr('y'), attr('width'), attr('height'), matrix, style);
+        const fit = tag === 'image' ? aspectOf(element) : { stretch: false, x: 0.5, y: 0.5, slice: false };
+        // Under a mask or a clip path, or cut to its box (slice), the browser draws it, as it would.
+        if ((own.length || masked(element) || fit.slice) && emitDrawn(element, attr('x'), attr('y'), attr('width'), attr('height'), matrix)) return;
+        emitImage(picture, attr('x'), attr('y'), attr('width'), attr('height'), matrix, style, fit);
         return;
       }
     }
@@ -338,8 +376,85 @@ function svgImporter(svgText: string, options: SvgImportOptions, framed = false)
     }
     return null;
   };
-  /** Report the picture `href` covering the box at `x`, `y` of size `w` × `h` under `matrix`. */
-  const emitImage = (href: string, x: number, y: number, w: number, h: number, matrix: Matrix, style: Style): void => {
+  /** Whether a mask or a clip path applies to an element, its own or one of the elements that hold it. */
+  const masked = (element: Element): boolean => {
+    for (let node: Element | null = element; node && node !== root; node = node.parentElement) {
+      for (const kind of ['mask', 'clip-path']) {
+        const value = declaredStyle(node, kind);
+        if (value && value.trim() !== 'none') return true;
+      }
+    }
+    return false;
+  };
+  /**
+   * Report an element that draws a picture (`x`, `y`, `w` × `h` under `matrix`) as the browser draws
+   * it, with the masks and clip paths over it: the document cut down to the element, the elements
+   * that hold it and its definitions, shown over the picture's box (within the frame). False when
+   * the element is not drawn where it stands (inside a definition, reached by a `<use>`).
+   */
+  const emitDrawn = (element: Element, x: number, y: number, w: number, h: number, matrix: Matrix): boolean => {
+    const holders: Element[] = [];
+    let node: Element | null = element.parentElement;
+    for (; node && node !== root; node = node.parentElement) {
+      if (skip.has(node.tagName.toLowerCase())) return false;
+      holders.push(node);
+    }
+    if (node !== root) return false;
+    if (!(w > 0 && h > 0)) return true;
+    const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([u, v]) => [matrix[0] * u + matrix[2] * v + matrix[4], matrix[1] * u + matrix[3] * v + matrix[5]]);
+    let minX = Math.min(...corners.map((c) => c[0]));
+    let maxX = Math.max(...corners.map((c) => c[0]));
+    let minY = Math.min(...corners.map((c) => c[1]));
+    let maxY = Math.max(...corners.map((c) => c[1]));
+    if (frame) {
+      [minX, maxX, minY, maxY] = [Math.max(minX, box.x), Math.min(maxX, box.x + box.width), Math.max(minY, box.y), Math.min(maxY, box.y + box.height)];
+      if (!(maxX > minX && maxY > minY)) return true;
+    }
+    const serializer = new XMLSerializer();
+    let held: Node = element.cloneNode(true);
+    for (const holder of holders) {
+      const shell = holder.cloneNode(false);
+      shell.appendChild(held);
+      held = shell;
+    }
+    // The definitions: what the root holds that draws nothing, and whatever else is named from them.
+    const definitions = Array.from(root.children).filter((child) => skip.has(child.tagName.toLowerCase()));
+    const inside = (target: Element) => definitions.some((definition) => definition.contains(target)) || target.contains(element) || element.contains(target);
+    const extra: Element[] = [];
+    const pending = [element, ...holders, ...definitions];
+    const seen = new Set<string>();
+    while (pending.length) {
+      for (const id of referencedIds(pending.pop() as Element)) {
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const target = document.getElementById(id);
+        if (target && !inside(target)) {
+          extra.push(target);
+          pending.push(target);
+        }
+      }
+    }
+    // The root's own presentation attributes, on a group around the picture.
+    const own = Array.from(root.attributes).filter((attribute) => !/^(width|height|viewBox|x|y|preserveAspectRatio|version|xmlns(:.*)?)$/.test(attribute.name));
+    const open = own.map((attribute) => ` ${attribute.name}="${attribute.value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
+    const body = `${definitions.map((definition) => serializer.serializeToString(definition)).join('')}${extra.length ? `<defs>${extra.map((target) => serializer.serializeToString(target)).join('')}</defs>` : ''}<g${open}>${serializer.serializeToString(held)}</g>`;
+    (sink.image as (image: SvgImage) => void)({
+      href: '',
+      center: toWorld(IDENTITY, (minX + maxX) / 2, (minY + maxY) / 2),
+      width: (maxX - minX) * scale,
+      height: (maxY - minY) * scale,
+      angle: 0,
+      mirrored: false,
+      // The browser applies the opacity of the element and its holders.
+      opacity: 1,
+      fit: { stretch: true, x: 0.5, y: 0.5 },
+      axes: [[1, 0], [0, -1]],
+      drawn: { body, viewBox: [minX, minY, maxX - minX, maxY - minY] },
+    });
+    return true;
+  };
+  /** Report the picture `href` covering the box at `x`, `y` of size `w` × `h` under `matrix`, filling it as `fit` says. */
+  const emitImage = (href: string, x: number, y: number, w: number, h: number, matrix: Matrix, style: Style, fit: SvgImage['fit']): void => {
     if (!(w > 0 && h > 0)) return;
     const origin = toWorld(matrix, x, y);
     const right = toWorld(matrix, x + w, y);
@@ -353,14 +468,17 @@ function svgImporter(svgText: string, options: SvgImportOptions, framed = false)
     // A picture wholly beyond the frame is not shown; one across it is shown whole.
     const reach = (Math.hypot(across[0], across[1]) + Math.hypot(along[0], along[1])) / 2;
     if (frame && (center[0] - reach > frame.maxX || center[0] + reach < frame.minX || center[1] - reach > frame.maxY || center[1] + reach < frame.minY)) return;
+    const [width, height] = [Math.hypot(across[0], across[1]), Math.hypot(along[0], along[1])];
     (sink.image as (image: SvgImage) => void)({
       href,
       center,
-      width: Math.hypot(across[0], across[1]),
-      height: Math.hypot(along[0], along[1]),
+      width,
+      height,
       angle,
       mirrored,
       opacity: style.opacity,
+      fit: { stretch: fit.stretch, x: fit.x, y: fit.y },
+      axes: [[across[0] / width, across[1] / width], [along[0] / height, along[1] / height]],
     });
   };
   const regions = new Map<string, Region | null>();
@@ -633,6 +751,9 @@ function svgItems(svgText: string, options: SvgImportOptions): { items: Array<VM
   // The box of what it draws, to tell whether its frame needs a shape of its own.
   let ink: { minX: number; minY: number; maxX: number; maxY: number } | null = null;
   for (const item of items) {
+    // A picture under a mask may show nothing and be left out, and one fitted inside its box may not
+    // fill it: neither stands for the frame.
+    if (!(item instanceof VMobject) && (item.drawn || !item.fit.stretch)) continue;
     const points = item instanceof VMobject ? item.getAllPoints() : [[item.center[0] - item.width / 2, item.center[1] - item.height / 2], [item.center[0] + item.width / 2, item.center[1] + item.height / 2]];
     for (const [x, y] of points) {
       ink ??= { minX: x, minY: y, maxX: x, maxY: y };
@@ -663,8 +784,70 @@ function framedGroup(bounded: boolean, frame: VMobject | null, members: Mobject[
   return group;
 }
 
+/**
+ * The markup of a picture the browser draws, with the files it names read in as `data:` URLs: a
+ * browser shows an SVG as an image only with what it holds.
+ */
+async function inlined(body: string, base: string): Promise<string> {
+  const named = new Set([...body.matchAll(/\bhref="([^"#][^"]*)"/g)].map((match) => match[1]).filter((href) => !href.startsWith('data:')));
+  for (const href of named) {
+    try {
+      const response = await fetch(new URL(href.replace(/&amp;/g, '&'), base).href);
+      if (!response.ok) continue;
+      const blob = await response.blob();
+      const data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      body = body.split(`href="${href}"`).join(`href="${data}"`);
+    } catch {
+      /* left as written: the browser shows nothing there */
+    }
+  }
+  return body;
+}
+
+/** Whether markup a browser draws shows anything over `viewBox`: drawn small, some pixel not transparent. */
+async function showsAnything(body: string, viewBox: [number, number, number, number]): Promise<boolean> {
+  const side = 32;
+  const [width, height] = viewBox[2] >= viewBox[3] ? [side, Math.max(1, Math.round((side * viewBox[3]) / viewBox[2]))] : [Math.max(1, Math.round((side * viewBox[2]) / viewBox[3])), side];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="${viewBox.join(' ')}" preserveAspectRatio="none">${body}</svg>`;
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [width, height];
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return true;
+    context.drawImage(image, 0, 0, width, height);
+    const pixels = context.getImageData(0, 0, width, height).data;
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 0) return true;
+    return false;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** A picture an SVG places, as a raster image where the document puts it; null, with a warning, when it cannot be read. */
 async function svgPicture(image: SvgImage, base: string): Promise<Mobject | null> {
+  if (image.drawn) {
+    // Under a mask or a clip path: drawn by the browser, or left out when it shows nothing at all
+    // (a picture a mask hides, as PDF exports often hold).
+    try {
+      const body = await inlined(image.drawn.body, base);
+      if (!(await showsAnything(body, image.drawn.viewBox))) return null;
+      const picture = new SvgPicture(body, image.drawn.viewBox, { width: image.width, height: image.height });
+      picture.moveTo([image.center[0], image.center[1], 0]);
+      return picture;
+    } catch (error) {
+      console.warn(`[zoomdown] a masked picture in an SVG could not be shown (${(error as Error).message})`);
+      return null;
+    }
+  }
   let url = image.href;
   try {
     url = new URL(image.href, base).href;
@@ -672,11 +855,20 @@ async function svgPicture(image: SvgImage, base: string): Promise<Mobject | null
     /* a data: URL, or a document read from one: the address as written */
   }
   try {
-    const picture = new RasterImage(await RasterSource.load(url), { width: image.width, height: image.height });
+    const source = await RasterSource.load(url);
+    // Stretched over its box, or fitted inside it at its alignment.
+    let [width, height] = [image.width, image.height];
+    if (!image.fit.stretch) {
+      const ratio = Math.min(image.width / source.width, image.height / source.height);
+      [width, height] = [source.width * ratio, source.height * ratio];
+    }
+    const picture = new RasterImage(source, { width, height, stretch: true });
     await picture.waitForLoad();
     if (image.mirrored) picture.flip([1, 0, 0]);
     if (image.angle) picture.rotate(image.angle);
-    picture.moveTo([image.center[0], image.center[1], 0]);
+    const [dx, dy] = [(image.width - width) * (image.fit.x - 0.5), (image.height - height) * (image.fit.y - 0.5)];
+    const [right, down] = image.axes;
+    picture.moveTo([image.center[0] + dx * right[0] + dy * down[0], image.center[1] + dx * right[1] + dy * down[1], 0]);
     if (image.opacity < 1) picture.opacity = image.opacity;
     return picture;
   } catch (error) {

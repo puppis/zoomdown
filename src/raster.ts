@@ -310,6 +310,8 @@ export class RasterSource {
 export interface RasterImageOptions {
   width?: number;
   height?: number;
+  /** With both a width and a height: the picture is stretched to them, not fitted inside them. */
+  stretch?: boolean;
 }
 
 /** A plane showing one frame of a raster source, updated through a canvas texture. */
@@ -338,7 +340,10 @@ export class RasterImage extends Mobject implements SnapshotExtra {
     super();
     this.source = source;
     const aspect = source.width / source.height;
-    if (options.width !== undefined && options.height !== undefined) {
+    if (options.width !== undefined && options.height !== undefined && options.stretch) {
+      this._worldWidth = options.width;
+      this._worldHeight = options.height;
+    } else if (options.width !== undefined && options.height !== undefined) {
       const boxAspect = options.width / options.height;
       this._worldWidth = aspect > boxAspect ? options.width : options.height * aspect;
       this._worldHeight = aspect > boxAspect ? options.width / aspect : options.height;
