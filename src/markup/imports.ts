@@ -10,8 +10,8 @@ import { BARE_FLAGS, CONTAINER, MarkupError, formerSpelling, insideFence, parseA
 
 /** A `[[import: path]]` line; the path may be quoted. */
 export const IMPORT_DIRECTIVE = /^\s*\[\[import:\s*(.*?)\s*\]\]\s*$/;
-/** A `[[name: …]]` line, a component's use when a component has that name. */
-export const COMPONENT_DIRECTIVE = /^(\s*)\[\[([A-Za-z_][\w-]*):\s*(.*?)\]\]\s*$/;
+/** A `[[name: …]]` line, or `[[name]]`, a component's use when a component has that name. */
+export const COMPONENT_DIRECTIVE = /^(\s*)\[\[([A-Za-z_][\w-]*)(?::\s*(.*?))?\]\]\s*$/;
 /** A `::: component name {params}` block defines a component; `::: snippet name`, its former spelling, a snippet. */
 const DEFINITION_BLOCK = /^(component|snippet)\s+([A-Za-z_][\w-]*)\s*(?:\{(.*)\})?\s*$/;
 /** A container opening `::: name {…}`, a component's use when a component has that name. */
@@ -33,6 +33,8 @@ export const BUILT_IN_NAMES = new Set([
 export interface LineOrigin {
   file: string;
   line: number;
+  /** For a line a component wrote: the use that wrote it, in a file of the deck (the outermost use). */
+  use?: LineOrigin;
 }
 
 /** The expanded document with the origin (file and line) of every line. */
@@ -358,11 +360,15 @@ export async function expandImports(source: string, options: ExpandOptions): Pro
       const emit = async (body: string, used: Definition) => {
         if (stack.includes(`component:${used.name}`)) throw new MarkupError(`${where}: the component ${used.name} uses itself`);
         if (stack.length >= maxDepth) throw new MarkupError(`${where}: components and imports nested deeper than ${maxDepth}`);
-        await expand(body, used.file, [...stack, `component:${used.name}`], (line) => ({ file: used.file, line: used.line + line - 1 }));
+        // The lines of the body come from the component's file; the use stays known, for a stop to point at.
+        const here = origin ? origin(index + 1) : { file, line: index + 1 };
+        const use = here.use ?? { file: here.file, line: here.line };
+        await expand(body, used.file, [...stack, `component:${used.name}`], (line) => ({ file: used.file, line: used.line + line - 1, use }));
       };
       const directive = fence === null ? COMPONENT_DIRECTIVE.exec(row) : null;
       if (directive) {
-        const [, , name, rest] = directive;
+        const [, , name, written] = directive;
+        const rest = written ?? '';
         if (name === 'snippet') {
           // The former use of a snippet, read only to migrate.
           const snippetName = /^\s*([A-Za-z_][\w-]*)/.exec(rest)?.[1] ?? '';

@@ -38,7 +38,7 @@ describe('components', () => {
     const lines = source.split('\n');
     expect(lines.slice(0, 6).every((line) => line === '')).toBe(true);
     const first = lines.findIndex((line) => line.startsWith('## First card'));
-    expect(origins[first]).toEqual({ file: '', line: 3 });
+    expect(origins[first]).toEqual({ file: '', line: 3, use: { file: '', line: 8 } });
     expect(source).toContain('[A note]{#one-note x=0 y=-2}');
     expect(source).toContain('[Another note]{#two-note x=0 y=-2}');
   });
@@ -63,18 +63,23 @@ describe('components', () => {
     const component = async (name: string) => (name === 'frame' ? '[[rectangle: #{{id}} x={{x}} y=0 width=4 height=2]]' : null);
     const { source, origins } = await expandImports('::: slide {#a}\n[[frame: id=f x=3]]\n:::', { load, component });
     expect(source).toContain('[[rectangle: #f x=3 y=0 width=4 height=2]]');
-    expect(origins[1]).toEqual({ file: 'components/frame.zd', line: 1 });
+    expect(origins[1]).toEqual({ file: 'components/frame.zd', line: 1, use: { file: '', line: 2 } });
     // A file may hold the definition, its defaults with it.
     const defined = async (name: string) => (name === 'frame' ? { text: '::: component frame {x=5}\n[[dot: #{{id}} x={{x}} y=0]]\n:::', file: 'components/frame.md' } : null);
     const expanded = await expandImports('::: slide {#a}\n[[frame: id=f]]\n:::', { load, component: defined });
     expect(expanded.source).toContain('[[dot: #f x=5 y=0]]');
-    expect(expanded.origins[1]).toEqual({ file: 'components/frame.md', line: 2 });
+    expect(expanded.origins[1]).toEqual({ file: 'components/frame.md', line: 2, use: { file: '', line: 2 } });
     // Comments around the definition leave it the file's definition, its defaults with it.
     const commented = async (name: string) => (name === 'note' ? '<!-- A note\nin a color. -->\n::: component note {color="RED"}\n[{{text}}]{color={{color}}}\n:::\n\n<!-- A note in a color. -->\n' : null);
     expect((await expandImports('::: slide {#s}\n[[note: text="hello"]]\n:::', { load, component: commented })).source).toContain('[hello]{color=RED}');
     await expect(expandImports('[[frame: id=f]]', { load, component })).rejects.toThrow(/the component frame needs x=/);
     await expect(expandImports('::: component loop\n[[loop:]]\n:::\n[[loop:]]', { load })).rejects.toThrow(/uses itself/);
     await expect(expandImports('::: component line\nx\n:::', { load })).rejects.toThrow(/may not be called line/);
+    // A component without blanks is used as [[name]] too; the lines it writes remember the use.
+    const bare = await expandImports('::: component hello\nHello\n:::\n\n::: slide {#s}\nFirst {step=+}\n\n[[hello]]\n:::', { load });
+    expect(bare.source).toContain('\nHello\n');
+    const written = bare.origins[bare.source.split('\n').indexOf('Hello')];
+    expect(written).toEqual({ file: '', line: 2, use: { file: '', line: 8 } });
     // A [[name: …]] no component has is a directive of the deck's own, left to the parser.
     expect((await expandImports('[[gauge: level=1]]', { load, component })).source).toBe('[[gauge: level=1]]');
   });

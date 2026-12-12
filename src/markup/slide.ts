@@ -1907,7 +1907,9 @@ export class MarkupSlide extends Slide {
     }
     for (const step of this.animationSteps) {
       if (step.number === 0) continue;
-      ctx.source(this.locate(step.line));
+      // A step a component's use starts points at the use, not inside the component's file.
+      const at = this.locate(step.line);
+      ctx.source(at.use ?? at);
       let eventSkipped = false;
       if (step.changes.length) {
         eventSkipped = presenter.consumeSkipNext();

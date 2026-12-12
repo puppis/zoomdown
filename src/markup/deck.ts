@@ -687,9 +687,7 @@ export function markupDeck(options: MarkupDeckOptions): ResolvedDeck {
       }
       // Slides and stops remember the document (a URL under the preview server) and line they came from.
       const main = options.url !== undefined ? new URL(options.url, typeof location !== 'undefined' ? location.href : undefined).href : '';
-      const locate = (line: number): SourceLocation => {
-        const origin = expanded.origins[line - 1];
-        if (!origin) return { file: main, line };
+      const resolve = (origin: LineOrigin): SourceLocation => {
         if (!origin.file) return { file: main, line: origin.line };
         let file = origin.file;
         try {
@@ -698,6 +696,11 @@ export function markupDeck(options: MarkupDeckOptions): ResolvedDeck {
           /* no base to resolve against: keep the relative path */
         }
         return { file, line: origin.line };
+      };
+      const locate = (line: number): SourceLocation => {
+        const origin = expanded.origins[line - 1];
+        if (!origin) return { file: main, line };
+        return origin.use ? { ...resolve(origin), use: resolve(origin.use) } : resolve(origin);
       };
       return new SlideBuilder({ layout }).build(document, {
         namespace: Object.keys(namespace).length ? namespace : null, macros: options.macros, assets: options.assets, locate, background: options.background,

@@ -99,6 +99,8 @@ export type TransitionMode = 'zoom' | 'cut' | (string & {});
 export interface SourceLocation {
   file: string;
   line: number;
+  /** For what a component wrote: the line of its use in a file of the deck, where a stop points. */
+  use?: SourceLocation;
 }
 
 export const TRANSITION_MODES: readonly TransitionMode[] = ['zoom', 'cut'];
