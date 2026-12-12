@@ -2466,17 +2466,24 @@ export class ASTTransformer {
     const roles = roleStyledKeys(item);
     const rank = (key: string) => (roles.has(key) ? 10 : 0) + (key === 'at' ? 0 : key in NEIGHBORS ? 1 : 2);
     const offered = Object.keys(attrs).filter((key) => placing(key) && fromStyle(key)).sort((a, b) => rank(a) - rank(b));
+    const own = new Set(kept);
+    // below= or above= goes with baseline-aligned=, which sets the height: a style's direction
+    // centers an element whose baseline-aligned= is its own, but a direction of the element's own
+    // sets its height, and a style's baseline-aligned= gives way to it.
+    const pairs = (key: string, other: string) => ASTTransformer._baselinePair([key, other]) !== null && !(own.has(other) && other in NEIGHBORS);
     for (const key of offered) {
       // An element stands in one direction of another: a direction of its own wins over a style's,
       // whatever axis each one sets.
       const fits = !kept.includes('at') && (key !== 'at' || !kept.length)
-        && !kept.some((other) => axes(other).some((one) => axes(key).includes(one)))
+        && !kept.some((other) => axes(other).some((one) => axes(key).includes(one)) && !pairs(key, other))
         && !((key === 'x' || key === 'y') && kept.some((other) => other in NEIGHBORS))
         && !(key in NEIGHBORS && kept.some((other) => other in NEIGHBORS));
       if (fits) kept.push(key);
       else delete attrs[key];
     }
-    if (fromStyle('buff') && !kept.some((key) => key in NEIGHBORS) && !ASTTransformer._flowsDown(item)) delete attrs.buff;
+    // A style's buff gives way where it has nothing to set: no direction nor flow, or a direction
+    // whose height baseline-aligned= sets.
+    if (fromStyle('buff') && ((!kept.some((key) => key in NEIGHBORS) && !ASTTransformer._flowsDown(item)) || ASTTransformer._baselinePair(kept))) delete attrs.buff;
     for (const key of ['dx', 'dy']) if (fromStyle(key) && !kept.length) delete attrs[key];
   }
 
@@ -2793,15 +2800,22 @@ export class ASTTransformer {
         : '; an alignment (left-aligned, top-aligned, …) or a coordinate may set the other axis';
       throw new MarkupError(`${listed(directions)} cannot be combined: an element stands in one direction of another. Keep one of them${hint}`, item.line);
     }
+    // A label under (or over) a picture: below= or above= centers it there, and baseline-aligned=
+    // then sets its height, its first baseline on another text's, so that a row of labels under
+    // pictures whose bottoms differ shares one baseline.
+    const paired = ASTTransformer._baselinePair(keys);
     for (const [coordinate, constraints] of [['x', HORIZONTAL_POSITION], ['y', VERTICAL_POSITION]] as const) {
       const specified = keys.filter((key) => constraints.has(key));
-      if (specified.length > 1 || (specified.length && coordinate in attrs)) {
+      if ((specified.length > 1 && !(coordinate === 'y' && paired && specified.length === 2)) || (specified.length && coordinate in attrs)) {
         const both = [...specified, ...(coordinate in attrs ? [coordinate] : [])];
         if (both.some((key) => DIAGONALS.has(key))) {
           throw new MarkupError(`${listed(both)} cannot be combined: a diagonal direction sets both coordinates. Keep one of them; dx and dy move an element placed diagonally`, item.line);
         }
         throw new MarkupError(`${listed(both)} cannot be combined: each sets the ${coordinate === 'x' ? 'horizontal' : 'vertical'} position. Keep one of them`, item.line);
       }
+    }
+    if ('buff' in attrs && paired) {
+      throw new MarkupError(`buff= is the space that ${paired}= keeps from ${attrs[paired]}, but baseline-aligned= sets the height of this element, so buff= has nothing to set: drop it (dy= moves the element down from where baseline-aligned= puts it)`, item.line);
     }
     if ('buff' in attrs && !keys.some((key) => key in NEIGHBORS) && !ASTTransformer._flowsDown(item)) {
       const vertical = Object.keys(attrs).find((key) => key === 'y' || key === 'at' || VERTICAL_POSITION.has(key));
@@ -2879,6 +2893,12 @@ export class ASTTransformer {
       }
     };
     for (const item of slide.items) if (item instanceof GroupSpec) walk(item, Math.max(0, elementStep(item.attributes, item.line)));
+  }
+
+  /** The direction, below or above, that goes with baseline-aligned= among these placement keys, if any. */
+  private static _baselinePair(keys: readonly string[]): 'below' | 'above' | null {
+    if (!keys.includes('baseline-aligned')) return null;
+    return keys.includes('below') ? 'below' : keys.includes('above') ? 'above' : null;
   }
 
   /**

@@ -1343,7 +1343,7 @@ coordinate is the flow position, for every element.
 | `below=#id`, `above=#id`, `left-of=#id`, `right-of=#id` | put the element next to `#id` on that side, centered on it across the other axis, at distance `buff` (`layout.gap` by default); one direction at most. Between two texts, side by side they share the first baseline, and one below the other they are a line apart: the gap between their lines (font ascent and descent, not ink) is the line gap plus `buff`, so `buff` is the space beyond ordinary line spacing and `buff=0` sets the second text one line below the first. A box around one text spaces like that text, its margin added to `buff` |
 | `above-left-of=#id`, `above-right-of=#id`, `below-left-of=#id`, `below-right-of=#id` | put the element diagonally beyond that corner of `#id`, its opposite corner `buff` away from it along both axes (`above-right-of=#id buff=0` makes the two boxes touch at a corner). A diagonal sets both coordinates, so it takes no alignment nor `x`, `y`; `dx`, `dy` move it. Beside a corner of the slide it keeps `layout.margin` from both sides: `below-right-of=#TOPLEFT` |
 | `left-aligned=#id`, `right-aligned=#id`, `top-aligned=#id`, `bottom-aligned=#id` | align that edge with the edge of `#id` |
-| `baseline-aligned=#id` | align the first baselines; both elements must be text, formulas or listings |
+| `baseline-aligned=#id` | align the first baselines; both elements must be text, formulas or listings. It may join `below` or `above`, which then only centers the element under or over its picture, so labels of one row under pictures of different heights share one baseline: `[name server]{below=#dns baseline-aligned=#first}`, without `buff`, which has nothing to set there |
 | `buff` | the distance of a direction (of a diagonal, along each axis), or alone, the space after the block before of a block that flows down; negative, the element overlaps the other by that much (`above=#id buff=-0.5`). With an alignment of the other axis it stays the distance of the direction; with `at=`, a `y` or a vertical alignment and no direction it is refused, the element's height being set already: `dy` moves it |
 | `x` or `y` with a reference | overrides the axis the reference leaves centered |
 
@@ -1357,8 +1357,8 @@ its margin: `below=#panel buff=0.25` puts a text where `below=#listing` with `bu
 panel's margin would, a text beside the panel shares the listing's first baseline, and a tile
 under it is set by the listing's line box. Alignments still meet the panel's drawn edge.
 `[[include: #b below=#a]]` stacks two includes and `[caption]{#c below=#a}` puts a caption
-under one. One horizontal and one vertical constraint at most, and not together with the
-coordinate of the same axis. References may chain; a cycle is an error.
+under one. One horizontal and one vertical constraint at most (`below` or `above` with `baseline-aligned`
+counts as one), and not together with the coordinate of the same axis. References may chain; a cycle is an error.
 
 `#TOP`, `#BOTTOM`, `#LEFTMOST` and `#RIGHTMOST` name the edges of the slide, lines along the sides
 of its canvas, `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT` and `#BOTTOMRIGHT` its corners, and `#CENTER`
