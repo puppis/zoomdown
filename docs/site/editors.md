@@ -46,7 +46,8 @@ npm run setup:editors
 
 `npm run setup` does the same as one of its steps. The command finds the editors on your
 computer, sets each of them up, and says what it did. Most setups are links to the folder
-`ZoomDown`, so after `git pull` they are up to date at once. `npm run setup:editors -- --list`
+`ZoomDown`, so after `git pull` they are up to date at once; where a disk takes no links, it
+copies the folder instead, and each run replaces that copy. `npm run setup:editors -- --list`
 shows which editors it finds and which are set up, and `npm run setup:editors -- --remove` takes
 the setups out again. `--only` followed by names keeps it to some editors:
 `npm run setup:editors -- --only vscode,emacs`.

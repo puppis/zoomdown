@@ -25,3 +25,6 @@ examples/tmp/
 
 # What the Windows tests (e2e/) write.
 e2e-results/
+# The zip for the Claude and ChatGPT apps that npm run setup keeps, and the skill it was made from.
+editing/skills/zoomdown-slide-design.zip
+editing/skills/.zoomdown-slide-design.zip.fingerprint

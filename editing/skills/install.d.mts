@@ -20,7 +20,7 @@ export interface SkillResult {
   target: string;
   from?: string;
 }
-export function linkSkill(skills: string, source?: string): SkillResult;
+export function linkSkill(skills: string, source?: string, options?: { link?: (source: string, target: string, type?: string) => void }): SkillResult;
 export function unlinkSkill(skills: string, source?: string): SkillResult;
 
 export function withInstruction(text: string, instruction: string): string;
@@ -29,13 +29,17 @@ export function writeInstruction(file: string, instruction: string): 'added' | '
 export function removeInstruction(file: string): 'removed' | 'absent';
 
 export function packSkill(zipPath: string, source?: string): Promise<{ files: number; bytes: number }>;
+export const APP_ZIP: string;
+export function skillFingerprint(source?: string): string;
+export interface KeptZip { zip: string; made: boolean; changed: boolean }
+export function keepAppZip(zipPath?: string, source?: string): Promise<KeptZip>;
 
 export function programs(env?: Record<string, string | undefined>): Array<{ name: string; use: string; found: boolean; fix: string }>;
 
 export function apps(options?: { home?: string }): Array<{ name: string; installed: boolean }>;
-export interface AssistantOptions { only?: string[]; remove?: boolean; list?: boolean; instruction?: boolean; zip?: string | null }
+export interface AssistantOptions { only?: string[]; remove?: boolean; list?: boolean; instruction?: boolean; zip?: string | null; appZip?: string | null }
 export function setupAssistants(options?: AssistantOptions & { log?: (line: string) => void; color?: boolean; env?: Record<string, string | undefined>; home?: string; found?: Array<{ name: string; installed: boolean }> }): Promise<{ chosen: string[]; setUp: string[]; apps: string[] }>;
 export function joinNames(names: string[], word?: string): string;
-export function appSteps(found: Array<{ name: string }>): string[];
+export function appSteps(found: Array<{ name: string }>, kept?: KeptZip | null, home?: string): string[];
 export function parseOptions(argv: string[], home?: string): Required<AssistantOptions>;
 export const HELP: string;

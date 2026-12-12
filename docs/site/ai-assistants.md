@@ -66,7 +66,8 @@ For each of the two assistants that it finds on your computer, the command:
 
 1. links the skill's folder into the assistant's skills: `~/.claude/skills/` for Claude Code,
    `~/.agents/skills/` for Codex. Through the link, `git pull` in the folder `ZoomDown` updates
-   the skill as well;
+   the skill as well. Where a disk takes no links, the command copies the folder instead, says
+   so, and replaces that copy each time it runs;
 2. adds the standing instruction to the assistant's own instructions: `~/.claude/CLAUDE.md` for
    Claude Code, `~/.codex/AGENTS.md` for Codex. It writes the sentence between two marker lines
    and leaves the rest of the file as it is;
@@ -90,7 +91,8 @@ To use the skill in one project only, copy the folder `zoomdown-slide-design` in
 Claude on the web, on the desktop and on phones takes the skill as a zip file:
 
 1. Download [zoomdown-slide-design.zip](zoomdown-slide-design.zip). With a full copy,
-   `npm run setup:ai -- --zip` makes the same file in your Downloads folder.
+   `npm run setup` makes the same file, `editing/skills/zoomdown-slide-design.zip` in the folder
+   `ZoomDown`, when it finds the Claude or ChatGPT app, and says where it is.
 2. In Claude, choose **Plugins** in the sidebar, then **Add** and **Upload plugin**, and choose the
    zip. If your sidebar shows **Customize** instead, choose **Customize ▸ Skills**, then **+**,
    and upload the zip there. Skills need code execution: if Claude does not offer the upload,
@@ -110,9 +112,13 @@ Claude on the web, on the desktop and on phones takes the skill as a zip file:
 
 ### When the skill changes
 
-The skill changes with new versions of ZoomDown. In a full copy, `git pull` updates it, and
-there is nothing else to do. A zip uploaded to an app stays as it was: download the new zip,
-remove the skill from the app, and upload the new zip. If you use both the Claude desktop app and
+The skill changes with new versions of ZoomDown. In a full copy, `git pull` updates it for
+Claude Code and Codex, through the links; run `npm run setup` after it anyway, as
+[Update a full copy](getting-started.html#update-a-full-copy) says, since it also refreshes a copy
+made where a disk takes no links, and the zip for the apps. A zip uploaded to an app stays as it
+was. When the skill has changed since its last run, `npm run setup` says so under **To do by
+hand** and makes the zip again: remove the skill from the app, and upload the new zip. Without a
+full copy, download the new zip from this page. If you use both the Claude desktop app and
 Claude Code, Claude Code may also list the copy you uploaded to the app, next to the one it
 links: keep that copy up to date too, or remove it from the app.
 

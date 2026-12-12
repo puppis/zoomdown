@@ -143,7 +143,8 @@ npm run setup
 ```
 
 The setup installs only what changed. The command, the editor setups and the skill come from the
-folder, so they are up to date too.
+folder, so they are up to date too. If the skill changed and you uploaded it to the Claude or
+ChatGPT app, the setup says so, with the new zip to upload there.
 
 ### Build the desktop app yourself
 

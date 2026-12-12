@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { BEGIN, END, INSTRUCTION_FILE, SKILL_DIR, appSteps, assistants, joinNames, linkSkill, packSkill, removeInstruction, setupAssistants, unlinkSkill, withInstruction, withoutInstruction, writeInstruction } from '../editing/skills/install.mjs';
-import { colorEnabled, doneText, paint, todoText } from '../editing/files.mjs';
+import { BEGIN, END, INSTRUCTION_FILE, SKILL_DIR, appSteps, assistants, joinNames, keepAppZip, linkSkill, packSkill, removeInstruction, setupAssistants, skillFingerprint, unlinkSkill, withInstruction, withoutInstruction, writeInstruction } from '../editing/skills/install.mjs';
+import { COPY_MARK, colorEnabled, doneText, paint, setupCopy, todoText } from '../editing/files.mjs';
 import { readDirectory, readEntry } from '../bin/bundle.mjs';
 
 const instruction = readFileSync(INSTRUCTION_FILE, 'utf8');
@@ -104,6 +104,34 @@ describe('the skill folder', () => {
     expect(realpathSync(copy)).toBe(realpathSync(SKILL_DIR));
   });
 
+  it('where no link can be made, copies the skill, and replaces that copy on each run', () => {
+    // A skill of its own, so that the test can change it.
+    const source = join(home, 'ZoomDown', 'zoomdown-slide-design');
+    mkdirSync(join(source, 'references'), { recursive: true });
+    writeFileSync(join(source, 'SKILL.md'), '---\nname: zoomdown-slide-design\ndescription: first\n---\n');
+    writeFileSync(join(source, 'references', 'markup.md'), 'first notes');
+    const skills = join(home, '.claude', 'skills');
+    const copy = join(skills, 'zoomdown-slide-design');
+    const noLink = { link: () => { throw new Error('no links on this disk'); } };
+    expect(linkSkill(skills, source, noLink).action).toBe('copied');
+    expect(setupCopy(copy)).toBe(true);
+    expect(existsSync(join(copy, COPY_MARK))).toBe(true);
+    // The skill changes (a file changed, one gone): the next run brings the copy up to date.
+    writeFileSync(join(source, 'SKILL.md'), '---\nname: zoomdown-slide-design\ndescription: second\n---\n');
+    rmSync(join(source, 'references', 'markup.md'));
+    expect(linkSkill(skills, source, noLink).action).toBe('refreshed');
+    expect(readFileSync(join(copy, 'SKILL.md'), 'utf8')).toMatch(/description: second/);
+    expect(existsSync(join(copy, 'references', 'markup.md'))).toBe(false);
+    expect(existsSync(join(home, '.claude', 'zoomdown-slide-design.previous'))).toBe(false);
+    // Where links can be made after all, the link takes the copy's place; --remove takes a copy away.
+    expect(linkSkill(skills, source).action).toBe('linked');
+    expect(lstatSync(copy).isSymbolicLink()).toBe(true);
+    unlinkSkill(skills, source);
+    linkSkill(skills, source, noLink);
+    expect(unlinkSkill(skills, source).action).toBe('removed');
+    expect(existsSync(copy)).toBe(false);
+  });
+
   it('leaves alone a folder of the same name that is not the skill', () => {
     const skills = join(home, 'skills');
     mkdirSync(join(skills, 'zoomdown-slide-design'), { recursive: true });
@@ -125,6 +153,31 @@ describe('the skill folder', () => {
     expect(names.some((name) => /\/\./.test(name))).toBe(false);
     const skill = listing!.entries.find((entry) => entry.name === 'zoomdown-slide-design/SKILL.md')!;
     expect((await readEntry(zip, skill)).toString('utf8')).toBe(readFileSync(join(SKILL_DIR, 'SKILL.md'), 'utf8'));
+  });
+});
+
+describe('the zip kept for the apps', () => {
+  it('is made again only when the skill changed, and says so', async () => {
+    const source = join(home, 'skill');
+    mkdirSync(source);
+    writeFileSync(join(source, 'SKILL.md'), '---\nname: zoomdown-slide-design\ndescription: first\n---\n');
+    const zip = join(home, 'kept', 'zoomdown-slide-design.zip');
+    expect(await keepAppZip(zip, source)).toEqual({ zip, made: true, changed: false });
+    expect(existsSync(zip)).toBe(true);
+    expect(await keepAppZip(zip, source)).toEqual({ zip, made: false, changed: false });
+    // A hidden file, as the mark of a copy, is not part of the skill.
+    writeFileSync(join(source, '.zoomdown-copy'), 'mark');
+    expect((await keepAppZip(zip, source)).made).toBe(false);
+    const before = skillFingerprint(source);
+    writeFileSync(join(source, 'notes.md'), 'more');
+    expect(skillFingerprint(source)).not.toBe(before);
+    expect(await keepAppZip(zip, source)).toEqual({ zip, made: true, changed: true });
+    const listing = await readDirectory(zip);
+    expect(listing!.entries.map((entry) => entry.name)).toContain('zoomdown-slide-design/notes.md');
+    expect(await keepAppZip(zip, source)).toEqual({ zip, made: false, changed: false });
+    // A zip taken away is made again, with nothing to upload anew.
+    rmSync(zip);
+    expect(await keepAppZip(zip, source)).toEqual({ zip, made: true, changed: false });
   });
 });
 
@@ -166,6 +219,20 @@ describe('what the setup says', () => {
     expect(block.join('\n')).toMatch(/editing\/skills\/instruction\.md/);
     expect(block.at(-1)).toMatch(/ai-assistants\.html#set-up-the-skill$/);
     expect(appSteps([claudeApp])[1]).toMatch(/^ {2}This app keeps its skills .* cannot add the skill to it\. In the app:$/);
+    // With the zip the setup keeps: its path in the first step, or, the skill changed, the update.
+    const zip = join(home, 'ZoomDown', 'editing', 'skills', 'zoomdown-slide-design.zip');
+    expect(appSteps([claudeApp], { zip, made: true, changed: false }, home)[2]).toBe("  1. upload the skill's zip: ~/ZoomDown/editing/skills/zoomdown-slide-design.zip");
+    expect(appSteps([claudeApp, chatgptApp], { zip, made: true, changed: true }, home)).toEqual([
+      'To do by hand: the skill changed since the last setup, and the Claude app and the ChatGPT app keep the zip uploaded before',
+      '  If you added the skill to one of these apps, remove it there and upload the new zip, made now:',
+      '  ~/ZoomDown/editing/skills/zoomdown-slide-design.zip',
+      '  Steps: https://puppis.github.io/zoomdown/ai-assistants.html#when-the-skill-changes',
+    ]);
+    const kept = join(home, 'kept.zip');
+    const { lines: withZip } = await say({ found: [claudeApp], appZip: kept });
+    expect(existsSync(kept)).toBe(true);
+    expect(withZip.join('\n')).toMatch(/1\. upload the skill's zip: ~\/kept\.zip/);
+    expect((await say({ found: [claudeApp], appZip: kept, list: true })).lines.join('\n')).not.toMatch(/kept\.zip/);
     expect(appSteps([])).toEqual([]);
     expect((await say({ found: [claudeApp], remove: true })).lines.join('\n')).not.toMatch(/To do by hand/);
   });

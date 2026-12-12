@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { supported } from './check-node.mjs';
 import { colorEnabled, doneText, onPath, todoText } from '../editing/files.mjs';
 import { EDITOR_KEYS, setupEditors } from '../editing/editors.mjs';
-import { joinNames, parseOptions as parseAiOptions, setupAssistants } from '../editing/skills/install.mjs';
+import { APP_ZIP, joinNames, parseOptions as parseAiOptions, setupAssistants } from '../editing/skills/install.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = join(ROOT, 'bin', 'zoomdown.mjs');
@@ -181,7 +181,7 @@ async function main(argv) {
   }
   if (step === 'all' || step === 'ai') {
     section('AI assistants');
-    const options = step === 'ai' ? parseAiOptions(rest, homedir()) : { only: [], list, remove, instruction: true, zip: null };
+    const options = step === 'ai' ? parseAiOptions(rest, homedir()) : { only: [], list, remove, instruction: true, zip: null, appZip: APP_ZIP };
     ({ apps } = await setupAssistants({ ...options, color, log: (line) => console.log(step === 'all' ? `  ${line}` : line) }));
   }
   if (step === 'all' && !list && !remove) {

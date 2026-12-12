@@ -11,17 +11,21 @@
  *   npm run setup:ai -- --remove          undo: the links and the instruction go
  *
  * For each assistant it links the skill's folder into the assistant's skills, so that `git pull`
- * updates the skill, and adds the standing instruction of `instruction.md` to the assistant's own
+ * updates the skill (where no link can be made, it copies the folder, and replaces that copy on
+ * each run), and adds the standing instruction of `instruction.md` to the assistant's own
  * instructions (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`) between two marker lines. Then it
- * says which programs the skill's checks need are missing. Running it again changes nothing that
- * is already in place.
+ * says which programs the skill's checks need are missing. When it finds the Claude or ChatGPT
+ * app, it keeps the zip to upload there in this folder, made again when the skill changes, and
+ * says when the zip uploaded before is out of date. Running it again changes nothing that is
+ * already in place.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BundleWriter } from '../../bin/bundle.mjs';
-import { colorEnabled, doneText, hasBlock, linksTo, onPath, placeLink, removeBlock, removeLink, short, todoText, withBlock, withoutBlock, writeBlock } from '../files.mjs';
+import { colorEnabled, doneText, hasBlock, linksTo, onPath, placeLink, removeBlock, removeLink, setupCopy, short, todoText, withBlock, withoutBlock, writeBlock } from '../files.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -31,6 +35,8 @@ export const SKILL_NAME = 'zoomdown-slide-design';
 export const SKILL_DIR = join(here, SKILL_NAME);
 /** The text added to the assistants' standing instructions. */
 export const INSTRUCTION_FILE = join(here, 'instruction.md');
+/** The zip for the Claude and ChatGPT apps that the setup keeps, next to the skill (git ignores it). */
+export const APP_ZIP = join(here, `${SKILL_NAME}.zip`);
 /** Where the documentation offers the zip and explains the setup. */
 export const DOCS_PAGE = 'https://puppis.github.io/zoomdown/ai-assistants.html';
 
@@ -81,8 +87,8 @@ function holdsSkill(folder) {
  * replaced; a copy of the skill is moved next to the folder `skills` (where no assistant looks for
  * skills), as `zoomdown-slide-design.previous`; anything else stops the setup.
  */
-export function linkSkill(skills, source = SKILL_DIR) {
-  return placeLink(source, join(skills, SKILL_NAME), { ours: holdsSkill, aside: join(dirname(skills), `${SKILL_NAME}.previous`) });
+export function linkSkill(skills, source = SKILL_DIR, { link } = {}) {
+  return placeLink(source, join(skills, SKILL_NAME), { ours: holdsSkill, aside: join(dirname(skills), `${SKILL_NAME}.previous`), ...(link ? { link } : {}) });
 }
 
 /** Take away the link to `source` from the folder `skills`. Copies and other links stay. */
@@ -139,6 +145,40 @@ export async function packSkill(zipPath, source = SKILL_DIR) {
   return { files: files.length, bytes: readFileSync(zipPath).length };
 }
 
+/** A fingerprint of the skill's files, their names and contents: it changes when the skill does. */
+export function skillFingerprint(source = SKILL_DIR) {
+  const hash = createHash('sha256');
+  for (const name of skillFiles(source)) {
+    hash.update(`${name}\0`);
+    hash.update(readFileSync(join(source, ...name.split('/'))));
+    hash.update('\0');
+  }
+  return hash.digest('hex');
+}
+
+/**
+ * Keep the zip for the apps at `zipPath`, made again when the skill's files changed since it was
+ * made (or when it is missing). A hidden file beside it holds the fingerprint of the skill it was
+ * made from. Returns the zip's path, whether it was made now, and whether the skill changed since
+ * the zip before, which an app may hold.
+ */
+export async function keepAppZip(zipPath = APP_ZIP, source = SKILL_DIR) {
+  const record = join(dirname(zipPath), `.${basename(zipPath)}.fingerprint`);
+  const print = skillFingerprint(source);
+  let before = null;
+  try {
+    before = readFileSync(record, 'utf8').trim() || null;
+  } catch {
+    /* no zip made yet */
+  }
+  const made = before !== print || !existsSync(zipPath);
+  if (made) {
+    await packSkill(zipPath, source);
+    writeFileSync(record, `${print}\n`);
+  }
+  return { zip: zipPath, made, changed: before !== null && before !== print };
+}
+
 /** A Chrome, Chromium or Edge in the usual places, or null. */
 function findBrowser(env = process.env, home = homedir()) {
   if (process.platform === 'darwin') {
@@ -176,13 +216,14 @@ const SKILL_WORDS = {
   relinked: (r, h) => `linked ${short(r.target, h)} to this copy of ZoomDown (it pointed to ${short(r.from, h)})`,
   moved: (r, h) => `linked ${short(r.target, h)} to this copy of ZoomDown; the copy that was there is now ${short(r.from, h)}`,
   copied: (r, h) => `copied the skill to ${short(r.target, h)}: this system made no link, so run this again after each update of ZoomDown`,
+  refreshed: (r, h) => `replaced the copy of the skill at ${short(r.target, h)} with the skill as it is now: this system made no link, so run this again after each update of ZoomDown`,
   removed: (r, h) => `removed the link ${short(r.target, h)}`,
   absent: (r, h) => `nothing at ${short(r.target, h)}`,
   left: (r, h) => `left ${short(r.target, h)} in place: it is not a link to this copy of ZoomDown, remove it yourself if you want`,
 };
 
 /** The link steps that leave something to the user: a copy to refresh, a folder to remove by hand. */
-const LEFT_TO_USER = new Set(['copied', 'left']);
+const LEFT_TO_USER = new Set(['copied', 'refreshed', 'left']);
 
 const INSTRUCTION_WORDS = { added: 'added to', updated: 'updated in', kept: 'already in', removed: 'removed from', absent: 'not in' };
 
@@ -193,16 +234,27 @@ export function joinNames(names, word = 'and') {
 
 /**
  * The steps left to the user for the apps found (the Claude app, the ChatGPT app), which keep
- * their skills in the user's account online: this setup cannot reach them. The first line is the
- * heading; none when no app was found.
+ * their skills in the user's account online: this setup cannot reach them. `kept` is what
+ * keepAppZip returned, when the setup keeps the zip, and `home` shortens its path. The first line
+ * is the heading; none when no app was found.
  */
-export function appSteps(found) {
+export function appSteps(found, kept = null, home = homedir()) {
   if (!found.length) return [];
   const many = found.length > 1;
+  const names = joinNames(found.map((app) => app.name));
+  const zip = kept ? short(kept.zip, home) : null;
+  if (kept?.changed) {
+    return [
+      `To do by hand: the skill changed since the last setup, and ${names} ${many ? 'keep' : 'keeps'} the zip uploaded before`,
+      `  If you added the skill to ${many ? 'one of these apps' : 'this app'}, remove it there and upload the new zip, made now:`,
+      `  ${zip}`,
+      `  Steps: ${DOCS_PAGE}#when-the-skill-changes`,
+    ];
+  }
   return [
-    `To do by hand (optional): ${joinNames(found.map((app) => app.name))}`,
+    `To do by hand (optional): ${names}`,
     `  ${many ? 'These apps keep their' : 'This app keeps its'} skills in your account online, not in files on this computer, so this setup cannot add the skill to ${many ? 'them' : 'it'}. In ${many ? 'each app' : 'the app'}:`,
-    '  1. upload the skill\'s zip (npm run setup:ai -- --zip makes it);',
+    zip ? `  1. upload the skill's zip: ${zip}` : '  1. upload the skill\'s zip (npm run setup:ai -- --zip makes it);',
     '  2. paste the standing instruction (editing/skills/instruction.md) into the app\'s settings.',
     `  Steps: ${DOCS_PAGE}#set-up-the-skill`,
   ];
@@ -215,7 +267,7 @@ export function appSteps(found) {
  * terminal). Returns the keys of the assistants chosen, the names of those set up in this run,
  * and the names of the apps found, which are left to the user.
  */
-export async function setupAssistants({ only = [], remove = false, list = false, instruction = true, zip = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), found = apps({ home }) } = {}) {
+export async function setupAssistants({ only = [], remove = false, list = false, instruction = true, zip = null, appZip = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), found = apps({ home }) } = {}) {
   const known = assistants({ env, home });
   const chosen = only.length ? known.filter((a) => only.includes(a.key)) : known.filter((a) => a.installed);
   const text = readFileSync(INSTRUCTION_FILE, 'utf8');
@@ -226,7 +278,8 @@ export async function setupAssistants({ only = [], remove = false, list = false,
       continue;
     }
     if (list) {
-      const linked = linksTo(SKILL_DIR, join(assistant.skills, SKILL_NAME));
+      const target = join(assistant.skills, SKILL_NAME);
+      const linked = linksTo(SKILL_DIR, target) || setupCopy(target);
       const told = assistant.everyInstructions.some((file) => hasBlock(file, BEGIN));
       const state = linked && told ? 'set up' : linked ? 'skill linked, no standing instruction' : told ? 'standing instruction, no skill linked' : 'found, not set up';
       log(`${assistant.name}: ${linked && told ? doneText(state, color) : state}`);
@@ -256,13 +309,15 @@ export async function setupAssistants({ only = [], remove = false, list = false,
     for (const program of programs(env)) log(`  ${program.found ? `${doneText('found', color)}   ${program.name}, ${program.use}` : todoText(`missing ${program.name}, ${program.use}: ${program.fix}`, color)}`);
     log(`${doneText(`${joinNames(setUp)} now ${setUp.length > 1 ? 'have' : 'has'} the skill.`, color)} Start a new ${joinNames(setUp, 'or')} session to use it: sessions already open don't see it.`);
   }
-  if (!remove) appSteps(found).forEach((line, index) => log(index === 0 ? todoText(line, color) : line));
+  // The zip for the apps found, kept up to date with the skill (a request of --zip aside).
+  const kept = !remove && !list && found.length && appZip ? await keepAppZip(appZip) : null;
+  if (!remove) appSteps(found, kept, home).forEach((line, index) => log(index === 0 ? todoText(line, color) : line));
   return { chosen: chosen.map((a) => a.key), setUp, apps: remove ? [] : found.map((app) => app.name) };
 }
 
 /** The options of `npm run setup:ai`, from the command line. */
 export function parseOptions(argv, home = homedir()) {
-  const options = { only: [], remove: false, list: false, instruction: true, zip: null };
+  const options = { only: [], remove: false, list: false, instruction: true, zip: null, appZip: APP_ZIP };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--only') options.only.push(...(argv[++i] ?? '').split(',').filter(Boolean));

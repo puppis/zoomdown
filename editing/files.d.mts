@@ -1,5 +1,7 @@
 export function freeName(path: string): string;
-export function placeLink(source: string, target: string, options?: { ours?: (folder: string) => boolean; aside?: string }): { action: string; target: string; from?: string };
+export const COPY_MARK: string;
+export function setupCopy(folder: string): boolean;
+export function placeLink(source: string, target: string, options?: { ours?: (folder: string) => boolean; aside?: string; link?: (source: string, target: string, type?: string) => void }): { action: string; target: string; from?: string };
 export function removeLink(source: string, target: string): { action: string; target: string };
 export function linksTo(source: string, target: string): boolean;
 export function withBlock(text: string, body: string, begin: string, end: string): string;

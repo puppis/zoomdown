@@ -3,7 +3,7 @@
  * of text between two marker lines in a configuration file. Each step can run again without
  * changing what is already in place, and each one can be undone.
  */
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 
 /** A free name for `path`: itself, or with -2, -3… after it. */
@@ -21,50 +21,76 @@ function same(a, b) {
   }
 }
 
-/** Link `source` at `target`; where links cannot be made, copy it instead. */
-function makeLink(source, target) {
+/**
+ * The file that marks a copy the setup made where it could make no link: the setup replaces such a
+ * copy on each run, so that it follows the files of ZoomDown, and takes it away on --remove.
+ */
+export const COPY_MARK = '.zoomdown-copy';
+
+/** Whether `folder` is a copy the setup made (not a link, not a folder of the user's). */
+export function setupCopy(folder) {
+  try {
+    return !lstatSync(folder).isSymbolicLink() && existsSync(join(folder, COPY_MARK));
+  } catch {
+    return false;
+  }
+}
+
+/** Link `source` at `target`; where links cannot be made, copy it instead, marked as the setup's. */
+function makeLink(source, target, { link = symlinkSync } = {}) {
   mkdirSync(dirname(target), { recursive: true });
   try {
-    symlinkSync(source, target, process.platform === 'win32' ? 'junction' : 'dir');
+    link(source, target, process.platform === 'win32' ? 'junction' : 'dir');
     return 'linked';
   } catch {
     cpSync(source, target, { recursive: true });
+    writeFileSync(join(target, COPY_MARK), 'A copy made by the ZoomDown setup, which could make no link here. The setup replaces it on\neach run: change the files in ZoomDown, then run the setup again.\n');
     return 'copied';
   }
 }
 
 /**
- * Put at `target` a link to the folder `source`. A link to another place is replaced. A folder
- * for which `ours(folder)` holds, an older copy, is moved to `aside` (or the next free name after
- * it); any other folder stops the setup with an error.
- * Returns what happened: `kept`, `linked`, `copied`, or `relinked` / `moved` with `from`.
+ * Put at `target` a link to the folder `source`. A link to another place is replaced. A copy the
+ * setup made is replaced too: by a link if one can be made now, else by a fresh copy. A folder for
+ * which `ours(folder)` holds, an older copy made by hand, is moved to `aside` (or the next free name
+ * after it); any other folder stops the setup with an error. `link` makes the link (for the tests).
+ * Returns what happened: `kept`, `linked`, `copied`, `refreshed` (a fresh copy over the setup's
+ * own), or `relinked` / `moved` with `from`.
  */
-export function placeLink(source, target, { ours = () => false, aside = `${target}.previous` } = {}) {
+export function placeLink(source, target, { ours = () => false, aside = `${target}.previous`, link = symlinkSync } = {}) {
   let stat = null;
   try {
     stat = lstatSync(target);
   } catch {
     /* nothing there yet */
   }
-  if (!stat) return { action: makeLink(source, target), target };
+  if (!stat) return { action: makeLink(source, target, { link }), target };
+  if (setupCopy(target)) {
+    rmSync(target, { recursive: true, force: true });
+    const action = makeLink(source, target, { link });
+    return { action: action === 'linked' ? 'linked' : 'refreshed', target };
+  }
   if (stat.isSymbolicLink()) {
     if (same(target, source)) return { action: 'kept', target };
     const from = resolve(dirname(target), readlinkSync(target));
     unlinkSync(target);
-    const action = makeLink(source, target);
+    const action = makeLink(source, target, { link });
     return { action: action === 'linked' ? 'relinked' : action, target, from };
   }
   if (stat.isDirectory() && ours(target)) {
     const from = freeName(aside);
     mkdirSync(dirname(from), { recursive: true });
     renameSync(target, from);
-    const action = makeLink(source, target);
+    const action = makeLink(source, target, { link });
     return { action: action === 'linked' ? 'moved' : action, target, from };
   }
   throw new Error(`${target} exists and is not ZoomDown's: move it away, then run this again.`);
 }
 
-/** Take away the link at `target` when it leads to `source` (or nowhere). Copies and other links stay. */
+/**
+ * Take away the link at `target` when it leads to `source` (or nowhere), or the copy the setup made
+ * there. Copies made by hand and other links stay.
+ */
 export function removeLink(source, target) {
   let stat = null;
   try {
@@ -74,6 +100,10 @@ export function removeLink(source, target) {
   }
   if (stat.isSymbolicLink() && (same(target, source) || !existsSync(target))) {
     unlinkSync(target);
+    return { action: 'removed', target };
+  }
+  if (setupCopy(target)) {
+    rmSync(target, { recursive: true, force: true });
     return { action: 'removed', target };
   }
   return { action: 'left', target };

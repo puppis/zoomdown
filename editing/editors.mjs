@@ -292,11 +292,12 @@ function linkWords(result, home, what) {
     relinked: `linked ${what}: ${at} (it pointed to ${short(result.from ?? '', home)})`,
     moved: `linked ${what}: ${at}; the copy that was there is now ${short(result.from ?? '', home)}`,
     copied: `copied ${what} to ${at}: this system made no link, so run this again after each update of ZoomDown`,
+    refreshed: `replaced the copy of ${what} at ${at} with ${what} as it is now: this system made no link, so run this again after each update of ZoomDown`,
     removed: `removed the link ${at}`,
     absent: `nothing at ${at}`,
     left: `left ${at} in place: it is not a link to this copy of ZoomDown`,
   }[result.action];
-  return result.action === 'copied' || result.action === 'left' ? todo(words) : result.action === 'absent' ? plain(words) : words;
+  return result.action === 'copied' || result.action === 'refreshed' || result.action === 'left' ? todo(words) : result.action === 'absent' ? plain(words) : words;
 }
 
 /**
