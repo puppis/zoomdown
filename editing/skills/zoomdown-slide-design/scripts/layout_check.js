@@ -67,6 +67,7 @@
     const arranged = new Set();
     // What a box surrounds: the box stands for it.
     const framed = new Set();
+    const boxTargets = new Map();
     const seen = new Set();
     const mark = (container, top, depth = 0) => {
       if (depth > 20) return;
@@ -83,7 +84,11 @@
       if (typeof item.id === 'string' && DRAWINGS.has(item.kind)) mark(item, item.id);
       if (ARRANGING.has(item.kind)) for (const member of item.members ?? []) if (typeof member?.id === 'string') arranged.add(member.id);
       if (item.align && typeof item.id === 'string') arranged.add(item.id);
-      if (item.kind === 'box') for (const target of String(item.attributes?.target ?? '').split(/\s+/)) if (target) framed.add(target.replace(/\.text$/, ''));
+      if (item.kind === 'box') {
+        const targets = String(item.attributes?.target ?? '').split(/\s+/).filter(Boolean).map((target) => target.replace(/\.text$/, ''));
+        boxTargets.set(item.id, targets);
+        for (const target of targets) framed.add(target);
+      }
       for (const key of ['items', 'members', 'children', 'elements', 'lines', 'columns', 'rows']) {
         const v = item[key];
         if (Array.isArray(v)) v.forEach(visit);
@@ -97,7 +102,7 @@
       for (let k = 0; k < 20 && inside.has(outer); k++) outer = inside.get(outer);
       inside.set(id, outer);
     }
-    return { info, inside, arranged, framed };
+    return { info, inside, arranged, framed, boxTargets };
   };
   // Blocks lined up by their left edges; frames and pictures lined up by their tops; texts by
   // their baselines; what a text must not touch.
@@ -322,7 +327,7 @@
     }
     // The warnings on alignment and spacing.
     {
-      const { info, inside, arranged, framed } = describe(s.spec);
+      const { info, inside, arranged, framed, boxTargets } = describe(s.spec);
       const ever = everShown(s, items.map((it) => it.id));
       const shownTogether = (a, b) => a.kind === 'tile' || b.kind === 'tile' || snaps.some((m) => (m.get(a.id) ?? true) && (m.get(b.id) ?? true));
       // What a click moves, turns or turns into another stands where the page shows it now, not
@@ -334,7 +339,24 @@
         if (ch.to) moving.add(ch.to);
       }
       const loose = items.filter((it) => (it.kind === 'tile' || (ever.get(it.id) ?? true)) && !inside.has(it.id) && !moving.has(it.id));
-      const margin = Number(s.renderer?.layout?.margin ?? 0.5);
+      // The slide's margin: the layout's, or the slide's own when it declares one (flow-left, a
+      // margin rather than the start of a page continued across) or keeps one on both sides of all
+      // its content (a wide map with a wider margin).
+      const titleSpec = (s.spec.items ?? []).find((item) => item && item.level >= 1 && typeof item.id === 'string' && s.elements.has(item.id) && !inside.has(item.id));
+      const title = titleSpec && items.find((it) => it.id === titleSpec.id);
+      let margin = Number(s.renderer?.layout?.margin ?? 0.5);
+      const declared = s.spec.attributes?.flow_left !== undefined ? Number(s.flowLeft ?? s.spec.attributes.flow_left) : NaN;
+      if (declared > 0 && declared <= w / 8) margin = declared;
+      else {
+        // A sheet or a frame around the whole slide is not its content.
+        const whole = (it) => it.b.x0 < margin && it.b.y0 < margin && it.b.x1 > w - margin && it.b.y1 > h - margin;
+        const content = loose.filter((it) => BLOCKS.has(it.kind) && it !== title && !whole(it));
+        if (content.length) {
+          const left = Math.min(...content.map((it) => it.b.x0));
+          const right = Math.max(...content.map((it) => it.b.x1));
+          if (left > 0 && left <= w / 8 && Math.abs(w - right - left) <= MATCH) margin = left;
+        }
+      }
       const hOverlap = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
       const vOverlap = (a, b) => Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
       const apart = (a, b) => a.x1 <= b.x0 + TOL || b.x1 <= a.x0 + TOL;
@@ -342,8 +364,6 @@
       // MARGIN, the title: its offset from the top-left corner is the layout margin. A title off it is
       // reported here once, and left out of EDGE.
       let offTitle = null;
-      const titleSpec = (s.spec.items ?? []).find((item) => item && item.level >= 1 && typeof item.id === 'string' && s.elements.has(item.id) && !inside.has(item.id));
-      const title = titleSpec && items.find((it) => it.id === titleSpec.id);
       if (title && title.b.y0 < 2.5) {
         const dx = title.b.x0 - margin, dy = title.b.y0 - margin;
         if ((Math.abs(dx) > MATCH && Math.abs(dx) <= 0.5) || (Math.abs(dy) > MATCH && Math.abs(dy) <= 0.5)) {
@@ -355,7 +375,10 @@
       // EDGE: left edges near but not matching, unless the two are centered on one axis or share
       // their right edge (a block centered or right-aligned on purpose).
       // What a panel surrounds is indented by its margin: the panel's edge stands for it.
-      const blocks = loose.filter((it) => BLOCKS.has(it.kind) && !framed.has(it.id) && it !== offTitle);
+      // A box counts when it frames text (a panel, a framed listing, a statement); one around a
+      // drawing is a highlight, drawn wherever the drawing is.
+      const framesText = (it) => (boxTargets.get(it.id) ?? []).every((target) => TEXTUAL.has(info.get(target)?.kind));
+      const blocks = loose.filter((it) => BLOCKS.has(it.kind) && !framed.has(it.id) && it !== offTitle && (it.kind !== 'box' || framesText(it)));
       const edgePairs = [];
       for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) {
         const a = blocks[i].b, b = blocks[j].b;

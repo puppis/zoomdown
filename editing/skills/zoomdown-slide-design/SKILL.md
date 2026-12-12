@@ -169,7 +169,9 @@ the layout check reports them; get them right while writing:
   against the frame (`below=#frame left-aligned=#frame .medskip`); `references/markup.md`, Relative
   placement, gives the spacing.
 - **Rows**: in a row of demos or of labeled pictures, each column keeps one left edge and each
-  row's labels share a baseline: `baseline-aligned=` the first label of the row. Blocks lined up
+  row's labels share a baseline: `baseline-aligned=` the first label of the row. A label under a
+  picture takes both, `below=#picture baseline-aligned=#first` (no `buff`): centered under its
+  picture, on the row's baseline, whatever the heights of the pictures and the letters. Blocks lined up
   across two columns are written after the `::::`, against blocks of either column.
 - **Maps**: a single row of tiles stands centered on the room under the lead line (by its center
   at a point, `at=center:(8,y)`), not right under it with the bottom half empty; a shorter second
