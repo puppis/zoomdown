@@ -662,7 +662,10 @@ export class MarkupParser {
     const items: SlideItem[] = [];
     let last: SlideItem | undefined;
     for (const [number, piece] of MarkupParser._alignPieces(lines).entries()) {
-      const made = this._body(piece.lines, line + 1 + piece.start, `${prefix}align-${line}-${number + 1}.`, null, scope);
+      // A row whose first cell is empty starts with its `&&`, often indented under the cells of the
+      // row before: text of the row, not an indented listing.
+      const rowLines = piece.lines.map((text) => (/^\s+&&/.test(text) ? text.trimStart() : text));
+      const made = this._body(rowLines, line + 1 + piece.start, `${prefix}align-${line}-${number + 1}.`, null, scope);
       // Rows with no blank line between them follow one another as lines.
       const first = made[0];
       if (number > 0 && last instanceof ElementSpec && last.kind === 'text' && first instanceof ElementSpec && first.kind === 'text') {
@@ -2680,9 +2683,14 @@ export class ASTTransformer {
       else if (!/^\d+$/.test(attrs.columns) || Number(attrs.columns) < 1) throw new MarkupError('columns of a ::: multicol is a whole number, at least 1', line);
       delete plain.columns;
     }
+    // align=baseline lines up the first baselines of a row: the rows of a grid, or of a stack going across.
+    const across = item.kind === 'grid' || item.kind === 'columns' || (item.kind === 'stack' && ['right', 'left'].includes(attrs.direction ?? 'down'));
+    if (attrs.align === 'baseline' && !across) {
+      throw new MarkupError(`align=baseline lines up the cells of a row on their first baselines: for a ::: grid, a ::: columns or a ::: stack going right or left, not a ::: ${item.kind}${item.kind === 'stack' ? ' going down' : ''}`, line);
+    }
     const choices: Record<string, string[]> = {
       direction: ['down', 'right', 'up', 'left'],
-      align: ['start', 'center', 'end'],
+      align: across ? ['start', 'center', 'end', 'baseline'] : ['start', 'center', 'end'],
       justify: ['start', 'center', 'end'],
     };
     for (const [key, values] of Object.entries(choices)) {

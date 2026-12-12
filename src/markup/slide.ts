@@ -18,14 +18,14 @@ import { DelayedAnimation, TRANSFORM_COPIES, type CameraState, type SlideContext
 import { markEarly, setSourceRank } from '../display';
 import { BRIDGE_PATHS, findBridges, withBridges, type BridgePath } from '../bridges';
 import {
-  ALIGNMENTS, ATTACHMENTS, CONNECTIONS, EFFECT_NAMES, ENTER_STYLES, EXIT_STYLES, NEIGHBORS, POSITION_REFERENCES, TEXT_LIKE, VERTICAL_POSITION, textReference, type Attributes,
+  ALIGNMENTS, ATTACHMENTS, CONNECTIONS, EFFECT_NAMES, ENTER_STYLES, EXIT_STYLES, HORIZONTAL_POSITION, NEIGHBORS, POSITION_REFERENCES, TEXT_LIKE, VERTICAL_POSITION, textReference, type Attributes,
   ActionSpec, ALIGN_BLOCK, type AlignSpec, AnimationStep, ElementSpec, placedChildren, EventSpec, GroupSpec, CodeSlideSpec, INCLUDE_ROW, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
   SkipNextSpec, SlideItem, SlideSpec, StepChange, SLIDE_EDGES, attachmentTargets, childKey, connectionEnd, numberValue, parseAt, parseColor, parseTremble, positionTargets,
   elementStep, roleStyledKeys, trackList, trackSize, trackWidths, type TrackSize,
   stepValue, holdsFrame,
 } from './ast';
 import { LatexError, type MacroDefinition } from './latex';
-import { StyledLine, textLines, type SharedColumns, type TextLines } from './text';
+import { StyledLine, markLines, textLines, type SharedColumns, type TextLines } from './text';
 import { ASTTransformer } from './parser';
 import {
   LOCAL_FRAME, LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, canvasAxis, centeredAnchor, elementAnchor, looseOutlines, onCanvas, placeRelative, referenced, slideFrame, turnElement, unionRect, type Frame, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges, frameEdges, isEdge, scaleAbout,
@@ -77,11 +77,17 @@ const LEFT_ANCHORS = new Set(['left', 'top-left', 'bottom-left', 'left-baseline'
 
 /** Whether an element is placed by an anchor of its own off its left side, named by anchor= or at=: it stands aside. */
 function placedAside(item: ElementSpec | IncludeSpec | CodeSlideSpec): boolean {
+  // A relation that sets its right edge: left of something, its right edges aligned, or past a
+  // left corner (`left-of=#RIGHTMOST`, a block against the right margin).
+  if (RIGHT_END_RELATIONS.some((key) => key in item.attributes)) return true;
   const at = 'at' in item.attributes ? parseAt(item.attributes.at, item.line) : null;
   // Without an anchor of its own an element stands by its top-left corner, a left one.
   const named = at?.anchor ?? item.attributes.anchor;
   return named !== undefined && named !== null && !LEFT_ANCHORS.has(named);
 }
+
+/** The relations that place an element by its right end. */
+const RIGHT_END_RELATIONS = ['left-of', 'right-aligned', 'above-left-of', 'below-left-of'];
 
 /** The options that set an element's horizontal position (a direction sets both), and its vertical one. */
 /** A block written as such (not a caption of the parent's view, nor made by a tile or a drawing), which may head a column. */
@@ -142,6 +148,11 @@ function layoutBox(left: number, top: number, width: number, height: number): Mo
 function laidOut(item: SlideItem): item is ElementSpec | IncludeSpec | CodeSlideSpec {
   if (item instanceof IncludeSpec || item instanceof CodeSlideSpec) return true;
   return item instanceof ElementSpec && item.verdictOf === null && !CONNECTIONS.has(item.kind) && !ATTACHMENTS.has(item.kind);
+}
+
+/** Whether a made element draws nothing at all, an empty group, which has no place to stand. */
+function drawsNothing(obj: Mobject): boolean {
+  return obj instanceof Group && obj.isEmpty();
 }
 
 async function located<T>(line: number, build: () => Promise<T>): Promise<T> {
@@ -714,6 +725,9 @@ export class MarkupSlide extends Slide {
         outward = item instanceof GroupSpec ? outwardReferences(item) : null;
         if (outward && !outward.size) outward = null;
         obj = item instanceof GroupSpec ? (outward ? new Group() : await this._buildGroup(item, scope.width, viewportOf)) : await located(item.line, () => this.renderer.make(item, wrap, { ...columns, frame }));
+        if (!(item instanceof GroupSpec) && drawsNothing(obj)) {
+          throw new MarkupError(item.kind === 'code' ? 'This listing has no lines: write one, or leave the listing out' : 'This element draws nothing: give it some text, or &nbsp; for a blank line', item.line);
+        }
         if (list?.marker) textColumns[list.depth] = (obj as ListItemMobject).markupTextColumn ?? layout.listIndent;
         this._register(item, obj, scope.local);
         elements.set(item.id, item);
@@ -769,6 +783,12 @@ export class MarkupSlide extends Slide {
     const inside = new Map<string, FlowNode>();
     const collect = (members: SlideItem[], holder: FlowNode): void => {
       for (const member of members) {
+        // The tile of an include, or of a child written in code, by the name a reference gives it.
+        const tile = member instanceof IncludeSpec ? member.target : member instanceof CodeSlideSpec ? member.tileName : null;
+        if (tile !== null) {
+          if (!named.has(tile) && !inside.has(tile)) inside.set(tile, holder);
+          continue;
+        }
         if (!(member instanceof ElementSpec)) continue;
         if (!named.has(member.id)) inside.set(member.id, holder);
         if (member instanceof GroupSpec) collect(member.items, holder);
@@ -900,6 +920,43 @@ export class MarkupSlide extends Slide {
       SOURCE_OBJECTS.set(holder, this.locate(item.line));
       if (item.attributes.href) LINKED_OBJECTS.set(holder, item.attributes.href);
     };
+    // An align block placed against something (`above-right-of=#BOTTOMLEFT`) gives its position to
+    // its first row, under which the others flow; rows written apart (list items, rows with steps)
+    // are several elements, so once the last is placed the block is placed again as a whole, its
+    // first row's relations measured on all of its rows, as they are on a block of one element.
+    const blockRows = new Map<AlignSpec, FlowNode[]>();
+    for (const node of nodes) {
+      const block = node.item instanceof ElementSpec && node.item.kind === 'text' ? ALIGN_BLOCK.get(node.item) : undefined;
+      if (block) blockRows.set(block, [...(blockRows.get(block) ?? []), node]);
+    }
+    const placesBlock = (attrs: Attributes) => 'at' in attrs || Object.keys(attrs).some((key) => POSITION_REFERENCES.has(key));
+    const placeAlignBlock = (item: ElementSpec) => {
+      const block = ALIGN_BLOCK.get(item);
+      const rows = block ? blockRows.get(block) : undefined;
+      if (!rows || rows.length < 2 || rows[rows.length - 1].item !== item) return;
+      const [first, ...rest] = rows;
+      if (!placesBlock(first.item.attributes) || rest.some((row) => row.explicit || !row.flowY)) return;
+      const objects = rows.map((row) => row.obj);
+      const union = unionRect(objects);
+      const proxy = new Rectangle({ width: union.width, height: union.height });
+      proxy.moveTo([union.x, union.y, 0]);
+      const [top, bottom] = [textLines(first.obj), textLines(rows[rows.length - 1].obj)];
+      if (top && bottom) {
+        markLines(proxy, { first: top.first, last: bottom.last, ascent: top.ascent, descent: bottom.descent, interline: top.interline });
+        (proxy as Mobject & { markupBaselineFraction?: number }).markupBaselineFraction = (top.first - union.y) / union.height;
+      }
+      placeRelative(first.item, proxy, reach, layout.gap, layout.textAnchor, layout.margin, frame);
+      offset(first.item, proxy);
+      // Only the axes its relations set: the other keeps where the flow and the first row put it.
+      const attrs = first.item.attributes;
+      const keys = Object.keys(attrs);
+      // Above or below centers it across, unless an x says where; beside, likewise down.
+      const across = 'at' in attrs || keys.some((key) => HORIZONTAL_POSITION.has(key)) || (('above' in attrs || 'below' in attrs) && !('x' in attrs));
+      const down = 'at' in attrs || keys.some((key) => VERTICAL_POSITION.has(key)) || (('left-of' in attrs || 'right-of' in attrs) && !('y' in attrs));
+      const [x, y] = proxy.getCenter();
+      const delta: [number, number, number] = [across ? x - union.x : 0, down ? y - union.y : 0, 0];
+      if (delta[0] || delta[1]) for (const row of objects) row.shift(delta);
+    };
     // Each element is placed once what it is placed from is: the elements it references and the one
     // it flows after, in the order of the source otherwise.
     while (placed.size < nodes.length) {
@@ -988,6 +1045,7 @@ export class MarkupSlide extends Slide {
       }
       if (!node.outward) placeRelative(item, obj, reach, layout.gap, layout.textAnchor, layout.margin, frame);
       if (!node.outward) offset(item, obj);
+      if (item instanceof ElementSpec) placeAlignBlock(item);
       const following = followers.get(obj);
       if (following) {
         const now = obj.getCenter();
@@ -1203,6 +1261,21 @@ export class MarkupSlide extends Slide {
     // Where a cell's content starts horizontally (its origin, or its box when aligned otherwise), and vertically.
     const along = (cell: Cell, extent: number, how: string | undefined, start: number, size: number) =>
       how === 'center' ? start + (extent - size) / 2 : how === 'end' ? start + extent - size : null;
+    // With align=baseline the cells of a row stand on the first baseline of the first text each
+    // holds, how far below its top that is; a cell without text keeps its top at the row's.
+    const baselineDepth = (cell: Cell): number | null => {
+      for (const obj of cell.objects) {
+        const lines = textLines(obj);
+        if (lines) return cell.top - lines.first;
+      }
+      return null;
+    };
+    const rowBaseline = (cells: Cell[]) => Math.max(0, ...cells.map((cell) => baselineDepth(cell) ?? 0));
+    // How far down a cell of a row aligned on its baseline stands, and so how tall it makes the row.
+    const sink = (cell: Cell, depth: number) => {
+      const own = baselineDepth(cell);
+      return own === null ? 0 : depth - own;
+    };
     if (holdsFrame(spec)) return this._frame(spec, scope, viewport);
     if (spec.kind === 'grid') {
       const columnWidth = numberValue(attrs, 'column_width', line, null);
@@ -1238,13 +1311,17 @@ export class MarkupSlide extends Slide {
         built.set(index, await this._cell(slot.items, slot.span, spanned(slot), scope.local, viewport, fit));
       }
       const rows = slots.length ? Math.max(...slots.map((slot) => slot.row)) + 1 : 0;
-      const heights = Array.from({ length: rows }, (_, r) => Math.max(0, ...slots.flatMap((slot, index) => (slot.row === r ? [(built.get(index) as Cell).height] : []))));
+      const baseline = attrs.align === 'baseline';
+      const cellsOf = (r: number) => slots.flatMap((slot, index) => (slot.row === r ? [built.get(index) as Cell] : []));
+      const depths = Array.from({ length: rows }, (_, r) => (baseline ? rowBaseline(cellsOf(r)) : 0));
+      const heights = Array.from({ length: rows }, (_, r) => Math.max(0, ...cellsOf(r).map((cell) => cell.height + (baseline ? sink(cell, depths[r]) : 0))));
       const tops = heights.map((_, r) => -(heights.slice(0, r).reduce((sum, h) => sum + h, 0) + rowGap * r));
       for (const [index, slot] of slots.entries()) {
         const cell = built.get(index) as Cell;
         const x = along(cell, spanned(slot), attrs.justify, lefts[slot.column], cell.width);
-        const y = along(cell, heights[slot.row], attrs.align, 0, cell.height);
-        place(cell, x === null ? lefts[slot.column] : x - cell.left, y === null ? tops[slot.row] : tops[slot.row] - y - cell.top);
+        const y = baseline ? null : along(cell, heights[slot.row], attrs.align, 0, cell.height);
+        const top = baseline ? tops[slot.row] - sink(cell, depths[slot.row]) - cell.top : y === null ? tops[slot.row] : tops[slot.row] - y - cell.top;
+        place(cell, x === null ? lefts[slot.column] : x - cell.left, top);
       }
       const total = widths.reduce((sum, w) => sum + w, 0) + columnGap * Math.max(0, count - 1);
       const tall = heights.reduce((sum, h) => sum + h, 0) + rowGap * Math.max(0, rows - 1);
@@ -1296,11 +1373,13 @@ export class MarkupSlide extends Slide {
       let widest = 0;
       for (const [index, row] of lines.entries()) {
         if (index > 0) top -= gap;
-        const tall = Math.max(0, ...row.map((cell) => cell.height));
+        const baseline = attrs.align === 'baseline';
+        const depth = baseline ? rowBaseline(row) : 0;
+        const tall = Math.max(0, ...row.map((cell) => cell.height + (baseline ? sink(cell, depth) : 0)));
         let cursor = 0;
         for (const [k, cell] of row.entries()) {
           if (k > 0) cursor += before(cell);
-          const y = along(cell, tall, attrs.align, 0, cell.height);
+          const y = baseline ? sink(cell, depth) : along(cell, tall, attrs.align, 0, cell.height);
           place(cell, cursor - cell.left, y === null ? top - cell.top : top - y - cell.top);
           cursor += cell.width;
         }
@@ -1322,12 +1401,14 @@ export class MarkupSlide extends Slide {
       for (const [index, column] of columns.entries()) {
         if (!built.has(index)) built.set(index, await this._cell(content(column), 1, widths[index], scope.local, viewport, false, frames(column)));
       }
-      const tall = Math.max(0, ...[...built.values()].map((cell) => cell.height - cell.top));
+      const baseline = attrs.align === 'baseline';
+      const depth = baseline ? rowBaseline([...built.values()]) : 0;
+      const tall = Math.max(0, ...[...built.values()].map((cell) => cell.height - cell.top + (baseline ? sink(cell, depth) : 0)));
       let left = 0;
       for (const [index, column] of columns.entries()) {
         const cell = built.get(index) as Cell;
         const height = cell.height - cell.top;
-        const y = along(cell, tall, attrs.align, 0, height);
+        const y = baseline ? sink(cell, depth) : along(cell, tall, attrs.align, 0, height);
         place(cell, left, y === null ? 0 : -y);
         // A column stands for its part of the container: references reach it.
         const box = layoutBox(left, y === null ? 0 : -y, widths[index], height);

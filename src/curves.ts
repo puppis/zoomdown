@@ -87,10 +87,52 @@ export function enginePoints(cubics: readonly Cubic[]): number[][] {
   return points;
 }
 
+/** How far a curve's handles may stand outside the box of the curve itself, in units. */
+const HANDLE_SLACK = 0.002;
+
+/** The box of a curve itself: its ends and the points where it turns back across or down. */
+export function cubicBox(c: Cubic): { minX: number; maxX: number; minY: number; maxY: number } {
+  const box = { minX: Math.min(c[0][0], c[3][0]), maxX: Math.max(c[0][0], c[3][0]), minY: Math.min(c[0][1], c[3][1]), maxY: Math.max(c[0][1], c[3][1]) };
+  for (const axis of [0, 1] as const) {
+    // The derivative over 3: a t² + b t + k.
+    const [p0, p1, p2, p3] = c.map((p) => p[axis]);
+    const a = -p0 + 3 * p1 - 3 * p2 + p3;
+    const b = 2 * (p0 - 2 * p1 + p2);
+    const k = p1 - p0;
+    const roots: number[] = [];
+    if (Math.abs(a) < 1e-12) {
+      if (Math.abs(b) > 1e-12) roots.push(-k / b);
+    } else {
+      const disc = b * b - 4 * a * k;
+      if (disc >= 0) roots.push((-b + Math.sqrt(disc)) / (2 * a), (-b - Math.sqrt(disc)) / (2 * a));
+    }
+    for (const t of roots) {
+      if (!(t > 0 && t < 1)) continue;
+      const v = cubicPoint(c, t)[axis];
+      if (axis === 0) [box.minX, box.maxX] = [Math.min(box.minX, v), Math.max(box.maxX, v)];
+      else [box.minY, box.maxY] = [Math.min(box.minY, v), Math.max(box.maxY, v)];
+    }
+  }
+  return box;
+}
+
+/**
+ * A curve cut in halves until its handles stand within the box of the curve itself: the engine
+ * measures a shape's center by its points, handles included, and its size by what it draws, so a
+ * loop's far handles would put the edges of the shape, and of a group holding it, off what is drawn.
+ */
+export function snugCubics(c: Cubic, depth = 0): Cubic[] {
+  const box = cubicBox(c);
+  const outside = [c[1], c[2]].some((p) => p[0] < box.minX - HANDLE_SLACK || p[0] > box.maxX + HANDLE_SLACK || p[1] < box.minY - HANDLE_SLACK || p[1] > box.maxY + HANDLE_SLACK);
+  if (!outside || depth >= 8) return [c];
+  const [head, tail] = splitCubic(c, 0.5);
+  return [...snugCubics(head, depth + 1), ...snugCubics(tail, depth + 1)];
+}
+
 /** One vector shape drawing chains of curves, each a subpath of its own. */
 export function curveMobject(pieces: readonly (readonly Cubic[])[]): VMobject {
   const vmob = new VMobject();
-  const chains = pieces.filter((piece) => piece.length);
+  const chains = pieces.filter((piece) => piece.length).map((piece) => piece.flatMap((c) => snugCubics(c)));
   vmob.setPoints(chains.flatMap(enginePoints));
   if (chains.length > 1) vmob.setBaseSubpathLengths(chains.map((piece) => 3 * piece.length + 1));
   return vmob;

@@ -615,6 +615,8 @@ export interface SharedColumns {
   left: number;
   /** How much the rows shrink, all alike, so that the widest fits. */
   scale: number;
+  /** This row has a width of its own: its last column wraps within it rather than the rows shrinking. */
+  wrapLast?: boolean;
 }
 
 /** What a row of a `::: align` block asks of the columns: their widths, its em, where its ink starts, and the widths of its lines' cells. */
@@ -625,8 +627,12 @@ export interface ColumnMeasure {
   lines: number[][];
 }
 
-/** The columns that rows with these measures share, `gap` apart, each row within its width (`room`). */
-export function shareColumns(rows: ReadonlyArray<{ measure: ColumnMeasure; room: number }>, gap: number | null): SharedColumns {
+/**
+ * The columns that rows with these measures share, `gap` apart, each row within its width (`room`).
+ * A row that `wraps` (it has a width of its own) shrinks none: its last column wraps within the room
+ * the columns before it leave.
+ */
+export function shareColumns(rows: ReadonlyArray<{ measure: ColumnMeasure; room: number; wraps?: boolean }>, gap: number | null): SharedColumns {
   const space = gap ?? Math.max(0, ...rows.map(({ measure }) => measure.em));
   const widths: number[] = [];
   for (const { measure } of rows) measure.widths.forEach((width, index) => { widths[index] = Math.max(widths[index] ?? 0, width ?? 0); });
@@ -637,14 +643,18 @@ export function shareColumns(rows: ReadonlyArray<{ measure: ColumnMeasure; room:
     x += (width ?? 0) + space;
   }
   let scale = 1;
-  for (const { measure, room } of rows) {
+  for (const { measure, room, wraps } of rows) {
     for (const line of measure.lines) {
+      if (wraps && line.length && starts[line.length - 1] < room - WRAP_ROOM) continue;
       const right = line.length ? starts[line.length - 1] + line[line.length - 1] : 0;
       if (right > room + 1e-6) scale = Math.min(scale, room / right);
     }
   }
   return { starts, left: Math.min(...rows.map(({ measure }) => measure.left)), scale };
 }
+
+/** The least room a row's last column wraps in, in units; with less the rows shrink. */
+const WRAP_ROOM = 1;
 
 /** Whether a text has the column separator in its prose, as the parser sees it. */
 const hasSeparator = (spans: InlineSpan[]): boolean => spans.some((s) => s.kind === 'text' && s.content.includes('&&'));
@@ -895,6 +905,38 @@ export async function layoutParagraph(spans: InlineSpan[], options: ParagraphOpt
       }
       shaped.push(cells);
     }
+    // A row with a width of its own wraps its last column within the room the others leave, its
+    // lines under that column's start.
+    if (columns?.wrapLast) {
+      const room = maxWidth / columns.scale;
+      for (let r = shaped.length - 1; r >= 0; r -= 1) {
+        const cells = shaped[r];
+        if (!cells) continue;
+        const last = cells.length - 1;
+        const width = room - (columns.starts[last] ?? 0);
+        if (width < WRAP_ROOM || cells[last].advance <= width + 1e-6) continue;
+        const words = rows[r].cells[last];
+        const pieces: Word[][] = [];
+        let from = 0;
+        while (from < words.length) {
+          let low = from + 1;
+          let high = words.length;
+          while (low < high) {
+            const middle = (low + high + 1) >> 1;
+            if ((await advanceOf(words.slice(from, middle))) <= width) low = middle;
+            else high = middle - 1;
+          }
+          pieces.push(words.slice(from, low));
+          from = low;
+        }
+        for (const part of cells[last].parts) if (part.kind === 'text') part.line.dispose();
+        const lines: ShapedLine[] = [];
+        for (const piece of pieces) lines.push(await shape(piece));
+        cells[last] = lines[0];
+        const empty = (): ShapedLine => ({ parts: [], advance: 0, keepIndent: false, lead: 0 });
+        shaped.splice(r + 1, 0, ...lines.slice(1).map((line) => [...Array.from({ length: last }, empty), line]));
+      }
+    }
     if (options.measureColumns) {
       // Where the ink of the first column starts, from the pen: the rows of a block start alike.
       let left = Infinity;
@@ -1021,8 +1063,19 @@ export async function layoutParagraph(spans: InlineSpan[], options: ParagraphOpt
       start = end;
     }
   }
+  // A blank line of text, a box of transparent pixels at `x` on the baseline: what marks where a
+  // line starts or ends when what it holds draws nothing.
+  const blankMark = (x: number) => {
+    const mark = new StyledLine({ runs: [{ text: '\u00a0', bold: false, italic: false, color: defaultColor, mono: false, href: null }], fontSize, fontFamily, baseColor: defaultColor });
+    mark.placeOrigin(x + mark.originInset, 0);
+    return mark;
+  };
+  // A paragraph of spaces alone (`&nbsp;`) is one blank line, as tall as a line of its text.
+  if (!lines.some((line) => line !== null)) {
+    lines.splice(0, lines.length, { parts: [], advance: 0, keepIndent: false, lead: 0 });
+    indents.splice(0, indents.length, 0);
+  }
   const visible = lines.filter((line): line is ShapedLine => line !== null);
-  if (!visible.length) return new Group();
   const preserveIndent = visible.some((line) => line.keepIndent);
   // Place parts along each line's baseline at y = 0, then measure extents.
   const lineGroups: Array<Group | null> = [];
@@ -1053,6 +1106,15 @@ export async function layoutParagraph(spans: InlineSpan[], options: ParagraphOpt
         members.push(part.piece.mobject);
       }
     }
+    // A line that draws nothing, of formulas of space alone (`$\phantom{x}$`) or of nothing, is a
+    // blank line of text as wide as their room.
+    if (line.parts.every((part) => part.kind === 'math' && part.piece.blank)) {
+      const mark = blankMark(0);
+      ascent = Math.max(ascent, mark.fontAscent, strut().ascent);
+      descent = Math.max(descent, mark.fontDescent, strut().descent);
+      members.push(mark);
+      if (cursor > 0) members.push(blankMark(cursor));
+    }
     // Its parts that draw: kept spaces alone before a formula are a part with no ink, whose box
     // stands at the pen and would count their width twice, and a formula of space alone has none.
     let start: number | null = null;
@@ -1064,11 +1126,7 @@ export async function layoutParagraph(spans: InlineSpan[], options: ParagraphOpt
     // The line's box starts with its lead, so that a block whose lines all have one, a list item's
     // or a paragraph's single line, keeps it: a blank line of text, a box of transparent pixels,
     // marks where it starts. A block whose lines keep the indent of their code has none.
-    if (start !== null && !preserveIndent && group.getLeft()[0] > start + 1e-9) {
-      const mark = new StyledLine({ runs: [{ text: '\u00a0', bold: false, italic: false, color: defaultColor, mono: false, href: null }], fontSize, fontFamily, baseColor: defaultColor });
-      mark.placeOrigin(start + mark.originInset, 0);
-      group.add(mark);
-    }
+    if (start !== null && !preserveIndent && group.getLeft()[0] > start + 1e-9) group.add(blankMark(start));
     const width = maxWidth - indents[number];
     let factor = 1;
     if (line.advance > width + 1e-6) {

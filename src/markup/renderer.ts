@@ -1016,8 +1016,17 @@ export class MarkupRenderer {
     const strokeWidth = Number(attrs.stroke_width ?? 2);
     const fillColor = attrs.fill_color ? parseColor(attrs.fill_color) : color;
     const fillOpacity = Number(attrs.fill_opacity ?? 0);
+    // Colors arrive as CSS values, the deck's names resolved as the built-in directives resolve them.
+    const attributes = Object.fromEntries(Object.entries(attrs).map(([key, value]) => {
+      if (!/(^|_)color$/.test(key)) return [key, value];
+      try {
+        return [key, parseColor(value)];
+      } catch {
+        return [key, value];
+      }
+    }));
     const options: DirectiveOptions = {
-      name, attributes: attrs, color, fontSize, width, foreground: this.layout.color, layout: this.layout,
+      name, attributes, resolveColor: (value) => parseColor(value), color, fontSize, width, foreground: this.layout.color, layout: this.layout,
       sketch: sketchOptions(element, { color, strokeWidth, fillColor, fillOpacity }),
       text: (markup, size = fontSize, maxWidth = width) => {
         if (typeof markup !== 'string') {
@@ -1482,9 +1491,11 @@ export class MarkupRenderer {
       if (obj.getWidth() > width) obj.scale(width / obj.getWidth());
     } else if (element.kind === 'text') {
       const lineHeight = numberValue(attrs, 'line_height', element.line);
+      // A row of an align block with a width of its own wraps its last column within that width.
+      const rowColumns = options.columns && 'width' in attrs ? { ...options.columns, wrapLast: true } : options.columns;
       obj = element.list?.marker
-        ? await this.listItem(element.spans, element.list.marker, size, width, color, attrs.font, lineHeight, options.columns)
-        : await this.text(element.spans, size, width, color, attrs.font, lineHeight, options.columns);
+        ? await this.listItem(element.spans, element.list.marker, size, width, color, attrs.font, lineHeight, rowColumns)
+        : await this.text(element.spans, size, width, color, attrs.font, lineHeight, rowColumns);
     } else if (element.kind === 'code') {
       const lang = attrs.lang ?? '';
       const theme = await this.prepareCode(lang);
@@ -1619,7 +1630,7 @@ export class MarkupRenderer {
    * each may take and its size when the layout decides it.
    */
   async columns(rows: ReadonlyArray<{ element: ElementSpec; maxWidth: number }>, gap: number | null): Promise<SharedColumns> {
-    const measured: Array<{ measure: ColumnMeasure; room: number }> = [];
+    const measured: Array<{ measure: ColumnMeasure; room: number; wraps: boolean }> = [];
     for (const { element, maxWidth } of rows) {
       const attrs = element.attributes;
       const size = this._size(element);
@@ -1630,7 +1641,7 @@ export class MarkupRenderer {
         room = Math.max(room - Math.max(this.layout.listIndent, label.getWidth() + 0.15), 0.5);
         for (const member of label.getFamily()) if (member instanceof StyledLine) member.dispose();
       }
-      await this.text(element.spans, size, room, color, attrs.font, undefined, (measure) => measured.push({ measure, room }));
+      await this.text(element.spans, size, room, color, attrs.font, undefined, (measure) => measured.push({ measure, room, wraps: 'width' in attrs }));
     }
     return shareColumns(measured, gap);
   }
@@ -1640,7 +1651,8 @@ export class MarkupRenderer {
    * of a `::: align` block shares, or what takes its measures, which lays nothing out.
    */
   async text(spans: InlineSpan[], fontSize: number, maxWidth: number, defaultColor: string, font?: string, lineHeight?: number | null, columns?: SharedColumns | ((measure: ColumnMeasure) => void)): Promise<Mobject> {
-    if (!spans.some((s) => s.content.trim())) return new Group();
+    // No text at all is nothing; spaces alone that the source wrote (`&nbsp;`) are a blank line.
+    if (!spans.some((s) => s.content.trim()) && !spans.some((s) => s.content.length)) return new Group();
     await this.layoutFonts();
     if (font) await this.ensureFont(font);
     // Span colors may be palette names; the canvas and MathJax need hex values.

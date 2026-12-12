@@ -496,7 +496,7 @@ or icon:
 | `[text]{underline=true}` | underlined text that is no link |
 | `~~text~~` | text struck through the middle of its lowercase letters |
 | `H~2~O`, `x^2^` | a subscript and a superscript of text, as in Pandoc: 0.7 as large, lowered 0.15 em or raised 0.363 em, as LaTeX's `\textsubscript` and `\textsuperscript`; it holds no space but an escaped one (`T~max\ load~`, a no-break space) and no formula, code or bracket, takes emphasis inside (`y~*i*~`) and the style around it (`**x^2^**`); `\~` and `\^` are literal |
-| `&nbsp;`, `&ensp;`, `&emsp;`, `&thinsp;` | a space that keeps its width: no-break, half an em, an em, thin; Markdown collapses runs of plain spaces, and a no-break space never breaks a line; at the start of a line, a paragraph or a list item, such spaces (as entities or characters) and a formula of space alone indent it: `$\phantom{X}$` as wide as `$X$`, `$\quad$` and `$\hspace{…}$` as wide as they are typeset |
+| `&nbsp;`, `&ensp;`, `&emsp;`, `&thinsp;` | a space that keeps its width: no-break, half an em, an em, thin; Markdown collapses runs of plain spaces, and a no-break space never breaks a line; at the start of a line, a paragraph or a list item, such spaces (as entities or characters) and a formula of space alone indent it: `$\phantom{X}$` as wide as `$X$`, `$\quad$` and `$\hspace{…}$` as wide as they are typeset; a paragraph, a list item or a cell of them alone is a blank line, as tall as a line of its text (an empty cell of a grid: `&nbsp;`) |
 | `\\` | a hard line break; the spaces that start the next source line indent it, each a plain space of the font and a tab to the next multiple of four (not in a block with `&&` columns; in a list item, counted from the item's text), and the lines it wraps to keep the indent; a lone newline inside a paragraph is a space |
 | `&&` | a column separator: in a block of two lines or more that contains one (in a single line it is two ampersands), every source line is a row and the cells align in columns across the rows, each as wide as its widest cell, an em apart ([Columns](text.html#line-up-text-in-columns)); the texts of a [`::: align`](#align) block share their columns, those of one line too; `\&&` is a literal |
 
@@ -558,7 +558,8 @@ widest cell in any row. Each is an element of the slide of its own, as anything 
 is, and a text of one line has columns too. A line that ends with `{…}` ends its row: the next line
 starts another, one line below; rows separated by a blank line are paragraphs. At least one row is
 required. A list item's columns count from its text, and a group's content is not the block's.
-In a `::: stack` or a `::: grid` the block is one member, its rows laid out as in the flow.
+A row whose first cell is empty starts with its `&&`, indented or not. In a `::: stack` or a
+`::: grid` the block is one member, its rows laid out as in the flow.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -566,10 +567,12 @@ In a `::: stack` or a `::: grid` the block is one member, its rows laid out as i
 | `step`, `hide` | as for elements | | for each row that writes none (`+` counts for each) |
 | `buff` | units | the flow's | the space before each row after the first, unless it writes its own |
 | `color`, `font-size`, `font`, `line-height`, `opacity`, `width`, `href`, `enter`, `exit`, `run-time`, `lag` | as for text | | for each row that writes none |
-| `x`, `y`, `at`, `dx`, `dy`, `anchor`, the relative references | as for elements | | the first row's, under which the others flow; an `x` alone is every row's |
+| `x`, `y`, `at`, `dx`, `dy`, `anchor`, the relative references | as for elements | | the first row's, under which the others flow; an `x` alone is every row's. A reference or `at=` places the block as a whole, its rows together (`above-right-of=#BOTTOMLEFT` puts its last row above the bottom margin), as it places a block of one text |
 | `class` | names | | fills in what the block does not write, of the above |
 
-Rows too wide for their width (`width`, or the flow's) shrink all alike, so that they stay aligned.
+Rows too wide for the flow shrink all alike, so that they stay aligned. A row with a `width` of its
+own (or of the block's) wraps its last column within that width instead, its lines under that
+column's start, at the text's size.
 
 ### ::: element
 
@@ -966,7 +969,7 @@ takes the common attributes, which position and animate it, and any attribute of
 [Reusing markup and extending a deck](extending.html#small-programs-directives-effects-camera-transitions-chart-types). Without the module, the deck fails to build
 with a message naming the folder.
 
-The module receives the attributes as strings, with underscores in their names (`fill-color` is `attributes.fill_color`); drawing a graph's node, it receives the node's name as `id`.
+The module receives the attributes as strings, with underscores in their names (`fill-color` is `attributes.fill_color`); drawing a graph's node, it receives the node's name as `id`. Colors (`color`, `fill-color`, `stroke-color`, any attribute whose name ends in `color`) arrive as CSS values, a name of the deck's `colors:` or of the palette resolved as the built-in shapes resolve it; `resolveColor(name)` does the same for a color the module reads elsewhere.
 
 ### [[iframe]]
 
@@ -1217,7 +1220,7 @@ verdict counts in its cell, so the next row clears it.
 | `gap` | units | `layout.gap` (0.35) | the space between rows and between columns |
 | `column-gap`, `row-gap` | units | `gap` | the space between columns, between rows |
 | `justify` | `start`, `center`, `end` | `start` | where a cell's content stands across its column |
-| `align` | `start`, `center`, `end` | `start` | where a cell's content stands in the height of its row |
+| `align` | `start`, `center`, `end`, `baseline` | `start` | where a cell's content stands in the height of its row; `baseline` puts the first lines of a row's texts on one baseline, a taller formula in one notwithstanding, and a cell without text at the row's top |
 | `verdict-…` | | | passed to the verdicts of the includes it holds, as an include passes them |
 
 What a grid holds takes `span`, the number of columns it covers (`span=2`); a cell that does not
@@ -1241,7 +1244,7 @@ width keeps it, the others take equal parts of the rest ([Default widths](#defau
 | --- | --- | --- | --- |
 | `direction` | `down`, `right`, `up`, `left` | `down` | the way the stack goes; `up` and `left` take what it holds in reverse |
 | `gap` | units | `layout.gap` (0.35) | the space between two of them; a member's own `buff` is the space before it |
-| `align` | `start`, `center`, `end` | `start` | where each stands across the stack: left, middle or right of a stack going down, top, middle or bottom of one going right |
+| `align` | `start`, `center`, `end`, `baseline` | `start` | where each stands across the stack: left, middle or right of a stack going down, top, middle or bottom of one going right; `baseline`, for a stack going right or left, puts the first lines of its texts on one baseline |
 | `wrap` | flag | `false` | a stack going right or left starts a new row where the next would pass its `width` |
 
 ### ::: columns and ::: column
@@ -1268,7 +1271,7 @@ nesting.
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
 | `gap` | units | `layout.gap` (0.35) | the space between two columns |
-| `align` | `start`, `center`, `end` | `start` | where each column stands in the height of the tallest |
+| `align` | `start`, `center`, `end`, `baseline` | `start` | where each column stands in the height of the tallest; `baseline` puts the first lines of the columns' first texts on one baseline |
 | `width` of a `::: column` | a [size](#sizes) | `1fr` | the column's share of the width |
 
 A `::: column` takes `id`, `class` and `width`, and stands for its part of the container in
@@ -1314,7 +1317,8 @@ before it, wherever that one is placed: under it, at its left edge (its column),
 `width` of the block placed at the column's top, else at the flow's; `buff=` alone sets the space
 after the block before, as `below:` measures it. The block before is text, a formula, a listing, a table, a
 chart or a group, or anything that flowed down; pictures and drawings placed at a point, a block
-placed by its right end or its middle, a `step=-1` caption placed out of the flow and an element
+placed by its right end or its middle (an anchor on its right or middle, `left-of=`, `right-aligned=`,
+`above-left-of=`, `below-left-of=`), a `step=-1` caption placed out of the flow and an element
 placed against the next one are passed over. A text block with only `x` stands in a column of its
 own, filled by the flow from where it stands; written right after a block placed by a point (`y`
 or `at=` a point, by its left edge) and right of that block's right edge, it starts a column

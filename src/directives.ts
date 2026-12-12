@@ -17,9 +17,13 @@ export interface DirectiveOptions {
    * Every attribute of the directive (`x`, `y`, positions included; `id` and `class` too), keyed as
    * the parser stores them: a name written with hyphens in the deck has underscores here, so
    * `font-size=20` arrives as `font_size` (the placements, such as `right-of` and `top-aligned`,
-   * keep their hyphens). The underscores belong to these keys only; a deck never writes them. Values are strings.
+   * keep their hyphens). The underscores belong to these keys only; a deck never writes them. Values are strings;
+   * those of colors (`color`, `fill_color`, `stroke_color`, any key ending in `color`) arrive resolved, a name of
+   * the deck's `colors:` or of the palette as its CSS value.
    */
   attributes: Record<string, string>;
+  /** A color as the deck names it (a name of its `colors:`, of the palette, or any CSS color) as a CSS value. */
+  resolveColor: (name: string) => string;
   /** `color=`, else the deck's text color. */
   color: string;
   /** `font-size=`, else the layout's body size. */
