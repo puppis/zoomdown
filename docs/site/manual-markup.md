@@ -376,7 +376,8 @@ A component is markup written once and used wherever `[[name: key=value …]]` s
 of its own, or a `::: name {…}` container: its body, its placeholders filled, takes the use's place
 before anything is parsed. It is defined in a `::: component name {key=default …}` block anywhere
 (in the document or an imported file), whose lines run to the `:::` that closes it, nested
-containers included, or in `components/name.zd`, which holds such a block or the body alone.
+containers included, or in `components/name.zd`, which holds such a block (with comments around it,
+if any) or the body alone.
 
 - **Parameters** are the keys of its definition, with their defaults, and its body's
   placeholders. `{{key}}` takes the use's value, else the default; a key with neither is an error

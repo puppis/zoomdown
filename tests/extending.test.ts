@@ -69,6 +69,9 @@ describe('components', () => {
     const expanded = await expandImports('::: slide {#a}\n[[frame: id=f]]\n:::', { load, component: defined });
     expect(expanded.source).toContain('[[dot: #f x=5 y=0]]');
     expect(expanded.origins[1]).toEqual({ file: 'components/frame.md', line: 2 });
+    // Comments around the definition leave it the file's definition, its defaults with it.
+    const commented = async (name: string) => (name === 'note' ? '<!-- A note\nin a color. -->\n::: component note {color="RED"}\n[{{text}}]{color={{color}}}\n:::\n\n<!-- A note in a color. -->\n' : null);
+    expect((await expandImports('::: slide {#s}\n[[note: text="hello"]]\n:::', { load, component: commented })).source).toContain('[hello]{color=RED}');
     await expect(expandImports('[[frame: id=f]]', { load, component })).rejects.toThrow(/the component frame needs x=/);
     await expect(expandImports('::: component loop\n[[loop:]]\n:::\n[[loop:]]', { load })).rejects.toThrow(/uses itself/);
     await expect(expandImports('::: component line\nx\n:::', { load })).rejects.toThrow(/may not be called line/);

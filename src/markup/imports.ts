@@ -274,11 +274,11 @@ function takeDefinitions(rows: string[], file: string, legacy = false): { rows: 
   return { rows: kept, definitions };
 }
 
-/** A component's file: a `::: component name {…}` block, or its body alone. */
+/** A component's file: a `::: component name {…}` block, with comments around it if any, or its body alone. */
 function fileDefinition(name: string, text: string, file: string): Definition {
   const taken = takeDefinitions(text.split(/\r?\n/), file);
   const own = taken.definitions.get(name);
-  if (own && taken.rows.every((row) => !row.trim())) return own;
+  if (own && !taken.rows.join('\n').replace(/<!--[\s\S]*?-->/g, '').trim()) return own;
   return { name, body: text, defaults: {}, file, line: 1, snippet: false };
 }
 
