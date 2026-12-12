@@ -708,29 +708,68 @@ Try it on this slide: record a few seconds, draw, stop, then ▶ Talk. {.next ab
 ::: slide {#popups width=20}
 # Popups {.title step=-1}
 
+:::: columns {gap=1}
+::: column {width=8.75}
 [[box: #popups-source, .panel]]
 
-```markdown {#popups-source width=18.25 .boxed}
-[Relax]{hover=#rule} the edges of the closest node: the [frontier]{hover="the nodes reached, not yet settled"} grows by one.
+```markdown {#popups-source .colboxed}
+Every [planar]{hover=#flat}
+[graph]{hover="dots joined by lines"}
+is [4-colorable]{hover=#painted}.
 
-::: group {#rule}
-[[box: #rule-formula, .panel]]
-$$d(v) \gets \min\bigl(d(v),\ d(u) + w(u,v)\bigr)$$ {#rule-formula}
+::: group {#flat}
+[[box: #flat-graph #flat-note, .panel]]
+::: graph {#flat-graph}
+…
+:::
+No two lines cross. {#flat-note}
 :::
 ```
+:::
+::: column
+**The Four Color Theorem.** Every [planar]{hover=#popups-flat} [graph]{hover="dots joined by lines"} is [4-colorable]{hover=#popups-painted}. {#popups-result}
 
-[Relax]{hover=#popups-rule} the edges of the closest node: the [frontier]{hover="the nodes reached, not yet settled"} grows by one. {#popups-result .bigskip}
+→ Rest the pointer on *planar*, *graph* or *4-colorable*; on a tablet, tap them. {.next .medskip}
+:::
+::::
 
-Rest the pointer on *Relax* or on *frontier*; on a tablet, tap them. {#popups-cue .next .smallskip}
+::: group {#popups-flat}
+[[box: #popups-flat-graph #popups-flat-note, .panel]]
+::: graph {#popups-flat-graph node-radius=0.16 node-fill-opacity=1 edge-stroke-width=3}
+a (1.3,0)
+b (0,2.2)
+c (2.6,2.2)
+d (1.3,1.45)
+a -- b
+b -- c
+c -- a
+d -- a
+d -- b
+d -- c
+:::
+No two lines cross. {#popups-flat-note .small below=#popups-flat-graph buff=0.3}
+:::
 
-::: group {#popups-rule}
-[[box: #popups-formula, .panel]]
-$$d(v) \gets \min\bigl(d(v),\ d(u) + w(u,v)\bigr)$$ {#popups-formula}
+::: group {#popups-painted}
+[[box: #popups-painted-graph #popups-painted-note, .panel]]
+::: graph {#popups-painted-graph node-radius=0.16 node-fill-opacity=1 edge-stroke-width=3}
+a (1.3,0) {color=RED}
+b (0,2.2) {color=BLUE_D}
+c (2.6,2.2) {color=GREEN}
+d (1.3,1.45) {color=PURPLE}
+a -- b
+b -- c
+c -- a
+d -- a
+d -- b
+d -- c
+:::
+Dots joined by a line differ in color. {#popups-painted-note .small below=#popups-painted-graph buff=0.3}
 :::
 
 A popup shows on a slide at rest and stays while the pointer is over it; a recorded talk keeps it. `right-of=#HOVERED` places it against what opens it. {#popups-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-`hover=#id` shows another element of the slide, a group here, while the pointer rests on the text; `hover="…"` shows a text in a box. {#popups-key .key above=#popups-more left-aligned=#popups-more buff=0.2 width=18.75}
+`hover=#id` shows another element of the slide, here a group, while the pointer rests on the words; `hover="…"` shows a text in a box. {#popups-key .key above=#popups-more left-aligned=#popups-more buff=0.2 width=18.75}
 
 [[docs: id=popups page=popups.html]]
 :::

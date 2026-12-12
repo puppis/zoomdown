@@ -114,13 +114,25 @@ pointer rests on it, with no click. A tap opens it on a tablet, and a recorded t
 ::: slide {#popup-demo width=20}
 # Popups
 
-[Relax]{hover=#relax-rule} the edges of the closest node: the [frontier]{hover="the nodes reached, not yet settled"} grows by one.
+**The Four Color Theorem.** Every [planar]{hover=#flat} [graph]{hover="dots joined by lines"} is 4-colorable.
 
-Rest the pointer on *Relax* or on *frontier*. {color=GRAY}
+Rest the pointer on *planar* or on *graph*. {color=GRAY}
 
-::: group {#relax-rule}
-[[box: #relax-formula, fill-color=WHITE fill-opacity=1 color=GRAY corner-radius=0.1]]
-$$d(v) \gets \min\bigl(d(v),\ d(u) + w(u,v)\bigr)$$ {#relax-formula}
+::: group {#flat}
+[[box: #flat-graph #flat-note, fill-color=WHITE fill-opacity=1 color=GRAY corner-radius=0.1]]
+::: graph {#flat-graph node-radius=0.16 node-fill-opacity=1}
+a (1.3,0)
+b (0,2.2)
+c (2.6,2.2)
+d (1.3,1.45)
+a -- b
+b -- c
+c -- a
+d -- a
+d -- b
+d -- c
+:::
+No two lines cross. {#flat-note below=#flat-graph buff=0.3}
 :::
 :::
 ```

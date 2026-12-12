@@ -13,11 +13,11 @@ the slide stay as they are.
 
 `hover="…"` on an element, or on a few words of a text, gives the text of its popup:
 
-```zoomdown caption="Rest the pointer on the word frontier, or on the circle."
-::: slide {#frontier}
-The [frontier]{hover="the nodes reached, not yet settled"} grows by one node at a time.
+```zoomdown caption="Rest the pointer on the word graph, or on the circle."
+::: slide {#graph-word}
+Every planar [graph]{hover="dots joined by lines"} is 4-colorable.
 
-[[circle: #node x=6 y=3.5 radius=0.6 color=BLUE hover="a node of the graph"]]
+[[circle: #node x=6 y=3.5 radius=0.6 color=BLUE hover="a node: one dot of a graph"]]
 :::
 ```
 
@@ -29,13 +29,25 @@ The text shows in a small box below what it explains, over whatever is there. A 
 `hover=#id` names another element of the same slide, which then shows only as a popup, never at
 a click. To show several elements together, put them in a group:
 
-```zoomdown caption="Rest the pointer on the word Relax."
-::: slide {#relax}
-[Relax]{hover=#rule} the edges of the closest node.
+```zoomdown caption="Rest the pointer on the word planar."
+::: slide {#planar}
+Every [planar]{hover=#flat} graph is 4-colorable.
 
-::: group {#rule}
-[[box: #rule-formula, fill-color=WHITE fill-opacity=1 color=GRAY]]
-$$d(v) \gets \min\bigl(d(v),\ d(u) + w(u,v)\bigr)$$ {#rule-formula}
+::: group {#flat}
+[[box: #flat-graph #flat-note, fill-color=WHITE fill-opacity=1 color=GRAY]]
+::: graph {#flat-graph node-radius=0.16 node-fill-opacity=1}
+a (1.3,0)
+b (0,2.2)
+c (2.6,2.2)
+d (1.3,1.45)
+a -- b
+b -- c
+c -- a
+d -- a
+d -- b
+d -- c
+:::
+No two lines cross. {#flat-note below=#flat-graph buff=0.3}
 :::
 :::
 ```
