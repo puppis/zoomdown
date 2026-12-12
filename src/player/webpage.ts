@@ -19,6 +19,8 @@ export interface WebPageOptions {
   outline: boolean;
   /** Leave the deck's recorded talks out of a folder (a single file never holds them). */
   withoutTalks?: boolean;
+  /** Keep the deck's markup readable in the export, rather than the deck parsed. */
+  withSource?: boolean;
 }
 
 export interface WebExportFile {
@@ -66,6 +68,7 @@ async function call(method: string, query: Record<string, string>): Promise<Reco
 export async function startWebExport(file: DeckFile, options: WebPageOptions): Promise<string> {
   const query: Record<string, string> = { op: 'start', deck: file.url, form: options.form, notes: options.notes ? '1' : '0', outline: options.outline ? '1' : '0' };
   if (options.withoutTalks) query.talks = '0';
+  if (options.withSource) query.source = '1';
   if (file.scene) query.scene = file.scene;
   return String((await call('POST', query)).id);
 }

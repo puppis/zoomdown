@@ -5,7 +5,7 @@
  * for the browser's downloads, or the server copies it into the `build/` folder next to the deck.
  *
  *   GET    /__zoomdown/export                       { ok: true }: the endpoint is here
- *   POST   /__zoomdown/export?op=start&deck=<url>&form=folder|file[&notes=0][&outline=1][&scene=]
+ *   POST   /__zoomdown/export?op=start&deck=<url>&form=folder|file[&notes=0][&talks=0][&source=1][&outline=1][&scene=]
  *                                                   { id }: the build is queued
  *   GET    /__zoomdown/export?id=                   { status, error, files: [{ path, size }] }
  *   GET    /__zoomdown/export?id=&file=<path>       one file of the result (`&as=<name>`: a download)
@@ -156,7 +156,7 @@ export function exportStore({ roots = [], build }) {
         if (job.abandoned) return;
         job.status = 'building';
         try {
-          await build({ positional: [job.deck], output: job.out, oneFile: job.form === 'file', showOutline: job.outline, withoutNotes: !job.notes, withoutTalks: !job.talks, scene: job.scene, watch: [] });
+          await build({ positional: [job.deck], output: job.out, oneFile: job.form === 'file', showOutline: job.outline, withoutNotes: !job.notes, withoutTalks: !job.talks, withSource: job.source, scene: job.scene, watch: [] });
           job.files = await listFiles(job.out);
           job.status = 'done';
           console.log(`[zoomdown] Exported ${basename(job.deck)} as ${job.form === 'file' ? 'one HTML file' : `a folder of ${job.files.length} files`}`);
@@ -209,6 +209,7 @@ export function exportStore({ roots = [], build }) {
                 notes: url.searchParams.get('notes') !== '0',
                 outline: url.searchParams.get('outline') === '1',
                 talks: url.searchParams.get('talks') !== '0',
+                source: url.searchParams.get('source') === '1',
                 scene: url.searchParams.get('scene') || null,
                 status: 'queued',
                 abandoned: false,

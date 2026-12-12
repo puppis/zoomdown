@@ -775,6 +775,19 @@ export function roleStyledKeys(item: ElementSpec | IncludeSpec | CodeSlideSpec):
   return ROLE_KEYS.get(item) ?? new Set();
 }
 
+/**
+ * The tables that hold, beside the parsed records, what the parser knows about them by identity:
+ * a parsed deck carried as data (an export) takes them along and fills them again.
+ */
+export const SPEC_TABLES = {
+  align: ALIGN_BLOCK as WeakMap<object, unknown>,
+  holder: LAYOUT_HOLDER as WeakMap<object, unknown>,
+  lifeline: LIFELINE_BEFORE as WeakMap<object, unknown>,
+  row: INCLUDE_ROW as WeakMap<object, unknown>,
+  styled: STYLED_KEYS as WeakMap<object, unknown>,
+  roles: ROLE_KEYS as WeakMap<object, unknown>,
+};
+
 export function applyStyles(item: ElementSpec | IncludeSpec | CodeSlideSpec, styles: StyleSheet): void {
   const attrs = item.attributes;
   // Styles may be applied more than once (when parsing and when validating): the keys add up.

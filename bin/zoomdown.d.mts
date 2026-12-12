@@ -26,8 +26,14 @@ export class ReloadWatch {
 /** Whether a preview ignores a change to a file in a watched folder: packages, Git files, exports, by its path below the root that holds it. */
 export function ignoredByPreview(file: string, roots: string[]): boolean;
 export function startPreview(options: Record<string, unknown>): Promise<{ server: unknown; url: string; port: number; deckPath: string; kind: string; watchRoots: string[] }>;
-/** Build a deck into a static folder, or with `oneFile` into one `offline.html`; resolves with the page written. Throws on errors. */
-export function buildDeck(options: Record<string, unknown>): Promise<{ target: string }>;
+/** Build a deck into a static folder, or with `oneFile` into one `offline.html`; resolves with the page written and the files of the deck's folder left out. Throws on errors. */
+export function buildDeck(options: Record<string, unknown>): Promise<{ target: string; leftOut: string[] }>;
+/** The names a deck uses for its files (in the parsed deck, its settings, its code and pages), and whether they name a file. */
+export class FileNames {
+  addText(text: string, scripted?: boolean): void;
+  addValue(value: unknown): void;
+  mentions(file: { key: string; inside: string }): boolean;
+}
 /** The files of a deck folder that may travel with an export, as absolute paths; links are followed. */
 export function collectAssets(deckDir: string): Promise<string[]>;
 /** The existing files inside `root` that a web page of the deck loads by a relative path. */

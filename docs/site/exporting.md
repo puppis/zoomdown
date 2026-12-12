@@ -80,8 +80,8 @@ From a terminal, `zoomdown build` does the same:
 zoomdown build talk/slides.zd -o out --one-file
 ```
 
-This writes `out/offline.html`. The file holds everything the deck names: the player, the
-fonts, your deck and its images, videos and local web pages. It opens with a double-click, in a
+This writes `out/offline.html`. The file holds everything the deck needs: the player, the
+fonts, your deck and the images, videos and local web pages it names. It opens with a double-click, in a
 browser with WebGL 2, and needs no internet connection, except for what the deck loads from the
 web itself, such as a live page at an `https://` address. It weighs about 15 MB before your own
 files, so long videos make it large. Recorded talks are left out.
@@ -127,6 +127,12 @@ size and shape.
 - The presenter notes are part of the HTML file and of the folder unless the dialog's **Leave
   out the presenter notes** is ticked, or `zoomdown build` gets `--without-notes`: do that for a
   deck you hand to the audience.
+- An export holds your slides, not the markup you wrote them in: the deck travels already
+  parsed, without its comments, and only the files the deck names come along (a README or a
+  draft next to the deck stays behind). To let others study the markup, tick **Include the
+  markup the deck is written in** in the dialog, or give `zoomdown build` the option
+  `--with-source`; the tour of this documentation is exported that way. What the slides show
+  can still be read and copied from the page, as from any web page.
 - The keys and other settings belong to each viewer's browser, not to the export.
 
 Every option of the Export dialog is in the

@@ -4,7 +4,8 @@ import { PresenterConfig, type PresenterConfigOptions } from '../runtime';
 import { MarkupParser } from './parser';
 import { MarkupError, formerSpelling, normalizeStyles, parseColor, setDeckColors } from './ast';
 import type { MacroDefinition } from './latex';
-import { describeOrigin, expandImports } from './imports';
+import { describeOrigin, expandImports, type LineOrigin } from './imports';
+import { decodeDocument, decodeOrigins, encodeDocument, encodeOrigins, type CompiledDeck } from './compiled';
 import { LayoutConfig, type LayoutConfigOptions } from './renderer';
 import { SlideBuilder, type SlideNamespace } from './slide';
 import { loadDefaultFonts } from '../fonts';
@@ -13,7 +14,7 @@ import type { SourceLocation } from '../slides';
 import type { ArtworkModule } from '../icons';
 import type { EffectModule } from '../animations';
 import type { ChartModule } from '../charts';
-import { CodeSlideSpec, IncludeSpec } from './ast';
+import { CodeSlideSpec, IncludeSpec, type MarkupDocument } from './ast';
 import type { DirectiveModule } from '../directives';
 import { transitionFromModule, type TransitionModule } from '../runtime';
 import { pdfPages } from '../pdfdeck';
@@ -28,6 +29,12 @@ import { FOLDER_SETTINGS, parseSettings, resolveSettings, settingName, splitFron
 export interface MarkupDeckOptions {
   /** Markdown source text. Provide this, `url`, or both when the text at `url` is read already. */
   source?: string;
+  /**
+   * The deck parsed ahead of time, in place of `source` or `url`, as `zoomdown build` makes it:
+   * an export carries the parsed deck rather than its markup. Its settings come with the options,
+   * themes applied; `files` and the theme and component folders are not needed.
+   */
+  compiled?: CompiledDeck;
   /** URL of the Markdown file; images resolve relative to it. */
   url?: string;
   /** Base URL for images when `source` is given directly. */
@@ -196,7 +203,7 @@ function deckBase(options: MarkupDeckOptions): string | undefined {
 }
 
 /** A reader of the deck's library text files: preloaded in a bundle, else the first folder that serves the file. */
-function libraryReader(options: MarkupDeckOptions, base: string | undefined, paths: string[]): (file: string, folders: string[]) => Promise<string | null> {
+function libraryReader(options: MarkupDeckOptions, base: string | undefined, paths: string[], load: Fetch | undefined = globalFetch()): (file: string, folders: string[]) => Promise<string | null> {
   const files = options.files ?? {};
   const assets = options.assets ?? {};
   return async (file, folders) => {
@@ -205,10 +212,10 @@ function libraryReader(options: MarkupDeckOptions, base: string | undefined, pat
       const preloaded = files[folder + clean] ?? assets[folder + clean];
       if (preloaded !== undefined) return preloaded.startsWith('data:') ? await (await fetch(preloaded)).text() : preloaded;
     }
-    if (typeof fetch === 'undefined') return null;
+    if (load === undefined) return null;
     for (const folder of [...folders, ...paths]) {
       try {
-        const response = await fetch(new URL(folder + clean, base).href);
+        const response = await load(new URL(folder + clean, base).href);
         if (response.ok && !(response.headers.get('content-type') ?? '').includes('text/html')) return response.text();
       } catch {
         /* the next folder */
@@ -216,6 +223,14 @@ function libraryReader(options: MarkupDeckOptions, base: string | undefined, pat
     }
     return null;
   };
+}
+
+/** How the deck's text files are read: the page's `fetch`, or the disk's when an export parses the deck. */
+type Fetch = (url: string) => Promise<Response>;
+
+/** The page's `fetch`, if it has one. */
+function globalFetch(): Fetch | undefined {
+  return typeof fetch === 'undefined' ? undefined : (url) => fetch(url);
 }
 
 /**
@@ -397,6 +412,18 @@ function layoutConfig(options: MarkupDeckOptions, text: string | undefined, wher
 }
 
 export async function loadMarkupDeck(options: MarkupDeckOptions): Promise<ResolvedDeck> {
+  // A deck parsed ahead of time comes with its settings, themes applied.
+  if (options.compiled !== undefined) return markupDeck(options);
+  const settled = await settleOptions(options, true);
+  return markupDeck({ ...settled.options, layout: layoutConfig(settled.options, settled.text, settled.shown) });
+}
+
+/**
+ * The options of a deck with what is read before the player starts: the front matter of its
+ * markup and of the files it extends, its slide classes (`classes`, when asked) and its themes
+ * applied; with the deck's whole text and the name its errors give it.
+ */
+async function settleOptions(options: MarkupDeckOptions, classesToo: boolean, load: Fetch | undefined = globalFetch()): Promise<{ options: MarkupDeckOptions; text: string; shown: string }> {
   const here = typeof location !== 'undefined' ? location.href : undefined;
   const url = options.url !== undefined ? new URL(options.url, here).href : undefined;
   let text = options.source;
@@ -430,22 +457,103 @@ export async function loadMarkupDeck(options: MarkupDeckOptions): Promise<Resolv
     throw new MarkupError((error as Error).message);
   }
   let classes = options.classes ?? options.imports;
-  if (!classes && resolved.settings.classes) classes = (await import(/* @vite-ignore */ resolved.settings.classes)) as SlideNamespace;
+  if (classesToo && !classes && resolved.settings.classes) classes = (await import(/* @vite-ignore */ resolved.settings.classes)) as SlideNamespace;
   const merged = withSettings({ ...options, classes, source: resolved.body, url: options.url }, resolved.settings);
   const names = [merged.theme ?? []].flat();
-  // The layout is read here, where the deck's own front matter is known, to name its lines.
+  // The layout is read by the caller, where the deck's own front matter is known, to name its lines.
   const shown = options.url ?? 'the deck';
-  if (!names.length) return markupDeck({ ...merged, theme: undefined, layout: layoutConfig(merged, text, shown) });
+  if (!names.length) return { options: { ...merged, theme: undefined }, text, shown };
   const folders = libraryFolders(merged);
-  const read = libraryReader(merged, deckBase(merged), folders.paths);
+  const read = libraryReader(merged, deckBase(merged), folders.paths, load);
   let theme: ThemeParts = {};
   for (const name of names) {
     const found = await readMarkup(read, name, folders.themes);
     if (found === null) throw new MarkupError(`No theme ${name}.zd (or ${name}.md) in the deck's themes folders`);
     theme = mergeThemes(theme, parseTheme(found.text));
   }
-  const themed = applyTheme(merged, theme);
-  return markupDeck({ ...themed, layout: layoutConfig(themed, text, shown) });
+  return { options: applyTheme(merged, theme), text, shown };
+}
+
+/** The settings a deck parsed ahead of time is shown with: those `markupDeck` reads besides the parsed document. */
+export interface CompiledSettings {
+  title?: string;
+  root?: string;
+  layout?: LayoutConfigOptions;
+  presenter?: PresenterConfigOptions;
+  background?: string;
+  viewport?: ViewportSize;
+  showOutline?: boolean;
+  macros?: Record<string, MacroDefinition>;
+  colors?: Record<string, string>;
+}
+
+/**
+ * Parse a deck ahead of time, for an export that carries no markup: its front matter, the files
+ * it extends and its themes read as `loadMarkupDeck` reads them, then its imports and components
+ * expanded and the whole parsed. Returns the settings to show it with (`CompiledSettings`, themes
+ * applied) and the parsed deck as data, for `markupDeck({ compiled, ...settings })`. Slide classes
+ * and other modules are not loaded: parsing needs none. `load` reads a text file by its URL, where
+ * neither `files` nor `assets` has it (the disk's files, when an export runs outside a browser).
+ */
+export async function compileMarkupDeck(options: MarkupDeckOptions, load: Fetch | undefined = globalFetch()): Promise<{ settings: CompiledSettings; compiled: CompiledDeck }> {
+  const settled = await settleOptions(options, false, load);
+  const themed = settled.options;
+  const layout = layoutConfig(themed, settled.text, settled.shown);
+  const source = themed.source as string;
+  // The document's own address is left blank: the player gives it the page's, and the data names no folder of this computer.
+  const { document, origins } = await parseMarkup(source, themed, layout, undefined, deckBase(themed), load);
+  const plain = <T>(value: T | LayoutConfig | PresenterConfig | undefined): T | undefined => (value instanceof LayoutConfig || value instanceof PresenterConfig ? undefined : value);
+  return {
+    settings: {
+      title: themed.title, root: themed.root, layout: plain<LayoutConfigOptions>(themed.layout), presenter: plain<PresenterConfigOptions>(themed.presenter),
+      background: themed.background, viewport: themed.viewport, showOutline: themed.showOutline, macros: themed.macros, colors: themed.colors,
+    },
+    compiled: { format: 1, ...encodeDocument(document), origins: encodeOrigins(origins), math: /\$/.test(source) },
+  };
+}
+
+/**
+ * The markup with its imports and components expanded, and parsed: the document, and the file and
+ * line every line of the expanded markup came from. Errors name those from now on.
+ */
+async function parseMarkup(
+  source: string, options: MarkupDeckOptions, layout: LayoutConfig, basePath: string | undefined, base: string | undefined, load: Fetch | undefined = globalFetch(),
+): Promise<{ document: MarkupDocument; origins: LineOrigin[] }> {
+  const files = options.files ?? {};
+  const folders = libraryFolders(options);
+  const { paths } = folders;
+  const read = libraryReader(options, base, paths, load);
+  const expanded = await expandImports(source, {
+    component: async (name) => {
+      const found = await readMarkup(read, name, folders.components);
+      return found && { text: found.text, file: `components/${found.file}` };
+    },
+    load: async (path) => {
+      const clean = path.replace(/^\.\//, '');
+      const preloaded = files[path] ?? files[clean];
+      if (preloaded !== undefined) return preloaded;
+      for (const folder of paths) {
+        const inFolder = files[folder + clean];
+        if (inFolder !== undefined) return inFolder;
+      }
+      if (load === undefined) throw new Error('no file of that name');
+      // The document's own folder first, then each search folder; the first that answers.
+      const candidates = [path, ...paths.map((folder) => folder + clean)].map((candidate) => new URL(candidate, base).href);
+      let status = 0;
+      for (const candidate of candidates) {
+        const response = await load(candidate);
+        if (response.ok) return response.text();
+        status = status || response.status;
+      }
+      throw new Error(`HTTP ${status}`);
+    },
+  });
+  // Errors name the imported file a line came from.
+  MarkupError.describe = (line) => describeOrigin(expanded.origins[line - 1], line);
+  // The deck's named colors, which its styles, elements and formulas may name from now on.
+  setDeckColors(options.colors);
+  const document = new MarkupParser().parse(expanded.source, { root: options.root, basePath, styles: normalizeStyles(options.styles), steps: layout.steps });
+  return { document, origins: expanded.origins };
 }
 
 /**
@@ -454,7 +562,7 @@ export async function loadMarkupDeck(options: MarkupDeckOptions): Promise<Resolv
  * one before the player starts).
  */
 export function markupDeck(options: MarkupDeckOptions): ResolvedDeck {
-  if (options.source === undefined && options.url === undefined) throw new Error('markupDeck requires source or url');
+  if (options.source === undefined && options.url === undefined && options.compiled === undefined) throw new Error('markupDeck requires source, url or compiled');
   const text = options.source;
   if (options.source !== undefined) {
     const { yaml, body } = splitFrontMatter(options.source);
@@ -489,7 +597,7 @@ export function markupDeck(options: MarkupDeckOptions): ResolvedDeck {
       let basePath = options.basePath;
       if (options.url !== undefined) {
         const url = new URL(options.url, typeof location !== 'undefined' ? location.href : undefined).href;
-        if (source === undefined) {
+        if (source === undefined && options.compiled === undefined) {
           const response = await fetch(url);
           if (!response.ok) throw new Error(`Cannot load ${options.url} (${response.status})`);
           source = await response.text();
@@ -502,42 +610,23 @@ export function markupDeck(options: MarkupDeckOptions): ResolvedDeck {
       // The fonts, and MathJax when the markup has formulas, load while the markup is parsed and
       // the slides are built, instead of stalling the first line of text or the first formula.
       void loadDefaultFonts();
-      if (/\$/.test(source as string)) void preloadMathJax().catch(() => undefined);
-      const files = options.files ?? {};
+      if (options.compiled !== undefined ? options.compiled.math : /\$/.test(source as string)) void preloadMathJax().catch(() => undefined);
       const base = basePath || (typeof location !== 'undefined' ? location.href : undefined);
       // The library folders: relative to the document (or keys of a bundle), or absolute URLs.
       const folders = libraryFolders(options);
       const { paths } = folders;
-      const read = libraryReader(options, base, paths);
-      const expanded = await expandImports(source as string, {
-        component: async (name) => {
-          const found = await readMarkup(read, name, folders.components);
-          return found && { text: found.text, file: `components/${found.file}` };
-        },
-        load: async (path) => {
-          const clean = path.replace(/^\.\//, '');
-          const preloaded = files[path] ?? files[clean];
-          if (preloaded !== undefined) return preloaded;
-          for (const folder of paths) {
-            const inFolder = files[folder + clean];
-            if (inFolder !== undefined) return inFolder;
-          }
-          // The document's own folder first, then each search folder; the first that answers.
-          const candidates = [path, ...paths.map((folder) => folder + clean)].map((candidate) => new URL(candidate, base).href);
-          let status = 0;
-          for (const candidate of candidates) {
-            const response = await fetch(candidate);
-            if (response.ok) return response.text();
-            status = status || response.status;
-          }
-          throw new Error(`HTTP ${status}`);
-        },
-      });
-      // Errors name the imported file a line came from.
-      MarkupError.describe = (line) => describeOrigin(expanded.origins[line - 1], line);
-      // The deck's named colors, which its styles, elements and formulas may name from now on.
-      setDeckColors(options.colors);
-      const document = new MarkupParser().parse(expanded.source, { root: options.root, basePath, styles: normalizeStyles(options.styles), steps: layout.steps });
+      let parsed: { document: MarkupDocument; origins: LineOrigin[] };
+      if (options.compiled !== undefined) {
+        // A deck parsed ahead of time: the same records, read from its data.
+        const origins = decodeOrigins(options.compiled.origins);
+        MarkupError.describe = (line) => describeOrigin(origins[line - 1], line);
+        setDeckColors(options.colors);
+        parsed = { document: decodeDocument(options.compiled, basePath ?? ''), origins };
+      } else {
+        parsed = await parseMarkup(source as string, options, layout, basePath, base);
+      }
+      const { document } = parsed;
+      const expanded = { origins: parsed.origins };
       // Slide classes: the module given, the bundled ones, and `Name.ts` in the slides folders for what is still missing.
       const namespace: SlideNamespace = { ...(options.classes ?? options.imports ?? {}), ...(options.slideModules ?? {}) };
       for (const slide of document.slides) {

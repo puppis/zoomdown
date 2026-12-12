@@ -691,6 +691,9 @@ row, *What*, offers this deck as a web page and each recorded talk as a video (s
 - **Contents**: **Leave out the presenter notes**, for a deck handed to the audience
   (`--without-notes`), and **Leave out the recorded talks**, for the folder form only, which
   otherwise takes along the talks recorded with the deck (`--without-talks`).
+- **Source**: **Include the markup the deck is written in** (`--with-source`), for others to
+  study it. Without it the page holds the deck already parsed: the slides, but neither the markup
+  nor its comments. A PDF or a deck written in code has no markup, and the box is off.
 - **Outline**: **Open the list of slides when the deck starts** (`--show-outline`).
 - **Save to**: a place you choose, through the browser's own dialog (Chrome, Edge and the
   desktop app; the first choice where it exists): the file is saved where you say, the folder

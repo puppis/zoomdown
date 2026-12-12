@@ -4,7 +4,7 @@
  * static HTML bundle (optionally a single self-contained file).
  *
  *   zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--watch PATH]...   (port 8000 or the next free one)
- *   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--without-talks]
+ *   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--without-talks] [--with-source] [--all-files]
  *   zoomdown jump <file> <line>        show, in the running preview, the stop of a source line
  *   zoomdown migrate <file>... [--from VERSION] [--no-check]   rewrite decks in the current dialect
  *
@@ -43,9 +43,12 @@ function usage(message) {
              can watch the deck, but only this computer can save, delete or open files through it
       --editor opens the source of a stop from the player (inverse search): a name such as
                emacs, sublime, code, vim or jetbrains, or a command with {file} and {line}
-  zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--without-talks] [--scene Name]
+  zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--without-talks] [--with-source] [--all-files] [--scene Name]
       --without-notes leaves the presenter's ::: notes out of the export, for a deck handed to the audience
       --without-talks leaves the recorded talks out of a folder (a single file never holds them)
+      --with-source keeps the deck's markup readable in the export, comments and all; without it the
+                    export carries the deck already parsed
+      --all-files carries every file of the deck's folder, not only those the deck names (its markup only with --with-source)
   zoomdown jump <file> <line>          move the running preview to the stop that shows the line
   zoomdown migrate <file>... [--from VERSION] [--no-check]
       rewrite decks, their parts and components and the YAML they extend in the current dialect; each
@@ -56,7 +59,7 @@ function usage(message) {
 }
 
 export function parseArgs(argv) {
-  const options = { watch: [], open: true, oneFile: false, showOutline: false, withoutNotes: false, withoutTalks: false, check: true, port: null, host: false, output: null, scene: null, editor: process.env.ZOOMDOWN_EDITOR || null, positional: [] };
+  const options = { watch: [], open: true, oneFile: false, showOutline: false, withoutNotes: false, withoutTalks: false, withSource: false, allFiles: false, check: true, port: null, host: false, output: null, scene: null, editor: process.env.ZOOMDOWN_EDITOR || null, positional: [] };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--port') options.port = Number(argv[++i]);
@@ -69,6 +72,8 @@ export function parseArgs(argv) {
     else if (arg === '--show-outline') options.showOutline = true;
     else if (arg === '--without-notes') options.withoutNotes = true;
     else if (arg === '--without-talks') options.withoutTalks = true;
+    else if (arg === '--with-source') options.withSource = true;
+    else if (arg === '--all-files') options.allFiles = true;
     else if (arg === '--no-check') options.check = false;
     else if (arg === '--from') options.from = /^v?\d+(\.\d+)*$/.test(argv[i + 1] ?? '') ? argv[++i].replace(/^v/, '') : usage('--from needs the release the decks were written for, such as 0.8.22');
     else if (arg === '--scene') options.scene = argv[++i];
@@ -527,14 +532,118 @@ export async function pageReferences(page, root) {
 
 const MIME = { '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.apng': 'image/apng', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg', '.mov': 'video/quicktime', '.html': 'text/html', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.json': 'application/json', '.pdf': 'application/pdf', '.csv': 'text/csv', '.tsv': 'text/tab-separated-values', '.txt': 'text/plain' };
 
+/** The files whose text may name other files of the deck: pages, style sheets, drawings, data. */
+const TEXT_FILES = new Set(['.html', '.htm', '.css', '.svg', '.json', '.csv', '.tsv', '.txt']);
+/** The files whose scripts may build a file's path, of which they write the folder only. */
+const SCRIPTED_FILES = new Set(['.html', '.htm']);
+
+/**
+ * The names a deck uses for its files, read from the parsed deck, its settings and the text of its
+ * code and pages; a file the deck uses is named by its path, or by its name alone for what is found
+ * by name (`[[icon: server]]` is `artworks/server.svg`, the font Inter is `fonts/Inter-Bold.woff2`).
+ * In code, a folder written in a path counts for every file in it, since code may build the rest.
+ * Letters are compared without case. More files may be taken than are used, never fewer named ones.
+ */
+export class FileNames {
+  constructor() {
+    this.names = new Set();
+    this.folders = new Set();
+  }
+
+  /** A text that may name files: every word of it, and with `scripted`, the folders of its paths. */
+  addText(text, scripted = false) {
+    this._add(text, false);
+    for (const word of text.split(/[\s"'`(),;=<>{}[\]|+*!?#&\\$:]+/)) this._add(word, scripted);
+  }
+
+  /** Every text a value holds (an object's keys and values, at any depth). */
+  addValue(value) {
+    const seen = new Set();
+    const visit = (item) => {
+      if (typeof item === 'string') this.addText(item);
+      else if (item && typeof item === 'object' && !seen.has(item)) {
+        seen.add(item);
+        for (const [key, inner] of Object.entries(item)) {
+          this.addText(key);
+          visit(inner);
+        }
+      }
+    };
+    visit(value);
+  }
+
+  _add(word, folders) {
+    let name = word.trim().replace(/^(?:\.{1,2}\/)+/, '').replace(/^\/+/, '');
+    if (!name) return;
+    try { name = decodeURI(name); } catch { /* as written */ }
+    name = name.toLowerCase();
+    this.names.add(name);
+    const slash = name.lastIndexOf('/');
+    if (slash <= 0) return;
+    this.names.add(name.slice(slash + 1));
+    if (folders) this.folders.add(name.slice(0, slash + 1));
+  }
+
+  /** Whether the deck names a file: `key`, its path from the deck's folder, `inside`, its path in its own folder. */
+  mentions({ key, inside }) {
+    const path = key.toLowerCase();
+    const own = inside.toLowerCase();
+    const file = own.slice(own.lastIndexOf('/') + 1);
+    const stem = file.replace(/\.[^.]+$/, '');
+    const family = stem.replace(/-(?:bolditalic|bold|italic)$/, '');
+    if ([path, own, file, stem, family].some((name) => this.names.has(name))) return true;
+    for (const folder of this.folders) if (path.startsWith(folder) || own.startsWith(folder)) return true;
+    return false;
+  }
+}
+
+/** A file of the disk by its URL, as `fetch` would answer it; the deck's markup is read so when an export parses it. */
+async function readDisk(url) {
+  try {
+    return new Response(await fs.readFile(fileURLToPath(url)));
+  } catch {
+    return new Response(null, { status: 404 });
+  }
+}
+
+/**
+ * Parse a markup deck for an export, with the player's own code run outside a browser: its
+ * settings, themes applied, and the parsed deck as data (`compileMarkupDeck` in src/markup/deck.ts).
+ * Its errors are those the player would show, with the line and the file.
+ */
+async function compileMarkup(deckPath, options) {
+  const { createServer } = await import('vite');
+  const server = await createServer({
+    configFile: false,
+    root: packageRoot,
+    logLevel: 'error',
+    appType: 'custom',
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    resolve: { alias: optionalStubs },
+  });
+  try {
+    const { compileMarkupDeck } = await server.ssrLoadModule(resolve(packageRoot, 'src/markup/deck.ts'));
+    return await compileMarkupDeck({ ...options, basePath: pathToFileURL(deckPath).href }, readDisk);
+  } catch (error) {
+    throw new Error(`${basename(deckPath)}: ${error.message}`, { cause: error });
+  } finally {
+    await server.close();
+  }
+}
+
 /** `zoomdown build`: the arguments checked as the command line reports them, then the build. */
 async function build(options) {
   const deckPath = resolveDeckPath(options.positional[0] ?? usage('build needs a deck path'));
   if (!existsSync(deckPath)) usage(`deck not found: ${deckPath}`);
   if (!options.output) usage('build needs -o <folder>');
   if (!deckKind(deckPath)) usage(`unsupported deck file ${deckPath}`);
-  const { target } = await buildDeck({ ...options, positional: [deckPath] });
+  const { target, leftOut } = await buildDeck({ ...options, positional: [deckPath] });
   console.log(`Wrote ${target}`);
+  if (leftOut?.length) {
+    const shown = leftOut.slice(0, 5).join(', ') + (leftOut.length > 5 ? ', …' : '');
+    console.log(`Left out ${leftOut.length} file${leftOut.length === 1 ? '' : 's'} the deck does not name (${shown}); --all-files carries them`);
+  }
 }
 
 /**
@@ -565,8 +674,9 @@ export async function buildDeck(options) {
 }
 
 async function buildInto(options, { deckPath, kind, deckDir, outDir, stageDir }) {
-
   let entrySource;
+  // The files of the deck's folder that the export leaves behind, the deck naming none of them.
+  const leftOut = [];
   const sourceIndex = resolve(packageRoot, 'src/index.ts').split(sep).join('/');
   if (kind === 'module') {
     const modulePath = deckPath.split(sep).join('/');
@@ -593,14 +703,16 @@ runDeck(await pdfDeck({
   showOutline: ${options.showOutline},
 }));`;
   } else {
-    // The deck's settings, its front matter over the files it extends, reach the page as they are;
-    // the Markdown travels with its front matter left blank, so its lines keep their numbers.
+    // The export carries the deck parsed, not its markup: the markup (the deck, what it imports,
+    // its components and themes) is read and parsed here, and the page gets the parsed records,
+    // with neither the markup's text nor its comments. The deck's settings, its front matter over
+    // the files it extends and its themes, travel as the parse leaves them.
     const { settings: config, body } = await deckSettings(deckPath);
     const markupPath = deckPath;
     const markupDir = dirname(markupPath);
     const markdown = options.withoutNotes ? stripNotes(body) : body;
     const assets = {};
-    // Markdown files next to the deck are embedded as text, so [[import: path]] works without a server.
+    // Markup files next to the deck, for [[import: path]], components and themes while it is parsed.
     const files = {};
     const toKey = (path) => path.split(sep).join('/');
     // The search and artwork folders travel with the export as deck/paths/<i>/ and deck/artworks/<i>/,
@@ -625,10 +737,10 @@ runDeck(await pdfDeck({
         }
       }
     }
-    const unpackedRecordings = new Set();
-    const copied = new Set();
+    // The deck's other files: those it uses travel (below); its code is read for the names it uses.
+    const candidates = [];
+    const code = [];
     for (const { root, key, copyTo } of sources) {
-      const pages = [];
       for (const file of await collectAssets(root)) {
         if (file === markupPath) continue;
         const ext = extname(file).toLowerCase();
@@ -637,43 +749,89 @@ runDeck(await pdfDeck({
           files[key(file)] = options.withoutNotes ? stripNotes(text) : text;
           continue;
         }
-        if (options.oneFile) {
-          const mime = MIME[ext];
-          if (mime) assets[key(file)] = `data:${mime};base64,${(await fs.readFile(file)).toString('base64')}`;
-        } else {
-          const recording = relative(root, file).split(sep).includes(RECORDINGS);
-          // A folder for the public may leave the recorded talks behind.
-          if (recording && options.withoutTalks) continue;
-          // Modules are bundled; an editor's project files stay behind. Other JSON (data, profiles, code themes) travels.
-          if (!recording && (['.ts', '.js', '.mjs'].includes(ext) || /^(tsconfig|package|jsconfig)[^/]*\.json$/.test(basename(file)))) continue;
-          const target = copyTo(file);
-          await fs.mkdir(dirname(target), { recursive: true });
-          if (recording && (isJournal(file) || basename(file) === 'index.json')) continue;
-          if (recording && ext === '.zip') {
-            // A talk's bundle is unpacked for the viewers' browsers, which stream plain files best; the index is rebuilt below.
-            try {
-              await extractBundle(file, dirname(target));
-              if (basename(dirname(file)) === RECORDINGS) unpackedRecordings.add(dirname(target));
-            } catch {
-              await fs.copyFile(file, target);
-            }
-            continue;
-          }
-          if (recording && basename(dirname(file)) === RECORDINGS) unpackedRecordings.add(dirname(target));
-          await fs.copyFile(file, target);
-          copied.add(target);
-          if (['.html', '.htm'].includes(ext)) pages.push(file);
+        const recording = relative(root, file).split(sep).includes(RECORDINGS);
+        // Modules are bundled; an editor's project files stay behind. Other JSON (data, profiles, code themes) may travel.
+        if (!recording && ['.ts', '.js', '.mjs'].includes(ext)) {
+          code.push(file);
+          continue;
         }
+        if (!recording && /^(tsconfig|package|jsconfig)[^/]*\.json$/.test(basename(file))) continue;
+        candidates.push({ file, root, copyTo, recording, key: key(file), inside: toKey(relative(root, file)), ext });
       }
-      // The scripts and styles the deck's web pages load travel with them, even from a dist folder.
-      for (const page of pages) {
-        for (const file of await pageReferences(page, root)) {
-          const target = copyTo(file);
-          if (copied.has(target)) continue;
-          await fs.mkdir(dirname(target), { recursive: true });
+    }
+    const { settings, compiled } = await compileMarkup(deckPath, {
+      source: markdown,
+      files,
+      title: config.title,
+      root: config.root,
+      layout: config.layout,
+      presenter: config.presenter,
+      background: config.background,
+      viewport: config.viewport,
+      macros: config.macros,
+      colors: config.colors,
+      styles: config.styles,
+      showOutline: config.showOutline,
+      theme: config.theme,
+      ...Object.fromEntries(LIBRARY_KINDS.map(({ key }) => [key, folderKeys[key]])),
+    });
+    // The files the deck names travel: by their path (pictures, videos, pages, data, documents) or
+    // by their name (artworks, fonts, language profiles, code themes), in the parsed deck, its
+    // settings, its code, or a file that travels already (a page, a style sheet, a drawing).
+    // Recorded talks travel with a folder (unless left out), never in a single file.
+    const names = new FileNames();
+    names.addValue(compiled);
+    names.addValue(settings);
+    for (const file of code) names.addText(await fs.readFile(file, 'utf8'), true);
+    const chosen = new Set();
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const candidate of candidates) {
+        if (chosen.has(candidate) || candidate.recording) continue;
+        if (!options.allFiles && !names.mentions(candidate)) continue;
+        chosen.add(candidate);
+        grew = true;
+        if (TEXT_FILES.has(candidate.ext)) names.addText(await fs.readFile(candidate.file, 'utf8').catch(() => ''), SCRIPTED_FILES.has(candidate.ext));
+      }
+    }
+    leftOut.push(...candidates.filter((candidate) => !candidate.recording && !chosen.has(candidate)).map((candidate) => candidate.key));
+    const unpackedRecordings = new Set();
+    const copied = new Set();
+    const pages = [];
+    for (const candidate of candidates) {
+      const { file, root, copyTo, recording, key, ext } = candidate;
+      if (recording ? options.oneFile || options.withoutTalks : !chosen.has(candidate)) continue;
+      if (options.oneFile) {
+        const mime = MIME[ext];
+        if (mime) assets[key] = `data:${mime};base64,${(await fs.readFile(file)).toString('base64')}`;
+        continue;
+      }
+      const target = copyTo(file);
+      await fs.mkdir(dirname(target), { recursive: true });
+      if (recording && (isJournal(file) || basename(file) === 'index.json')) continue;
+      if (recording && ext === '.zip') {
+        // A talk's bundle is unpacked for the viewers' browsers, which stream plain files best; the index is rebuilt below.
+        try {
+          await extractBundle(file, dirname(target));
+          if (basename(dirname(file)) === RECORDINGS) unpackedRecordings.add(dirname(target));
+        } catch {
           await fs.copyFile(file, target);
-          copied.add(target);
         }
+        continue;
+      }
+      if (recording && basename(dirname(file)) === RECORDINGS) unpackedRecordings.add(dirname(target));
+      await fs.copyFile(file, target);
+      copied.add(target);
+      if (['.html', '.htm'].includes(ext)) pages.push({ page: file, root, copyTo });
+    }
+    // The scripts and styles the deck's web pages load travel with them, even from a dist folder.
+    for (const { page, root, copyTo } of pages) {
+      for (const file of await pageReferences(page, root)) {
+        const target = copyTo(file);
+        if (copied.has(target)) continue;
+        await fs.mkdir(dirname(target), { recursive: true });
+        await fs.copyFile(file, target);
+        copied.add(target);
       }
     }
     for (const folder of unpackedRecordings) await writeIndex(folder);
@@ -684,7 +842,13 @@ runDeck(await pdfDeck({
       ...LIBRARY_KINDS.filter(({ modules }) => modules).flatMap(({ key }) => moduleImports[key].map(({ variable, path }) => `import * as ${variable} from ${JSON.stringify(path)};`)),
     ].join('\n');
     const markupBase = options.oneFile ? '' : `deck/${relative(deckDir, markupPath).split(sep).join('/')}`;
-    entrySource = `import { runDeck, loadMarkupDeck } from ${JSON.stringify(sourceIndex)};
+    const libraries = LIBRARY_KINDS.filter(({ key }) => options.withSource || !['themes', 'components'].includes(key))
+      .map(({ key }) => `  ${key}: ${JSON.stringify(folderKeys[key])},`).join('\n');
+    const modules = LIBRARY_KINDS.filter(({ modules }) => modules)
+      .map(({ key }) => `  ${key.replace(/s$/, '')}Modules: ${moduleMap(key)},`).join('\n');
+    if (options.withSource) {
+      // The markup travels as it is written, for readers to study: the player parses it when the page opens.
+      entrySource = `import { runDeck, loadMarkupDeck } from ${JSON.stringify(sourceIndex)};
 ${importsLine}
 const config = ${JSON.stringify({ ...config, classes: undefined, ...Object.fromEntries(LIBRARY_KINDS.map(({ key }) => [key, undefined])) })};
 const source = ${JSON.stringify(markdown)};
@@ -707,6 +871,30 @@ runDeck(await loadMarkupDeck({
   showOutline: Boolean(config.showOutline) || ${options.showOutline},
   classes: slides,
   theme: config.theme,
+${libraries}
+${modules}
+}), { guides: false });`;
+    } else {
+    // The parsed deck is JSON read by JSON.parse, which a browser reads faster than the same object written as code.
+    entrySource = `import { runDeck, markupDeck } from ${JSON.stringify(sourceIndex)};
+${importsLine}
+const settings = ${JSON.stringify(settings)};
+const compiled = JSON.parse(${JSON.stringify(JSON.stringify(compiled))});
+const assets = ${JSON.stringify(assets)};
+runDeck(markupDeck({
+  compiled,
+  basePath: ${JSON.stringify(markupBase)} ? new URL(${JSON.stringify(markupBase)}, location.href).href : location.href,
+  assets: Object.keys(assets).length ? assets : undefined,
+  title: settings.title,
+  root: settings.root,
+  layout: settings.layout,
+  presenter: settings.presenter,
+  background: settings.background,
+  viewport: settings.viewport,
+  macros: settings.macros,
+  colors: settings.colors,
+  showOutline: Boolean(settings.showOutline) || ${options.showOutline},
+  classes: slides,
   paths: ${JSON.stringify(folderKeys.paths)},
   artworks: ${JSON.stringify(folderKeys.artworks)},
   fonts: ${JSON.stringify(folderKeys.fonts)},
@@ -714,10 +902,8 @@ runDeck(await loadMarkupDeck({
   charts: ${JSON.stringify(folderKeys.charts)},
   languages: ${JSON.stringify(folderKeys.languages)},
   codeThemes: ${JSON.stringify(folderKeys.codeThemes)},
-  themes: ${JSON.stringify(folderKeys.themes)},
   slides: ${JSON.stringify(folderKeys.slides)},
   directives: ${JSON.stringify(folderKeys.directives)},
-  components: ${JSON.stringify(folderKeys.components)},
   transitions: ${JSON.stringify(folderKeys.transitions)},
   artworkModules: ${moduleMap('artworks')},
   effectModules: ${moduleMap('effects')},
@@ -726,6 +912,7 @@ runDeck(await loadMarkupDeck({
   directiveModules: ${moduleMap('directives')},
   transitionModules: ${moduleMap('transitions')},
 }), { guides: false });`;
+    }
   }
   const entryFile = join(stageDir, 'entry.ts');
   await fs.writeFile(entryFile, entrySource);
@@ -771,9 +958,9 @@ runDeck(await loadMarkupDeck({
     const inlined = await inlineHtml(html, buildOut);
     const target = join(outDir, 'offline.html');
     await fs.writeFile(target, inlined);
-    return { target };
+    return { target, leftOut };
   }
-  return { target: join(outDir, 'index.html') };
+  return { target: join(outDir, 'index.html'), leftOut };
 }
 
 /**

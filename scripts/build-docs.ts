@@ -555,9 +555,10 @@ async function main(): Promise<void> {
   const skill = await packSkill(join(outDir, 'zoomdown-slide-design.zip'));
   console.log(`Packed the design skill into docs/html/zoomdown-slide-design.zip (${skill.files} files, ${Math.round(skill.bytes / 1024)} KB)`);
   if (!process.argv.includes('--no-tour')) {
-    // The tour deck as one self-contained page, so the documentation can open it anywhere.
+    // The tour deck as one self-contained page, so the documentation can open it anywhere. Its
+    // markup comes along, for readers to see how the tour does what it shows.
     const stage = await fs.mkdtemp(join(tmpdir(), 'zoomdown-tour-'));
-    execFileSync(process.execPath, [join(root, 'bin', 'zoomdown.mjs'), 'build', join(root, 'examples', 'tour', 'slides.zd'), '-o', stage, '--one-file'], { stdio: 'inherit' });
+    execFileSync(process.execPath, [join(root, 'bin', 'zoomdown.mjs'), 'build', join(root, 'examples', 'tour', 'slides.zd'), '-o', stage, '--one-file', '--with-source'], { stdio: 'inherit' });
     await fs.copyFile(join(stage, 'offline.html'), join(outDir, 'tour.html'));
     await fs.rm(stage, { recursive: true, force: true });
     console.log('Exported the tour deck to docs/html/tour.html');

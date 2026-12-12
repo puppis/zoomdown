@@ -143,9 +143,25 @@ as key bindings stay with the viewer's browser.
 | `--show-outline` | open the slide outline when the deck starts |
 | `--without-notes` | leave the presenter's `::: notes` out, for a deck handed to the audience |
 | `--without-talks` | leave the recorded talks out of a folder; a single file never holds them |
+| `--with-source` | keep the deck's markup in the export as written, comments included, for others to study |
+| `--all-files` | carry every file of the deck's folder, not only those the deck names |
 | `--scene Name` | for a deck written in code, a named export instead of the default one |
 
 The frames and dots of slides marked `debug` stay out of every export.
+
+**The deck travels parsed.** A build parses the deck, so a deck with an error is not exported:
+the command reports the error with its file and line. The page then gets the parsed deck, not
+the markup: neither the text of the deck nor its comments, nor the files it imports, its
+components or its themes. With `--with-source` the markup travels as it is written, and the page
+parses it when it opens.
+
+**Only the files the deck names.** A picture, a video, a page, a data file or a document travels
+when the deck names it by its path; an artwork, a font, a language profile or a code theme when
+the deck names it by its name. So does a file that a travelling page, style sheet or drawing
+names, and every file of a folder that the deck's code writes in a path. The other files of the
+deck's folder (a README, a draft, a stray PDF) stay behind, and the command lists them;
+`--all-files` carries them too, for a deck whose code makes up file names the build cannot see.
+Markup files travel only with `--with-source`.
 
 **What `-o` overwrites.** A build writes its files over those of the same name and deletes
 nothing. `--one-file` writes `offline.html` alone. A folder export writes `index.html`, the
@@ -157,7 +173,7 @@ delete the old one first, before publishing it.
 ### One self-contained file
 
 With `--one-file`, the folder gets `offline.html`: the player, the bundled fonts, the deck and
-every file the deck names (images, animated images, videos, embedded pages) in a single HTML file;
+every file it names (images, animated images, videos, embedded pages) in a single HTML file;
 files that code loads by itself while it runs are not collected, as the list below says. It
 opens with a double-click and runs from disk, from an e-mail attachment or from any web server.
 The tour linked from this documentation is such a file.
@@ -172,8 +188,8 @@ The tour linked from this documentation is such a file.
 
 ### A folder for a web server
 
-Without `--one-file`, the folder gets `index.html`, `assets/` (the player, split into pieces
-loaded when needed) and `deck/` (your deck and its files as they are). Host or copy the whole
+Without `--one-file`, the folder gets `index.html`, `assets/` (the player and the parsed deck,
+split into pieces loaded when needed) and `deck/` (the files your deck names, as they are). Host or copy the whole
 folder. Browsers need it served over HTTP rather than opened from disk, since the player loads as
 JavaScript modules. `zoomdown serve out/talk`, or the desktop app, shows the exported folder as
 it is (the page carries a mark that tells them it is an export, not a deck); any static server

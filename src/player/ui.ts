@@ -390,7 +390,7 @@ export class PlayerUI {
   /** The deck being exported as a web page: the server builds it, then this page delivers it. */
   private _webExporting = false;
   /** The last choices made for the web page in the Export dialog, kept for the session. */
-  private _webChoice: { form: WebPageForm; notes: boolean; talks: boolean; destination: string | null } = { form: 'file', notes: true, talks: true, destination: null };
+  private _webChoice: { form: WebPageForm; notes: boolean; talks: boolean; source: boolean; destination: string | null } = { form: 'file', notes: true, talks: true, source: false, destination: null };
   private _printing = false;
   /** The last choices made in the print dialog, kept for the session. */
   private _printChoice: { pages: PrintPages; width: number } = { pages: 'stages', width: 2560 };
@@ -2771,6 +2771,10 @@ export class PlayerUI {
     const talks = el('input', { type: 'checkbox' });
     talks.checked = !choice.talks;
     const contentsHint = fieldHint();
+    // The markup is left out unless asked for: the page carries the deck already parsed.
+    const source = el('input', { type: 'checkbox' });
+    source.checked = choice.source;
+    source.disabled = !/\.(?:zd|md|markdown)$/i.test((this._deck.file?.url ?? '').split(/[?#]/)[0]);
     const outline = el('input', { type: 'checkbox' });
     // A deck that opens its outline by itself keeps doing so.
     outline.checked = this._deck.showOutline;
@@ -2830,13 +2834,14 @@ export class PlayerUI {
       field('Form', form, formHint),
       field('Name', el('div', { class: 'with-suffix' }, nameInput, suffix)),
       field('Contents', [check(notes, 'Leave out the presenter notes'), check(talks, 'Leave out the recorded talks')], contentsHint),
+      field('Source', check(source, 'Include the markup the deck is written in'), fieldHint('Without it, the page shows the slides but holds neither the markup nor its comments. With it, anyone can read them.')),
       field('Outline', check(outline, 'Open the list of slides when the deck starts'), fieldHint(this._deck.showOutline ? 'This deck always opens it.' : 'Whoever opens the deck can always show it with the O key.')),
       field('Save to', where, whereHint),
     );
     queueMicrotask(() => nameInput.select());
     return () => {
-      this._webChoice = { form: form.value as WebPageForm, notes: !notes.checked, talks: !talks.checked, destination: where.value };
-      return this._exportWebPage(webExportName(nameInput.value), form.value as WebPageForm, !notes.checked, form.value === 'folder' && talks.checked, outline.checked, where.value as 'pick' | 'build' | 'download', status, lock, cancelled);
+      this._webChoice = { form: form.value as WebPageForm, notes: !notes.checked, talks: !talks.checked, source: source.checked, destination: where.value };
+      return this._exportWebPage(webExportName(nameInput.value), form.value as WebPageForm, !notes.checked, form.value === 'folder' && talks.checked, outline.checked, !source.disabled && source.checked, where.value as 'pick' | 'build' | 'download', status, lock, cancelled);
     };
   }
 
@@ -2845,7 +2850,7 @@ export class PlayerUI {
    * chosen (asked first, while the click still counts for the browser), the deck's build/
    * folder, or the downloads. Resolves true when the dialog may close.
    */
-  private async _exportWebPage(name: string, form: WebPageForm, notes: boolean, withoutTalks: boolean, outline: boolean, destination: 'pick' | 'build' | 'download', status: HTMLElement, lock: (on: boolean) => void, cancelled: () => boolean): Promise<boolean> {
+  private async _exportWebPage(name: string, form: WebPageForm, notes: boolean, withoutTalks: boolean, outline: boolean, withSource: boolean, destination: 'pick' | 'build' | 'download', status: HTMLElement, lock: (on: boolean) => void, cancelled: () => boolean): Promise<boolean> {
     const file = this._deck.file;
     if (!file || this._webExporting) return false;
     let folder: FileSystemDirectoryHandle | null = null;
@@ -2879,7 +2884,7 @@ export class PlayerUI {
     let id: string | null = null;
     let keep = false;
     try {
-      id = await startWebExport(file, { form, notes, outline, withoutTalks });
+      id = await startWebExport(file, { form, notes, outline, withoutTalks, withSource });
       const started = performance.now();
       const result = await waitForWebExport(id, () => {
         status.textContent = `Making the web page… ${Math.round((performance.now() - started) / 1000)} s. Keep this window open.`;
