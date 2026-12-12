@@ -134,7 +134,11 @@ $$ a^2 + b^2 = c^2 $$ {#pythagoras}
   `baseline-aligned=` may also join `below=` or `above=`: the direction centers the element under
   (or over) its picture, the baseline sets its height. Labels of one row under pictures take
   `below=#pic baseline-aligned=#first`, without `buff`; with `below=` alone their baselines
-  follow the pictures' bottoms and the letters' ink.
+  follow the pictures' bottoms.
+- A text's box is as tall as its font's letters and digits reach on each line (a listing's, any
+  ASCII character), whatever the line's own characters: two texts of one font with `top-aligned=`
+  share their first baselines, and a panel leaves the same margin over any first line (two framed
+  listings side by side line up by `top-aligned=`, panels and first lines alike).
 - `buff` is the distance (0.3 in the theme); a negative one overlaps. Between two texts it is
   space beyond ordinary line spacing: `below=#a buff=0` puts a text one line under `#a`.
 - A box around one text spaces like that text, its margin added to `buff`: a text

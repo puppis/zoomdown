@@ -112,7 +112,17 @@ export interface StyledLineOptions {
   fontFamily: string;
   /** Color used when engine recolors the whole mobject (e.g. Indicate). */
   baseColor: string;
+  /**
+   * How tall the line is measured, up and down (see plainExtents): as its font's letters and
+   * digits reach, the default, for prose; as every plain character does, `characters`, for a
+   * listing, whose lines often start with a bracket or a sign; either way its ink widens it where
+   * it reaches further. `ink` measures it by its ink alone, as a character drawn inside a formula.
+   */
+  measure?: LineMeasure;
 }
+
+/** What a line of text is measured by, up and down: see StyledLineOptions.measure. */
+export type LineMeasure = 'letters' | 'characters' | 'ink';
 
 export const MONOSPACE = '"Latin Modern Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace';
 
@@ -139,17 +149,54 @@ export interface RunMetrics {
   descent: number;
   fontAscent: number;
   fontDescent: number;
+  /** How far the font's plain characters reach above and below the line's baseline (see plainExtents). */
+  plainAscent: number;
+  plainDescent: number;
+}
+
+/** The plain characters: letters and digits, and every printable ASCII character. */
+const PLAIN_CHARACTERS = {
+  letters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
+  characters: Array.from({ length: 0x7f - 0x21 }, (_, i) => String.fromCharCode(0x21 + i)).join(''),
+};
+const PLAIN_EXTENTS = new Map<string, { ascent: number; descent: number }>();
+
+/**
+ * How far the plain characters of `font`, the context's current font, `px` pixels large, reach
+ * above and below the baseline, as shares of `px` cached per font: from the top of the tallest letter (an A, a
+ * d) to the bottom of the deepest (a g), or with `characters` of any printable ASCII character (a
+ * parenthesis, a dollar sign). A line of text is measured by this box whatever characters it
+ * holds, so that two lines in one font whose boxes line up share their baselines.
+ */
+function plainExtents(ctx: CanvasRenderingContext2D, font: string, px: number, set: keyof typeof PLAIN_CHARACTERS): { ascent: number; descent: number } {
+  const key = `${set} ${font}`;
+  let share = PLAIN_EXTENTS.get(key);
+  if (share === undefined) {
+    const m = ctx.measureText(PLAIN_CHARACTERS[set]);
+    const ascent = m.actualBoundingBoxAscent;
+    const descent = m.actualBoundingBoxDescent;
+    share = {
+      ascent: Number.isFinite(ascent) && ascent > 0 ? ascent / px : 0.75,
+      descent: Number.isFinite(descent) && descent > 0 ? descent / px : 0.25,
+    };
+    PLAIN_EXTENTS.set(key, share);
+  }
+  return { ascent: share.ascent * px, descent: share.descent * px };
 }
 
 /**
  * Measure one run of text `px` canvas pixels large, in canvas pixels. A script's ink is where it
- * is drawn, raised or lowered; its line box is the text's.
+ * is drawn, raised or lowered; its line box and the box of its plain characters (`plain`, see
+ * plainExtents) are the text's.
  */
-export function measureRun(run: TextRun, px: number, family: string): RunMetrics {
+export function measureRun(run: TextRun, px: number, family: string, plain: keyof typeof PLAIN_CHARACTERS = 'letters'): RunMetrics {
   const ctx = measurer();
   const size = runPx(run, px);
   const rise = runRise(run, px);
-  ctx.font = fontString(run, size, family);
+  const font = fontString(run, px, family);
+  ctx.font = font;
+  const extents = plainExtents(ctx, font, px, plain);
+  if (size !== px) ctx.font = fontString(run, size, family);
   const m = ctx.measureText(run.text);
   const fontAscent = (m.fontBoundingBoxAscent ?? size * 0.8) * (px / size);
   const fontDescent = (m.fontBoundingBoxDescent ?? size * 0.2) * (px / size);
@@ -162,6 +209,8 @@ export function measureRun(run: TextRun, px: number, family: string): RunMetrics
     descent: blank ? 0 : (m.actualBoundingBoxDescent ?? fontDescent) - rise,
     fontAscent,
     fontDescent,
+    plainAscent: extents.ascent,
+    plainDescent: extents.descent,
   };
 }
 
@@ -183,6 +232,8 @@ export class StyledLine extends Text {
   private _runs: TextRun[] | null = null;
   private _family = '';
   private _baseColor = '#FFFFFF';
+  /** What the line is measured by, up and down (see StyledLineOptions.measure). */
+  private _measure: LineMeasure = 'letters';
   /** Logical advance of the pen across the whole line, in world units. */
   advance = 0;
   /** World distance from the plane's left edge to the pen origin. */
@@ -216,6 +267,7 @@ export class StyledLine extends Text {
     this._runs = options.runs;
     this._family = options.fontFamily;
     this._baseColor = options.baseColor;
+    this._measure = options.measure ?? 'letters';
     this._canvasDirty = true;
     this._renderToCanvas();
     TEXT_LINES.add(this);
@@ -421,7 +473,8 @@ export class StyledLine extends Text {
     const scale = textResolutionScale();
     const pxPerWorld = PX_PER_WORLD_BASE * scale;
     const px = this._px();
-    const metrics = runs.map((run) => measureRun(run, px, this._family));
+    const measure = this._measure;
+    const metrics = runs.map((run) => measureRun(run, px, this._family, measure === 'characters' ? 'characters' : 'letters'));
     let cursor = 0;
     let inkLeft = Infinity;
     let inkRight = -Infinity;
@@ -429,6 +482,8 @@ export class StyledLine extends Text {
     let descent = 0;
     let fontAscent = 0;
     let fontDescent = 0;
+    let plainAscent = 0;
+    let plainDescent = 0;
     metrics.forEach((m, i) => {
       if (runs[i].text.trim()) {
         inkLeft = Math.min(inkLeft, cursor + m.inkLeft);
@@ -438,6 +493,8 @@ export class StyledLine extends Text {
       descent = Math.max(descent, m.descent);
       fontAscent = Math.max(fontAscent, m.fontAscent);
       fontDescent = Math.max(fontDescent, m.fontDescent);
+      plainAscent = Math.max(plainAscent, m.plainAscent);
+      plainDescent = Math.max(plainDescent, m.plainDescent);
       cursor += m.advance;
     });
     const empty = !Number.isFinite(inkLeft);
@@ -448,9 +505,14 @@ export class StyledLine extends Text {
     const width = Math.max(1, Math.ceil(inkRight - inkLeft + 2 * PADDING_PX));
     // Underlines sit below the ink; keep room for them on the canvas.
     const underlineDepth = runs.some((run) => run.href || run.underline) ? px * 0.1 + Math.max(1, px * 0.05) : 0;
-    const height = Math.max(1, Math.ceil(ascent + Math.max(descent, underlineDepth) + 2 * PADDING_PX));
+    // Up and down, the line takes the box of its font's plain characters, whatever its own are, so
+    // that lines whose boxes line up share their baselines; ink that reaches further (an accent on
+    // a capital, a raised script, a bracket in prose) widens it there.
+    const above = measure === 'ink' ? ascent : Math.max(ascent, plainAscent);
+    const below = Math.max(measure === 'ink' ? descent : Math.max(descent, plainDescent), underlineDepth);
+    const height = Math.max(1, Math.ceil(above + below + 2 * PADDING_PX));
     const originX = PADDING_PX - inkLeft;
-    const baselineY = PADDING_PX + ascent;
+    const baselineY = PADDING_PX + above;
     this._layout = { px, width, height, originX, baselineY, metrics };
     this._draw(this._layout);
     let x = originX;
@@ -491,7 +553,7 @@ export class StyledLine extends Text {
   }
 
   override copy(): StyledLine {
-    const clone = new StyledLine({ runs: this.runs.map((run) => ({ ...run })), fontSize: this.getFontSize(), fontFamily: this._family, baseColor: this._baseColor });
+    const clone = new StyledLine({ runs: this.runs.map((run) => ({ ...run })), fontSize: this.getFontSize(), fontFamily: this._family, baseColor: this._baseColor, measure: this._measure });
     this._copyBaseAttributesInto(clone, { copyChildren: false });
     if (clone.color !== this.color) clone.setColor(this.color);
     return clone;
@@ -743,6 +805,17 @@ export async function layoutParagraph(spans: InlineSpan[], options: ParagraphOpt
   const scale = textResolutionScale();
   const pxPerWorld = PX_PER_WORLD_BASE * scale;
   const px = (fontSize * 4) / 3 * scale;
+  // A line that holds text reaches at least as far as the paragraph's font does, as in CSS, so a
+  // line of inline code alone is spaced as the paragraph's other lines are; one of formulas alone
+  // reaches as far as they do.
+  let strutOf: { ascent: number; descent: number } | null = null;
+  const strut = () => {
+    if (!strutOf) {
+      const m = measureRun({ text: ' ', bold: false, italic: false, color: defaultColor, mono: false, href: null }, px, fontFamily);
+      strutOf = { ascent: m.fontAscent / pxPerWorld, descent: m.fontDescent / pxPerWorld };
+    }
+    return strutOf;
+  };
   const mathCache = new Map<string, Promise<MathPiece>>();
   const mathFor = (atom: Atom) => {
     const key = `${atom.color ?? defaultColor}\u0000${atom.content}`;
@@ -858,8 +931,8 @@ export async function layoutParagraph(spans: InlineSpan[], options: ParagraphOpt
           if (part.kind === 'text') {
             part.line.placeOrigin(cursor, 0);
             cursor += part.line.advance;
-            ascent = Math.max(ascent, part.line.inkAscent, part.line.fontAscent);
-            descent = Math.max(descent, part.line.inkDescent, part.line.fontDescent);
+            ascent = Math.max(ascent, part.line.inkAscent, part.line.fontAscent, strut().ascent);
+            descent = Math.max(descent, part.line.inkDescent, part.line.fontDescent, strut().descent);
             members.push(part.line);
           } else {
             part.piece.mobject.shift([cursor, 0, 0]);
@@ -969,8 +1042,8 @@ export async function layoutParagraph(spans: InlineSpan[], options: ParagraphOpt
       if (part.kind === 'text') {
         part.line.placeOrigin(cursor, 0);
         cursor += part.line.advance;
-        ascent = Math.max(ascent, part.line.inkAscent, part.line.fontAscent);
-        descent = Math.max(descent, part.line.inkDescent, part.line.fontDescent);
+        ascent = Math.max(ascent, part.line.inkAscent, part.line.fontAscent, strut().ascent);
+        descent = Math.max(descent, part.line.inkDescent, part.line.fontDescent, strut().descent);
         members.push(part.line);
       } else {
         part.piece.mobject.shift([cursor, 0, 0]);

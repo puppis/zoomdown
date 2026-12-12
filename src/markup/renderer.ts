@@ -1157,7 +1157,7 @@ export class MarkupRenderer {
       const rule = members[index];
       const line = new StyledLine({
         runs: [{ text: glyph.char, bold: false, italic: false, color: rule.fillColor ?? color, mono: false, href: null }],
-        fontSize: fontSize * (rule.getWidth() / (glyph.width * em)), fontFamily, baseColor: color,
+        fontSize: fontSize * (rule.getWidth() / (glyph.width * em)), fontFamily, baseColor: color, measure: 'ink',
       });
       line.placeOrigin(rule.getLeft()[0], rule.getBottom()[1]);
       (rule.parent ?? tex).remove(rule);

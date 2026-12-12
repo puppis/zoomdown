@@ -193,7 +193,7 @@ export function layoutCode(source: string, language: string, options: CodeLayout
   const lines = codeParts(source, language, defaultColor, themeOf(options), Boolean(formula)).map((parts): CodeLine | null => {
     if (!parts) return null;
     if (parts.every((part) => 'run' in part)) {
-      const line = new StyledLine({ runs: parts.map((part) => (part as { run: TextRun }).run), fontSize, fontFamily: family, baseColor: defaultColor });
+      const line = new StyledLine({ runs: parts.map((part) => (part as { run: TextRun }).run), fontSize, fontFamily: family, baseColor: defaultColor, measure: 'characters' });
       return { mobject: line, advance: line.advance, ascent: line.fontAscent, descent: line.fontDescent, place: (y) => line.placeOrigin(0, y) };
     }
     const members: Mobject[] = [];
@@ -203,7 +203,7 @@ export function layoutCode(source: string, language: string, options: CodeLayout
     let runs: TextRun[] = [];
     const endRuns = () => {
       if (!runs.length) return;
-      const line = new StyledLine({ runs, fontSize, fontFamily: family, baseColor: defaultColor });
+      const line = new StyledLine({ runs, fontSize, fontFamily: family, baseColor: defaultColor, measure: 'characters' });
       line.placeOrigin(advance, 0);
       advance += line.advance;
       ascent = Math.max(ascent, line.fontAscent);

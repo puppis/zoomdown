@@ -10,7 +10,9 @@ export const CANVAS_CALLS: Array<{ method: string; args: unknown[]; font: string
 
 /**
  * A canvas for text layout without a browser: every glyph is half the font size wide, and the
- * font reaches 0.8 of its size above the baseline and 0.2 below; a lowercase x is 0.7 of it tall.
+ * font reaches 0.8 of its size above the baseline (a monospaced one 0.75) and 0.2 below. Ink
+ * reaches 0.7 above the baseline and 0.1 below (a lowercase x is 0.7 tall), but a line of dashes,
+ * plus and equals signs draws only between 0.2 and 0.3 above it, as these signs do in a real font.
  * Spaces, no-break ones too, have no ink. Its drawing calls are recorded in `CANVAS_CALLS`.
  */
 export function installFakeCanvas(): void {
@@ -21,9 +23,12 @@ export function installFakeCanvas(): void {
     // The ink runs from the first glyph that is not a space to the last one.
     const first = text.search(/\S/);
     const last = text.length - (text.match(/\s*$/) as RegExpMatchArray)[0].length;
+    const signs = /^[\s\-+=]*[-+=][\s\-+=]*$/.test(text);
+    const mono = /mono/i.test(state.font as string);
     return {
       width, actualBoundingBoxLeft: first < 0 ? 0 : -0.5 * px * first, actualBoundingBoxRight: first < 0 ? 0 : 0.5 * px * last,
-      fontBoundingBoxAscent: 0.8 * px, fontBoundingBoxDescent: 0.2 * px, actualBoundingBoxAscent: 0.7 * px, actualBoundingBoxDescent: 0.1 * px,
+      fontBoundingBoxAscent: (mono ? 0.75 : 0.8) * px, fontBoundingBoxDescent: 0.2 * px,
+      actualBoundingBoxAscent: (signs ? 0.3 : 0.7) * px, actualBoundingBoxDescent: (signs ? -0.2 : 0.1) * px,
     };
   };
   const context = new Proxy(state, {

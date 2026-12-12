@@ -566,7 +566,10 @@ centered on the other axis, at distance `buff` (default `layout.gap`); `above-le
 `above-right-of`, `below-left-of` and `below-right-of` place it diagonally beyond that corner, `buff`
 away along both axes, and set both coordinates. `left-aligned`,
 `right-aligned`, `top-aligned` and `bottom-aligned` match an edge without moving the other axis.
-`baseline-aligned` matches the typographic baseline of text, math or listings. One direction and at
+`baseline-aligned` matches the typographic baseline of text, math or listings. A text's bounding box
+is as tall as its lines, each line as tall as its font's letters and digits reach (a listing's, any
+printable ASCII character), whatever characters it holds, widened where its ink reaches further:
+texts of one font aligned by their tops share their first baselines. One direction and at
 most one constraint per axis are allowed; an explicit coordinate may set the free axis. References
 target elements of the same slide, including later ones and hidden fragments; sizes are measured
 once during preparation, so show/hide never reflows. Includes and subslides accept the same

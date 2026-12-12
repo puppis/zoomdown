@@ -117,6 +117,7 @@
   const NEAR = 0.3; // edges this close should match
   const ROOM = 0.45; // the least space above a block at the bottom edge, and under a panel
   const FRAME_ROOM = 0.35; // between two frames
+  const ROUNDING = 0.005; // gaps this much short of a least space are that space, measured
   // A text's first baseline and the height of its line box, in slide units from the top.
   const baselineOf = (o, h) => {
     const m = o.markupLines;
@@ -463,7 +464,7 @@
           const gap = bottom.b.y0 - it.b.y1;
           if (gap > -TOL && (!nearest || gap < nearest.gap)) nearest = { it, gap };
         }
-        if (nearest && nearest.gap < ROOM) warn.push(`CRAMPED  #${id}: ${named(nearest.it)} ends ${r2(nearest.gap)} above ${named(bottom)}, which stands at the bottom edge: leave at least ${ROOM} (cut words or split the slide; never shrink text)`);
+        if (nearest && nearest.gap < ROOM - ROUNDING) warn.push(`CRAMPED  #${id}: ${named(nearest.it)} ends ${r2(nearest.gap)} above ${named(bottom)}, which stands at the bottom edge: leave at least ${ROOM} (cut words or split the slide; never shrink text)`);
       }
       for (const panel of loose.filter((it) => it.kind === 'box')) {
         let nearest = null;
@@ -474,7 +475,7 @@
         }
         if (!nearest || anchored.includes(nearest.it)) continue;
         const room = FRAMES.has(nearest.it.kind) && nearest.it.kind !== 'table' ? FRAME_ROOM : ROOM;
-        if (nearest.gap < room) warn.push(`CRAMPED  #${id}: ${named(nearest.it)} starts ${r2(nearest.gap)} under the panel ${named(panel)}: leave at least ${room} (place it against the panel with .medskip)`);
+        if (nearest.gap < room - ROUNDING) warn.push(`CRAMPED  #${id}: ${named(nearest.it)} starts ${r2(nearest.gap)} under the panel ${named(panel)}: leave at least ${room} (place it against the panel with .medskip)`);
       }
 
       // OVERLAP: a text touching an icon, a picture, a shape or a panel, not standing inside it.

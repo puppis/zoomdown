@@ -1360,6 +1360,16 @@ under it is set by the listing's line box. Alignments still meet the panel's dra
 under one. One horizontal and one vertical constraint at most (`below` or `above` with `baseline-aligned`
 counts as one), and not together with the coordinate of the same axis. References may chain; a cycle is an error.
 
+Each element is placed and framed by its box. A text's box (a paragraph, a heading, a label, a
+listing) runs across its ink, and up and down over its lines, each line reaching as far above and
+below the baseline as the letters and digits of its font do (the top of an A or a d, the bottom of
+a g), whatever characters the line holds; a listing's lines reach as far as any printable ASCII
+character does (a bracket, a dollar sign), as code lines often start with one. So a line of dashes
+is as tall as a line of capitals, two texts in one font with `top-aligned=` or `bottom-aligned=`
+share their first or last baselines, and a box around a text leaves the same margin over any first
+line. Ink that reaches further, an accent on a capital, a raised script, a bracket in prose, a tall
+formula, widens the box there.
+
 `#TOP`, `#BOTTOM`, `#LEFTMOST` and `#RIGHTMOST` name the edges of the slide, lines along the sides
 of its canvas, `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT` and `#BOTTOMRIGHT` its corners, and `#CENTER`
 its center, and `#VIEWPORT` the whole box (`at=top-left:#VIEWPORT.left`), in any reference and in
