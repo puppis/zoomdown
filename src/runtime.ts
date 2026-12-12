@@ -589,6 +589,8 @@ export class History {
   private readonly _live = new Map<number, ReadonlySet<Slide>>();
   /** The slide each recorded member is drawn by, for the slides a clip's operations touch. */
   private _owners: WeakMap<Mobject, Slide> | null = null;
+  /** Whether a stop was restored since recording, which settles what no stop shows yet. */
+  private _settled = false;
 
   constructor(private readonly presenter: Presenter) {}
 
@@ -832,8 +834,20 @@ export class History {
     }
     for (const member of this._offstage) {
       if (seen.has(member)) continue;
+      seen.add(member);
       const state = this._stateAt(member, index);
       if (state) restoreMember(member, state);
+    }
+    // Once, after recording: what this stop does not show is left as the recording left it (a
+    // transform's source, morphed into its target). It takes its state at this stop, or as it is
+    // first shown, so that its geometry is its own wherever the deck stands.
+    if (!this._settled) {
+      this._settled = true;
+      for (const [member, list] of this._states) {
+        if (seen.has(member)) continue;
+        const state = this._stateAt(member, index) ?? list[0][1];
+        if (memberChanged(member, state)) restoreMember(member, state);
+      }
     }
     presenter.focused = snapshot.focused ? presenter.contexts.get(snapshot.focused) ?? null : null;
     presenter.recomputeTransforms();

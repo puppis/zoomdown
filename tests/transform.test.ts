@@ -64,6 +64,22 @@ describe('a transform into an element not shown yet', () => {
     expect(Math.abs(first - start)).toBeGreaterThan(1);
   });
 
+  it('leaves its source at its own place at a stop before it is shown, right after recording', async () => {
+    // The first stop restored once the deck is recorded: the source, hidden there, is where it is first shown, not morphed into the target.
+    const corner = async (stop: number) => {
+      const s = new SlideBuilder().build(new MarkupParser().parse(DECK)) as MarkupSlide;
+      const presenter = new Presenter({ config: new PresenterConfig({}) });
+      await presenter.play(s);
+      presenter.history.restore(stop);
+      const source = element(s, 'runs');
+      return [source.getLeft()[0], source.getTop()[1]];
+    };
+    const shown = await corner(1);
+    const before = await corner(0);
+    expect(before[0]).toBeCloseTo(shown[0], 6);
+    expect(before[1]).toBeCloseTo(shown[1], 6);
+  });
+
   it('shows its target while fading it in, not only at the end', async () => {
     const s = new SlideBuilder().build(new MarkupParser().parse(DECK)) as MarkupSlide;
     const presenter = new Presenter({ config: new PresenterConfig({}) });

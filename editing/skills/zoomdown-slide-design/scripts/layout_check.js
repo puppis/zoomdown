@@ -20,7 +20,8 @@
 //   - BASELINE: texts of one row (the same kind and size, side by side, tops within 0.3) that do
 //     not share a baseline;
 //   - MARGIN: anything but a tile past the right or the bottom margin (the bottom on a slide whose
-//     view stays), and a title whose offset from the top-left corner differs from the layout margin;
+//     view stays, a picture excepted; neither edge on a page of a chain that goes on past it), and
+//     a title whose offset from the top-left corner differs from the layout margin;
 //   - CRAMPED: less than 0.45 between content and a block anchored to the bottom edge (a key
 //     line, a note), or less than 0.4 (what .medskip leaves) between a panel ([[box]]) and what
 //     follows under it (0.35 between two frames, which the markup notes space by 0.4);
@@ -217,6 +218,9 @@
   const slideIndex = new Map(z.navigation.slides.map((sl) => [sl.key, sl.id]));
 
   const out = [];
+  // The pages of a chain whose content goes on below them, or to their right, on the next page: a
+  // parent comes before its children, so it marks them before they are checked.
+  const goesOn = new Map();
   const warn = [];
   const perSlide = [];
   // The stops the player plays on each slide: its entry, its clicks, the returns to it from a child.
@@ -250,6 +254,12 @@
       }
     }
     const linked = new Set(links.flatMap(([a, b]) => [a, b]));
+    for (const [a, b] of links) {
+      const page = goesOn.get(a.child) ?? { below: false, right: false };
+      if (b.b.y0 > a.b.y0 + TOL) page.below = true;
+      if (b.b.x0 > a.b.x0 + TOL) page.right = true;
+      goesOn.set(a.child, page);
+    }
     // OUT: anything past the slide's edges.
     for (const it of items) {
       const { b } = it;
@@ -436,6 +446,10 @@
 
       // MARGIN: past the right or the bottom margin (a drawing as one block), and the title's offset.
       const movesView = Boolean(s.views && s.views.length > 1);
+      // The bottom margin is the layout's, or the narrower one the content keeps left and right: a
+      // wider one read off them (a centered picture, a wide map) says nothing of the bottom.
+      const bottomMargin = Math.min(margin, Number(s.renderer?.layout?.margin ?? 0.5));
+      const page = goesOn.get(s) ?? { below: false, right: false };
       const drawn = new Map();
       for (const it of items) {
         if (it.kind === 'tile' || !(ever.get(it.id) ?? true)) continue;
@@ -449,10 +463,11 @@
         if (it.b.x0 < margin && it.b.y0 < margin && it.b.x1 > w - margin && it.b.y1 > h - margin) continue;
         if (it.kind === 'dot') continue;
         const past = it.b.x1 - (w - margin);
-        if (past > TOL && it.b.x1 <= w + TOL) warn.push(`MARGIN   #${id}: #${it.id} (${it.kind}) ends at ${r2(it.b.x1)}, ${r2(past)} past the right margin ${r2(w - margin)}`);
-        // The bottom margin, on a slide whose view stays (VIEW checks the views of one that moves).
-        const under = it.b.y1 - (h - margin);
-        if (!movesView && under > TOL && it.b.y1 <= h + TOL) warn.push(`MARGIN   #${id}: #${it.id} (${it.kind}) ends at ${r2(it.b.y1)}, ${r2(under)} past the bottom margin ${r2(h - margin)}: place it against #BOTTOM or #BOTTOMLEFT, or make room`);
+        if (past > TOL && it.b.x1 <= w + TOL && !page.right) warn.push(`MARGIN   #${id}: #${it.id} (${it.kind}) ends at ${r2(it.b.x1)}, ${r2(past)} past the right margin ${r2(w - margin)}`);
+        // The bottom margin, on a slide whose view stays (VIEW checks the views of one that moves) and
+        // whose content does not go on to a page below; a picture of its own may reach down to the edge.
+        const under = it.b.y1 - (h - bottomMargin);
+        if (!movesView && !page.below && it.kind !== 'image' && under > TOL && it.b.y1 <= h + TOL) warn.push(`MARGIN   #${id}: #${it.id} (${it.kind}) ends at ${r2(it.b.y1)}, ${r2(under)} past the bottom margin ${r2(h - bottomMargin)}: place it against #BOTTOM or #BOTTOMLEFT, or make room`);
       }
 
       // CRAMPED: little room above a block at the bottom edge, and under a panel.
