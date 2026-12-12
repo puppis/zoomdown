@@ -625,7 +625,7 @@ export class MarkupSlide extends Slide {
    */
   private async _layout(
     items: SlideItem[],
-    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean; frame?: Frame; frameSize?: [number, number]; outer?: ReadonlyMap<string, Mobject>; views?: ViewportPlan },
+    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean; frame?: Frame; frameSize?: [number, number]; outer?: ReadonlyMap<string, Mobject>; views?: ViewportPlan; onDemand?: ReadonlySet<SlideItem> },
     viewportOf: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null,
   ): Promise<void> {
     const layout = this.renderer.layout;
@@ -1014,7 +1014,9 @@ export class MarkupSlide extends Slide {
       };
       if (item instanceof ElementSpec) turn(item, obj);
     }
-    for (const id of attachments.keys()) await makeAttachment(id);
+    // Those made on demand only (a column's boxes, which the slide makes once the columns stand)
+    // wait for an element placed against them.
+    for (const [id, item] of attachments) if (!scope.onDemand?.has(item)) await makeAttachment(id);
     const drawn: [ElementSpec, Mobject][] = [];
     for (const item of items) {
       if (item instanceof ElementSpec && CONNECTIONS.has(item.kind)) {
@@ -1046,6 +1048,7 @@ export class MarkupSlide extends Slide {
   private async _cell(
     items: SlideItem[], span: number, width: number, local: Map<string, Mobject>,
     viewportOf: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null, fit: boolean,
+    frames: SlideItem[] = [],
   ): Promise<Cell> {
     if (fit && viewportOf) {
       for (const [index, item] of items.entries()) {
@@ -1060,9 +1063,14 @@ export class MarkupSlide extends Slide {
       }
     }
     const own = new Map<string, Mobject>();
-    await this._layout(items, { left: 0, top: 0, width, local: own, edges: false }, viewportOf);
-    for (const [id, obj] of own) local.set(id, obj);
-    const objects = [...new Set(own.values())];
+    // The cell's braces, boxes and blobs (`frames`) are made by the slide once the cells stand; one
+    // an element of the cell is placed against is made here too, for that placement only: it is
+    // neither measured with the cell nor kept.
+    const onDemand = new Set(frames);
+    await this._layout([...items, ...frames], { left: 0, top: 0, width, local: own, edges: false, onDemand }, viewportOf);
+    const proxies = new Set(frames.map((item) => own.get((item as ElementSpec).id)).filter((obj): obj is Mobject => obj !== undefined));
+    for (const [id, obj] of own) if (!proxies.has(obj)) local.set(id, obj);
+    const objects = [...new Set(own.values())].filter((obj) => !proxies.has(obj));
     if (!objects.length) return { items, span, objects, left: 0, top: 0, width: 0, height: 0 };
     const box = unionRect(objects);
     return { items, span, objects, left: box.x - box.width / 2, top: box.y + box.height / 2, width: box.width, height: box.height };
@@ -1305,13 +1313,14 @@ export class MarkupSlide extends Slide {
       const columns = spec.members.filter((member): member is LayoutSpec => member instanceof LayoutSpec && member.kind === 'column');
       const tracks: TrackSize[] = columns.map((column) => ('width' in column.attributes ? trackSize(column.attributes.width, column.line, 'The width of a column') : { unit: 'fr', value: 1 }));
       const content = (column: LayoutSpec) => column.members.filter((member) => !(member instanceof ElementSpec && (CONNECTIONS.has(member.kind) || ATTACHMENTS.has(member.kind))));
+      const frames = (column: LayoutSpec) => column.members.filter((member) => member instanceof ElementSpec && ATTACHMENTS.has(member.kind));
       const built = new Map<number, Cell>();
       for (const [index, column] of columns.entries()) {
-        if (tracks[index].unit === 'auto') built.set(index, await this._cell(content(column), 1, width, scope.local, viewport, false));
+        if (tracks[index].unit === 'auto') built.set(index, await this._cell(content(column), 1, width, scope.local, viewport, false, frames(column)));
       }
       const widths = trackWidths(tracks, width, gap, (index) => (built.get(index) as Cell).width);
       for (const [index, column] of columns.entries()) {
-        if (!built.has(index)) built.set(index, await this._cell(content(column), 1, widths[index], scope.local, viewport, false));
+        if (!built.has(index)) built.set(index, await this._cell(content(column), 1, widths[index], scope.local, viewport, false, frames(column)));
       }
       const tall = Math.max(0, ...[...built.values()].map((cell) => cell.height - cell.top));
       let left = 0;

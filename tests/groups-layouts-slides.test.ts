@@ -264,3 +264,18 @@ describe('a box around one text spaces like that text', () => {
     expect(element(s, 'u').getTop()[1]).toBeCloseTo(element(s, 'two').getBottom()[1] - 0.25, 6);
   });
 });
+
+describe('a position in a column against a box of the same column', () => {
+  const COLUMN = (under: string) => `:::: columns\n::: column\n\`\`\`bash {#code}\necho 1\n\`\`\`\n\n[[box: #code, #frame, buff=0.25]]\n${under}\n:::\n::: column\nRight\n:::\n::::`;
+
+  it('places the element against the frame, and measures the column as before', async () => {
+    const s = await slide('width=16 height=9', COLUMN('\n[Under the frame]{#under below=#frame left-aligned=#frame buff=0.4}'));
+    expect(element(s, 'under').getLeft()[0]).toBeCloseTo(element(s, 'frame').getLeft()[0], 6);
+    expect(element(s, 'under').getTop()[1]).toBeLessThan(element(s, 'frame').getBottom()[1] - 0.4);
+    // The frame is the one the slide draws, around the listing where it stands.
+    expect(element(s, 'frame').getLeft()[0]).toBeCloseTo(element(s, 'code').getLeft()[0] - 0.25, 6);
+    const plain = await slide('width=16 height=9', COLUMN(''));
+    expect(element(s, 'code').getLeft()[0]).toBeCloseTo(element(plain, 'code').getLeft()[0], 6);
+    expect(element(s, 'code').getTop()[1]).toBeCloseTo(element(plain, 'code').getTop()[1], 6);
+  });
+});
