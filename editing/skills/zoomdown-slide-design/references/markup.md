@@ -72,7 +72,8 @@ reading order lays itself out.
 - Lines written without a blank line between them merge into one paragraph. A forced line break
   is `\\` at the end of a line; spaces collapse unless written `&nbsp;` or `&emsp;`.
 - What the flow passes over: pictures, drawings and tiles placed at a point, blocks placed by
-  their right end or middle, `step=-1` captions, overlays. They do not move the flow.
+  their right end or middle (`anchor=right`, `left-of=#RIGHTMOST`, `right-aligned=`), `step=-1`
+  captions, overlays. They do not move the flow.
 
 ## 3. Layouts
 
@@ -101,20 +102,25 @@ Text on the left, three fifths of the width.
 ```
 
 - Columns: `width=` as `2fr` (a share), units, or a percentage; `gap` between them; `align` for
-  their vertical alignment. A deck has one split: `:::: columns {.split}` (the theme's `gap=1`,
+  their vertical alignment (`align=baseline` when a first line holds a taller formula, `$2^\ell$`,
+  so that the columns' first lines still share a baseline). A deck has one split: `:::: columns {.split}` (the theme's `gap=1`,
   no widths), so every right column starts at the slide's middle plus the margin. Each column is a small flow and reaches only what it holds: to line up
   a block with one in another column (two framed listings side by side), write it after the
   `::::`, `top-aligned=` its neighbour and `left-aligned=` the first block of the column it goes to.
 - Grid: `columns=3` or `columns="3 1fr 1fr"`; `gap`, `column-gap`, `row-gap`; `justify=center`
-  (across a column) and `align=center` (within a row); `span=2` on a member. A cell holding
-  several elements is a `::: group`.
-- Stack: `direction=right|down|left|up`, `gap`, `align=start|center|end`, `wrap`. Members share
-  the stack's width when they would not fit.
+  (across a column) and `align=center` (within a row), `align=baseline` for rows of text whose
+  first lines must share a baseline; `span=2` on a member. A cell holding several elements is a
+  `::: group`; an empty cell is `&nbsp;`, a blank line.
+- Stack: `direction=right|down|left|up`, `gap`, `align=start|center|end` (and `baseline` going
+  right or left), `wrap`. Members share the stack's width when they would not fit.
 - Multicol: `columns`, `gap`, `height`; an item is never split.
 - Align: rows written with `&&`; a line ending with `{…}` ends its row; rows may carry their own
   `step`; anything may stand between rows. Lines that do not end with `{…}` make one element, so
-  for one row per click end each row with `{step=+}`. In plain text a single line with `&&` is
-  two ampersands, not columns. In a stack or a grid the whole block is one member.
+  for one row per click end each row with `{step=+}`. A row with an empty first cell starts with
+  `&&`. A row's `width=` wraps its last column within it (a glossary of long glosses); without one,
+  rows too wide shrink, so give long glosses a width. A position on the block places it whole,
+  list items and all. In plain text a single line with `&&` is two ampersands, not columns. In a
+  stack or a grid the whole block is one member.
 - A layout's `step` and `hide` pass to what it holds; a member with its own `step` waits for it.
 - A group's `step` and `hide` are its members'; a member may take a later `step` of its own (or
   an earlier `hide`), shown then inside the group.

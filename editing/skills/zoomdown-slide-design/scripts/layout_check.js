@@ -22,10 +22,11 @@
 //   - MARGIN: anything but a tile past the right margin, and a title whose offset from the
 //     top-left corner differs from the layout margin;
 //   - CRAMPED: less than 0.45 between content and a block anchored to the bottom edge (a key
-//     line, a note), or between a panel ([[box]]) and what follows under it (0.35 between two
-//     frames, which the markup notes space by 0.4);
+//     line, a note), or less than 0.4 (what .medskip leaves) between a panel ([[box]]) and what
+//     follows under it (0.35 between two frames, which the markup notes space by 0.4);
 //   - OVERLAP (a warning here): a text crossing or touching an icon, an artwork, a picture, a
-//     shape or a panel without standing inside it.
+//     shape or a panel without standing inside it; circles, ellipses and dots by their round
+//     outline, the rest by their box.
 // It only reads the laid-out slides; it changes nothing. Boxes are in slide units, from the
 // slide's top-left corner, y downward, as the markup writes them.
 (() => {
@@ -115,9 +116,11 @@
   const CONNECTIONS = new Set(['arrow', 'line']);
   const MATCH = 0.03; // edges this close match
   const NEAR = 0.3; // edges this close should match
-  const ROOM = 0.45; // the least space above a block at the bottom edge, and under a panel
+  const ROOM = 0.45; // the least space above a block at the bottom edge
+  const PANEL_ROOM = 0.4; // under a panel, what .medskip leaves against it
   const FRAME_ROOM = 0.35; // between two frames
   const ROUNDING = 0.005; // gaps this much short of a least space are that space, measured
+  const ROUND = new Set(['circle', 'ellipse', 'dot']); // shapes measured as round, not by their box
   // A text's first baseline and the height of its line box, in slide units from the top.
   const baselineOf = (o, h) => {
     const m = o.markupLines;
@@ -148,8 +151,15 @@
   const named = (it) => (it.kind === 'tile' ? it.id : `#${it.id}`);
 
   // Which elements are on screen at each step of a slide: an element first shown by a step is
-  // hidden before it; one first hidden by a step is on screen from the start.
-  const visibility = (slide, ids) => {
+  // hidden before it; one first hidden by a step is on screen from the start. A member of a group
+  // or a layout (its id prefixed by theirs, `quote.element-1`) is on screen only while they are.
+  const holders = (id) => { const parts = String(id).split('.'); return parts.slice(1).map((_, i) => parts.slice(0, i + 1).join('.')); };
+  const visibility = (slide, wanted) => {
+    const ids = [...new Set(wanted.flatMap((id) => [id, ...holders(id)]))];
+    const own = ownVisibility(slide, ids);
+    return own.map((m) => new Map(wanted.map((id) => [id, (m.get(id) ?? true) && holders(id).every((h) => m.get(h) ?? true)])));
+  };
+  const ownVisibility = (slide, ids) => {
     const steps = slide.animationSteps ?? [];
     const first = new Map();
     for (const st of steps) {
@@ -474,7 +484,7 @@
           if (!nearest || gap < nearest.gap) nearest = { it, gap };
         }
         if (!nearest || anchored.includes(nearest.it)) continue;
-        const room = FRAMES.has(nearest.it.kind) && nearest.it.kind !== 'table' ? FRAME_ROOM : ROOM;
+        const room = FRAMES.has(nearest.it.kind) && nearest.it.kind !== 'table' ? FRAME_ROOM : PANEL_ROOM;
         if (nearest.gap < room - ROUNDING) warn.push(`CRAMPED  #${id}: ${named(nearest.it)} starts ${r2(nearest.gap)} under the panel ${named(panel)}: leave at least ${room} (place it against the panel with .medskip)`);
       }
 
@@ -486,6 +496,13 @@
         if (t.id.startsWith(x.id + '.') || x.id.startsWith(t.id + '.')) continue;
         if (hOverlap(t.b, x.b) <= 0.005 || vOverlap(t.b, x.b) <= 0.005) continue;
         if (within(t.b, x.b, 0.02)) continue;
+        // A circle, an ellipse or a dot is round: a text in a corner of its box stays clear of it.
+        if (ROUND.has(x.kind)) {
+          const [cx, cy, rx, ry] = [(x.b.x0 + x.b.x1) / 2, (x.b.y0 + x.b.y1) / 2, (x.b.x1 - x.b.x0) / 2, (x.b.y1 - x.b.y0) / 2];
+          const px = Math.min(Math.max(cx, t.b.x0), t.b.x1);
+          const py = Math.min(Math.max(cy, t.b.y0), t.b.y1);
+          if (rx > 0 && ry > 0 && ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 >= 0.98) continue;
+        }
         if (!shownTogether(t, x)) continue;
         warn.push(`OVERLAP  #${id}: ${named(t)} (${t.kind}) ${fmt(t.b)} touches ${named(x)} (${x.kind}) ${fmt(x.b)}: move one away, or put the text inside`);
       }

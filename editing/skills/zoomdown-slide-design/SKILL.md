@@ -214,7 +214,7 @@ Do not hand over a deck you have not looked at. In order:
    the elements and the amount: EDGE (left edges within 0.3 that do not match), LEVEL (frames,
    panels, tiles or pictures side by side whose tops differ a little), BASELINE (texts of one
    row on several baselines), MARGIN (past the right margin, or a title off the margin), CRAMPED
-   (less than 0.45 above a block at the bottom edge or under a panel) and OVERLAP (a text
+   (less than 0.45 above a block at the bottom edge, 0.4 under a panel) and OVERLAP (a text
    touching an icon, a picture, a shape or a panel). Fix each one, or say in the report why it
    stays; a warning on many slides names them all on one line, and usually comes from one style.
    Parts of drawings, and what a click moves, are left out of these.

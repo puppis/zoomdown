@@ -876,7 +876,7 @@ Before handing over a deck:
       frame's margin), tiles; one split for every two-column slide (`.split`).
 - [ ] Side by side, frames and pictures share their top (LEVEL), and each row's labels share a
       baseline (BASELINE: `baseline-aligned=` the first).
-- [ ] At least 0.45 above a key line or a note at the bottom, and under a panel (CRAMPED); no text
+- [ ] At least 0.45 above a key line or a note at the bottom, and 0.4 under a panel (CRAMPED); no text
       touching an icon, a picture or a shape (OVERLAP).
 - [ ] A map's single row of tiles centered on the room under the lead line; a shorter second row
       centered under the first; no lead line with a word or two alone on its second line.

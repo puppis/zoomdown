@@ -38,9 +38,13 @@ SLIDE_ID = re.compile(r'#([A-Za-z_][\w.-]*)')
 COORD = re.compile(r'(?<![\w-])(?:x|y)=-?[\d.]+|at=(?:[a-z-]+:)?\(')
 HEXCOLOR = re.compile(r'(?:color|fill-color|border-color|col-rule-color|row-rule-color|header-color|label-color)=#[0-9A-Fa-f]{3,8}\b')
 DRAWINGS = {'graph', 'timeline', 'group'}
+# The drawings whose text is labels, not prose: a group's text is prose like any other.
+LABELLED = {'graph', 'timeline'}
 
 
 def strip_markup(text):
+    # A picture's description is for those who cannot see it: it is not on the slide.
+    text = re.sub(r'!\[[^\]]*\]\([^)]*\)', ' ', text)
     text = re.sub(r'\$[^$]*\$', ' x ', text)
     text = re.sub(r'\{[^{}]*\}', ' ', text)
     text = re.sub(r'\[\[.*?\]\]', ' ', text)
@@ -106,6 +110,7 @@ def lint(path):
         if 'notes' in kinds:
             continue  # presenter notes are not on the slide
         in_drawing = any(k in DRAWINGS for k in kinds)
+        in_labels = any(k in LABELLED for k in kinds)
         info = slides[slide]
         # Lists: count consecutive items at the top level of indentation.
         if re.match(r'^([-*+]|\d+\.)\s', raw):
@@ -156,7 +161,7 @@ def lint(path):
                 problems.append((ln, 'COORD', 'a text placed by coordinates: place it in the flow, a layout or against another element'))
             if 'font-size=' in attrs:
                 problems.append((ln, 'SIZE', 'font-size on a block: use the theme\'s sizes and change the layout to make room'))
-        if not is_directive and line and not h and not line.startswith('|') and not in_drawing:
+        if not is_directive and line and not h and not line.startswith('|') and not in_labels:
             info['words'] += len(strip_markup(line).split())
     if list_run > LIST_MAX:
         problems.append((list_start, 'LIST', f'{list_run} items in one list: split it, or use a grid or a multicol'))
