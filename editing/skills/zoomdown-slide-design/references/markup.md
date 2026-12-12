@@ -100,7 +100,9 @@ Text on the left, three fifths of the width.
 ```
 
 - Columns: `width=` as `2fr` (a share), units, or a percentage; `gap` between them; `align` for
-  their vertical alignment. Each column is a small flow.
+  their vertical alignment. Each column is a small flow and reaches only what it holds: to line up
+  a block with one in another column (two framed listings side by side), write it after the
+  `::::`, `top-aligned=` its neighbour and `left-aligned=` the first block of the column it goes to.
 - Grid: `columns=3` or `columns="3 1fr 1fr"`; `gap`, `column-gap`, `row-gap`; `justify=center`
   (across a column) and `align=center` (within a row); `span=2` on a member. A cell holding
   several elements is a `::: group`.
@@ -131,6 +133,20 @@ $$ a^2 + b^2 = c^2 $$ {#pythagoras}
   space beyond ordinary line spacing: `below=#a buff=0` puts a text one line under `#a`.
 - A box around one text spaces like that text, its margin added to `buff`: a text
   `below=#panel buff=0.25` stands where `below=#listing buff=0.5` would, with a 0.25 panel.
+- **A listing on a frame** (`[[box: #code, #code-frame, .statement]]`, written before the
+  listing): the frame's edge, not the code, lines up with the text around it. Indent the listing
+  by the frame's margin: after its label `left-aligned=#LAST dx=0.25 buff=0.3`, a style
+  (`inset: left-aligned=#LAST dx=0.25 buff=0.3`); at the margin, `x=` the margin plus 0.25 (in a
+  column, `x` counts from the column's left edge). A listing that opens a column beside another
+  also starts `dy=0.25` lower, so that its frame's top is level with the other column's first line.
+- **Space under a frame**: place against the frame, not the listing. Text `below=#code-frame` with
+  `.medskip` leaves about what the flow leaves after the listing with `.bigskip` (less the
+  frame's margin), so text under a frame looks the same whether it flows or is placed. A second
+  framed listing `below=#code-frame buff=0.5` leaves about 0.4 between two 0.25 frames, the lines'
+  own spacing included. A frame around several blocks (a grid of listings) spaces by its drawn
+  edge, with no lines of its own: the listing under it takes `buff=0.65` for the same 0.4, the gap
+  plus its own frame's margin. Where a drawing at fixed points leaves less room, use a smaller
+  skip and check the picture.
 - The slide's edges and corners: `#TOP`, `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER`,
   `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT`, `#BOTTOMRIGHT`. Next to an edge an element keeps the
   margin: `above=#BOTTOM` is a footer centered at the bottom, `above-right-of=#BOTTOMLEFT` a
@@ -292,7 +308,8 @@ anchors (`#a.right -> #b.left`); curves `bend=`, `loop=above`, `via=`. Never bet
 
 **Attachments**: `[[brace: #x, label="…"]]` (`side=`), `[[box: #a #b, .statement]]`,
 `[[blob: #g.a #g.b, color=term fill-opacity=0.08]]` (follows the lines between its members).
-They surround their targets' places, shown or not, and cannot be referenced.
+They surround their targets' places, shown or not; an element may be placed against one (see
+Relative placement).
 
 **Icons**: `[[icon: name size=1 color=… label="…"]]`, names: user, users, client, desktop, phone,
 server, database, cloud, globe, document, folder, message, calendar, chart, check, cross,
