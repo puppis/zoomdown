@@ -59,10 +59,12 @@ describe('a timeline\'s names, tips, parts, events and lengths (10–14)', () =>
     expect(plan(`${t}p@1 -> q@3 "m" {step=1}\nq@4 .. q@8 {dashed=true step=2}\np@5 -> q@7 "n" {step=3}\n:::`)).toEqual([
       '1: show#t.1', '2: hide#t.q-2-before show#t.q-2', '3: show#t.3',
     ]);
-    // One without a step is drawn from the start, wherever it is written.
-    expect(plan(`${t}p@1 -> q@3 "m" {step=+}\nq@4 .. q@8 {dashed=true}\n:::`)).toEqual(['1: show#t.1']);
+    // One without a step comes with the line before it, as any element without a step.
+    expect(plan(`${t}p@1 -> q@3 "m" {step=+}\nq@4 .. q@8 {dashed=true}\n:::`)).toEqual(['1: hide#t.q-2-before show#t.1 show#t.q-2']);
     // Its pieces are named by the process, a bare name as the block's own.
-    expect(plan(`${t}p@1 -> q@3 "m" {step=+}\nq@4 .. q@8 {dashed=true}\n:::\n[[hide: #q-2 step=+]]`)).toEqual(['1: show#t.1', '2: hide#t.q-2']);
+    expect(plan(`${t}p@1 -> q@3 "m" {step=+}\nq@4 .. q@8 {dashed=true}\n:::\n[[hide: #q-2 step=+]]`)).toEqual(['1: hide#t.q-2-before show#t.1 show#t.q-2', '2: hide#t.q-2']);
+    // Before any click it is drawn from the start, and the plain stretch under it never shows.
+    expect(plan(`${t}q@4 .. q@8 {dashed=true}\np@1 -> q@3 "m" {step=+}\n:::`)).toEqual(['1: show#t.2']);
   });
 
   it('labels a part of a lifeline', () => {

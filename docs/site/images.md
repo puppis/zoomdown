@@ -53,6 +53,12 @@ aside, so give it a size.
 PNG, JPEG, GIF, WebP and SVG files work. An SVG file is drawn as shapes, so it stays sharp at any
 zoom: it is the best choice for diagrams drawn in another program.
 
+An SVG picture is the size of its frame, the area its file declares (its `viewBox`), as in a
+browser: `width=` or `height=` sizes the frame, other elements are placed against the frame, and
+whatever the file draws outside the frame is cut away. Two pictures cut from one figure with
+the same frame therefore line up. Dashed lines, hatched and patterned fills, clip paths, masks
+and the bitmap pictures inside the file are drawn as well.
+
 > **Warning** Text inside an SVG file is not shown: the labels of a figure disappear. Before you
 > save a drawing as SVG, turn its text into outlines (paths) in your drawing program: Path ▸
 > Object to Path in Inkscape, Type ▸ Create Outlines in Illustrator.

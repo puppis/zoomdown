@@ -1278,6 +1278,8 @@ export class MarkupRenderer {
     const width = numberValue(attrs, 'width', element.line, maxWidth) as number;
     const color = attrs.color ? parseColor(attrs.color) : this.layout.color;
     let obj: Mobject;
+    // A drawing made at its height already, which scaling would leave with strokes of the wrong width.
+    let sized = false;
     if (element.kind === 'iframe') {
       const boxWidth = Number(attrs.width);
       const boxHeight = Number(attrs.height);
@@ -1307,8 +1309,11 @@ export class MarkupRenderer {
       obj = video;
     } else if (element.kind === 'image') {
       if (/\.svg(?:[?#].*)?$/i.test(element.source)) {
+        // An SVG is drawn at its size at once: the engine keeps a stroke's width when a shape is scaled.
+        const tall = numberValue(attrs, 'height', element.line);
         try {
-          obj = await loadSvgMobject(await this.locate(element.source), { width, defaultColor: this.layout.color });
+          obj = await loadSvgMobject(await this.locate(element.source), tall !== null && tall > 0 ? { height: tall, defaultColor: this.layout.color } : { width, defaultColor: this.layout.color });
+          sized = tall !== null && tall > 0;
         } catch (error) {
           throw new MarkupError(`Image not found: ${element.source} (${(error as Error).message})`, element.line);
         }
@@ -1506,7 +1511,7 @@ export class MarkupRenderer {
       throw new MarkupError(`Unsupported rendered element kind ${JSON.stringify(element.kind)}`, element.line);
     }
     const height = numberValue(attrs, 'height', element.line);
-    if (!SHAPES.has(element.kind) && !['icon', 'chart'].includes(element.kind) && height !== null && obj.getHeight() > 0) obj.scaleToFitHeight(height);
+    if (!sized && !SHAPES.has(element.kind) && !['icon', 'chart'].includes(element.kind) && height !== null && obj.getHeight() > 0) obj.scaleToFitHeight(height);
     if ('opacity' in attrs) applyOpacity(obj, Number(attrs.opacity));
     return obj;
   }

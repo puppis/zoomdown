@@ -16,8 +16,12 @@
  * All of it happens once, in world coordinates, before the artwork is drawn: what reaches the
  * renderer is ordinary vector shapes, and nothing is masked while slides move.
  */
-import { Difference, Intersection, VMobject } from 'manim-web';
+import * as clippingModule from 'polygon-clipping';
+import type { MultiPolygon, Polygon, Ring } from 'polygon-clipping';
 import { cubicDerivative, cubicPoint, type Cubic, type Vec } from './curves';
+
+/** The polygon operations (a default export in the browser build, named ones in the types). */
+const clipping = ((clippingModule as unknown as { default?: typeof clippingModule }).default ?? clippingModule) as typeof clippingModule;
 
 /** A closed or open path: its start, then three points per cubic curve. */
 export type Subpath = Vec[];
@@ -237,13 +241,6 @@ export function fillPlacement(subpaths: Subpath[], inside: (p: Vec) => boolean, 
   return ins === 0 ? 'outside' : 'across';
 }
 
-function vmobjectOf(subpaths: readonly Subpath[]): VMobject {
-  const vmob = new VMobject();
-  vmob.setPoints(subpaths.flatMap((subpath) => subpath.map(([x, y]) => [x, y, 0])));
-  if (subpaths.length > 1) vmob.setBaseSubpathLengths(subpaths.map((subpath) => subpath.length));
-  return vmob;
-}
-
 /** A closed polygon as a subpath of straight curves. */
 function polygonSubpath(vertices: readonly { x: number; y: number }[]): Subpath {
   const points: Vec[] = vertices.map(({ x, y }) => [x, y]);
@@ -255,33 +252,159 @@ function polygonSubpath(vertices: readonly { x: number; y: number }[]): Subpath 
   return subpath;
 }
 
+/**
+ * A polygon without repeated points and without the points on a straight run between their
+ * neighbors (an outline sampled along a straight stroke has many): the same shape, fewer points to draw.
+ */
+function simplified(polygon: readonly Vec[]): Vec[] {
+  const kept: Vec[] = [];
+  for (const point of polygon) {
+    const last = kept[kept.length - 1];
+    if (last && Math.abs(last[0] - point[0]) < 1e-12 && Math.abs(last[1] - point[1]) < 1e-12) continue;
+    if (kept.length >= 2) {
+      const before = kept[kept.length - 2];
+      const [ax, ay, bx, by] = [last[0] - before[0], last[1] - before[1], point[0] - last[0], point[1] - last[1]];
+      if (Math.abs(ax * by - ay * bx) <= 1e-9 * Math.hypot(ax, ay) * Math.hypot(bx, by) && ax * bx + ay * by > 0) kept.pop();
+    }
+    kept.push(point);
+  }
+  return kept;
+}
+
 /** Closed polygons as subpaths of straight curves. */
 export function polygonSubpaths(polygons: readonly Vec[][]): Subpath[] {
-  return polygons.filter((polygon) => polygon.length >= 3).map((polygon) => polygonSubpath(polygon.map(([x, y]) => ({ x, y }))));
+  return polygons.map(simplified).filter((polygon) => polygon.length >= 3).map((polygon) => polygonSubpath(polygon.map(([x, y]) => ({ x, y }))));
 }
 
 /** The part of a filled shape that the regions let through, as polygons sampled from its curves. */
-export function intersectFill(subpaths: Subpath[], regions: readonly Region[]): Subpath[] {
-  return intersectPolygons(subpaths.map((subpath) => flatten(subpath)), regions);
+export function intersectFill(subpaths: Subpath[], regions: readonly Region[], rule: 'nonzero' | 'evenodd' = 'nonzero'): Subpath[] {
+  return intersectPolygons(subpaths.map((subpath) => flatten(subpath)), regions, false, rule);
+}
+
+/** Twice the signed area of a ring: positive when it turns counterclockwise. */
+function signedArea(ring: readonly Vec[]): number {
+  let sum = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) sum += (ring[j][0] - ring[i][0]) * (ring[j][1] + ring[i][1]);
+  return sum;
+}
+
+/** The grid the polygon operations work on: coordinates nearer than this are one point. */
+const GRID = 1e-9;
+const snap = (value: number) => Math.round(value / GRID) * GRID;
+
+/**
+ * A ring as the polygon operations take it, closed: its points on the grid, repeated points and
+ * points on a straight run between their neighbors left out (a stroke's outline has many), which
+ * the operations need not read and which they can stumble on.
+ */
+function ringOf(polygon: readonly Vec[]): Ring {
+  const ring: Ring = [];
+  for (const [x, y] of polygon) {
+    const point: [number, number] = [snap(x), snap(y)];
+    const last = ring[ring.length - 1];
+    if (last && last[0] === point[0] && last[1] === point[1]) continue;
+    if (ring.length >= 2) {
+      const before = ring[ring.length - 2];
+      const cross = (last[0] - before[0]) * (point[1] - before[1]) - (last[1] - before[1]) * (point[0] - before[0]);
+      const dot = (last[0] - before[0]) * (point[0] - last[0]) + (last[1] - before[1]) * (point[1] - last[1]);
+      if (Math.abs(cross) <= GRID * GRID && dot >= 0) ring.pop();
+    }
+    ring.push(point);
+  }
+  const [first, last] = [ring[0], ring[ring.length - 1]];
+  if (ring.length && (first[0] !== last[0] || first[1] !== last[1])) ring.push([first[0], first[1]]);
+  return ring;
+}
+
+/** An operation across polygons, each one of its arguments. */
+function across(operation: (geom: Polygon, ...geoms: Polygon[]) => MultiPolygon, polygons: MultiPolygon): MultiPolygon {
+  return polygons.length ? operation(polygons[0], ...polygons.slice(1)) : [];
 }
 
 /**
- * The part of closed polygons that the regions let through, as subpaths of straight curves: the
- * engine intersects them as they are, every vertex one point of its polygons.
+ * A polygon operation, which on rare inputs fails (its ring nesting can recurse without end): it
+ * is tried again on a grid a thousand times coarser, then `fallback` is taken, with a warning.
  */
-export function intersectPolygons(polygons: readonly Vec[][], regions: readonly Region[], separately = false): Subpath[] {
+function safely(operation: (round: (area: MultiPolygon) => MultiPolygon) => MultiPolygon, fallback: () => MultiPolygon): MultiPolygon {
+  try {
+    return operation((area) => area);
+  } catch {
+    const coarse = (value: number) => Math.round(value / (GRID * 1000)) * (GRID * 1000);
+    try {
+      return operation((area) => area.map((polygon) => polygon.map((ring) => ring.map(([x, y]): [number, number] => [coarse(x), coarse(y)]))));
+    } catch (error) {
+      console.warn(`[zoomdown] an SVG clip could not be applied to one shape (${(error as Error).message})`);
+      return fallback();
+    }
+  }
+}
+
+/**
+ * What closed polygons cover by a fill rule, as polygons with holes. Even-odd: the points that an
+ * odd number of them surround. Nonzero: the points they wind around; rings turning one way only
+ * add up, and rings nested one in another (holes, islands in holes) count with their turns, the
+ * face inside a ring and outside the rings it holds covered when the turns around it do not cancel.
+ */
+export function areaOf(polygons: readonly Vec[][], rule: 'nonzero' | 'evenodd'): MultiPolygon {
+  const rings = polygons.filter((polygon) => polygon.length >= 3 && Math.abs(signedArea(polygon)) > 1e-18);
+  if (!rings.length) return [];
+  const single = (ring: Vec[]): Polygon => [ringOf(ring)];
+  if (rings.length === 1) return [single(rings[0])];
+  const all = rings.map(single);
+  if (rule === 'evenodd') return safely((round) => across(clipping.xor, round(all)), () => all);
+  const areas = rings.map(signedArea);
+  if (areas.every((area) => area > 0) || areas.every((area) => area < 0)) return safely((round) => across(clipping.union, round(all)), () => all);
+  // Each ring's parent: the smallest other ring around one of its vertices.
+  const parent = rings.map((ring, i) => {
+    let best = -1;
+    for (let j = 0; j < rings.length; j++) {
+      if (j === i || Math.abs(areas[j]) <= Math.abs(areas[i]) || winding([rings[j]], ring[0]) === 0) continue;
+      if (best < 0 || Math.abs(areas[j]) < Math.abs(areas[best])) best = j;
+    }
+    return best;
+  });
+  const turns: number[] = [];
+  const turnsOf = (i: number): number => (turns[i] ??= Math.sign(areas[i]) + (parent[i] >= 0 ? turnsOf(parent[i]) : 0));
+  const faces: Polygon[] = [];
+  rings.forEach((ring, i) => {
+    if (turnsOf(i) === 0) return;
+    faces.push([ringOf(ring), ...rings.filter((_, k) => parent[k] === i).map(ringOf)]);
+  });
+  return faces.length ? safely((round) => across(clipping.union, round(faces)), () => faces) : [];
+}
+
+/** What a region lets through, as polygons with holes: its showing shapes less its hiding ones, each by its fill rule. */
+const regionAreas = new WeakMap<Region, MultiPolygon>();
+function regionArea(region: Region): MultiPolygon {
+  let area = regionAreas.get(region);
+  if (!area) {
+    const shown = region.shows.map((shape) => areaOf(shape.polygons, shape.rule)).filter((part) => part.length).flat();
+    area = shown.length ? safely((round) => across(clipping.union, round(shown)), () => shown) : [];
+    const hidden = region.hides.map((shape) => areaOf(shape.polygons, shape.rule)).filter((part) => part.length).flat();
+    const kept = area;
+    if (kept.length && hidden.length) area = safely((round) => clipping.difference(round(kept), ...round(hidden).map((polygon) => [polygon])), () => kept);
+    regionAreas.set(region, area);
+  }
+  return area;
+}
+
+/**
+ * The part of closed polygons, filled by `rule`, that the regions let through, as subpaths of
+ * straight curves: each polygon with holes an outline and its holes, the holes turning the other way.
+ */
+export function intersectPolygons(polygons: readonly Vec[][], regions: readonly Region[], separately = false, rule: 'nonzero' | 'evenodd' = 'nonzero'): Subpath[] {
   // The pieces of a stroke's outline are cut one by one, so that none merges with another into a ring.
   if (separately) return polygons.flatMap((polygon) => intersectPolygons([polygon], regions));
-  let current = polygons.filter((polygon) => polygon.length >= 3);
-  const options = { samplesPerSegment: 1 };
+  let current = areaOf(polygons, rule);
   for (const region of regions) {
     if (!current.length) break;
-    const shape = (rings: readonly Vec[][]) => vmobjectOf(polygonSubpaths(rings));
-    let result: VMobject = new Intersection(shape(current), shape(region.shows.flatMap((s) => s.polygons)), options);
-    for (const hidden of region.hides) result = new Difference(result, shape(hidden.polygons), options);
-    current = (result as Intersection).getResultVertices().filter((polygon) => polygon.length >= 3).map((polygon) => polygon.map(({ x, y }): Vec => [x, y]));
+    const area = regionArea(region);
+    const subject = current;
+    // Failing, a piece is kept whole when its first point is let through, else left out.
+    const kept = () => (regionContains(region, subject[0][0][0] as unknown as Vec) ? subject : []);
+    current = area.length ? safely((round) => clipping.intersection(round(subject), round(area)), kept) : [];
   }
-  return polygonSubpaths(current);
+  return polygonSubpaths(current.flatMap((polygon) => polygon.map((ring) => ring.slice(0, -1).map(([x, y]): Vec => [x, y]))));
 }
 
 /** Whether a stroke runs along the border of a region, within `tolerance`, all the way. */

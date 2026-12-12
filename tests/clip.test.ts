@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Circle, type VMobject } from 'manim-web';
-import { svgToMobject } from '../src/svg';
+import { SVG_FRAMES, svgToMobject } from '../src/svg';
 import { flatten, intersectPolygons, makeRegion, strokeOutline, strokePlacement, type Subpath } from '../src/clip';
 
 const area = (points: readonly (readonly number[])[]) => {
@@ -19,7 +19,8 @@ const square = (x0: number, y0: number, x1: number, y1: number): Subpath => [
 ];
 /** An SVG 100 × 100, drawn 10 units wide: one unit is ten of its pixels; what it draws is centered. */
 const draw = (body: string) => svgToMobject(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}</svg>`, { width: 10 });
-const shapes = (body: string) => draw(body).children as VMobject[];
+/** The shapes it draws, without its frame. */
+const shapes = (body: string) => (draw(body).children as VMobject[]).filter((child) => !SVG_FRAMES.has(child));
 const xs = (vmob: VMobject) => vmob.getPoints().map(([x]) => x);
 
 describe('regions', () => {
@@ -107,7 +108,8 @@ describe('masks and clip paths of SVG artwork', () => {
   it('draw in full what they cannot apply, with a warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const parts = shapes('<clipPath id="c" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath><g clip-path="url(#c)"><line x1="10" y1="50" x2="90" y2="50" stroke="black"/></g>');
-    expect(parts[0].getWidth()).toBeCloseTo(8, 6);
+    // Its butt ends stop half the stroke's width short, where the engine's round ends end.
+    expect(parts[0].getWidth()).toBeCloseTo(7.9, 6);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('objectBoundingBox'));
     shapes('<g mask="url(#none)"><line x1="10" y1="50" x2="90" y2="50" stroke="black"/></g>');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('#none not found'));

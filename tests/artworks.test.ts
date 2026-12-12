@@ -9,7 +9,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deckFolders } from '../bin/zoomdown.mjs';
-import { svgToMobject } from '../src/svg';
+import { SVG_FRAMES, svgToMobject } from '../src/svg';
 
 const options = { size: 2, color: '#112233', strokeWidth: 2, fillColor: '#112233', fillOpacity: 0, sketch: null, attributes: {}, foreground: '#000000' };
 
@@ -125,7 +125,7 @@ describe('the SVG importer', () => {
       + '<path d="M38 56 L24 70 L36 70 Z" fill="#FC6255" stroke="#FC6255"/>'
       + '<circle cx="50" cy="40" r="8" fill="#FFFFFF" stroke="none"/></svg>';
     const group = svgToMobject(svg, { height: 1.4, defaultColor: '#1C758A' });
-    const [body, fin, window] = group.children as unknown as Array<{ opacity: number; strokeColor: string; strokeWidth: number; fillColor: string; fillOpacity: number }>;
+    const [body, fin, window] = group.children.filter((child) => !SVG_FRAMES.has(child)) as unknown as Array<{ opacity: number; strokeColor: string; strokeWidth: number; fillColor: string; fillOpacity: number }>;
     expect(body.strokeColor.toUpperCase()).toBe('#1C758A');
     expect(body.strokeWidth).toBeGreaterThan(0);
     expect(body.opacity).toBe(1);

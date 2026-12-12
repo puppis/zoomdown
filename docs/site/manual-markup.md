@@ -631,7 +631,7 @@ common attributes except `font`, plus:
 Without `play=`, a video shows its poster frame and an animated image its first frame.
 `play=` on a still image is an error.
 
-Text (`<text>`) inside an SVG is not drawn. An SVG's clip paths and masks are applied when it loads, except those in `objectBoundingBox` units, whose content is drawn in full with a warning. A hidden animated image shown again restarts; pictures appearing at one step play together, those played once before loops. Going back jumps over a video. A video the browser cannot play stays blank and is named in the console.
+Text (`<text>`) inside an SVG is not drawn. An SVG is placed and measured by its frame, its `viewBox` (else its `width` and `height`), and what it draws beyond the frame is cut away. Its clip paths and masks are applied when it loads, holes included (`clip-rule`, `fill-rule`), except those in `objectBoundingBox` units, whose content is drawn in full with a warning. Dashes (`stroke-dasharray`), pattern fills and the pictures it places (`<image>`) are drawn; a line's `butt` end, the default, stops where the line ends, its corners rounded. A hidden animated image shown again restarts; pictures appearing at one step play together, those played once before loops. Going back jumps over a video. A video the browser cannot play stays blank and is named in the console.
 
 ### Code listings
 
@@ -1015,7 +1015,8 @@ lifeline at time 9, `lifeline-tip=true` (or `open`) ends the lifelines in a tip,
 `p@2 .. p@4 {dashed=true}` draws a part of a lifeline its own way, the lifeline then in pieces
 (`#id.p`, `#id.p-2`, …, or `#p-2` when no other block has one), with the line's `"label"`. A part
 with a step changes the lifeline at its click, taken where it is written among the lines: until
-then that stretch is drawn as the rest of the lifeline.
+then that stretch is drawn as the rest of the lifeline. With sequential steps a part without a
+step does the same at the click of the line before it, as any element without a step.
 
 Its lines draw:
 

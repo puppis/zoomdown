@@ -8,23 +8,31 @@
  * keeps compound paths together so holes fill correctly. Clip paths and masks
  * are applied to the geometry they cover (see clip.ts).
  */
-import { VGroup, VMobject } from 'manim-web';
+import { VGroup, VMobject, type Mobject } from 'manim-web';
 import { parsePathData } from './pathdata';
 import { parseCssColor } from './markup/ast';
 import {
-  alongBorder, fillPlacement, intersectFill, intersectPolygons, makeRegion, offsetSubpath, regionContains, strokeOutline, strokePlacement, visibleSide,
-  type Region, type Subpath,
+  alongBorder, cubicsOf, fillPlacement, flatten, intersectFill, intersectPolygons, makeRegion, offsetSubpath, polygonSubpaths, regionContains, strokeOutline,
+  strokePlacement, subpathOf, visibleSide, type Region, type Subpath,
 } from './clip';
-import type { Vec } from './curves';
+import { splitCubic, type Cubic, type Vec } from './curves';
+import { RasterImage, RasterSource } from './raster';
 
 type Matrix = [number, number, number, number, number, number];
 
 interface Style {
   fill: string | null;
   fillOpacity: number;
+  /** The paint server a fill names (`url(#id)`): a pattern is drawn by its tiles, `fill` standing for anything else. */
+  fillPaint: string | null;
+  fillRule: 'nonzero' | 'evenodd';
   stroke: string | null;
   strokeWidth: number;
   strokeOpacity: number;
+  /** `stroke-dasharray` in user units, an even number of them; null for a solid stroke. */
+  dashes: number[] | null;
+  dashOffset: number;
+  cap: 'butt' | 'round' | 'square';
   opacity: number;
 }
 
@@ -107,14 +115,33 @@ function styleOf(element: Element, parent: Style, defaultColor: string): Style {
     const parsed = parseFloat(value);
     return Number.isFinite(parsed) ? parsed : fallback;
   };
+  const fill = read('fill');
+  const rule = read('fill-rule')?.trim();
+  const cap = read('stroke-linecap')?.trim();
   return {
-    fill: color(read('fill'), parent.fill),
+    fill: color(fill, parent.fill),
     fillOpacity: parent.fillOpacity * number(read('fill-opacity'), 1),
+    fillPaint: fill === null || fill === undefined ? parent.fillPaint : (fill.trim().match(/^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/)?.[1] ?? null),
+    fillRule: rule === 'evenodd' || rule === 'nonzero' ? rule : parent.fillRule,
     stroke: color(read('stroke'), parent.stroke),
     strokeWidth: number(read('stroke-width'), parent.strokeWidth),
     strokeOpacity: parent.strokeOpacity * number(read('stroke-opacity'), 1),
+    dashes: dashArray(read('stroke-dasharray'), parent.dashes),
+    dashOffset: number(read('stroke-dashoffset'), parent.dashOffset),
+    cap: cap === 'butt' || cap === 'round' || cap === 'square' ? cap : parent.cap,
     opacity: parent.opacity * number(read('opacity'), 1),
   };
+}
+
+/** A `stroke-dasharray`: its lengths, repeated once when there is an odd number of them; null for none or one a browser ignores. */
+function dashArray(value: string | null, inherited: number[] | null): number[] | null {
+  if (value === null || value === undefined) return inherited;
+  const trimmed = value.trim();
+  if (trimmed === 'inherit') return inherited;
+  if (!trimmed || trimmed === 'none') return null;
+  const lengths = trimmed.split(/[\s,]+/).filter(Boolean).map(Number);
+  if (!lengths.length || lengths.some((length) => !Number.isFinite(length) || length < 0) || lengths.every((length) => length === 0)) return null;
+  return lengths.length % 2 ? [...lengths, ...lengths] : lengths;
 }
 
 function shapePath(element: Element): string | null {
@@ -190,8 +217,26 @@ interface SvgSink {
   image?(image: SvgImage): void;
 }
 
-/** One SVG document read for conversion: its frame and the walk that converts an element. */
-function svgImporter(svgText: string, options: SvgImportOptions) {
+/** A shape's style as the importer draws it, for shapes merged into one (a pattern's tiles). */
+function styleKey(style: Style, stroke: number, fill: boolean): string {
+  return JSON.stringify([style.fill, style.fillOpacity, style.stroke, style.strokeOpacity, style.opacity, Math.round(stroke * 1e7), fill]);
+}
+
+/** The most tiles a pattern fill is drawn with; a larger one is filled flat, in the color of the pattern's first shape. */
+const MOST_TILES = 4000;
+
+/** The fill opacity of a picture's frame: something the engine draws, and measures, that no one sees. */
+const FRAME_OPACITY = 1e-6;
+
+/** The shapes that are the frames of SVG pictures (see `svgToMobject`), which draw nothing anyone sees. */
+export const SVG_FRAMES = new WeakSet<object>();
+
+/**
+ * One SVG document read for conversion: its frame and the walk that converts an element. With
+ * `framed`, what crosses the frame (the `viewBox`, else the `width` and `height`) is cut to it and
+ * what lies beyond it is left out, as a browser shows the picture.
+ */
+function svgImporter(svgText: string, options: SvgImportOptions, framed = false) {
   // Fragments cut out of a larger export often use `xlink:href` without declaring the prefix,
   // which a browser's XML parser rejects at the first use, dropping everything after it.
   const declared = /xlink:/.test(svgText) && !/xmlns:xlink\s*=/.test(svgText) ? svgText.replace(/<svg\b/, '<svg xmlns:xlink="http://www.w3.org/1999/xlink"') : svgText;
@@ -203,9 +248,12 @@ function svgImporter(svgText: string, options: SvgImportOptions) {
   const viewBox = (root.getAttribute('viewBox') ?? '').split(/[\s,]+/).filter(Boolean).map(Number);
   const widthAttr = parseFloat(root.getAttribute('width') ?? '');
   const heightAttr = parseFloat(root.getAttribute('height') ?? '');
-  const box = viewBox.length === 4 && viewBox.every(Number.isFinite)
+  const hasViewBox = viewBox.length === 4 && viewBox.every(Number.isFinite) && viewBox[2] > 0 && viewBox[3] > 0;
+  const box = hasViewBox
     ? { x: viewBox[0], y: viewBox[1], width: viewBox[2], height: viewBox[3] }
     : { x: 0, y: 0, width: Number.isFinite(widthAttr) ? widthAttr : 100, height: Number.isFinite(heightAttr) ? heightAttr : 100 };
+  // Without a viewBox, width and height, the document says nothing of its frame: it is as large as what it draws.
+  const bounded = hasViewBox || (Number.isFinite(widthAttr) && Number.isFinite(heightAttr) && widthAttr > 0 && heightAttr > 0);
   let scale: number;
   if (options.width !== undefined && options.height !== undefined) {
     scale = Math.min(options.width / box.width, options.height / box.height);
@@ -214,7 +262,19 @@ function svgImporter(svgText: string, options: SvgImportOptions) {
   else scale = 2 / box.height;
   const defaultColor = options.defaultColor ?? '#000000';
   let sink: SvgSink = { shape: () => undefined };
-  const rootStyle: Style = { fill: '#000000', fillOpacity: 1, stroke: null, strokeWidth: 1, strokeOpacity: 1, opacity: 1 };
+  const rootStyle: Style = {
+    fill: '#000000', fillOpacity: 1, fillPaint: null, fillRule: 'nonzero', stroke: null, strokeWidth: 1, strokeOpacity: 1, dashes: null, dashOffset: 0, cap: 'butt', opacity: 1,
+  };
+  // The frame in world coordinates, centered on the origin, when what crosses it is cut.
+  const frameWidth = box.width * scale;
+  const frameHeight = box.height * scale;
+  const frame = framed && bounded ? { minX: -frameWidth / 2, maxX: frameWidth / 2, minY: -frameHeight / 2, maxY: frameHeight / 2 } : null;
+  let frameArea: Region | null = null;
+  const frameRegion = (): Region => {
+    if (!frame) throw new Error('no frame');
+    frameArea ??= makeRegion([{ subpaths: [polylineSubpath([[frame.minX, frame.maxY], [frame.maxX, frame.maxY], [frame.maxX, frame.minY], [frame.minX, frame.minY], [frame.minX, frame.maxY]])], rule: 'nonzero' }]) as Region;
+    return frameArea;
+  };
   const skip = new Set(['defs', 'clippath', 'mask', 'symbol', 'marker', 'lineargradient', 'radialgradient', 'pattern', 'metadata', 'title', 'desc', 'style']);
   const toWorld = (m: Matrix, x: number, y: number): Vec => {
     const px = m[0] * x + m[2] * y + m[4];
@@ -225,7 +285,7 @@ function svgImporter(svgText: string, options: SvgImportOptions) {
   const worldSubpaths = (element: Element, matrix: Matrix): Subpath[] | null => {
     const d = shapePath(element);
     if (!d) return null;
-    return parsePathData(d).filter((subpath) => subpath.length >= 2).map((subpath) => subpath.map(([x, y]) => toWorld(matrix, x, y)));
+    return parsePathData(d).filter((subpath) => subpath.length >= 2).map((subpath) => finer(subpath.map(([x, y]) => toWorld(matrix, x, y))));
   };
   /** Visit the shapes under `element`, with their matrices and styles, following `<use>`. */
   const walk = (element: Element, parentMatrix: Matrix, parentStyle: Style, depth: number, clips: readonly Region[], emit: (element: Element, subpaths: Subpath[], matrix: Matrix, style: Style, clips: readonly Region[]) => void): void => {
@@ -289,9 +349,13 @@ function svgImporter(svgText: string, options: SvgImportOptions) {
     // Unmirrored, the picture's top edge runs to the right of its left edge, which runs down.
     const mirrored = across[0] * along[1] - across[1] * along[0] > 0;
     const angle = Math.atan2(across[1], across[0]) - (mirrored ? Math.PI : 0);
+    const center = toWorld(matrix, x + w / 2, y + h / 2);
+    // A picture wholly beyond the frame is not shown; one across it is shown whole.
+    const reach = (Math.hypot(across[0], across[1]) + Math.hypot(along[0], along[1])) / 2;
+    if (frame && (center[0] - reach > frame.maxX || center[0] + reach < frame.minX || center[1] - reach > frame.maxY || center[1] + reach < frame.minY)) return;
     (sink.image as (image: SvgImage) => void)({
       href,
-      center: toWorld(matrix, x + w / 2, y + h / 2),
+      center,
       width: Math.hypot(across[0], across[1]),
       height: Math.hypot(along[0], along[1]),
       angle,
@@ -357,52 +421,165 @@ function svgImporter(svgText: string, options: SvgImportOptions) {
     vmob.setFill(style.fill ?? defaultColor, fill && style.fill ? style.fillOpacity * style.opacity : 0);
     return vmob;
   };
+  /** Shapes of one style gathered while a pattern's tiles are drawn, to be drawn as one shape each. */
+  let gathered: Map<string, { subpaths: Subpath[]; style: Style; stroke: number; fill: boolean }> | null = null;
+  const emit = (subpaths: Subpath[], style: Style, stroke: number, fill: boolean): void => {
+    if (!subpaths.length) return;
+    if (gathered) {
+      const key = styleKey(style, stroke, fill);
+      const entry = gathered.get(key);
+      if (entry) entry.subpaths.push(...subpaths);
+      else gathered.set(key, { subpaths: [...subpaths], style, stroke, fill });
+      return;
+    }
+    sink.shape(styled(shapeMobject(subpaths), style, stroke, fill));
+  };
+  /** The fill of a stroke drawn as its outline: the stroke's color and opacity. */
+  const outlineStyle = (style: Style): Style => ({ ...style, stroke: null, fill: style.stroke, fillOpacity: style.strokeOpacity });
+  /**
+   * A shape filled with a pattern: the pattern's tiles over the shape, cut to it, drawn as one shape
+   * per style. False when the fill names no pattern this can draw (it is then filled flat).
+   */
+  const patternFill = (element: Element, subpaths: Subpath[], matrix: Matrix, style: Style, clips: readonly Region[]): boolean => {
+    const pattern = document.getElementById(style.fillPaint ?? '');
+    if (!pattern || pattern.tagName.toLowerCase() !== 'pattern' || gathered) return false;
+    // A pattern may take its tiles' content from another one it names.
+    let content: Element = pattern;
+    for (let depth = 0; depth < 8 && !content.children.length; depth++) {
+      const next = document.getElementById((hrefOf(content) ?? '').replace(/^#/, ''));
+      if (!next || next.tagName.toLowerCase() !== 'pattern') break;
+      content = next;
+    }
+    if (!content.children.length) return true;
+    // The shape's box in its own user space, which patterns in objectBoundingBox units measure by.
+    const d = shapePath(element);
+    const own = d ? parsePathData(d).flat() : [];
+    if (!own.length) return false;
+    const bx = Math.min(...own.map((p) => p[0]));
+    const by = Math.min(...own.map((p) => p[1]));
+    const bw = Math.max(...own.map((p) => p[0])) - bx;
+    const bh = Math.max(...own.map((p) => p[1])) - by;
+    const attr = (name: string) => {
+      const value = pattern.getAttribute(name) ?? '0';
+      return value.trim().endsWith('%') ? parseFloat(value) / 100 : parseFloat(value) || 0;
+    };
+    let [px, py, pw, ph] = [attr('x'), attr('y'), attr('width'), attr('height')];
+    if ((pattern.getAttribute('patternUnits') ?? 'objectBoundingBox') === 'objectBoundingBox') [px, py, pw, ph] = [bx + px * bw, by + py * bh, pw * bw, ph * bh];
+    if (!(pw > 0 && ph > 0)) return true;
+    const transform = parseTransform(pattern.getAttribute('patternTransform'));
+    const inverse = invert(transform);
+    if (!inverse) return true;
+    // The tiles that cover the shape's box, counted in the pattern's own space.
+    const corners = [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]].map(([x, y]) => [inverse[0] * x + inverse[2] * y + inverse[4], inverse[1] * x + inverse[3] * y + inverse[5]]);
+    const i0 = Math.floor((Math.min(...corners.map((c) => c[0])) - px) / pw);
+    const i1 = Math.ceil((Math.max(...corners.map((c) => c[0])) - px) / pw);
+    const j0 = Math.floor((Math.min(...corners.map((c) => c[1])) - py) / ph);
+    const j1 = Math.ceil((Math.max(...corners.map((c) => c[1])) - py) / ph);
+    const patternStyle = styleOf(pattern, styleOf(root, rootStyle, defaultColor), defaultColor);
+    if ((i1 - i0) * (j1 - j0) > MOST_TILES) {
+      console.warn(`[zoomdown] SVG pattern #${pattern.id} needs too many tiles; filled flat`);
+      return false;
+    }
+    let units: Matrix = IDENTITY;
+    if ((pattern.getAttribute('patternContentUnits') ?? 'userSpaceOnUse') === 'objectBoundingBox') units = [bw, 0, 0, bh, 0, 0];
+    const viewBox = (pattern.getAttribute('viewBox') ?? '').split(/[\s,]+/).filter(Boolean).map(Number);
+    if (viewBox.length === 4 && viewBox[2] > 0 && viewBox[3] > 0) units = [pw / viewBox[2], 0, 0, ph / viewBox[3], -viewBox[0] * (pw / viewBox[2]), -viewBox[1] * (ph / viewBox[3])];
+    const shape = makeRegion([{ subpaths: subpaths.map((subpath) => close(subpath)), rule: style.fillRule }]);
+    if (!shape) return true;
+    const within = [...clips, shape];
+    const tileStyle = { ...patternStyle, opacity: patternStyle.opacity * style.opacity * style.fillOpacity };
+    gathered = new Map();
+    try {
+      for (let i = i0; i < i1; i++) {
+        for (let j = j0; j < j1; j++) {
+          const tile = multiply(multiply(multiply(matrix, transform), [1, 0, 0, 1, px + i * pw, py + j * ph]), units);
+          for (const child of Array.from(content.children)) walk(child, tile, tileStyle, 1, within, draw);
+        }
+      }
+      for (const entry of gathered.values()) sink.shape(styled(shapeMobject(entry.subpaths), entry.style, entry.stroke, entry.fill));
+    } finally {
+      gathered = null;
+    }
+    return true;
+  };
   const draw = (element: Element, subpaths: Subpath[], matrix: Matrix, style: Style, clips: readonly Region[]): void => {
-    const ctmScale = Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2]));
-    const strokeWorld = style.stroke ? style.strokeWidth * ctmScale * scale : 0;
+    const unit = Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])) * scale;
+    const strokeWorld = style.stroke ? style.strokeWidth * unit : 0;
+    // The frame: what lies beyond it is left out, what crosses it is cut to it.
+    if (frame) {
+      let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const subpath of subpaths) {
+        for (const [x, y] of subpath) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+      const reach = strokeWorld / 2;
+      if (minX - reach > frame.maxX || maxX + reach < frame.minX || minY - reach > frame.maxY || maxY + reach < frame.minY) return;
+      if (minX - reach < frame.minX || maxX + reach > frame.maxX || minY - reach < frame.minY || maxY + reach > frame.maxY) clips = [...clips, frameRegion()];
+    }
+    // A pattern fills the shape with its tiles; the shape keeps its stroke.
+    if (style.fillPaint && style.fill && style.fillOpacity * style.opacity > 0 && patternFill(element, subpaths, matrix, style, clips)) style = { ...style, fill: null };
+    const filled = !!style.fill && style.fillOpacity * style.opacity > 0;
+    // A dashed stroke is drawn as its dashes, and a stroke in a pattern's tile as its outline: each
+    // as filled outlines, all of them one shape, which the engine draws faster than many strokes.
+    const lines = strokeWorld > 0 && style.dashes ? dashesOf(subpaths, style.dashes.map((length) => length * unit), style.dashOffset * unit) : subpaths;
+    const outlined = lines !== subpaths || gathered !== null;
+    // An open line with butt ends stops short by half its width, where the engine's round end then ends.
+    const trimmed = strokeWorld > 0 && !outlined && style.cap === 'butt' && subpaths.some((subpath) => !isClosed(subpath));
+    const engineLine = (line: Subpath): Subpath => (trimmed && !isClosed(line) ? trimEnds(line, strokeWorld / 2) : line);
     if (!clips.length) {
-      sink.shape(styled(shapeMobject(subpaths), style, strokeWorld, true));
+      if (!outlined && !trimmed) {
+        emit(subpaths, style, strokeWorld, true);
+        return;
+      }
+      // Drawn apart from its stroke, a fill that encloses nothing (a straight line's) is left out.
+      if (filled && encloses(subpaths)) emit(subpaths, { ...style, stroke: null }, 0, true);
+      if (strokeWorld <= 0) return;
+      if (outlined) emit(polygonSubpaths(lines.flatMap((line) => strokeOutline(line, strokeWorld / 2, style.cap))), outlineStyle(style), 0, true);
+      else emit(lines.map(engineLine), style, strokeWorld, false);
       return;
     }
     const inside = (p: Vec) => clips.every((region) => regionContains(region, p));
     // The fill: whole, gone, or cut to the regions.
-    const filled = !!style.fill && style.fillOpacity * style.opacity > 0;
-    const placement = filled ? fillPlacement(subpaths, inside, clips) : 'outside';
+    const placement = filled && encloses(subpaths) ? fillPlacement(subpaths, inside, clips) : 'outside';
     // The stroke: one along a region's border keeps the half on the visible side; one clear of
     // every border stays whole or goes; one nearer a border than half its width is filled as its
     // outline cut to the regions.
-    let whole: Subpath[] = [];
-    let outlines: Subpath[] = [];
+    const whole: Subpath[] = [];
+    const outlines: Subpath[] = [];
     let strokeWidth = strokeWorld;
     let strokeIntact = strokeWorld <= 0;
     if (strokeWorld > 0) {
-      const border = clips.find((region) => alongBorder(subpaths, region, Math.max(strokeWorld * 0.1, 1e-9)));
-      let lines = subpaths;
+      const border = outlined ? undefined : clips.find((region) => alongBorder(subpaths, region, Math.max(strokeWorld * 0.1, 1e-9)));
+      let strokes = lines;
       let cutBy = clips;
       if (border) {
-        lines = subpaths.map((subpath) => offsetSubpath(subpath, (visibleSide(subpath, border, strokeWorld / 4) * strokeWorld) / 4));
+        strokes = subpaths.map((subpath) => offsetSubpath(subpath, (visibleSide(subpath, border, strokeWorld / 4) * strokeWorld) / 4));
         strokeWidth = strokeWorld / 2;
         cutBy = clips.filter((region) => region !== border);
       }
-      const cap = (declaredStyle(element, 'stroke-linecap') ?? 'butt').trim() as 'butt' | 'round' | 'square';
-      for (const line of lines) {
+      for (const line of strokes) {
         const where = cutBy.length ? strokePlacement(line, strokeWidth / 2, cutBy) : 'inside';
-        if (where === 'inside') whole.push(line);
-        else if (where === 'across') outlines.push(...intersectPolygons(strokeOutline(line, strokeWidth / 2, ['round', 'square'].includes(cap) ? cap : 'butt'), cutBy, true));
+        if (where === 'outside') continue;
+        if (where === 'inside' && !outlined) whole.push(border ? line : engineLine(line));
+        else {
+          const outline = strokeOutline(line, strokeWidth / 2, style.cap);
+          outlines.push(...(where === 'inside' ? polygonSubpaths(outline) : intersectPolygons(outline, cutBy, true)));
+        }
       }
-      strokeIntact = !border && whole.length === subpaths.length;
+      strokeIntact = !border && !outlined && !trimmed && whole.length === lines.length;
     }
     if (placement === 'inside' && strokeIntact) {
-      sink.shape(styled(shapeMobject(subpaths), style, strokeWorld, true));
+      emit(subpaths, style, strokeWorld, true);
       return;
     }
-    if (placement !== 'outside') {
-      const fill = placement === 'inside' ? subpaths : intersectFill(subpaths, clips);
-      if (fill.length) sink.shape(styled(shapeMobject(fill), { ...style, stroke: null }, 0, true));
-    }
-    if (whole.length) sink.shape(styled(shapeMobject(whole), style, strokeWidth, false));
+    if (placement !== 'outside') emit(placement === 'inside' ? subpaths : intersectFill(subpaths, clips, style.fillRule), { ...style, stroke: null }, 0, true);
+    emit(whole, style, strokeWidth, false);
     // The cut outline of a stroke, filled in the stroke's color and opacity.
-    if (outlines.length) sink.shape(styled(shapeMobject(outlines), { ...style, stroke: null, fill: style.stroke, fillOpacity: style.strokeOpacity }, 0, true));
+    emit(outlines, outlineStyle(style), 0, true);
   };
   // Presentation attributes on the <svg> element itself (a stroke, a fill, an opacity) are inherited like a group's.
   const inherited = styleOf(root, rootStyle, defaultColor);
@@ -411,6 +588,24 @@ function svgImporter(svgText: string, options: SvgImportOptions) {
     box,
     scale,
     toWorld,
+    /** Whether the document gives its frame: a viewBox, or a width and a height. */
+    bounded,
+    /**
+     * The picture's frame as a shape the engine draws and measures but no one sees, so that the
+     * picture is placed and sized by its frame; null without a frame, or when what it draws
+     * already reaches every side of it (`ink`, its box in world coordinates).
+     */
+    frameMobject(ink: { minX: number; minY: number; maxX: number; maxY: number } | null): VMobject | null {
+      if (!frame) return null;
+      const tolerance = 1e-6 * Math.max(frameWidth, frameHeight);
+      if (ink && ink.minX <= frame.minX + tolerance && ink.maxX >= frame.maxX - tolerance && ink.minY <= frame.minY + tolerance && ink.maxY >= frame.maxY - tolerance) return null;
+      const vmob = new VMobject();
+      vmob.setPointsAsCorners([[frame.minX, frame.maxY, 0], [frame.maxX, frame.maxY, 0], [frame.maxX, frame.minY, 0], [frame.minX, frame.minY, 0], [frame.minX, frame.maxY, 0]]);
+      vmob.setStyle({ strokeWidth: 0 });
+      vmob.setFill('#000000', FRAME_OPACITY);
+      SVG_FRAMES.add(vmob);
+      return vmob;
+    },
     /** The style an element passes on to its children, from the root down. */
     styleOf: (element: Element, parent: Style) => styleOf(element, parent, defaultColor),
     inherited,
@@ -426,14 +621,68 @@ function svgImporter(svgText: string, options: SvgImportOptions) {
   };
 }
 
-/** Convert SVG text into a group of vector mobjects centered at the origin. */
-export function svgToMobject(svgText: string, options: SvgImportOptions = {}): VGroup {
-  const importer = svgImporter(svgText, options);
-  const group = new VGroup();
-  const into: SvgSink = { shape: (vmob) => group.add(vmob) };
+/**
+ * What an SVG document draws, in document order: its shapes, and the pictures it places; with
+ * the shape of its frame, when it has one (see `svgToMobject`).
+ */
+function svgItems(svgText: string, options: SvgImportOptions): { items: Array<VMobject | SvgImage>; frame: VMobject | null; bounded: boolean } {
+  const importer = svgImporter(svgText, options, true);
+  const items: Array<VMobject | SvgImage> = [];
+  const into: SvgSink = { shape: (vmob) => items.push(vmob), image: (image) => items.push(image) };
   for (const child of Array.from(importer.root.children)) importer.convert(child, IDENTITY, importer.inherited, into);
-  if (!group.isEmpty()) group.moveTo([0, 0, 0]);
+  // The box of what it draws, to tell whether its frame needs a shape of its own.
+  let ink: { minX: number; minY: number; maxX: number; maxY: number } | null = null;
+  for (const item of items) {
+    const points = item instanceof VMobject ? item.getAllPoints() : [[item.center[0] - item.width / 2, item.center[1] - item.height / 2], [item.center[0] + item.width / 2, item.center[1] + item.height / 2]];
+    for (const [x, y] of points) {
+      ink ??= { minX: x, minY: y, maxX: x, maxY: y };
+      ink = { minX: Math.min(ink.minX, x), minY: Math.min(ink.minY, y), maxX: Math.max(ink.maxX, x), maxY: Math.max(ink.maxY, y) };
+    }
+  }
+  return { items, frame: importer.frameMobject(ink), bounded: importer.bounded };
+}
+
+/**
+ * Convert SVG text into a group of vector mobjects. The picture is its frame, the `viewBox` (or
+ * `width` and `height`), as a browser shows it: centered on the origin, placed and measured by the
+ * frame; what crosses the frame is cut to it, and what lies beyond it left out. A document without
+ * a frame is centered on what it draws. Pictures it places (`<image>`) are left out here;
+ * `loadSvgMobject` draws them.
+ */
+export function svgToMobject(svgText: string, options: SvgImportOptions = {}): VGroup {
+  const { items, frame, bounded } = svgItems(svgText, options);
+  return framedGroup(bounded, frame, items.filter((item): item is VMobject => item instanceof VMobject));
+}
+
+/** The group of a document's members, centered by its frame when it has one, else by what it draws. */
+function framedGroup(bounded: boolean, frame: VMobject | null, members: Mobject[]): VGroup {
+  const group = new VGroup();
+  if (frame) group.add(frame);
+  for (const member of members) group.add(member);
+  if (!bounded && !group.isEmpty()) group.moveTo([0, 0, 0]);
   return group;
+}
+
+/** A picture an SVG places, as a raster image where the document puts it; null, with a warning, when it cannot be read. */
+async function svgPicture(image: SvgImage, base: string): Promise<Mobject | null> {
+  let url = image.href;
+  try {
+    url = new URL(image.href, base).href;
+  } catch {
+    /* a data: URL, or a document read from one: the address as written */
+  }
+  try {
+    const picture = new RasterImage(await RasterSource.load(url), { width: image.width, height: image.height });
+    await picture.waitForLoad();
+    if (image.mirrored) picture.flip([1, 0, 0]);
+    if (image.angle) picture.rotate(image.angle);
+    picture.moveTo([image.center[0], image.center[1], 0]);
+    if (image.opacity < 1) picture.opacity = image.opacity;
+    return picture;
+  } catch (error) {
+    console.warn(`[zoomdown] a picture in an SVG could not be shown (${(error as Error).message})`);
+    return null;
+  }
 }
 
 /** One part of a drawing: an element of its top group, and what it draws in document order. */
@@ -517,9 +766,176 @@ function close(subpath: Subpath): Subpath {
   return [...subpath, [last[0] + (first[0] - last[0]) / 3, last[1] + (first[1] - last[1]) / 3], [last[0] + (2 * (first[0] - last[0])) / 3, last[1] + (2 * (first[1] - last[1])) / 3], first];
 }
 
-/** Fetch an SVG file and convert it. */
+/** Whether subpaths enclose any area, read from their points (control points included). */
+function encloses(subpaths: readonly Subpath[]): boolean {
+  let extent = 0;
+  let area = 0;
+  for (const subpath of subpaths) {
+    for (let i = 0, j = subpath.length - 1; i < subpath.length; j = i++) {
+      area += (subpath[j][0] - subpath[i][0]) * (subpath[j][1] + subpath[i][1]);
+      extent = Math.max(extent, Math.abs(subpath[i][0] - subpath[0][0]), Math.abs(subpath[i][1] - subpath[0][1]));
+    }
+  }
+  return Math.abs(area) > 1e-9 * extent * extent;
+}
+
+/** Whether a subpath ends where it starts. */
+function isClosed(subpath: Subpath): boolean {
+  const [first, last] = [subpath[0], subpath[subpath.length - 1]];
+  return Math.hypot(first[0] - last[0], first[1] - last[1]) < 1e-9;
+}
+
+/** The length of a cubic curve, from its points at eight steps. */
+function cubicLength(c: Cubic): number {
+  let length = 0;
+  let previous = c[0];
+  for (let k = 1; k <= 8; k++) {
+    const t = k / 8;
+    const u = 1 - t;
+    const point: Vec = [
+      u * u * u * c[0][0] + 3 * u * u * t * c[1][0] + 3 * u * t * t * c[2][0] + t * t * t * c[3][0],
+      u * u * u * c[0][1] + 3 * u * u * t * c[1][1] + 3 * u * t * t * c[2][1] + t * t * t * c[3][1],
+    ];
+    length += Math.hypot(point[0] - previous[0], point[1] - previous[1]);
+    previous = point;
+  }
+  return length;
+}
+
+/** The cubic curves of a subpath less `cut` of its length at its start. */
+function trimStart(cubics: Cubic[], cut: number): Cubic[] {
+  let left = cut;
+  for (let i = 0; i < cubics.length; i++) {
+    const length = cubicLength(cubics[i]);
+    if (length > left) return [splitCubic(cubics[i], left / length)[1], ...cubics.slice(i + 1)];
+    left -= length;
+  }
+  return [];
+}
+
+/** A curve run the other way. */
+const reversed = (c: Cubic): Cubic => [c[3], c[2], c[1], c[0]];
+
+/**
+ * An open subpath shortened by `cut` at each end. The engine ends every stroke with a round cap
+ * reaching half the stroke's width beyond its end; a butt end stops at it: shortened so, the
+ * stroke reaches as far as the butt end does. A subpath too short for it is left as it is.
+ */
+function trimEnds(subpath: Subpath, cut: number): Subpath {
+  const cubics = cubicsOf(subpath);
+  if (!cubics.length || cubics.reduce((sum, c) => sum + cubicLength(c), 0) <= 2 * cut) return subpath;
+  const front = trimStart(cubics, cut);
+  const both = trimStart(front.reverse().map(reversed), cut).reverse().map(reversed);
+  return both.length ? subpathOf(both) : subpath;
+}
+
+/** An open path along points, as straight cubic curves. */
+function polylineSubpath(points: readonly Vec[]): Subpath {
+  const subpath: Vec[] = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]];
+    subpath.push([a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], [a[0] + (2 * (b[0] - a[0])) / 3, a[1] + (2 * (b[1] - a[1])) / 3], b);
+  }
+  return subpath;
+}
+
+/**
+ * The dashes of a stroke along subpaths: `pattern` lengths in turn drawn and skipped, starting
+ * `offset` into the pattern, each dash an open subpath. A dash of length zero is a point the
+ * stroke's cap draws (a dot with round caps).
+ */
+function dashesOf(subpaths: readonly Subpath[], pattern: readonly number[], offset: number): Subpath[] {
+  const period = pattern.reduce((sum, length) => sum + length, 0);
+  if (!(period > 0)) return [...subpaths];
+  const dashes: Subpath[] = [];
+  for (const subpath of subpaths) {
+    const points = flatten(subpath);
+    let index = 0;
+    let phase = ((offset % period) + period) % period;
+    while (phase >= pattern[index]) {
+      phase -= pattern[index];
+      index = (index + 1) % pattern.length;
+    }
+    let left = pattern[index] - phase;
+    let current: Vec[] | null = index % 2 === 0 ? [points[0]] : null;
+    const finish = (dash: Vec[], direction: Vec) => {
+      if (dash.length === 1) dash.push([dash[0][0] + direction[0] * 1e-6, dash[0][1] + direction[1] * 1e-6]);
+      dashes.push(polylineSubpath(dash));
+    };
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1], points[i]];
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (length < 1e-12) continue;
+      const direction: Vec = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+      let along = 0;
+      while (length - along >= left) {
+        along += left;
+        const point: Vec = [a[0] + direction[0] * along, a[1] + direction[1] * along];
+        if (current) {
+          current.push(point);
+          finish(current, direction);
+          current = null;
+        } else current = [point];
+        index = (index + 1) % pattern.length;
+        left = pattern[index];
+        // A dash of length zero ends where it starts.
+        if (current && left === 0) {
+          finish(current, direction);
+          current = null;
+          index = (index + 1) % pattern.length;
+          left = pattern[index];
+        }
+      }
+      left -= length - along;
+      if (current) current.push(b);
+    }
+    if (current && current.length >= 2) dashes.push(polylineSubpath(current));
+  }
+  return dashes;
+}
+
+/**
+ * The world length a cubic curve may have before it is split: the engine draws each curve's
+ * stroke through sixteen points, which shows as corners on a long one.
+ */
+const LONGEST_CURVE = 0.8;
+
+/** A subpath whose long curved pieces are split into pieces no longer than `LONGEST_CURVE`; straight ones stay whole. */
+function finer(subpath: Subpath): Subpath {
+  let split = false;
+  const out: Vec[] = [subpath[0]];
+  for (const c of cubicsOf(subpath)) {
+    const reach = Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) + Math.hypot(c[2][0] - c[1][0], c[2][1] - c[1][1]) + Math.hypot(c[3][0] - c[2][0], c[3][1] - c[2][1]);
+    const [dx, dy] = [c[3][0] - c[0][0], c[3][1] - c[0][1]];
+    const chord = Math.hypot(dx, dy);
+    const off = (p: Vec) => (chord > 0 ? Math.abs((p[0] - c[0][0]) * dy - (p[1] - c[0][1]) * dx) / chord : Math.hypot(p[0] - c[0][0], p[1] - c[0][1]));
+    const pieces = reach > LONGEST_CURVE && Math.max(off(c[1]), off(c[2])) > 1e-9 * (1 + reach) ? Math.ceil(reach / LONGEST_CURVE) : 1;
+    let rest: Cubic = c;
+    for (let k = pieces; k > 1; k--) {
+      const [head, tail] = splitCubic(rest, 1 / k);
+      out.push(head[1], head[2], head[3]);
+      rest = tail;
+      split = true;
+    }
+    out.push(rest[1], rest[2], rest[3]);
+  }
+  return split ? out : subpath;
+}
+
+/** The inverse of an affine matrix, or null when it has none. */
+function invert(m: Matrix): Matrix | null {
+  const det = m[0] * m[3] - m[1] * m[2];
+  if (Math.abs(det) < 1e-12) return null;
+  return [m[3] / det, -m[1] / det, -m[2] / det, m[0] / det, (m[2] * m[5] - m[3] * m[4]) / det, (m[1] * m[4] - m[0] * m[5]) / det];
+}
+
+/** Fetch an SVG file and convert it, as `svgToMobject` does, with the pictures it places, read relative to the file. */
 export async function loadSvgMobject(url: string, options: SvgImportOptions = {}): Promise<VGroup> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Image not found: ${url} (${response.status})`);
-  return svgToMobject(await response.text(), options);
+  const text = await response.text();
+  const { items, frame, bounded } = svgItems(text, options);
+  const pictures = await Promise.all(items.map((item) => (item instanceof VMobject ? null : svgPicture(item, url))));
+  const members = items.map((item, index) => (item instanceof VMobject ? item : pictures[index])).filter((member): member is Mobject => member !== null);
+  return framedGroup(bounded, frame, members);
 }

@@ -47,6 +47,22 @@ function withNeutralDisplay<T>(mobject: Mobject, measure: () => T): T {
   }
 }
 
+/** The extent of an object's points, for one that draws nothing; null when its points span nothing either. */
+function pointExtent(mobject: Mobject): { width: number; height: number; depth: number } | null {
+  const points = (mobject as unknown as { getAllPoints?: () => number[][] }).getAllPoints?.() ?? [];
+  if (points.length < 2) return null;
+  let [minX, minY, minZ, maxX, maxY, maxZ] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (const [x, y, z = 0] of points) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z;
+    if (z > maxZ) maxZ = z;
+  }
+  return maxX > minX || maxY > minY ? { width: maxX - minX, height: maxY - minY, depth: maxZ - minZ } : null;
+}
+
 /** Install the patches once. Safe to call repeatedly. */
 export function installPatches(): void {
   if (installed) return;
@@ -58,6 +74,10 @@ export function installPatches(): void {
     return withNeutralDisplay(this, () => originalBounds.apply(this, args));
   };
   proto.getBoundingBox = function (this: Mobject, ...args: unknown[]) {
-    return withNeutralDisplay(this, () => originalBox.apply(this, args));
+    const size = withNeutralDisplay(this, () => originalBox.apply(this, args)) as { width: number; height: number; depth: number };
+    // The engine measures what it draws: a shape that draws nothing (no stroke, no fill), the
+    // anchor of a picture, would have no size and every edge at its center. It is as large as its points.
+    if (size.width > 0 || size.height > 0) return size;
+    return pointExtent(this) ?? size;
   };
 }

@@ -970,7 +970,8 @@ export class MarkupParser {
       segments.set(part[1], [...(segments.get(part[1]) ?? []), { from, to, own: tail.attrs, words: tail.words, label: tail.label, at: line + 1 + k, part: true }]);
     });
     // A part with a step of its own takes its click where it is written, among the messages; until
-    // then its stretch is drawn as the rest of the lifeline.
+    // then its stretch is drawn as the rest of the lifeline. With sequential steps a part without a
+    // step does the same, with the line before it.
     const later = new Map<number, ElementSpec>();
     const items: SlideItem[] = [];
     const make = (id: string, kind: string, spans: InlineSpan[], own: Attributes, role: string, at: number) => {
@@ -1011,12 +1012,12 @@ export class MarkupParser {
         // Each piece is named by the process (#p, #p-2, …) where the block's name is not written.
         element.localName = n === 0 ? process : `${process}-${n + 1}`;
         const step = piece.own.step;
-        if (!piece.part || step === undefined || step === '-1' || step === '0') {
+        if (!piece.part || (step === undefined && this._steps !== 'sequential') || step === '-1' || step === '0') {
           items.push(element);
           return;
         }
         const before = drawn({}, [], `${id}-before`, line);
-        if (step !== '+') before.attributes.hide = step;
+        if (step !== undefined && step !== '+') before.attributes.hide = step;
         LIFELINE_BEFORE.set(element, before);
         items.push(before);
         later.set(piece.at, element);
@@ -1933,9 +1934,13 @@ export class ASTTransformer {
    */
   private _sequence(item: SlideItem, previous: number): number {
     const next = this._sequenced(item, previous);
-    // The plain stretch under a part of a lifeline goes when the part comes.
+    // The plain stretch under a part of a lifeline goes when the part comes; under a part shown
+    // from the start (with sequential steps, one without a step before any click) it never shows.
     const before = item instanceof ElementSpec ? LIFELINE_BEFORE.get(item) : undefined;
-    if (before && item instanceof ElementSpec && item.attributes.step !== undefined) before.attributes.hide = item.attributes.step;
+    if (before && item instanceof ElementSpec) {
+      if (item.attributes.step !== undefined && item.attributes.step !== '0') before.attributes.hide = item.attributes.step;
+      else before.attributes.opacity = '0';
+    }
     return next;
   }
 
