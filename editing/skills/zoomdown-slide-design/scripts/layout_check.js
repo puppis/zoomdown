@@ -19,8 +19,8 @@
 //     neither their centers nor their bottoms matching (two framed listings in two columns);
 //   - BASELINE: texts of one row (the same kind and size, side by side, tops within 0.3) that do
 //     not share a baseline;
-//   - MARGIN: anything but a tile past the right margin, and a title whose offset from the
-//     top-left corner differs from the layout margin;
+//   - MARGIN: anything but a tile past the right or the bottom margin (the bottom on a slide whose
+//     view stays), and a title whose offset from the top-left corner differs from the layout margin;
 //   - CRAMPED: less than 0.45 between content and a block anchored to the bottom edge (a key
 //     line, a note), or less than 0.4 (what .medskip leaves) between a panel ([[box]]) and what
 //     follows under it (0.35 between two frames, which the markup notes space by 0.4);
@@ -379,7 +379,7 @@
         const dx = title.b.x0 - margin, dy = title.b.y0 - margin;
         if ((Math.abs(dx) > MATCH && Math.abs(dx) <= 0.5) || (Math.abs(dy) > MATCH && Math.abs(dy) <= 0.5)) {
           offTitle = title;
-          warn.push(`MARGIN   #${id}: the title stands at (${r2(title.b.x0)},${r2(title.b.y0)}), not at the layout margin ${r2(margin)} from the corner: give the title style buff= the margin`);
+          warn.push(`MARGIN   #${id}: the title stands at (${r2(title.b.x0)},${r2(title.b.y0)}), not at the layout margin ${r2(margin)} from the corner: drop the title style's buff (a corner placement keeps the margin), or make it the margin`);
         }
       }
 
@@ -434,7 +434,8 @@
         warn.push(`BASELINE #${id}: a row of ${row[0].it.kind} on ${values.length} baselines, ${values.map((g) => `${r2(g.v)} (${g.names.join(', ')})`).join(', ')}: baseline-aligned= the first`);
       }
 
-      // MARGIN: past the right margin (a drawing as one block), and the title's offset.
+      // MARGIN: past the right or the bottom margin (a drawing as one block), and the title's offset.
+      const movesView = Boolean(s.views && s.views.length > 1);
       const drawn = new Map();
       for (const it of items) {
         if (it.kind === 'tile' || !(ever.get(it.id) ?? true)) continue;
@@ -449,6 +450,9 @@
         if (it.kind === 'dot') continue;
         const past = it.b.x1 - (w - margin);
         if (past > TOL && it.b.x1 <= w + TOL) warn.push(`MARGIN   #${id}: #${it.id} (${it.kind}) ends at ${r2(it.b.x1)}, ${r2(past)} past the right margin ${r2(w - margin)}`);
+        // The bottom margin, on a slide whose view stays (VIEW checks the views of one that moves).
+        const under = it.b.y1 - (h - margin);
+        if (!movesView && under > TOL && it.b.y1 <= h + TOL) warn.push(`MARGIN   #${id}: #${it.id} (${it.kind}) ends at ${r2(it.b.y1)}, ${r2(under)} past the bottom margin ${r2(h - margin)}: place it against #BOTTOM or #BOTTOMLEFT, or make room`);
       }
 
       // CRAMPED: little room above a block at the bottom edge, and under a panel.

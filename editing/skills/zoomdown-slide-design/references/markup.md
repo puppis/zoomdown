@@ -64,16 +64,18 @@ reading order lays itself out.
 - The theme's `slide: flow-top=2.2` starts every slide's flow about 0.6 below the title. Every
   title is a `step=-1` caption, the root's too: the flow passes over it, so the flow starts at
   `flow-top` on every slide (a title in the flow would push it down by a title's line). For
-  another title size or margin, `flow-top` = margin + 1.4 × title size / 100 + 0.6; a slide with
-  no title sets its own `flow-top=` on its `::: slide` line.
+  another title size or margin, `flow-top` = margin + 1.3 × title size / 100 + 0.6, rounded up;
+  a slide with no title sets its own `flow-top=` on its `::: slide` line.
 - Paragraphs wrap at the flow's width (the slide less its margins) or at the `width` of the block
   placed at the top of their column.
 - `buff=` alone sets the space before a block; prefer `.smallskip`, `.medskip`, `.bigskip`.
 - Lines written without a blank line between them merge into one paragraph. A forced line break
   is `\\` at the end of a line; spaces collapse unless written `&nbsp;` or `&emsp;`.
 - What the flow passes over: pictures, drawings and tiles placed at a point, blocks placed by
-  their right end or middle (`anchor=right`, `left-of=#RIGHTMOST`, `right-aligned=`), `step=-1`
-  captions, overlays. They do not move the flow.
+  their right end or middle (an anchor on the right or in the middle, `left-of=#RIGHTMOST`,
+  `right-aligned=`, `above-left-of=`, `below-left-of=`), `step=-1` captions, overlays. They do
+  not move the flow: a corner note or a tile written mid-slide leaves the text after it where it
+  was.
 
 ## 3. Layouts
 
@@ -186,7 +188,10 @@ Only for points inside a drawing's own frame:
 - the nodes of a `::: graph` (`A (2,0)`, measured from the graph's origin, `scale` its unit) and
   the times of a `::: timeline` (`p@3`);
 - the members of a `::: group` that form a picture (a hand-made icon, a construction);
-- the origin of such a drawing when nothing else can place it (`::: graph {#g x=1 y=3.4}`).
+- the origin of such a drawing when nothing else can place it (`::: graph {#g x=1 y=3.4}`);
+- the center of a map's single row of tiles, in the middle of the room under the lead line
+  (`::: grid {columns=4 gap=0.5 at=center:(8,5.55)}`, y halfway between the lead line's bottom and
+  the bottom margin).
 
 Then the text around the drawing is placed against it (`right-of=#g`,
 `at=top-left:#g.top-right dx=1.6`), and labels of the drawing go inside its block, so they move
@@ -320,10 +325,12 @@ also when it stands in a column or a grid cell.
 
 **Shapes.** `[[rectangle: …]]`, `circle`, `ellipse`, `dot`, `polygon`, `arc`, `polyline`, with
 `label=` inside or `label-side=` beside, `sublabel=`, `fill-color`, `fill-opacity`,
-`corner-radius`, `dashed=true`, `sketch=true` (hand-drawn: say "intuition", not "formal").
+`corner-radius`, `sketch=true` (hand-drawn: say "intuition", not "formal"). Shapes have no
+`dashed`: a dashed outline is a dashed line or arrow.
 
 **Arrows and lines** between elements: `[[arrow: #a -> #b, label="…", step=+]]`; ends may name
-anchors (`#a.right -> #b.left`); curves `bend=`, `loop=above`, `via=`. Never between tiles.
+anchors (`#a.right -> #b.left`); curves `bend=`, `loop=above`, `via=`; `dashed=true` (also on a
+timeline's stretch). Never between tiles.
 
 **Attachments**: `[[brace: #x, label="…"]]` (`side=`), `[[box: #a #b, .statement]]`,
 `[[blob: #g.a #g.b, color=term fill-opacity=0.08]]` (follows the lines between its members).
@@ -346,6 +353,18 @@ pseudocode; lines never wrap, a listing too wide shrinks: keep listings short.
 **Math**: `$…$` inline, `$$…$$` display, attributes after the closing `$$`. Inline `\frac` is
 tall: use `\tfrac` or a slash. Subscripts of text are `x~i~`, not Unicode.
 
+**Pictures**: a paragraph holding only `![what it shows](figures/plot.png){#plot width=6}` is an
+image, its path relative to the deck's file; PNG, JPEG, GIF, WebP and SVG (an SVG's `<text>` is
+not drawn: write labels in the markup), videos with `play=once|loop`. The description is for
+those who cannot see the picture, not a caption: a caption is a text placed `below=#plot`.
+
+**Notes**: `::: notes` in a slide holds what the presenter says and the slide does not show (the
+prose cut to keep the slide short, the demoted remark); `::: notes {step=2}` for one click. They
+go to the companion tablet, never on the slide.
+
+**Marks in text**: `**bold**`, `*italic*`, `` `code` ``, `~~struck through~~` (a step a variant
+drops), `[word]{color=term}`, `[word]{underline=true}`.
+
 ## 10. Traps
 
 - A `step=-1` title is passed over by the flow: the theme's `slide: flow-top=2.2` keeps the first
@@ -359,9 +378,11 @@ tall: use `\tfrac` or a slash. Subscripts of text are `x~i~`, not Unicode.
   below.
 - A span inside text, `[word]{…}`, takes only `color` and `underline`: no classes, so
   `[YES]{.yes}` is refused; write `[YES]{color=good}`.
-- A `::: grid` placed outside the flow (by a relation or at a point) needs a `width`;
-  `columns="0.8 1fr"` is a list of column widths, not a count.
-- `font-size` is refused on layouts; it is also against the house style on any block.
+- A `::: grid` placed outside the flow (by a relation or at a point) takes the flow's width
+  unless it gives one: beside another block, give it a `width`. `columns="0.8 1fr"` is a list of
+  column widths, not a count.
+- A layout passes its `font-size` to what it holds; the house style uses the theme's sizes, so
+  write none, on a layout or a block.
 - With sequential steps, an element without a step comes with the element written before it in
   the source, whatever layout holds them: the first element of a second `::: column` comes with
   the last one of the first column, a click late for a picture meant to be there from the start.

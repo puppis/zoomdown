@@ -518,7 +518,7 @@ left edge (text, formulas, listings, tables, charts and groups; pictures, drawin
 by its right end or its middle (an anchor on its right or middle, `left-of=`, `right-aligned=`,
 `above-left-of=`, `below-left-of=`), a `step=-1` caption placed out of the flow and an overlay of
 the block are passed over), lists keeping their bullets in one column, `buff=` alone setting the space
-after the block before as `below:` does, and the paragraphs of a column wrapping at the `width` of
+after the block before as `below=` does, and the paragraphs of a column wrapping at the `width` of
 the block placed at its top. Text with only `x` stands in a
 column of its own that the flow fills from where it stands, or, written right after a block
 placed by a point (`y`, `at=` a point) and right of it, beside that block at its top, starting a

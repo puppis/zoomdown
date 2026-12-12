@@ -5,7 +5,7 @@ careful lecturer would. It plans the content as a tree of slides and picks a lay
 relationship between ideas. The markup places elements by flow, layouts and relations rather
 than by coordinates. Then it checks what the audience will see. You describe the technical
 content and add directives only where you want something different from the defaults (audience,
-length, aspect, theme). The decks it writes need ZoomDown 0.9.7 or later.
+length, aspect, theme). The decks it writes need ZoomDown 0.9.17 or later.
 
 The skill follows the open [Agent Skills](https://agentskills.io) format, so the same folder
 works with Claude and with OpenAI's ChatGPT and Codex.

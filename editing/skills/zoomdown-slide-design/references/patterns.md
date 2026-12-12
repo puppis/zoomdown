@@ -4,7 +4,7 @@ Each pattern names a relationship, says when it applies, and gives a layout with
 markup is taken from `assets/gallery.zd`, where every pattern is rendered and checked; open the
 gallery to see one. Snippets assume the theme (`assets/theme.yaml`): its colors (`term`, `good`,
 `bad`, `muted`, `faded`, `pale`), its styles (`title`, `small`, `note`, `caption`, `on`,
-`smallskip`, `medskip`, `bigskip`, `statement`, `table`) and `steps: sequential`.
+`smallskip`, `medskip`, `bigskip`, `split`, `inset`, `statement`, `table`) and `steps: sequential`.
 
 ## Contents
 
@@ -52,7 +52,7 @@ Two ways to show the map:
 *One relationship between ideas, one layout that shows it.*
 
 <!-- A single row of tiles, centered on the room under the lead line (from 2.6 to the bottom margin, 8.5). -->
-::: grid {columns=4 gap=0.5 at=center:(8,5.2)}
+::: grid {columns=4 gap=0.5 at=center:(8,5.55)}
 [[include: #structure preview]]
 [[include: #relations preview]]
 [[include: #change preview]]
@@ -97,13 +97,13 @@ list item, under the term. The child's title says what it is ("Proof idea").
 ::: slide {#overview-detail}
 # A tile beside its claim {.title step=-1}
 
-:::: columns {gap=0.8}
-::: column {width=3fr}
+:::: columns {.split}
+::: column
 **Theorem.** Every connected graph has a spanning tree. {#claim}
 
 The proof is one zoom away, next to the claim it proves. {.note .medskip}
 :::
-::: column {width=2fr}
+::: column
 [[include: #proof-idea]]
 :::
 ::::
@@ -361,7 +361,7 @@ needs more than two lines, its cell holds a tile instead, under its head.
 ```markdown
 **Claim.** $n^2 - n$ is even for every integer $n$.
 
-:::: grid {columns=2 gap=0.8 .medskip}
+:::: grid {columns=2 gap=1 .medskip}
 ::: group {step=+}
 **$n$ even** {color=term}
 
@@ -430,7 +430,7 @@ and the smallest example that shows every condition, with the defined parts draw
 color.
 
 ```markdown
-:::: columns {gap=1}
+:::: columns {.split}
 ::: column
 A **spanning tree** of a connected graph $G$ is a tree that contains [every node]{color=term} of $G$ and only edges of $G$.
 :::
@@ -466,9 +466,7 @@ are one zoom away, as in a hierarchical proof. Name results ("Lemma (merge)"), d
 them.
 
 ```markdown
-::: group {#thm .bigskip}
-**Theorem (FLP).** No deterministic algorithm solves consensus in an asynchronous system with one crash.
-:::
+**Theorem (FLP).** No deterministic algorithm solves consensus in an asynchronous system with one crash. {#thm .inset .bigskip width=14.5}
 
 [[box: #thm, .statement]]
 ```
@@ -486,15 +484,15 @@ one color per kind of action, the same in the rules and in the run (a request in
 reply in `good`). Keep the example fixed; color or add only what changes.
 
 ```markdown
-:::: columns {gap=1}
-::: column {width=2fr}
+:::: columns {.split}
+::: column
 **Echo**
 
 1. The initiator sends to all neighbors.
 2. A first message makes its sender the parent; forward to the others.
 3. When all neighbors answered, reply to the parent.
 :::
-::: column {width=3fr}
+::: column
 ::: graph {#run scale=1.4 labels=true node-radius=0.3}
 i (0,0)
 p (2.5,0)
@@ -718,9 +716,7 @@ $\Theta(n)$ {#merge}
 box per slide; boxes everywhere mean nothing.
 
 ```markdown
-::: group {#thm .bigskip}
-**Theorem (FLP).** No deterministic algorithm solves consensus in an asynchronous system with one crash.
-:::
+**Theorem (FLP).** No deterministic algorithm solves consensus in an asynchronous system with one crash. {#thm .inset .bigskip width=14.5}
 
 [[box: #thm, .statement]]
 ```
@@ -845,7 +841,8 @@ Refactoring triggers:
 - **Frames sticking out** (EDGE, MARGIN): a box or a framed listing at the text's left edge, its
   frame past the column by its margin. Indent the framed block by the margin (`.inset`).
 - **A different split on every slide**: right columns at 6.9 here, 8.4 there. Use `.split`.
-- **Off the margins** (MARGIN): a title off the layout margin, a block past the right margin.
+- **Off the margins** (MARGIN): a title off the layout margin, a block past the right margin, a
+  last line that runs into the bottom margin.
 - **Crowded bottom** (CRAMPED): content ending just above a key line or a note at the bottom
   edge, or text squeezed under a panel. Cut words or split; never shrink the text.
 - **Touching** (OVERLAP): a label touching an icon, a picture or a shape it is not inside.

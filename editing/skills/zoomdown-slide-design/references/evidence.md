@@ -53,7 +53,9 @@ minimal, distinct notation [9][11][14]. State results by name and say what they 
 [10][11]. Sketch a proof's structure and do one key step carefully; say what you omit [11][14].
 Hierarchical proofs, top-level steps with sub-proofs on demand, map onto zoom levels [35].
 Examples are the main weapon: when time is short, drop the general case, not the example [3];
-a running example helps [12]. Comparing cases side by side teaches well [36]. Make algorithms
+a running example helps [12]. A worked example, a solution shown step by step, teaches newcomers
+better than a problem to solve, and less so as they grow expert [30]. Comparing cases side by side
+teaches well [36]. Make algorithms
 concrete with a run on an example; keep the pseudocode short and mark the line that acts next to
 the state it changes [10][12][15][18][37].
 

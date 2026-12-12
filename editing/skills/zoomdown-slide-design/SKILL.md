@@ -133,7 +133,8 @@ the traps that cost time. The essentials:
   `above=#BOTTOM`, `above-left-of=#BOTTOMRIGHT`, `#LAST`); an anchor on an anchor
   (`at=top-left:#x.bottom-right`). Coordinates only for points inside a drawing's own frame (the
   nodes of a `::: graph`, the members of a `::: group`), and then the drawing itself is placed by
-  relation. Never fix a text's position by coordinates.
+  relation; the one exception is a map's row of tiles, centered on the room under the lead line
+  by its center (`at=center:(8,y)`). Never fix a text's position by coordinates.
 - **Sizes**: never set `font-size=` on a block. The theme's sizes are the deck's: body, headings,
   code, one `small` style, and the `title` style. When something does not fit, change the layout
   (split the slide, move a detail into a child, widen a column), never the size.
@@ -156,10 +157,11 @@ the traps that cost time. The essentials:
 afterwards. Near misses (two edges 0.1 apart, two baselines 0.05 apart) look like mistakes, and
 the layout check reports them; get them right while writing:
 
-- **Margins**: the title's offset from the top-left corner is the layout margin (the title
-  style's `buff` equals `layout.margin`), the right margin mirrors the left (nothing but a tile
-  passes it), and the flow starts about 0.6 below the title: `flow-top` = margin + 1.4 × title
-  size / 100 + 0.6, 2.2 for the theme's title of 80 at a margin of 0.5.
+- **Margins**: the title's offset from the top-left corner is the layout margin (the title style
+  is `below-right-of=#TOPLEFT` with no `buff`: a corner placement keeps the margin), the right and
+  bottom margins mirror the left and the top (nothing but a tile passes them), and the flow
+  starts about 0.6 below the title: `flow-top` = margin + 1.3 × title size / 100 + 0.6, rounded
+  up, 2.2 for the theme's title of 80 at a margin of 0.5.
 - **One split**: every two-column slide uses the same split, `:::: columns {.split}` with no
   widths (and `gap=1` on a grid of two columns), so that every right column starts at the same
   x, the slide's middle plus the margin.
@@ -198,9 +200,9 @@ Do not hand over a deck you have not looked at. In order:
    to 4 at once: it serves the deck, opens it in Chrome, Chromium or Edge without a window,
    prints the layout check's report, and saves a picture of every stop in `shots/`, listed in
    `shots/stops.txt` (the slide, its view, the source line). `--sheets sheets/` saves contact
-   sheets instead, the last stop of each slide four to a picture, to look over a whole deck at
-   once; `--slides a,b` keeps the pictures to those slides, for a fast recheck. It needs Node 22
-   or later and one of those browsers. Look at the pictures as you would at the stops. Where neither a browser
+   sheets, the last stop of each slide four to a picture, to look over a whole deck at once (with
+   `--shots` or without it); `--slides a,b` keeps the pictures to those slides, for a fast
+   recheck. It needs Node 22 or later and one of those browsers. Look at the pictures as you would at the stops. Where neither a browser
    tool nor the script can run, lint the source, and say in the report that the deck was not
    loaded and that its stops were not seen.
 3. **Run the layout check**: evaluate `scripts/layout_check.js` in the page (any browser tool
@@ -213,7 +215,7 @@ Do not hand over a deck you have not looked at. In order:
    stops and views per slide. Then come warnings on alignment and spacing, each with the slide,
    the elements and the amount: EDGE (left edges within 0.3 that do not match), LEVEL (frames,
    panels, tiles or pictures side by side whose tops differ a little), BASELINE (texts of one
-   row on several baselines), MARGIN (past the right margin, or a title off the margin), CRAMPED
+   row on several baselines), MARGIN (past the right or the bottom margin, or a title off the margin), CRAMPED
    (less than 0.45 above a block at the bottom edge, 0.4 under a panel) and OVERLAP (a text
    touching an icon, a picture, a shape or a panel). Fix each one, or say in the report why it
    stays; a warning on many slides names them all on one line, and usually comes from one style.

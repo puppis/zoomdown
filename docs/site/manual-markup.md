@@ -1315,7 +1315,7 @@ paragraphs have between their lines. Two blocks that are not text are `layout.ga
 otherwise. Nested list items indent. A block without a position goes on after the block written
 before it, wherever that one is placed: under it, at its left edge (its column), wrapping at the
 `width` of the block placed at the column's top, else at the flow's; `buff=` alone sets the space
-after the block before, as `below:` measures it. The block before is text, a formula, a listing, a table, a
+after the block before, as `below=` measures it. The block before is text, a formula, a listing, a table, a
 chart or a group, or anything that flowed down; pictures and drawings placed at a point, a block
 placed by its right end or its middle (an anchor on its right or middle, `left-of=`, `right-aligned=`,
 `above-left-of=`, `below-left-of=`), a `step=-1` caption placed out of the flow and an element
@@ -1826,8 +1826,8 @@ file or component) it comes from. Besides the constraints listed above, the pars
 - a reference to an element that does not exist; a reference from a group member to a member
   of another group than its own or one inside it (outside every group, a reference may reach a
   member at any depth, as [::: group](#group) says); a
-  connection or attachment used as a reference, endpoint or target; conflicting or cyclic
-  positions;
+  connection used as a reference, endpoint or target, or an attachment used as an endpoint or
+  target (a position may name one); conflicting or cyclic positions;
 - an element shown when visible, hidden when hidden, changed twice in one step, animated
   while hidden, transformed when not visible (or into one not hidden); `hide` not later than
   `step`; a step of zero on a directive or a child visit, except `[[next: step=0]]`, which

@@ -30,7 +30,7 @@ macros:
 
 
 ::: slide {#euclid}
-# Euclid's algorithm {.title}
+# Euclid's algorithm {.title step=-1}
 
 **What is $\gcd(1071, 462)$?** Listing divisors takes long; three divisions are enough. {#hook}
 

@@ -23,7 +23,7 @@ macros:
 *One relationship between ideas, one layout that shows it.*
 
 <!-- A single row of tiles, centered on the room under the lead line (from 2.6 to the bottom margin, 8.5). -->
-::: grid {columns=4 gap=0.5 at=center:(8,5.2)}
+::: grid {columns=4 gap=0.5 at=center:(8,5.55)}
 [[include: #structure preview]]
 [[include: #relations preview]]
 [[include: #change preview]]
@@ -250,7 +250,7 @@ Each stage reads only the one before. {.note .bigskip step=+}
 
 **Claim.** $n^2 - n$ is even for every integer $n$.
 
-:::: grid {columns=2 gap=0.8 .medskip}
+:::: grid {columns=2 gap=1 .medskip}
 ::: group {step=+}
 **$n$ even** {color=term}
 
