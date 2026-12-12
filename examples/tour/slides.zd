@@ -16,127 +16,146 @@ macros:
 colors:
   muted: '#4B5563'
   cue: '#C2410C'
+  pale: '#EEF2F6'
 styles:
   footnote: font-size=18 color=muted
+  # Every slide's flow starts below its title, also when the title is a caption (step=-1).
+  slide: flow-top=2.1
 ---
-<!-- A tour of every feature of the Markdown dialect. Each slide pairs a listing with the result it produces. -->
+
+<!-- A tour of every feature of the Markdown dialect.
+
+     Plan. The root is a map of eight chapters; the first seven are the short tour, the eighth a
+     reference in six sections, each a map of its own slides.
+       tour            root map, 4 x 2 tiles shown at once; a cue line that changes after the short tour
+                       and at the end.
+         feat-pdf        1, opening a PDF (text beside the PDF it describes, visited page by page)
+         feat-plain      2, a deck as text (source beside the three slides it makes, cut from one to the next)
+         feat-tree       3, slides inside slides (source beside two tiles, one with a child of its own)
+         feat-math       4, diagrams and animation (six small demos, one click each, labeled where they happen)
+         feat-spotlight  5, the laser (steps beside a chart to point at)
+         feat-pen        6, the pen and the whiteboard (two columns, one drawing each)
+         feat-recording  7, recording (what a talk keeps, the file, its two uses; web against desktop)
+         sections        8, the reference: six section maps in the guide's order
+     Every reference slide pairs the text of an example (on a pale panel) with its result: side by side
+     when the listing is narrow, stacked when its lines are long. Under them, one key line and one muted
+     note, always at the bottom-left; orange cues (.next) say what a click does, beside what it changes.
+     A listing on its panel is indented (.boxed at the left margin, .inset after a label), so that
+     the panel's edge, not the code, lines up with the text. A block that lines up with one in the
+     other column is written after the ::: columns (a column reaches only what it holds), placed
+     against both: top-aligned with its neighbour, left-aligned with its own column's label.
+     What stands under a panel is placed against the panel, not its listing: text .medskip below
+     it (as much as .bigskip after the listing in the flow, about 0.6 in all), another panel 0.4
+     below it.
+     Colors: BLUE_E headings and links, cue (orange) what the next click does, muted (gray) notes and
+     labels, pale the panel behind a listing. -->
 
 ::: styles
 callout: color=ORANGE font-size=30
 heading: color=BLUE_E
 next: color=cue font-size=18
+title: font-size=60 below-right-of=#TOPLEFT buff=0.6
+maptitle: font-size=120 below-right-of=#TOPLEFT buff=0.8
+leaftitle: .title font-size=32
+lead: font-size=40
+mapcue: font-size=34 color=cue
+maplink: font-size=30 color=BLUE_E
+link: color=BLUE_E
+key: font-size=21
+small: font-size=18
+panel: color=pale fill-color=pale fill-opacity=1 stroke-width=0 buff=0.25 corner-radius=0.12
+smallskip: buff=0.15
+boxed: x=0.9 dy=0.25
+colboxed: x=0.25 dy=0.25
+inset: left-aligned=#LAST dx=0.25 buff=0.3
+medskip: buff=0.45
+bigskip: buff=0.7
 :::
 
-<!-- The documentation link of every chapter, written once: [[docs: id=NAME page=PAGE]] on a slide is the line below with its placeholders filled. -->
+<!-- The documentation link of every slide, written once: [[docs: id=NAME page=PAGE]] on a slide is the line below with its placeholders filled. -->
 ::: component docs
-[Documentation ↗]{#{{id}}-docs x=19.35 y=0.625 anchor=right-baseline font-size=17 color=GRAY href=https://puppis.github.io/zoomdown/{{page}}}
+[Documentation ↗]{#{{id}}-docs below-left-of=#TOPRIGHT buff=0.6 font-size=17 color=GRAY href=https://puppis.github.io/zoomdown/{{page}}}
 :::
 
 ::: slide {#tour width=32}
-# ZoomDown {#tour-title at=left-baseline:(0.65,2.2) font-size=110}
+# ZoomDown {#tour-title .maptitle font-size=150}
 
-[Documentation ↗]{#doc-link x=31.35 y=1.2 anchor=right-baseline font-size=36 color=BLUE_E href=https://puppis.github.io/zoomdown/}
+Slides inside slides: the camera zooms into each one and back out, so the audience always sees where a detail belongs. {#tour-lead .lead .medskip}
 
-[Source on GitHub ↗]{#github-link x=31.35 y=2.2 anchor=right-baseline font-size=36 color=BLUE_E href=https://github.com/puppis/zoomdown}
+Two ways in: [open a PDF you already have](#slide=feat-pdf), or [write a deck as text](#slide=feat-plain). {#tour-ways .lead font-size=34 .medskip}
 
-Slides inside slides: the camera zooms into each one and back out, so the audience always sees where a detail belongs. {#tour-lead at=left-baseline:(0.65,3.6) width=30.7 font-size=46}
+**Press →** for the short tour, chapters 1 to 7, or click a chapter. **O** lists every slide. {#tour-start .mapcue .medskip hide=8}
 
-Two ways in: [open a PDF you already have](#slide=feat-pdf), or [write a deck as text](#slide=feat-plain). {#tour-ways below=#tour-lead left-aligned=#tour-lead buff=0.3 width=30.7 font-size=40}
+**That was the short tour.** Press → for the feature reference, chapter 8, or click any slide. {#tour-mid .mapcue at=top-left:#tour-start.top-left step=8 hide=10}
 
-**Press →** to start the short tour, chapters 1 to 7, or click a chapter. O lists every slide. {#tour-start below=#tour-ways left-aligned=#tour-ways buff=0.3 width=30.7 font-size=40 color=cue hide=9}
+**That was the tour.** Next: [install ZoomDown and write your first deck ↗](https://puppis.github.io/zoomdown/getting-started.html) {#tour-end .mapcue at=top-left:#tour-start.top-left step=10}
 
-**That was the tour.** Next: [install ZoomDown and write your first deck ↗](https://puppis.github.io/zoomdown/getting-started.html) {#tour-end at=#tour-start.top-left anchor=top-left width=30.7 font-size=40 color=cue step=9}
-
-[**1** · Slides you already have]{#root-cap-feat-pdf x=4.15 y=8.3 anchor=baseline font-size=36 href=#slide=feat-pdf}
-[[include: #feat-pdf at=center:(4.15,10.72) width=7 step=1 skip-return preview=true href=#slide=feat-pdf]]
-
-[**2** · Slides written as text]{#root-cap-feat-plain x=12.05 y=8.3 anchor=baseline font-size=36 href=#slide=feat-plain}
-[[include: #feat-plain at=center:(12.05,10.72) width=7 step=2 skip-return preview=true href=#slide=feat-plain]]
-
-[**3** · Slides inside slides]{#root-cap-feat-tree x=19.95 y=8.3 anchor=baseline font-size=36 href=#slide=feat-tree}
-[[include: #feat-tree at=center:(19.95,10.72) width=7 step=3 skip-return preview=true href=#slide=feat-tree]]
-
-[**4** · Point with a laser]{#root-cap-feat-spotlight x=27.85 y=8.3 anchor=baseline font-size=36 href=#slide=feat-spotlight}
-[[include: #feat-spotlight at=center:(27.85,10.72) width=7 step=4 skip-return preview=true href=#slide=feat-spotlight]]
-
-[**5** · Draw on the slides]{#root-cap-feat-pen x=4.15 y=13.35 anchor=baseline font-size=36 href=#slide=feat-pen}
-[[include: #feat-pen at=center:(4.15,15.77) width=7 step=5 skip-return preview=true href=#slide=feat-pen]]
-
-[**6** · Record the talk]{#root-cap-feat-recording x=12.05 y=13.35 anchor=baseline font-size=36 href=#slide=feat-recording}
-[[include: #feat-recording at=center:(12.05,15.77) width=7 step=6 skip-return preview=true href=#slide=feat-recording]]
-
-[**7** · Diagrams and animation]{#root-cap-feat-math x=19.95 y=13.35 anchor=baseline font-size=36 href=#slide=feat-math}
-[[include: #feat-math at=center:(19.95,15.77) width=7 step=7 skip-return preview=true href=#slide=feat-math]]
-
-[**8** · Feature reference]{#root-cap-sections x=27.85 y=13.35 anchor=baseline font-size=36 href=#slide=sections}
-[[include: #sections at=center:(27.85,15.77) width=7 step=8 preview=true href=#slide=sections]]
-
-[[next: step=8]]
+::: grid {#tour-map columns=4 column-gap=0.6 row-gap=1.1 width=30.4 buff=1.1}
+[[include: #feat-pdf step=1 skip-return preview=true href=#slide=feat-pdf]]
+[[include: #feat-plain step=2 skip-return preview=true href=#slide=feat-plain]]
+[[include: #feat-tree step=3 skip-return preview=true href=#slide=feat-tree]]
+[[include: #feat-math step=4 skip-return preview=true href=#slide=feat-math]]
+[[include: #feat-spotlight step=5 skip-return preview=true href=#slide=feat-spotlight]]
+[[include: #feat-pen step=6 skip-return preview=true href=#slide=feat-pen]]
+[[include: #feat-recording step=7 preview=true href=#slide=feat-recording]]
+[[include: #sections step=9 preview=true href=#slide=sections]]
 :::
 
-::: slide {#sections width=32}
-## 8 · Feature reference, in six sections {at=left-baseline:(0.65,1.5) font-size=72}
+[[next: step=9]]
 
-Selected examples from the guide, in its order: each topic has one slide or more, with the text that writes each example next to its result. {#sections-lead at=left-baseline:(0.65,2.9) width=24 font-size=38}
+[Source on GitHub ↗]{#github-link .link font-size=32 left-of=#RIGHTMOST buff=0.8 baseline-aligned=#tour-title href=https://github.com/puppis/zoomdown}
 
-[Back to the overview]{#sections-up x=31.35 y=1.5 anchor=right-baseline font-size=34 color=BLUE_E href=#slide=tour}
-
-[**1** · Presenting]{#sections-cap-sec-presenting x=5.55 y=5.0 anchor=baseline font-size=40 href=#slide=sec-presenting}
-[[include: #sec-presenting at=center:(5.55,8.156) width=9.8 skip-return preview=true href=#slide=sec-presenting]]
-
-[**2** · Writing slides]{#sections-cap-sec-content x=16 y=5.0 anchor=baseline font-size=40 href=#slide=sec-content}
-[[include: #sec-content at=center:(16,8.156) width=9.8 skip-return preview=true href=#slide=sec-content]]
-
-[**3** · Placing elements]{#sections-cap-sec-layout x=26.45 y=5.0 anchor=baseline font-size=40 href=#slide=sec-layout}
-[[include: #sec-layout at=center:(26.45,8.156) width=9.8 skip-return preview=true href=#slide=sec-layout]]
-
-[**4** · Diagrams]{#sections-cap-sec-diagrams x=5.55 y=11.55 anchor=baseline font-size=40 href=#slide=sec-diagrams}
-[[include: #sec-diagrams at=center:(5.55,14.706) width=9.8 skip-return preview=true href=#slide=sec-diagrams]]
-
-[**5** · Steps and animation]{#sections-cap-sec-motion x=16 y=11.55 anchor=baseline font-size=40 href=#slide=sec-motion}
-[[include: #sec-motion at=center:(16,14.706) width=9.8 skip-return preview=true href=#slide=sec-motion]]
-
-[**6** · Going further]{#sections-cap-sec-structure x=26.45 y=11.55 anchor=baseline font-size=40 href=#slide=sec-structure}
-[[include: #sec-structure at=center:(26.45,14.706) width=9.8 preview=true href=#slide=sec-structure]]
+[Documentation ↗]{#doc-link .link font-size=32 left-of=#github-link buff=1.2 href=https://puppis.github.io/zoomdown/}
 :::
+
+<!-- ============================ The short tour ============================ -->
 
 ::: slide {#feat-pdf width=20}
-## 1 · Slides you already have
+# 1 · Slides you already have {.title step=-1}
 
-[[docs: id=feat-pdf page=existing-slides.html]]
+:::: columns {gap=1}
+::: column {width=8.75}
+**Open a PDF as it is**: in the desktop app, File ▸ Open Deck. Slides made in PowerPoint or Keynote open once exported as a PDF. {#feat-pdf-open .key}
 
-**Open a PDF as it is.** In the desktop app, choose File ▸ Open Deck. Slides made in PowerPoint or Keynote open once exported as a PDF. {#feat-pdf-open at=left-baseline:(0.65,2.1) width=8.4 font-size=19}
+In a terminal, in the folder of the PDF: {#feat-pdf-term .footnote .medskip}
 
-In a terminal, in the folder of the PDF: {#feat-pdf-term below=#feat-pdf-open left-aligned=#feat-pdf-open buff=0.35 width=8.4 font-size=18 color=muted}
+[[box: #feat-pdf-cmd, .panel]]
 
-```bash {#feat-pdf-cmd below=#feat-pdf-term left-aligned=#feat-pdf-term buff=0.2 width=8.4}
+```bash {#feat-pdf-cmd .inset}
 # show it in the browser
 zoomdown serve lecture.pdf
 # export it as a web page
 zoomdown build lecture.pdf -o out
 ```
 
-**Or put a PDF inside a slide** of a deck, as on the right: {#feat-pdf-inside below=#feat-pdf-cmd left-aligned=#feat-pdf-cmd buff=0.4 width=8.4 font-size=19}
+**Or put a PDF inside a slide** of a deck, as on the right: {#feat-pdf-inside .key .bigskip left-aligned=#feat-pdf-term}
 
-`[[pdf: assets/slides.pdf #paper preview]]` {#feat-pdf-line below=#feat-pdf-inside left-aligned=#feat-pdf-inside buff=0.2 font-size=17}
+`[[pdf: assets/slides.pdf #paper preview]]` {#feat-pdf-line .key .smallskip}
 
-`preview` shows the first page before the camera visits the PDF. {below=#feat-pdf-line left-aligned=#feat-pdf-line buff=0.15 width=8.4 font-size=17 color=muted}
+`preview` shows its first page before the camera visits it. {.footnote .smallskip}
+:::
+::: column
+A PDF of three pages, inside this slide {#feat-pdf-label .footnote}
 
-[A PDF of three pages, inside this slide]{#feat-pdf-label x=9.2 y=3.05 anchor=left-baseline font-size=18 color=muted}
+[[pdf: assets/slides.pdf #feat-paper width=8.95 preview=true color=GRAY stroke-width=1 buff=0.2]]
+:::
+::::
 
-[[pdf: assets/slides.pdf #feat-paper at=center:(14.3,6.125) width=10.2 preview=true color=GRAY stroke-width=1]]
+→ zooms into the PDF, turns its three pages, zooms back out, and the tour goes on. {.next above-right-of=#BOTTOMLEFT}
 
-Press →: the camera zooms into the PDF and turns its three pages, then zooms back out, and the tour goes on. {.next at=left-baseline:(0.65,10.4) width=18.7 font-size=19}
+[[docs: id=feat-pdf page=existing-slides.html]]
 :::
 
 ::: slide {#feat-plain width=20}
-## 2 · Slides written as text
+# 2 · Slides written as text {.title step=-1}
 
-[[docs: id=feat-plain page=getting-started.html#write-your-first-deck]]
+:::: columns {gap=1}
+::: column {width=8.75}
+The text, in a file talk.zd {#feat-plain-src-label .footnote}
 
-[The text, in a file talk.zd]{#feat-plain-src-label x=0.65 y=1.95 anchor=left-baseline font-size=18 color=muted}
+[[box: #feat-plain-source, #feat-plain-panel, .panel]]
 
-```markdown {#feat-plain-source at=top-left:(0.65,2.25) width=9.1}
+```markdown {#feat-plain-source .inset}
 ::: slide {#question}
 # Why do leaves turn red?
 :::
@@ -152,29 +171,36 @@ Press →: the camera zooms into the PDF and turns its three pages, then zooms b
 Red is a new pigment, not an old one.
 :::
 ```
+:::
+::: column
+The slides it makes {#feat-plain-res-label .footnote}
+:::
+::::
 
-[The slides it makes]{#feat-plain-res-label x=10.6 y=1.95 anchor=left-baseline font-size=18 color=muted}
+<!-- Level with the listing's panel, in the right column. -->
+[[include: #feat-one, #feat-plain-frame, width=8.95 preview=true color=GRAY stroke-width=1 top-aligned=#feat-plain-panel left-aligned=#feat-plain-res-label]]
 
-[[include: #feat-one, #feat-plain-frame, at=center:(14.975,4.715) width=8.75 preview=true color=GRAY stroke-width=1]]
+`{#question}` names the slide in the file; `# Why do leaves turn red?` is the heading the audience sees. The rest is Markdown: headings, lists, emphasis, formulas. {#feat-plain-key .small .medskip below=#feat-plain-frame left-aligned=#feat-plain-res-label width=8.95}
 
-[[include: #feat-two at=center:#feat-plain-frame.center width=8.75 transition=cut]]
+[Copy this deck: samples/talk.zd ↗]{#feat-plain-copy .footnote color=BLUE_E .smallskip below=#feat-plain-key left-aligned=#feat-plain-res-label href=https://github.com/puppis/zoomdown/blob/main/examples/tour/samples/talk.zd}
 
-[[include: #feat-three at=center:#feat-plain-frame.center width=8.75 transition=cut]]
+[[include: #feat-two at=center:#feat-plain-frame.center width=8.95 transition=cut]]
 
-`{#question}` is the slide's ID, its name in the file; `# Why do leaves turn red?` is the heading the audience sees. Everything else is Markdown: headings, lists, emphasis, formulas. {#feat-plain-key below=#feat-plain-frame left-aligned=#feat-plain-frame buff=0.35 width=8.75 font-size=17}
+[[include: #feat-three at=center:#feat-plain-frame.center width=8.95 transition=cut]]
 
-[Copy this deck: samples/talk.zd ↗]{#feat-plain-copy below=#feat-plain-key left-aligned=#feat-plain-key buff=0.25 font-size=17 color=BLUE_E href=https://github.com/puppis/zoomdown/blob/main/examples/tour/samples/talk.zd}
+→ once per slide: the camera zooms in, cuts from slide to slide, and zooms back out. {.next above-right-of=#BOTTOMLEFT}
 
-Press → once per slide: the camera zooms in, cuts from slide to slide, and zooms back out. {.next at=left-baseline:(0.65,10.4) width=18.7 font-size=19}
+[[docs: id=feat-plain page=getting-started.html#write-your-first-deck]]
 :::
 
-::: slide {#feat-one width=8}
+<!-- The three slides of talk.zd, drawn on white sheets so that each covers the one before in the shared frame. -->
+::: slide {#feat-one width=8 flow-top=0.65}
 [[rectangle: #feat-one-sheet at=center:(4,2.25) width=8 height=4.5 color=WHITE fill-color=WHITE fill-opacity=1]]
 
 # Why do leaves turn red?
 :::
 
-::: slide {#feat-two width=8}
+::: slide {#feat-two width=8 flow-top=0.65}
 [[rectangle: #feat-two-sheet at=center:(4,2.25) width=8 height=4.5 color=WHITE fill-color=WHITE fill-opacity=1]]
 
 # What we see
@@ -183,7 +209,7 @@ Press → once per slide: the camera zooms in, cuts from slide to slide, and zoo
 - the red is made then, in sugar
 :::
 
-::: slide {#feat-three width=8}
+::: slide {#feat-three width=8 flow-top=0.65}
 [[rectangle: #feat-three-sheet at=center:(4,2.25) width=8 height=4.5 color=WHITE fill-color=WHITE fill-opacity=1]]
 
 # So
@@ -192,13 +218,15 @@ Red is a new pigment, not an old one.
 :::
 
 ::: slide {#feat-tree width=20}
-## 3 · Slides inside slides
+# 3 · Slides inside slides {.title step=-1}
 
-[[docs: id=feat-tree page=concepts.html#a-slide-can-show-other-slides-inside-it]]
+:::: columns {gap=1}
+::: column {width=4.6}
+[The full text: samples/tree.zd ↗]{#feat-tree-src-label .footnote href=https://github.com/puppis/zoomdown/blob/main/examples/tour/samples/tree.zd}
 
-[The text of a deck like this one (in full: samples/tree.zd)]{#feat-tree-src-label x=0.65 y=1.95 anchor=left-baseline font-size=17 color=muted href=https://github.com/puppis/zoomdown/blob/main/examples/tour/samples/tree.zd}
+[[box: #feat-tree-source, .panel]]
 
-```markdown {#feat-tree-source at=top-left:(0.65,2.25) width=8.6}
+```markdown {#feat-tree-source .inset}
 ::: slide {#talk}
 ## A talk in two parts
 [[include: #first preview]]
@@ -215,48 +243,119 @@ Red is a new pigment, not an old one.
 ### A detail
 :::
 ```
+:::
+::: column
+`[[include: #name preview]]` shows a slide inside another, as a tile: here, the two children of this chapter. {#feat-tree-key .key}
 
-[[include: #feat-first at=center:(15.6,3.95) width=6.2 preview=true color=BLUE_E stroke-width=2]]
+::: grid {#feat-tree-tiles columns=2 gap=0.6 buff=0.9}
+[[include: #feat-first preview=true color=BLUE_E stroke-width=2]]
+[[include: #feat-second preview=true color=GREEN_E stroke-width=2]]
+:::
+:::
+::::
 
-[① #first]{#feat-tree-n1 at=right-baseline:(12.3,2.55) font-size=20 color=BLUE_E}
+→ visits ①, goes straight on to its sibling ②, into ②'s own detail ③, then back out to ② and to this slide. {.next above-right-of=#BOTTOMLEFT}
 
-[[include: #feat-second at=center:(15.6,7.75) width=6.2 preview=true color=GREEN_E stroke-width=2]]
-
-[② #second]{#feat-tree-n2 at=right-baseline:(12.3,6.35) font-size=20 color=GREEN_E}
-
-`[[include: #name preview]]` shows a slide inside another, as a tile. Press →: ① the first child, ② straight on to its sibling, ③ into the second child's own detail, then back out to ② and back out to this slide. {.next at=left-baseline:(0.65,10.1) width=18.7 font-size=18}
+[[docs: id=feat-tree page=concepts.html#a-slide-can-show-other-slides-inside-it]]
 :::
 
-::: slide {#feat-first}
-## ① First child {color=BLUE_E}
+::: slide {#feat-first width=20}
+# ① First child {.title color=BLUE_E step=-1}
 
-The next → goes straight to its sibling, without zooming back out. {x=0.65 width=14.7 font-size=24}
+The next → goes straight on to its sibling, without zooming back out. {.medskip}
 :::
 
-::: slide {#feat-second}
-## ② Second child {color=GREEN_E}
+::: slide {#feat-second width=20}
+# ② Second child {.title color=GREEN_E step=-1}
 
-[[include: #feat-detail at=center:(11,6) width=7 preview=true color=ORANGE stroke-width=3]]
-
-[③ #detail]{at=right-baseline:(7.3,4.3) font-size=26 color=ORANGE}
-
-This one has a child of its own, ③. {at=left-baseline:(0.65,2.9) width=7 font-size=24}
+:::: columns {gap=1 .medskip}
+::: column {width=7}
+This one has a child of its own, ③.
+:::
+::: column
+[[include: #feat-detail width=10 preview=true color=ORANGE stroke-width=3]]
+:::
+::::
 :::
 
-::: slide {#feat-detail width=8}
-### ③ A detail {font-size=30 color=ORANGE}
+::: slide {#feat-detail width=8 flow-top=1.4}
+# ③ A detail {.leaftitle color=ORANGE step=-1}
 
-The last stop here: the camera now zooms back out to ②, then to the chapter. {at=left-baseline:(0.65,2.05) width=7 font-size=18}
+The last stop here: the camera now zooms back out to ②, then to the chapter. {.small}
+:::
+
+<!-- Six demos in three columns and two rows, each labeled in orange where its click acts. The formula
+     sets the first row's middle; the other drawings stand right of it; every label of a row shares
+     one baseline, and each column one left edge. -->
+::: slide {#feat-math width=20}
+# 4 · Diagrams and animation {.title step=-1}
+
+[$\displaystyle \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$]{#feat-gauss font-size=36 at=left:(0.65,3.6)}
+
+[[artwork: constellation #feat-art size=2.4 color=GOLD_E right-of=#feat-gauss buff=3]]
+
+[[box: #feat-art, #feat-abox, buff=0.3, corner-radius=0.2, color=TEAL_E, step=1, hide=2]]
+
+[[blob: #feat-art, #feat-ablob, buff=0.35, color=ORANGE, step=2]]
+
+[[rectangle: #feat-hr right-of=#feat-art buff=3.55 width=2.4 height=1.4 color=BLUE_E fill-opacity=0.5 sketch=true]]
+
+[[circle: #feat-hc right-of=#feat-hr buff=1.1 radius=0.7 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
+
+[[arrow: #feat-hr -> #feat-hc, #feat-ha, sketch=true]]
+
+[→ 1: a box, → 2: a blob]{#feat-art-cue .next left-aligned=#feat-art below=#feat-art buff=0.75}
+
+[Gaussian integral]{#feat-glabel left-aligned=#feat-gauss dx=0.8 baseline-aligned=#feat-art-cue font-size=22 color=TEAL_E}
+
+[[arrow: #feat-glabel -> #feat-gauss, #feat-why]]
+
+[hand-drawn shapes]{#feat-sketch-cap .footnote left-aligned=#feat-hr baseline-aligned=#feat-art-cue}
+
+[A point moves]{#feat-mover below=#feat-glabel left-aligned=#feat-gauss buff=1.2}
+
+[[circle: #feat-dot-start right-of=#feat-mover buff=0.6 radius=0.2 color=GRAY stroke-width=1]]
+
+[[arrow: #feat-dot-start.right -> #feat-dot-way-end, #feat-dot-way, color=GRAY, stroke-width=1, dashed=true]]
+
+[[dot: #feat-dot-way-end right-of=#feat-dot-start buff=2.3 radius=0.01 color=WHITE]]
+
+[[dot: #feat-dot at=center:#feat-dot-start.center radius=0.16 color=GOLD_E]]
+
+[[animate: #feat-dot, dx=2.8, step=3, run-time=1]]
+
+[Before]{#feat-before left-aligned=#feat-art baseline-aligned=#feat-mover}
+
+[After]{#feat-after left-aligned=#feat-before baseline-aligned=#feat-before color=TEAL_E step=4}
+
+[[transform: #feat-before -> #feat-after, step=4]]
+
+[Written by hand]{#feat-written left-aligned=#feat-hr baseline-aligned=#feat-mover font=Zeyada font-size=40 enter=write step=5}
+
+[→ 4: a word turns into another]{#feat-word-cue .next below=#feat-written left-aligned=#feat-before buff=0.15}
+
+[→ 3: it moves]{.next left-aligned=#feat-mover baseline-aligned=#feat-word-cue}
+
+[→ 5: written by hand]{.next left-aligned=#feat-written baseline-aligned=#feat-word-cue}
+
+Formulas are written in LaTeX; arrows, boxes and blobs connect and surround elements; shapes can look hand-drawn. Each → shows, moves or changes one thing, where its orange label says. {#feat-math-key .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+[[docs: id=feat-math page=arrows.html]]
 :::
 
 ::: slide {#feat-spotlight width=20}
-## 4 · Point with a laser
+# 5 · Point with a laser {.title step=-1}
 
-[[docs: id=feat-spotlight page=player.html#point-with-the-laser-or-the-spotlight]]
+:::: columns {gap=1}
+::: column {width=8.75}
+1. Hold **Shift** and point at the tallest bar: a red dot follows the mouse. {#feat-spot-1 .key}
+2. **Shift + drag** to circle the bar, then let go of Shift: the mark fades. {.key}
+3. Press **L**, then hold **Shift**: a spotlight darkens all but a circle, and **Shift + scroll** sizes it. **L** again brings the laser back. {.key}
+:::
+::: column
+Visitors to a course page, one week {#feat-spot-cap .footnote}
 
-[Visitors to a course page, one week]{#feat-spot-cap x=10.6 y=2.15 anchor=left-baseline font-size=18 color=muted}
-
-```chart {#feat-spot-chart at=top-left:(10.6,2.5) width=7.6 height=4.6 colors="BLUE_E" values=true}
+```chart {#feat-spot-chart width=8.4 height=4.6 colors="BLUE_E" values=true .medskip}
 Day, Visitors
 Mon, 120
 Tue, 135
@@ -266,456 +365,231 @@ Fri, 131
 Sat, 90
 Sun, 85
 ```
+:::
+::::
 
-1. Hold **Shift** and point at the tallest bar: a red dot follows the mouse. {#feat-spot-1 at=left-baseline:(0.65,2.4) width=9.2 font-size=21}
-2. **Shift + drag** to circle the bar, then let go of Shift and watch the mark fade. {width=9.2 font-size=21}
-3. Press **L**, then hold **Shift**: a spotlight darkens all but a circle; **Shift + scroll** sizes it. **L** again brings the laser back. {width=9.2 font-size=21}
+Both work on any deck, a PDF included. A plain click on a slide never moves the tour, but links still work, such as the chapters on the first slide. {.footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-Both work on any deck, a PDF included. A plain click on a slide never moves the tour, but links still work, such as the chapters on the first slide. {at=left-baseline:(0.65,10.0) width=18.7 font-size=18 color=muted}
+[[docs: id=feat-spotlight page=player.html#point-with-the-laser-or-the-spotlight]]
 :::
 
 ::: slide {#feat-pen width=20}
-## 5 · Draw on the slides
+# 6 · Draw on the slides {.title step=-1}
+
+:::: columns {gap=1}
+::: column {width=8.75}
+**On the slide.** Press **D**, then mark the radius. **1** to **5** change the color; ⌘Z or Ctrl+Z takes a stroke back. The ink stays until you move to another slide. {#feat-pen-slide .key}
+:::
+::: column
+**On the whiteboard.** Press **W**: a blank page without edges, for notes that stay through the talk; **W** again comes back here. {#feat-pen-board-text .key}
+:::
+::::
+
+::: group {#feat-pen-figure below=#feat-pen-slide left-aligned=#feat-pen-slide buff=0.6}
+[[circle: #feat-pen-circle at=center:(2.4,2.3) radius=1.8 color=GRAY stroke-width=2]]
+[[line: (0,2.3) -> (4.8,2.3), #feat-pen-x, color=GRAY, stroke-width=1, dashed=true]]
+[[line: (2.4,0) -> (2.4,4.6), #feat-pen-y, color=GRAY, stroke-width=1, dashed=true]]
+[[dot: #feat-pen-o at=center:(2.4,2.3) color=muted]]
+:::
+
+::: group {#feat-pen-board-figure left-aligned=#feat-pen-board-text top-aligned=#feat-pen-figure}
+[[rectangle: #feat-pen-board at=top-left:(0,0) width=7 height=3.9 corner-radius=0.15 color=GRAY fill-color=WHITE fill-opacity=1 stroke-width=1]]
+[[polyline: #feat-pen-scribble points="(0.75,1.65) (1.35,0.85) (1.95,1.85) (2.55,0.95) (3.15,1.75)" color=BLUE_E sketch=true]]
+[[circle: #feat-pen-note at=center:(5.15,2.65) radius=0.65 color=RED sketch=true]]
+[whiteboard notes, kept through the talk]{.footnote font-size=15 at=top:#feat-pen-board.bottom dy=0.15}
+:::
+
+**Saving.** ⌘S, or Ctrl+S on Windows and Linux, saves the whiteboard in the desktop app or with `zoomdown serve`; this tour, on the web, cannot save files. To draw with a tablet, see Presenting, in the feature reference. {.footnote above-right-of=#BOTTOMLEFT width=18.75}
 
 [[docs: id=feat-pen page=player.html#draw-on-a-slide-with-the-pen]]
-
-**On the slide.** Press **D**, then mark the radius. The keys **1** to **5** change the color, ⌘Z or Ctrl+Z takes a stroke back. The ink stays until you move to another slide. {#feat-pen-slide at=left-baseline:(0.65,2.1) width=8.9 font-size=19}
-
-[[circle: #feat-pen-circle at=center:(4.6,6.9) radius=1.8 color=GRAY stroke-width=2]]
-
-[[line: (2.2,6.9) -> (7,6.9), #feat-pen-x, color=GRAY, stroke-width=1, dashed=true]]
-
-[[line: (4.6,4.6) -> (4.6,9.2), #feat-pen-y, color=GRAY, stroke-width=1, dashed=true]]
-
-[[dot: #feat-pen-o at=center:(4.6,6.9) color=muted]]
-
-**On the whiteboard.** Press **W**: a blank page without edges, for notes that stay through the talk; **W** again comes back here. {#feat-pen-board-text at=left-baseline:(10.6,2.1) width=8.75 font-size=19}
-
-[[rectangle: #feat-pen-board at=center:(14.95,6.9) width=7 height=3.9 corner-radius=0.15 color=GRAY fill-color=WHITE fill-opacity=1 stroke-width=1]]
-
-[[polyline: #feat-pen-scribble points="(12.2,6.6) (12.8,5.8) (13.4,6.8) (14,5.9) (14.6,6.7)" color=BLUE_E sketch=true]]
-
-[[circle: #feat-pen-note at=center:(16.6,7.6) radius=0.65 color=RED sketch=true]]
-
-[whiteboard notes, kept through the talk]{at=top:#feat-pen-board.bottom dy=0.15 font-size=15 color=muted}
-
-**Saving.** ⌘S, or Ctrl+S on Windows and Linux, saves the whiteboard in the desktop app or with `zoomdown serve`; this tour, on the web, cannot save files. To draw with a tablet, see Presenting, in the feature reference. {at=left-baseline:(0.65,10.05) width=18.7 font-size=17 color=muted}
 :::
 
+<!-- What a recording keeps (left), the one file it makes (middle), its two uses (right): a drawing
+     in its own frame; under it, the web against the desktop app, side by side. -->
 ::: slide {#feat-recording width=20}
-## 6 · Record the talk
+# 7 · Record the talk {.title step=-1}
 
-[[docs: id=feat-recording page=recording.html]]
+What a recording keeps {.footnote}
 
-[What a recording keeps]{x=0.65 y=2.05 anchor=left-baseline font-size=18 color=muted}
-
-[[icon: user #feat-rec-voice at=center:(1.4,3.5) size=1.1 color=BLUE_E]]
-[your voice]{at=left:#feat-rec-voice.right dx=0.25 font-size=18}
-[[icon: desktop #feat-rec-deck at=center:(1.4,5.0) size=1.1 color=BLUE_E]]
-[steps, ink and laser on the deck]{at=left:#feat-rec-deck.right dx=0.25 font-size=18}
-[[rectangle: #feat-rec-cam at=center:(1.4,6.5) width=1.1 height=0.78 corner-radius=0.12 color=GRAY]]
-[[circle: #feat-rec-lens at=center:(1.4,6.5) radius=0.24 color=GRAY]]
-[the camera, while it is on (C)]{at=left:#feat-rec-cam.right dx=0.25 font-size=18 color=muted}
-[[icon: client #feat-rec-screen at=center:(1.4,8.0) size=1.1 color=GRAY]]
-[another program, if shared (S)]{at=left:#feat-rec-screen.right dx=0.25 font-size=18 color=muted}
-
-[[icon: document #feat-rec-file at=center:(9.6,5.75) size=1.6 color=GOLD_E label="a talk: one .zip file" label-side=below]]
-
-[[arrow: (7.1,5.75) -> #feat-rec-file, #feat-rec-in, color=GRAY]]
-
-[[icon: desktop #feat-rec-replay at=center:(13.4,4.3) size=1.3 color=GREEN_E]]
-[**Replay in ZoomDown** with ▶ Talk: on the deck itself, sharp at any size]{at=left:#feat-rec-replay.right dx=0.25 width=4.6 font-size=17}
-[[icon: download #feat-rec-video at=center:(13.4,7.3) size=1.3 color=ORANGE]]
-[**Render a video**: an ordinary MP4 or WebM file to upload]{at=left:#feat-rec-video.right dx=0.25 width=4.6 font-size=17}
-
+::: group {#feat-rec-diagram .medskip}
+[[icon: user #feat-rec-voice at=center:(0.75,0.55) size=1.1 color=BLUE_E]]
+[your voice]{.small at=left:(1.6,0.55)}
+[[icon: desktop #feat-rec-deck at=center:(0.75,1.9) size=1.1 color=BLUE_E]]
+[steps, ink and laser on the deck]{.small at=left:(1.6,1.9)}
+[[rectangle: #feat-rec-cam at=center:(0.75,3.25) width=1.1 height=0.78 corner-radius=0.12 color=GRAY]]
+[[circle: #feat-rec-lens at=center:(0.75,3.25) radius=0.24 color=GRAY]]
+[the camera, while it is on (C)]{.small color=muted at=left:(1.6,3.25)}
+[[icon: client #feat-rec-screen at=center:(0.75,4.6) size=1.1 color=GRAY]]
+[another program, if shared (S)]{.small color=muted at=left:(1.6,4.6)}
+[[icon: document #feat-rec-file at=center:(9.1,2.575) size=1.6 color=GOLD_E label="a talk: one .zip file" label-side=below]]
+[[arrow: (6.5,2.575) -> #feat-rec-file, #feat-rec-in, color=GRAY]]
+[[icon: desktop #feat-rec-replay at=center:(12.75,1.2) size=1.3 color=GREEN_E]]
+[**Replay in ZoomDown** with ▶ Talk: on the deck itself, sharp at any size]{.small width=4.6 at=left:(13.65,1.2)}
+[[icon: download #feat-rec-video at=center:(12.75,3.95) size=1.3 color=ORANGE]]
+[**Render a video**: an ordinary MP4 or WebM file to upload]{.small width=4.6 at=left:(13.65,3.95)}
 [[arrow: #feat-rec-file -> #feat-rec-replay, #feat-rec-out1, color=GRAY]]
 [[arrow: #feat-rec-file -> #feat-rec-video, #feat-rec-out2, color=GRAY]]
-
-**Here, on the web:** R records (the browser asks for the microphone first), the talk is downloaded when you stop, and ▶ Talk plays it back. **In the desktop app or with `zoomdown serve`:** the talk is saved with the deck, a video is made automatically if ffmpeg is installed, and X also exports the deck as a web page. {at=left-baseline:(0.65,9.75) width=18.7 font-size=17}
 :::
 
-::: slide {#feat-math width=20}
-## 7 · Diagrams and animation
+:::: columns {#feat-rec-where gap=1 width=18.75 above-right-of=#BOTTOMLEFT}
+::: column {width=8.75}
+**Here, on the web**: R records (the browser asks for the microphone first), the talk is downloaded when you stop, and ▶ Talk plays it back. {.small}
+:::
+::: column
+**In the desktop app or with `zoomdown serve`**: the talk is saved with the deck, a video is made if ffmpeg is installed, and X also exports the deck as a web page. {.small}
+:::
+::::
 
-[[docs: id=feat-math page=arrows.html]]
-
-[$\displaystyle \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}$]{#feat-gauss at=left-baseline:(1.4,3.025) font-size=36}
-
-[Gaussian integral]{#feat-glabel at=top:#feat-gauss.bottom dy=1.3 anchor=center font-size=22 color=TEAL_E}
-
-[[arrow: #feat-glabel -> #feat-gauss, #feat-why]]
-
-[[artwork: constellation #feat-art at=center:(11.9,3.225) size=2.4 color=GOLD_E]]
-
-[[box: #feat-art, #feat-abox, buff=0.3, corner-radius=0.2, color=TEAL_E, step=1, hide=2]]
-
-[[blob: #feat-art, #feat-ablob, buff=0.35, color=ORANGE, step=2]]
-
-[→ 1: a box, → 2: a blob]{.next at=top:#feat-art.bottom dy=0.75}
-
-[[rectangle: #feat-hr at=center:(15.4,3.225) width=2.4 height=1.4 color=BLUE_E fill-opacity=0.5 sketch=true]]
-
-[[circle: #feat-hc right-of=#feat-hr buff=1.1 radius=0.7 color=GREEN_E fill-opacity=0.6 fill-style=cross-hatch sketch=true]]
-
-[[arrow: #feat-hr -> #feat-hc, #feat-ha, sketch=true]]
-
-[hand-drawn shapes]{#feat-sketch-cap x=16.8 y=5.025 anchor=center font-size=16 color=muted}
-
-[A point moves]{#feat-mover at=left-baseline:(1.4,8.225) font-size=26}
-
-[[circle: #feat-dot-start at=center:(4.8,8.075) radius=0.2 color=GRAY stroke-width=1]]
-
-[[arrow: (5.1,8.075) -> (7.6,8.075), #feat-dot-way, color=GRAY, stroke-width=1, dashed=true]]
-
-[[dot: #feat-dot at=center:(4.8,8.075) radius=0.16 color=GOLD_E]]
-
-[[animate: #feat-dot, dx=3, step=3, run-time=1]]
-
-[→ 3: it moves]{.next at=top-left:#feat-dot-start.bottom-left dy=0.45}
-
-[Before]{#feat-before at=left-baseline:(10.6,8.225) font-size=26}
-
-[After]{#feat-after at=left-baseline:(10.6,8.225) font-size=26 color=TEAL_E step=4}
-
-[[transform: #feat-before -> #feat-after, step=4]]
-
-[→ 4: a word turns into another]{.next at=top-left:#feat-before.bottom-left dy=0.55}
-
-[Written by hand]{#feat-written at=left-baseline:(14.4,8.225) font=Zeyada font-size=40 enter=write step=5}
-
-[→ 5: written by hand]{.next at=left-baseline:(15.2,9.0)}
-
-Formulas are written in LaTeX. Arrows, boxes and blobs connect and surround elements, and shapes can look hand-drawn. Each → shows, moves or changes one thing, where its orange label says. {#feat-math-key at=left-baseline:(0.65,10.3) width=18.7 font-size=16 color=muted}
+[[docs: id=feat-recording page=recording.html]]
 :::
 
-::: slide {#sec-content width=32}
-## 2 · Writing slides {at=left-baseline:(0.65,1.5) font-size=72}
+<!-- ============================ The feature reference ============================ -->
 
-What a slide can hold. On each slide, the text that writes an example is on the left, its result on the right. {at=left-baseline:(0.65,2.9) width=23 font-size=38}
+::: slide {#sections width=32 flow-top=3 flow-left=0.8}
+# 8 · Feature reference {#sections-title .maptitle step=-1}
 
-[Documentation: Writing slides ↗]{#sec-content-docs x=31.35 y=1.2 anchor=right-baseline font-size=32 color=BLUE_E href=https://puppis.github.io/zoomdown/slides.html}
+Selected examples from the guide, in its order: on every slide, the text that writes an example stands next to its result. {#sections-lead .lead}
 
-[Back to the overview]{#sec-content-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
-
-[Slides inside slides]{#sec-content-cap-tree x=5.55 y=5.0 anchor=baseline font-size=38 href=#slide=tree}
-[[include: #tree at=center:(5.55,8.156) width=9.8 skip-return preview=true href=#slide=tree]]
-
-[Text and lists]{#sec-content-cap-prose x=16.0 y=5.0 anchor=baseline font-size=38 href=#slide=prose}
-[[include: #prose at=center:(16.0,8.156) width=9.8 skip-return preview=true href=#slide=prose]]
-
-[Formulas]{#sec-content-cap-math x=26.45 y=5.0 anchor=baseline font-size=38 href=#slide=math}
-[[include: #math at=center:(26.45,8.156) width=9.8 skip-return preview=true href=#slide=math]]
-
-[Pictures]{#sec-content-cap-images x=5.55 y=11.55 anchor=baseline font-size=38 href=#slide=images}
-[[include: #images at=center:(5.55,14.706) width=9.8 skip-return preview=true href=#slide=images]]
-
-[Code listings]{#sec-content-cap-listings x=16.0 y=11.55 anchor=baseline font-size=38 href=#slide=listings}
-[[include: #listings at=center:(16.0,14.706) width=9.8 skip-return preview=true href=#slide=listings]]
-
-[Tables and charts]{#sec-content-cap-tables x=26.45 y=11.55 anchor=baseline font-size=38 href=#slide=tables}
-[[include: #tables at=center:(26.45,14.706) width=9.8 preview=true href=#slide=tables]]
+::: grid {columns=3 column-gap=0.6 row-gap=1.1 width=30.4 buff=1.1}
+[[include: #sec-presenting skip-return preview=true href=#slide=sec-presenting]]
+[[include: #sec-content skip-return preview=true href=#slide=sec-content]]
+[[include: #sec-layout skip-return preview=true href=#slide=sec-layout]]
+[[include: #sec-diagrams skip-return preview=true href=#slide=sec-diagrams]]
+[[include: #sec-motion skip-return preview=true href=#slide=sec-motion]]
+[[include: #sec-structure preview=true href=#slide=sec-structure]]
 :::
 
-::: slide {#sec-presenting width=32}
-## 1 · Presenting {at=left-baseline:(0.65,1.5) font-size=72}
-
-The keys and tools of the player, a page to try a pen or a tablet, and recording a talk. {at=left-baseline:(0.65,2.9) width=23 font-size=38}
-
-[Documentation: Presenting ↗]{#sec-presenting-docs x=31.35 y=1.2 anchor=right-baseline font-size=32 color=BLUE_E href=https://puppis.github.io/zoomdown/player.html}
-
-[Back to the overview]{#sec-presenting-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
-
-[Move, point, draw: the keys]{#sec-presenting-cap-player x=5.55 y=8.2 anchor=baseline font-size=38 href=#slide=player}
-[[include: #player at=center:(5.55,11.356) width=9.8 skip-return preview=true href=#slide=player]]
-
-[Try a pen or a tablet]{#sec-presenting-cap-tablet x=16.0 y=8.2 anchor=baseline font-size=38 href=#slide=tablet}
-[[include: #tablet at=center:(16.0,11.356) width=9.8 skip-return preview=true href=#slide=tablet]]
-
-[Record and replay a talk]{#sec-presenting-cap-recording x=26.45 y=8.2 anchor=baseline font-size=38 href=#slide=recording}
-[[include: #recording at=center:(26.45,11.356) width=9.8 preview=true href=#slide=recording]]
+[Back to the overview]{#sections-up .maplink left-of=#RIGHTMOST buff=0.8 baseline-aligned=#sections-title href=#slide=tour}
 :::
 
-::: slide {#sec-diagrams width=32}
-## 4 · Diagrams {at=left-baseline:(0.65,1.5) font-size=72}
+::: slide {#sec-presenting width=32 flow-top=3 flow-left=0.8}
+# 1 · Presenting {.maptitle step=-1}
 
-Shapes and arrows, icons, braces, boxes and blobs, drawn crisply or by hand. {at=left-baseline:(0.65,2.9) width=23 font-size=38}
+The keys and tools of the player, a page to try a pen or a tablet, and recording a talk. {#sec-presenting-lead .lead}
 
-[Documentation: Diagrams ↗]{#sec-diagrams-docs x=31.35 y=1.2 anchor=right-baseline font-size=32 color=BLUE_E href=https://puppis.github.io/zoomdown/shapes.html}
-
-[Back to the overview]{#sec-diagrams-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
-
-[Shapes and arrows]{#sec-diagrams-cap-shapes x=5.55 y=5.0 anchor=baseline font-size=38 href=#slide=shapes}
-[[include: #shapes at=center:(5.55,8.156) width=9.8 skip-return preview=true href=#slide=shapes]]
-
-[More shapes, braces and boxes]{#sec-diagrams-cap-more-shapes x=16.0 y=5.0 anchor=baseline font-size=38 href=#slide=more-shapes}
-[[include: #more-shapes at=center:(16.0,8.156) width=9.8 skip-return preview=true href=#slide=more-shapes]]
-
-[Hand-drawn style]{#sec-diagrams-cap-sketch x=26.45 y=5.0 anchor=baseline font-size=38 href=#slide=sketch}
-[[include: #sketch at=center:(26.45,8.156) width=9.8 skip-return preview=true href=#slide=sketch]]
-
-[Icons]{#sec-diagrams-cap-icons x=10.775 y=11.55 anchor=baseline font-size=38 href=#slide=icons}
-[[include: #icons at=center:(10.775,14.706) width=9.8 skip-return preview=true href=#slide=icons]]
-
-[Boxes and blobs]{#sec-diagrams-cap-enclosures x=21.225 y=11.55 anchor=baseline font-size=38 href=#slide=enclosures}
-[[include: #enclosures at=center:(21.225,14.706) width=9.8 preview=true href=#slide=enclosures]]
+::: grid {columns=3 column-gap=0.6 width=30.4 at=center:#CENTER dy=1.3}
+[[include: #player skip-return preview=true href=#slide=player]]
+[[include: #tablet skip-return preview=true href=#slide=tablet]]
+[[include: #recording preview=true href=#slide=recording]]
 :::
 
-::: slide {#sec-layout width=32}
-## 3 · Placing elements {at=left-baseline:(0.65,1.5) font-size=72}
+::: stack {direction=down align=end gap=0.2 below-left-of=#TOPRIGHT buff=0.8}
+[Documentation: Presenting ↗]{#sec-presenting-docs .maplink href=https://puppis.github.io/zoomdown/player.html}
 
-Where elements go and how they look: placing, anchors, styles, groups, rows and grids, settings. {at=left-baseline:(0.65,2.9) width=23 font-size=38}
-
-[Documentation: Placing elements ↗]{#sec-layout-docs x=31.35 y=1.2 anchor=right-baseline font-size=32 color=BLUE_E href=https://puppis.github.io/zoomdown/positioning.html}
-
-[Back to the overview]{#sec-layout-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
-
-[Placing elements]{#sec-layout-cap-layout x=5.55 y=5.0 anchor=baseline font-size=38 href=#slide=layout}
-[[include: #layout at=center:(5.55,8.156) width=9.8 skip-return preview=true href=#slide=layout]]
-
-[Anchors, shifts and timing]{#sec-layout-cap-anchors x=16.0 y=5.0 anchor=baseline font-size=38 href=#slide=anchors}
-[[include: #anchors at=center:(16.0,8.156) width=9.8 skip-return preview=true href=#slide=anchors]]
-
-[Styles, and points on points]{#sec-layout-cap-styles x=26.45 y=5.0 anchor=baseline font-size=38 href=#slide=styles}
-[[include: #styles at=center:(26.45,8.156) width=9.8 skip-return preview=true href=#slide=styles]]
-
-[Groups]{#sec-layout-cap-groups x=5.55 y=11.55 anchor=baseline font-size=38 href=#slide=groups}
-[[include: #groups at=center:(5.55,14.706) width=9.8 skip-return preview=true href=#slide=groups]]
-
-[Rows, columns and grids]{#sec-layout-cap-layouts x=16.0 y=11.55 anchor=baseline font-size=38 href=#slide=layouts}
-[[include: #layouts at=center:(16.0,14.706) width=9.8 skip-return preview=true href=#slide=layouts]]
-
-[Deck settings and the command]{#sec-layout-cap-config x=26.45 y=11.55 anchor=baseline font-size=38 href=#slide=config}
-[[include: #config at=center:(26.45,14.706) width=9.8 preview=true href=#slide=config]]
+[Back to the overview]{#sec-presenting-up .maplink href=#slide=tour}
+:::
 :::
 
-::: slide {#sec-motion width=32}
-## 5 · Steps and animation {at=left-baseline:(0.65,1.5) font-size=72}
+::: slide {#sec-content width=32 flow-top=3 flow-left=0.8}
+# 2 · Writing slides {.maptitle step=-1}
 
-What happens at each click: what appears, the order of visits, animations, a slide longer than the screen, videos and web pages. {at=left-baseline:(0.65,2.9) width=23 font-size=38}
+What a slide can hold: other slides, text, formulas, pictures, code and tables. {#sec-content-lead .lead}
 
-[Documentation: Steps and animation ↗]{#sec-motion-docs x=31.35 y=1.2 anchor=right-baseline font-size=32 color=BLUE_E href=https://puppis.github.io/zoomdown/fragments.html}
+::: grid {columns=3 column-gap=0.6 row-gap=1.1 width=30.4 buff=1.1}
+[[include: #tree skip-return preview=true href=#slide=tree]]
+[[include: #prose skip-return preview=true href=#slide=prose]]
+[[include: #math skip-return preview=true href=#slide=math]]
+[[include: #images skip-return preview=true href=#slide=images]]
+[[include: #listings skip-return preview=true href=#slide=listings]]
+[[include: #tables preview=true href=#slide=tables]]
+:::
 
-[Back to the overview]{#sec-motion-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
+::: stack {direction=down align=end gap=0.2 below-left-of=#TOPRIGHT buff=0.8}
+[Documentation: Writing slides ↗]{#sec-content-docs .maplink href=https://puppis.github.io/zoomdown/slides.html}
 
-[One click at a time]{#sec-motion-cap-fragments x=5.55 y=5.0 anchor=baseline font-size=38 href=#slide=fragments}
-[[include: #fragments at=center:(5.55,8.156) width=9.8 skip-return preview=true href=#slide=fragments]]
+[Back to the overview]{#sec-content-up .maplink href=#slide=tour}
+:::
+:::
 
-[The order of visits]{#sec-motion-cap-children x=16.0 y=5.0 anchor=baseline font-size=38 href=#slide=children}
-[[include: #children at=center:(16.0,8.156) width=9.8 skip-return preview=true href=#slide=children]]
+::: slide {#sec-layout width=32 flow-top=3 flow-left=0.8}
+# 3 · Placing elements {.maptitle step=-1}
 
-[Shown only in focus]{#sec-motion-cap-focus x=26.45 y=5.0 anchor=baseline font-size=38 href=#slide=focus}
-[[include: #focus at=center:(26.45,8.156) width=9.8 skip-return preview=true href=#slide=focus]]
+Where elements go and how they look: placing, anchors, styles, groups, rows and grids, settings. {#sec-layout-lead .lead}
 
-[Animations]{#sec-motion-cap-animations x=5.55 y=11.55 anchor=baseline font-size=38 href=#slide=animations}
-[[include: #animations at=center:(5.55,14.706) width=9.8 skip-return preview=true href=#slide=animations]]
+::: grid {columns=3 column-gap=0.6 row-gap=1.1 width=30.4 buff=1.1}
+[[include: #layout skip-return preview=true href=#slide=layout]]
+[[include: #anchors skip-return preview=true href=#slide=anchors]]
+[[include: #styles skip-return preview=true href=#slide=styles]]
+[[include: #groups skip-return preview=true href=#slide=groups]]
+[[include: #layouts skip-return preview=true href=#slide=layouts]]
+[[include: #config preview=true href=#slide=config]]
+:::
+
+::: stack {direction=down align=end gap=0.2 below-left-of=#TOPRIGHT buff=0.8}
+[Documentation: Placing elements ↗]{#sec-layout-docs .maplink href=https://puppis.github.io/zoomdown/positioning.html}
+
+[Back to the overview]{#sec-layout-up .maplink href=#slide=tour}
+:::
+:::
+
+::: slide {#sec-diagrams width=32 flow-top=3 flow-left=0.8}
+# 4 · Diagrams {.maptitle step=-1}
+
+Shapes and arrows, icons, braces, boxes and blobs, drawn crisply or by hand. {#sec-diagrams-lead .lead}
+
+::: grid {#sec-diagrams-row1 columns=3 column-gap=0.6 width=30.4 buff=1.1}
+[[include: #shapes skip-return preview=true href=#slide=shapes]]
+[[include: #more-shapes skip-return preview=true href=#slide=more-shapes]]
+[[include: #sketch skip-return preview=true href=#slide=sketch]]
+:::
+
+::: grid {#sec-diagrams-row2 columns=2 column-gap=0.6 width=20.07 at=top:#sec-diagrams-row1.bottom dy=1.1}
+[[include: #icons skip-return preview=true href=#slide=icons]]
+[[include: #enclosures preview=true href=#slide=enclosures]]
+:::
+
+::: stack {direction=down align=end gap=0.2 below-left-of=#TOPRIGHT buff=0.8}
+[Documentation: Diagrams ↗]{#sec-diagrams-docs .maplink href=https://puppis.github.io/zoomdown/shapes.html}
+
+[Back to the overview]{#sec-diagrams-up .maplink href=#slide=tour}
+:::
+:::
 
 <!-- A slide longer than the screen shows whole in its tile: a tall page, as high as the tiles beside it. -->
-[A long slide]{#sec-motion-cap-long x=16.0 y=11.55 anchor=baseline font-size=38 href=#slide=long-slide}
-[[include: #long-slide at=top:(16.0,11.95) width=6.4 skip-return preview=true href=#slide=long-slide]]
+::: slide {#sec-motion width=32 flow-top=3 flow-left=0.8}
+# 5 · Steps and animation {.maptitle step=-1}
 
-[Videos, web pages and going back]{#sec-motion-cap-media x=26.45 y=11.55 anchor=baseline font-size=38 href=#slide=media}
-[[include: #media at=center:(26.45,14.706) width=9.8 preview=true href=#slide=media]]
+What happens at each click: what appears, the order of visits, animations, a long slide, videos and web pages. {#sec-motion-lead .lead}
+
+::: grid {columns=3 column-gap=0.6 row-gap=1.1 width=30.4 justify=center buff=1.1}
+[[include: #fragments skip-return preview=true href=#slide=fragments]]
+[[include: #children skip-return preview=true href=#slide=children]]
+[[include: #focus skip-return preview=true href=#slide=focus]]
+[[include: #animations skip-return preview=true href=#slide=animations]]
+[[include: #long-slide width=6.2 skip-return preview=true href=#slide=long-slide]]
+[[include: #media preview=true href=#slide=media]]
 :::
 
-::: slide {#sec-structure width=32}
-## 6 · Going further {at=left-baseline:(0.65,1.5) font-size=72}
+::: stack {direction=down align=end gap=0.2 below-left-of=#TOPRIGHT buff=0.8}
+[Documentation: Steps and animation ↗]{#sec-motion-docs .maplink href=https://puppis.github.io/zoomdown/fragments.html}
 
-Larger decks: splitting a deck into files, and slides written in TypeScript. {at=left-baseline:(0.65,2.9) width=23 font-size=38}
-
-[Documentation: Going further ↗]{#sec-structure-docs x=31.35 y=1.2 anchor=right-baseline font-size=32 color=BLUE_E href=https://puppis.github.io/zoomdown/extending.html}
-
-[Back to the overview]{#sec-structure-up x=31.35 y=2.2 anchor=right-baseline font-size=32 color=BLUE_E href=#slide=tour}
-
-[Splitting a deck into files]{#sec-structure-cap-imports x=10.775 y=8.2 anchor=baseline font-size=38 href=#slide=imports}
-[[include: #imports at=center:(10.775,11.356) width=9.8 skip-return preview=true href=#slide=imports]]
-
-[Slides written in TypeScript]{#sec-structure-cap-code-slides x=21.225 y=8.2 anchor=baseline font-size=38 href=#slide=code-slides}
-[[include: #code-slides at=center:(21.225,11.356) width=9.8 preview=true href=#slide=code-slides]]
-
-[Reuse parts across a long deck]{x=10.775 y=15.0 anchor=baseline font-size=32 color=muted}
-
-[Optional: an animation built in code]{x=21.225 y=15.0 anchor=baseline font-size=32 color=muted}
+[Back to the overview]{#sec-motion-up .maplink href=#slide=tour}
+:::
 :::
 
-::: slide {#tree width=20}
-## Slides inside slides
+::: slide {#sec-structure width=32 flow-top=3 flow-left=0.8}
+# 6 · Going further {.maptitle step=-1}
 
-[[docs: id=tree page=slides.html#a-slide-inside-another-slide]]
+Larger decks: split a deck into files, reuse its parts and, optionally, write slides in TypeScript. {#sec-structure-lead .lead width=30.4}
 
-```markdown {#tree-source at=left-baseline:(0.65,1.725) width=9.1}
-::: slide {#tree}
-## Slides inside slides
-[[include: #branch preview]]
+::: grid {#sec-structure-row columns=2 column-gap=0.8 width=24.8 at=center:#CENTER dy=1.3}
+[[include: #imports skip-return preview=true href=#slide=imports]]
+[[include: #code-slides preview=true href=#slide=code-slides]]
 :::
 
-::: slide {#branch}
-## A branch
-[[include: #leaf width=6]]
+::: stack {direction=down align=end gap=0.2 below-left-of=#TOPRIGHT buff=0.8}
+[Documentation: Going further ↗]{#sec-structure-docs .maplink href=https://puppis.github.io/zoomdown/extending.html}
+
+[Back to the overview]{#sec-structure-up .maplink href=#slide=tour}
+:::
 :::
 
-::: slide {#leaf width=8}
-## A leaf: an 8 × 4.5 canvas {step=-1}
-:::
-```
-
-[[include: #branch at=center:(14.7,5.4) width=9 preview=true color=GRAY stroke-width=1]]
-
-Every slide has a canvas of its own, 16 units by 9 unless it says otherwise; `[[include: #name]]` shows it as a tile, which the camera zooms into. `preview` shows a child from the start; without it, the tile stays empty until the first visit. {#tree-key at=left-baseline:(0.65,8.75) width=18.7 font-size=18}
-
-`step=-1` on the leaf's heading shows it in its empty tile one click before the visit, and it stays when the camera zooms in. Press → to see it. {.next at=left-baseline:(0.65,10.35) width=18.7}
-:::
-
-::: slide {#branch}
-## A branch
-
-A child has a canvas of its own and may include children in turn. {x=0.65 width=14.7 font-size=22}
-
-[[include: #leaf, #branch-tile, at=center:(11,6) width=6 color=ORANGE stroke-width=2]]
-
-[a tile 6 units wide, in this slide]{at=bottom-left:#branch-tile.top-left dy=-0.12 font-size=18 color=ORANGE}
-:::
-
-::: slide {#leaf width=8}
-## A leaf: an 8 × 4.5 canvas {font-size=26 step=-1}
-
-[[line: (0.4,3.3) -> (7.6,3.3), #leaf-ruler, color=ORANGE, stroke-width=2]]
-
-[[line: (0.4,3.1) -> (0.4,3.5), #leaf-r0, color=ORANGE, stroke-width=2]]
-
-[[line: (7.6,3.1) -> (7.6,3.5), #leaf-r1, color=ORANGE, stroke-width=2]]
-
-[the canvas is 8 units wide, whatever the size of its tile]{at=top:(4,3.55) font-size=15 color=ORANGE}
-
-Its text is laid out on its own canvas, so it grows as the camera zooms in. Returning zooms back out to the parent. {at=left-baseline:(0.65,1.65) width=6.7 font-size=17}
-:::
-
-::: slide {#prose width=20}
-## Text and lists
-
-[[docs: id=prose page=text.html]]
-
-```markdown {#prose-source at=left-baseline:(0.65,1.725) width=9.1}
-Paragraphs wrap to `width`. Use **bold**, *italic*,
-`inline code` and math $e^{i\pi}+1=0$.
-
-[Named colors]{color=ORANGE} such as ORANGE,
-[hex colors]{color=#15803D} such as #15803D,
-[around **emphasis** and $\sqrt{2}$]{color=GOLD_E}.
-
-- Bullet items are prose with a marker
-  - Nested items indent
-    1. Numbered lists nest too
-
-Links like [this one](https://vite.dev) are clickable.
-
-Name   && **bold**  && $x^2$
-longer && *italic*  && `y`
-```
-
-::: group {#prose-column x=10.6 y=1.425}
-Paragraphs wrap to `width`. Use **bold**, *italic*, `inline code` and math $e^{i\pi}+1=0$. {width=9 font-size=24}
-
-[Named colors]{color=ORANGE} such as ORANGE, [hex colors]{color=#15803D} such as #15803D, [around **emphasis** and $\sqrt{2}$]{color=GOLD_E}. {width=9 font-size=24}
-
-- Bullet items are prose with a marker {width=9 font-size=24}
-  - Nested items indent {width=8.4 font-size=24}
-    1. Numbered lists nest too {width=7.8 font-size=24}
-
-Links like [this one](https://vite.dev) are clickable. {width=9 font-size=24}
-
-Name   && **bold**  && $x^2$
-longer && *italic*  && `y`
-{#prose-columns width=9 font-size=24}
-:::
-
-[[brace: #prose-columns, #prose-brace, side=right, color=cue, label="`&&` lines the cells up in columns", label-color=cue]]
-
-Blank lines separate paragraphs. Settings in braces at the end of a paragraph apply to it: `{#name font-size=30 color=RED}`. {#prose-key at=left-baseline:(0.65,9.825) width=18.7 font-size=20}
-
-Headings, `#` to `######`, style text within a slide: they never start a new slide, and the first one names the slide in the outline. `\\` breaks a line. {#prose-more at=left-baseline:(0.65,10.675) width=18.7 font-size=16 color=muted}
-:::
-
-::: slide {#math width=20}
-## Formulas
-
-[[docs: id=math page=math.html]]
-
-```markdown {#math-src-1 at=left:(0.65,2.45) width=9.1}
-Inline: $\int_0^1 x^2\,dx = \tfrac13$.
-```
-
-Inline: $\int_0^1 x^2\,dx = \tfrac13$. {at=left:(10.6,2.45)}
-
-```markdown {#math-src-2 at=left:(0.65,3.95) width=9.1}
-$$ \sum_{k=0}^{n} \binom{n}{k} = 2^n $$
-```
-
-$$ \sum_{k=0}^{n} \binom{n}{k} = 2^n $$ {at=left:(10.6,3.95)}
-
-```markdown {#math-src-3 at=left:(0.65,5.45) width=9.1}
-$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
-```
-
-$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$ {#pythagoras at=left:(10.6,5.45) font-size=34}
-
-```markdown {#math-src-4 at=left:(0.65,6.85) width=9.1}
-$\N \subset \R$ and $\pair{x}{y} \in \R^2$
-```
-
-$\N \subset \R$ and $\pair{x}{y} \in \R^2$ {at=left:(10.6,6.85)}
-
-```yaml {#math-macros below=#math-src-4 left-aligned=#math-src-4 buff=0.3 width=9.1}
-macros:        # in the deck's settings
-  N: '\mathbb{N}'
-  R: '\mathbb{R}'
-  pair: ['\langle #1, #2 \rangle', 2]
-```
-
-[[brace: #math-macros, #math-macros-brace, side=right, color=cue, label="defines the commands of the line above", label-color=cue]]
-
-Formulas are written in LaTeX: between single dollars inside a sentence, between `$$` on a line of their own. `\textcolor` and `\color` color parts of a formula. {#math-key at=left-baseline:(0.65,10.0) width=18.7 font-size=19}
-
-Each line on the left writes the formula on its right. Commands of your own, such as `\N`, go in the deck's settings, as in the last block. {#math-more at=left-baseline:(0.65,10.8) width=18.7 font-size=16 color=muted}
-:::
-
-::: slide {#images width=20}
-## Pictures
-
-[[docs: id=images page=images.html]]
-
-```markdown {#images-source at=left-baseline:(0.65,1.725) width=18.7}
-![A slide drawn as a vector picture](assets/slides.svg){width=4}
-
-![An orbiting dot, an animated PNG](assets/orbit.png){width=3 play=once step=1}
-
-![The same animation](assets/orbit.png){width=3 play=loop step=2 hide=3}
-```
-
-[an SVG drawing]{x=4 y=4.6 anchor=baseline font-size=18 color=muted}
-
-![A slide drawn as a vector picture](assets/slides.svg){#svg at=center:(4,6.725) width=4}
-
-[→ 1: an animated PNG, plays once]{.next x=10 y=4.6 anchor=baseline}
-
-![An orbiting dot, an animated PNG](assets/orbit.png){#once at=center:(10,6.725) width=3 play=once step=1}
-
-[→ 2: the same file, loops]{.next x=15.5 y=4.6 anchor=baseline}
-
-![The same animation](assets/orbit.png){#loop at=center:(15.5,6.725) width=3 play=loop step=2 hide=3}
-
-[→ 3: hide=3 removes it]{.next x=15.5 y=8.75 anchor=baseline}
-
-A picture is written as in Markdown, `![a description](file)`, and `width` sets its size. The words in square brackets describe the picture for those who cannot see it; they are not shown on the slide. {#images-key at=left-baseline:(0.65,9.6) width=18.7 font-size=19}
-
-PNG, JPEG, GIF, WebP and SVG pictures work, and SVG drawings stay sharp at any zoom. `play=once` plays an animated picture once at its click, `play=loop` until it is hidden. Press → three times. {#images-more at=left-baseline:(0.65,10.65) width=18.7 font-size=16 color=muted}
-:::
+<!-- ============================ 1 · Presenting ============================ -->
 
 ::: slide {#player width=20}
-## The keys and tools of the player
+# The keys of the player {.title step=-1}
 
-[[docs: id=player page=player.html]]
-
-::: element {#player-keys at=top-left:(0.65,1.75) width=18.7 rules=rows header=true font-size=18}
+::: element {#player-keys width=18.75 rules=rows header=true font-size=18}
 | To | Press |
 | :--- | :--- |
 | go on, or back | → or `Space`, and ←; without a keyboard, the arrows under the slide |
@@ -732,41 +606,44 @@ PNG, JPEG, GIF, WebP and SVG pictures work, and SVG drawings stay sharp at any z
 | change a key or a setting | `,` or the gear ⚙ at the right of the footer |
 :::
 
-Any element can link to a slide of the deck, as the chapters of the first slide do. The address of the page names the current step, as in `#step=12`: on a deck published on the web, send it or bookmark it. {at=left-baseline:(0.65,10.15) width=18.7 font-size=16 color=muted}
+Any element can link to a slide of the deck, as the chapters of the first slide do. The page's address names the current step, as in `#step=12`: send it or bookmark it, on a deck published on the web. {.footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+[[docs: id=player page=player.html]]
 :::
 
+<!-- Four things to trace (left), drawn in their own frame; how to trace them, with the mouse or a tablet (right). -->
 ::: slide {#tablet width=20}
-## Pen, whiteboard and tablet
+# Pen, whiteboard and tablet {.title step=-1}
+
+:::: columns {gap=1}
+::: column {width=8.75}
+::: group {#tablet-figure}
+[① Trace the wave]{#tablet-cap-trace .small color=cue}
+[[polyline: #tablet-wave points="(0.15,1.275) (1.15,0.475) (2.15,2.075) (3.15,0.475) (4.15,2.075) (5.15,0.475) (6.15,2.075) (7.15,0.475) (8.15,1.275)" color=muted stroke-width=2]]
+[[circle: #tablet-circle at=center:(1.75,4.175) radius=1.2 color=muted stroke-width=2]]
+[②]{.small color=cue at=bottom-right:#tablet-circle.top-left}
+[[rectangle: #tablet-box at=center:(5.95,4.175) width=5 height=2.4 corner-radius=0.25 color=muted stroke-width=2]]
+[③ write a word here]{#tablet-word .small color=muted at=center:#tablet-box.center}
+
+[④ Light, then harder: one stroke along the strip]{#tablet-cap-press .small color=cue below=#tablet-circle left-aligned=#tablet-cap-trace buff=0.5}
+[[line: (0.15,6.975) -> (8.35,6.975), #tablet-strip, color=muted, stroke-width=1]]
+[[arrow: (0.15,7.475) -> (8.35,7.475), #tablet-arrow, color=muted, stroke-width=1]]
+:::
+:::
+::: column
+**With the mouse, here:** press **D**, then trace ① and ②, and write in ③. A fast stroke draws thinner. **W** opens the whiteboard. {#tablet-mouse .small}
+
+**With a tablet as the pen**, which needs a preview on the computer, on the tablet's network; this tour on the web cannot pair one: {#tablet-pair .small .medskip}
+
+1. Start the preview so that the tablet can reach it: the desktop app, or `zoomdown serve slides.zd --host` (`--host` opens it to the network). {#tablet-1 .small .smallskip}
+2. Open the settings (`,`), choose Tablet, then Show the pairing code, and scan it. {.small}
+3. Trace ① and ②: the lines appear here. Along ④, press harder: the line gets thicker. {.small}
+4. Write in ③ with your palm on the glass: a finger never draws, and rubbing a stroke with a fingertip erases it. {.small}
+5. Hover the pencil: a red dot follows it here. The notes of this slide show on the tablet only. {.small}
+:::
+::::
 
 [[docs: id=tablet page=player.html#draw-from-a-tablet]]
-
-[① Trace the wave]{#tablet-cap-trace x=0.65 y=1.85 anchor=left-baseline font-size=18 color=cue}
-
-[[polyline: #tablet-wave points="(0.8,3.025) (1.8,2.225) (2.8,3.825) (3.8,2.225) (4.8,3.825) (5.8,2.225) (6.8,3.825) (7.8,2.225) (8.8,3.025)" color=muted stroke-width=2]]
-
-[[circle: #tablet-circle at=center:(2.4,5.925) radius=1.2 color=muted stroke-width=2]]
-
-[②]{at=right-baseline:(1.15,4.85) font-size=18 color=cue}
-
-[[rectangle: #tablet-box at=center:(6.6,5.925) width=5 height=2.4 corner-radius=0.25 color=muted stroke-width=2]]
-
-[③ write a word here]{#tablet-word at=center:#tablet-box.center font-size=17 color=muted}
-
-[④ Light, then harder: one stroke along the strip]{#tablet-cap-press x=0.65 y=7.925 anchor=left-baseline font-size=18 color=cue}
-
-[[line: (0.8,8.725) -> (9,8.725), #tablet-strip, color=muted, stroke-width=1]]
-
-[[arrow: (0.8,9.225) -> (9,9.225), #tablet-arrow, color=muted, stroke-width=1]]
-
-**With the mouse, here:** press **D**, then trace ① and ②, and write in ③. A fast stroke draws thinner. **W** opens the whiteboard. {#tablet-mouse at=left-baseline:(10.6,2.0) width=8.75 font-size=17}
-
-**With a tablet as the pen**, which needs a preview on the computer, on the same network as the tablet; this tour on the web cannot pair one: {#tablet-pair below=#tablet-mouse left-aligned=#tablet-mouse buff=0.35 width=8.75 font-size=17}
-
-1. Start the preview so that the tablet can reach it: the desktop app, or `zoomdown serve slides.zd --host` (`--host` opens it to the network). {#tablet-1 below=#tablet-pair left-aligned=#tablet-pair buff=0.2 width=8.75 font-size=16}
-2. Open the settings (`,`), choose Tablet, then Show the pairing code, and scan it. {width=8.75 font-size=16}
-3. Trace ① and ②: the lines appear here. Along ④, press harder: the line gets thicker. {width=8.75 font-size=16}
-4. Write in ③ with your palm on the glass: a finger never draws, and rubbing a stroke with a fingertip erases it. {width=8.75 font-size=16}
-5. Hover the pencil: a red dot follows it here. The notes of this slide show on the tablet only. {width=8.75 font-size=16}
 
 ::: notes
 These are the notes of this slide, written in a `::: notes` block. They appear on the tablet, never on the main screen.
@@ -776,357 +653,453 @@ These are the notes of this slide, written in a `::: notes` block. They appear o
 :::
 :::
 
+<!-- The steps (left); what a replay plays back on one clock, drawn in its own frame (right). -->
 ::: slide {#recording width=20}
-## Recording a talk
+# Recording a talk {.title step=-1}
+
+:::: columns {gap=1}
+::: column {width=8.75}
+1. **Set up** once: the settings (`,`), Recording, Detect devices; choose the microphone and the camera. {#rec-1 .small}
+2. **Check**: Hear a 3-second sample plays your voice back; silence means no voice in the talk. {.small}
+3. **Record** with `R`: the Record button turns red, and the header shows the time. Present as usual. {.small}
+4. **Stop** with `R`. The desktop app and `zoomdown serve` save the talk in the deck's `recordings/` folder; this tour, on the web, downloads it as a `.zip` file. {.small}
+5. **Replay** with ▶ Talk, in the footer: `Space` pauses, ← and → jump, `Esc` leaves. {.small}
+6. **Render a video** from the list of talks: an MP4 file where ffmpeg is installed, else a WebM file made while the talk plays once, as in this browser. {.small}
+:::
+::: column
+What ▶ Talk replays, on one clock {.footnote}
+
+::: group {#rec-clock-figure .medskip}
+[[polyline: #rec-wave points="(1.4,0.6) (1.7,0.3) (2.0,0.9) (2.3,0.4) (2.6,0.8) (2.9,0.6) (4.0,0.6) (4.3,0.2) (4.6,1.0) (4.9,0.3) (5.2,0.9) (5.5,0.5) (5.8,0.7) (6.8,0.6) (7.1,0.3) (7.4,0.9) (7.7,0.6) (8.6,0.6)" color=BLUE_E stroke-width=2]]
+[voice]{.footnote font-size=15 left-of=#rec-wave buff=0.3}
+[[rectangle: #rec-s1 at=top-left:(1.4,1.7) width=2.5 height=0.8 color=muted]]
+[slide 1]{font-size=13 at=left:#rec-s1.left dx=0.2}
+[[rectangle: #rec-s2 at=top-left:(4.0,1.7) width=4.6 height=0.8 color=muted]]
+[slide 2]{font-size=13 at=left:#rec-s2.left dx=0.2}
+
+[deck]{.footnote font-size=15 left-of=#rec-s1 buff=0.3}
+[[polyline: #rec-ink points="(5.15,2.3) (5.4,1.9) (5.65,2.3) (5.9,1.9)" color=RED stroke-width=2]]
+[[dot: #rec-laser at=center:(7.3,2.1) radius=0.12 color=RED]]
+[[line: (1.4,3.3) -> (8.6,3.3), #rec-clock, color=muted, stroke-width=1]]
+[[line: (1.4,3.15) -> (1.4,3.45), #rec-t0, color=muted, stroke-width=1]]
+[[line: (4.0,3.15) -> (4.0,3.45), #rec-t1, color=muted, stroke-width=1]]
+[[line: (5.15,3.15) -> (5.15,3.45), #rec-t2, color=muted, stroke-width=1]]
+[[line: (7.3,3.15) -> (7.3,3.45), #rec-t3, color=muted, stroke-width=1]]
+[0:00]{font-size=13 color=muted at=top:(1.4,3.55)}
+
+[0:40 next]{font-size=13 color=muted at=top:(4.0,3.55)}
+
+[0:55 ink]{font-size=13 color=muted at=top:(5.25,3.55)}
+
+[1:10 laser]{font-size=13 color=muted at=top:(7.3,3.55)}
+:::
+
+Replay moves the steps, draws the strokes and shows the laser on the deck itself, as sharp as when you presented, while your voice plays. {.small .bigskip}
+:::
+::::
+
+Try it on this slide: record a few seconds, draw, stop, then ▶ Talk. {.next above-right-of=#BOTTOMLEFT}
 
 [[docs: id=recording page=recording.html]]
-
-1. **Set up** once: the settings (`,`), Recording, Detect devices; choose the microphone and the camera. {#rec-1 at=left-baseline:(0.65,2.0) width=9.2 font-size=17}
-2. **Check**: Hear a 3-second sample plays your voice back; silence means no voice in the talk. {width=9.2 font-size=17}
-3. **Record** with `R`: the Record button turns red, and the header shows the time. Present as usual. {width=9.2 font-size=17}
-4. **Stop** with `R`. The desktop app and `zoomdown serve` save the talk in the deck's `recordings/` folder; this tour, on the web, downloads it as a `.zip` file. {width=9.2 font-size=17}
-5. **Replay** with ▶ Talk, in the footer: `Space` pauses, ← and → jump, `Esc` leaves. {width=9.2 font-size=17}
-6. **Render a video** from the list of talks: an MP4 file where ffmpeg is installed, else a WebM file made while the talk plays once, as in this browser. {width=9.2 font-size=17}
-
-[What ▶ Talk replays, on one clock]{x=10.6 y=2.0 anchor=left-baseline font-size=18 color=muted}
-
-[voice]{x=10.6 y=3.05 anchor=left-baseline font-size=15 color=muted}
-[[polyline: #rec-wave points="(12,2.9) (12.3,2.6) (12.6,3.2) (12.9,2.7) (13.2,3.1) (13.5,2.9) (14.6,2.9) (14.9,2.5) (15.2,3.3) (15.5,2.6) (15.8,3.2) (16.1,2.8) (16.4,3.0) (17.4,2.9) (17.7,2.6) (18,3.2) (18.3,2.9) (19.2,2.9)" color=BLUE_E stroke-width=2]]
-
-[deck]{x=10.6 y=4.55 anchor=left-baseline font-size=15 color=muted}
-
-[[rectangle: #rec-s1 at=top-left:(12,4.0) width=2.5 height=0.8 color=muted]]
-
-[slide 1]{at=left:#rec-s1.left dx=0.2 font-size=13}
-
-[[rectangle: #rec-s2 at=top-left:(14.6,4.0) width=4.6 height=0.8 color=muted]]
-
-[slide 2]{at=left:#rec-s2.left dx=0.2 font-size=13}
-
-[[polyline: #rec-ink points="(15.75,4.6) (16.0,4.2) (16.25,4.6) (16.5,4.2)" color=RED stroke-width=2]]
-
-[[dot: #rec-laser at=center:(17.9,4.4) radius=0.12 color=RED]]
-
-[[line: (12,5.6) -> (19.2,5.6), #rec-clock, color=muted, stroke-width=1]]
-
-[[line: (12,5.45) -> (12,5.75), #rec-t0, color=muted, stroke-width=1]]
-
-[[line: (14.6,5.45) -> (14.6,5.75), #rec-t1, color=muted, stroke-width=1]]
-
-[[line: (15.75,5.45) -> (15.75,5.75), #rec-t2, color=muted, stroke-width=1]]
-
-[[line: (17.9,5.45) -> (17.9,5.75), #rec-t3, color=muted, stroke-width=1]]
-
-[0:00]{at=top:(12,5.85) font-size=13 color=muted}
-
-[0:40 next]{at=top:(14.6,5.85) font-size=13 color=muted}
-
-[0:55 ink]{at=top:(15.85,5.85) font-size=13 color=muted}
-
-[1:10 laser]{at=top:(17.9,5.85) font-size=13 color=muted}
-
-Replay moves the steps, draws the strokes and shows the laser on the deck itself, as sharp as when you presented, while your voice plays. {at=left-baseline:(10.6,7.0) width=8.75 font-size=16}
-
-Try it on this slide: record a few seconds, draw, stop, then ▶ Talk. {.next at=left-baseline:(0.65,10.4) width=18.7}
 :::
 
-::: slide {#shapes width=20}
-## Shapes and arrows
+<!-- ============================ 2 · Writing slides ============================ -->
 
-[[docs: id=shapes page=shapes.html]]
+::: slide {#tree width=20}
+# Slides inside slides {.title step=-1}
 
-```markdown {#shapes-source at=left-baseline:(0.65,1.725) width=18.7}
-[[rectangle: #box at=center:(3.5,6.6) width=3.4 height=1.8 corner-radius=0.3 color=BLUE_E fill-opacity=0.15]]
-[[circle: #disk right-of=#box buff=4 radius=0.9 color=GREEN_E href=https://puppis.github.io/zoomdown/]]
-[[arrow: #box -> #disk, #edge, label="sends a request", bend=20]]
-[[arrow: #disk -> #disk, #self, loop=above, tip=open, color=GREEN_E]]
-[[line: #disk -> (15.5,8.4), #drop, color=GRAY, dashed=true, label="a dashed line", slanted=true]]
+:::: columns {gap=1}
+::: column {width=8.75}
+[[box: #tree-source, .panel]]
+
+```markdown {#tree-source .colboxed}
+::: slide {#tree}
+## Slides inside slides
+[[include: #branch preview]]
+:::
+
+::: slide {#branch}
+## A branch
+[[include: #leaf width=6]]
+:::
+
+::: slide {#leaf width=8}
+## A leaf: an 8 × 4.5 canvas {step=-1}
+:::
+```
+:::
+::: column
+[[include: #branch width=8.95 preview=true color=GRAY stroke-width=1 buff=0.2]]
+
+→ `step=-1` shows the leaf's heading in its empty tile one click before the visit, and it stays when the camera zooms in. {.next .medskip}
+:::
+::::
+
+`preview` shows a child from the start; without it, the tile stays empty until the first visit. {#tree-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+Every slide has a canvas of its own, 16 units by 9 unless it says otherwise; `[[include: #name]]` shows it as a tile, which the camera zooms into. {#tree-key .key above=#tree-more left-aligned=#tree-more buff=0.2 width=18.75}
+
+[[docs: id=tree page=slides.html#a-slide-inside-another-slide]]
+:::
+
+::: slide {#branch flow-top=0.65}
+## A branch
+
+A child has a canvas of its own and may include children in turn. {font-size=22}
+
+[[include: #leaf, #branch-tile, width=6 color=ORANGE stroke-width=2 above-left-of=#BOTTOMRIGHT buff=0.8]]
+
+[a tile 6 units wide, in this slide]{.footnote color=ORANGE at=bottom-left:#branch-tile.top-left dy=-0.12}
+:::
+
+::: slide {#leaf width=8 flow-top=0.5}
+## A leaf: an 8 × 4.5 canvas {font-size=26 step=-1}
+
+Its text is laid out on its own canvas, so it grows as the camera zooms in. Returning zooms back out to the parent. {font-size=17 .smallskip}
+
+[[line: (0.4,3.3) -> (7.6,3.3), #leaf-ruler, color=ORANGE, stroke-width=2]]
+
+[[line: (0.4,3.1) -> (0.4,3.5), #leaf-r0, color=ORANGE, stroke-width=2]]
+
+[[line: (7.6,3.1) -> (7.6,3.5), #leaf-r1, color=ORANGE, stroke-width=2]]
+
+[the canvas is 8 units wide, whatever the size of its tile]{font-size=15 color=ORANGE at=top:(4,3.55)}
+:::
+
+::: slide {#prose width=20}
+# Text and lists {.title step=-1}
+
+[[box: #prose-source, .panel]]
+
+:::: columns {gap=1}
+::: column {width=8.75}
+```markdown {#prose-source .colboxed}
+Paragraphs wrap to `width`. Use **bold**, *italic*,
+`inline code` and math $e^{i\pi}+1=0$.
+
+[Named colors]{color=ORANGE} such as ORANGE,
+[hex colors]{color=#15803D} such as #15803D,
+[around **emphasis** and $\sqrt{2}$]{color=GOLD_E}.
+
+- Bullet items are prose with a marker
+  - Nested items indent
+    1. Numbered lists nest too
+
+Links like [this one](https://vite.dev) are clickable.
+
+Name   && **bold**  && $x^2$
+longer && *italic*  && `y`
+```
+:::
+::: column
+::: group {#prose-column font-size=23 x=0 dy=0.25}
+Paragraphs wrap to `width`. Use **bold**, *italic*, `inline code` and math $e^{i\pi}+1=0$.
+
+[Named colors]{color=ORANGE} such as ORANGE, [hex colors]{color=#15803D} such as #15803D, [around **emphasis** and $\sqrt{2}$]{color=GOLD_E}.
+
+- Bullet items are prose with a marker
+  - Nested items indent
+    1. Numbered lists nest too
+
+Links like [this one](https://vite.dev) are clickable.
+
+Name   && **bold**  && $x^2$
+longer && *italic*  && `y`
+{#prose-columns}
+:::
+:::
+::::
+
+[[brace: #prose-columns, #prose-brace, side=right, color=cue, label="`&&` lines the cells up in columns", label-color=cue]]
+
+Headings, `#` to `######`, style text within a slide: they never start a new slide, and the first one names the slide in the outline. `\\` breaks a line. {#prose-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+Blank lines separate paragraphs. Settings in braces at the end of a paragraph apply to it: `{#name font-size=30 color=RED}`. {#prose-key .key above=#prose-more left-aligned=#prose-more buff=0.2 width=18.75}
+
+[[docs: id=prose page=text.html]]
+:::
+
+<!-- Each line of source beside the formula it writes, row by row; the macros that define \N and \pair under them. -->
+::: slide {#math width=20}
+# Formulas {.title step=-1}
+
+[[box: #math-src-1 #math-src-2 #math-src-3 #math-src-4, #math-panel, .panel]]
+
+::: grid {#math-rows columns="8.5 1fr" column-gap=1 row-gap=0.4 align=center x=0.9}
+```markdown {#math-src-1}
+Inline: $\int_0^1 x^2\,dx = \tfrac13$.
 ```
 
-[[rectangle: #box at=center:(3.5,6.6) width=3.4 height=1.8 corner-radius=0.3 color=BLUE_E fill-opacity=0.15]]
+Inline: $\int_0^1 x^2\,dx = \tfrac13$.
 
-[[circle: #disk right-of=#box buff=4 radius=0.9 color=GREEN_E href=https://puppis.github.io/zoomdown/]]
-
-[[arrow: #box -> #disk, #edge, label="sends a request", bend=20]]
-
-[[arrow: #disk -> #disk, #self, loop=above, tip=open, color=GREEN_E]]
-
-[[line: #disk -> (15.5,8.4), #drop, color=GRAY, dashed=true, label="a dashed line", slanted=true]]
-
-[a rectangle, #box]{at=top:#box.bottom dy=0.2 font-size=16 color=muted}
-
-[Open the guide ↗ (a new tab): click the circle]{#shapes-link at=top:#disk.bottom dy=0.25 font-size=16 color=BLUE_E href=https://puppis.github.io/zoomdown/}
-
-[bend=20 curves an arrow]{at=bottom:(6.75,4.85) font-size=15 color=muted}
-
-[loop=above]{at=left:(11.2,4.1) font-size=15 color=muted}
-
-A shape is a directive such as `[[rectangle: …]]` or `[[circle: …]]`, with a name after `#`; `color` and `fill-opacity` give it its look. `[[arrow: #box -> #disk]]` joins two of them, with a label if you like. {#shapes-key at=left-baseline:(0.65,9.4) width=18.7 font-size=19}
-
-`bend` curves an arrow, `loop` brings it back to the same element, and `dashed=true` dashes a line. Any element with `href=` is a link, as the circle is. {#shapes-more at=left-baseline:(0.65,10.5) width=18.7 font-size=16 color=muted}
-:::
-
-::: slide {#more-shapes width=20}
-## More shapes, braces and boxes
-
-[[docs: id=more-shapes page=enclosures.html]]
-
-```markdown {#more-shapes-source at=left-baseline:(0.65,1.725) width=18.7}
-[[dot: #p at=center:(1.5,5.9) color=GOLD_E]]
-[[ellipse: #e at=center:(4.5,5.9) width=3.4 height=1.6 color=TEAL_E fill-opacity=0.2]]
-[[polygon: #tri points="(7.7,6.8) (9.7,4.8) (10.7,6.8)" color=ORANGE fill-opacity=0.3]]
-[[arc: #a x=14 y=6.3 radius=1.4 angle=2.4 color=RED stroke-width=4]]
-[[brace: #e, #be, side=bottom, label="an ellipse"]]
-[[box: #tri, #bx, buff=0.2, corner-radius=0.1, color=GREEN_E, step=1]]
+```markdown {#math-src-2}
+$$ \sum_{k=0}^{n} \binom{n}{k} = 2^n $$
 ```
 
-[[dot: #p at=center:(1.5,5.9) color=GOLD_E]]
+$$ \sum_{k=0}^{n} \binom{n}{k} = 2^n $$
 
-[[ellipse: #e at=center:(4.5,5.9) width=3.4 height=1.6 color=TEAL_E fill-opacity=0.2]]
-
-[[polygon: #tri points="(7.7,6.8) (9.7,4.8) (10.7,6.8)" color=ORANGE fill-opacity=0.3]]
-
-[[arc: #a x=14 y=6.3 radius=1.4 angle=2.4 color=RED stroke-width=4]]
-
-[[brace: #e, #be, side=bottom, label="an ellipse"]]
-
-[[box: #tri, #bx, buff=0.2, corner-radius=0.1, color=GREEN_E, step=1]]
-
-[→ 1: a box around the triangle]{.next at=top:#tri.bottom dy=0.5}
-
-[an arc, 2.4 radians]{at=top:(14,7.95) font-size=15 color=muted}
-
-Dots, ellipses, polygons and arcs are shapes too. A brace or a box is drawn around an element, and can appear on a click of its own. {#more-shapes-key at=left-baseline:(0.65,9.4) width=18.7 font-size=19}
-
-`opacity` makes any element see-through, `corner-radius` rounds a box, and `side` puts a brace on any side. {#more-shapes-more at=left-baseline:(0.65,10.5) width=18.7 font-size=16 color=muted}
-:::
-
-::: slide {#sketch width=20}
-## Hand-drawn style
-
-[[docs: id=sketch page=sketch.html]]
-
-```markdown {#sketch-source at=left-baseline:(0.65,1.725) width=18.7}
-[[rectangle: #clean at=center:(2.9,5.9) width=3 height=1.7 color=BLUE_E fill-opacity=0.5]]
-[[rectangle: #rough at=center:(7.1,5.9) width=3 height=1.7 color=BLUE_E fill-opacity=0.5 sketch=true]]
-[[circle: #h1 at=center:(11.4,5.9) radius=0.85 color=GREEN_E fill-opacity=0.6 sketch=true]]
-[[circle: #h2 at=center:(14.2,5.9) radius=0.85 color=GREEN_E fill-opacity=0.6 sketch=true fill-style=cross-hatch]]
-[[circle: #h3 at=center:(17,5.9) radius=0.85 color=GREEN_E fill-opacity=1 sketch=true fill-style=solid]]
+```markdown {#math-src-3}
+$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$
 ```
 
-[[rectangle: #clean at=center:(2.9,5.9) width=3 height=1.7 color=BLUE_E fill-opacity=0.5]]
+$$ \textcolor{Orange}{a}^2 + {\color{Cerulean} b^2} = c^2 $$ {#pythagoras font-size=34}
 
-[[rectangle: #rough at=center:(7.1,5.9) width=3 height=1.7 color=BLUE_E fill-opacity=0.5 sketch=true]]
-
-[[circle: #h1 at=center:(11.4,5.9) radius=0.85 color=GREEN_E fill-opacity=0.6 sketch=true]]
-
-[[circle: #h2 at=center:(14.2,5.9) radius=0.85 color=GREEN_E fill-opacity=0.6 sketch=true fill-style=cross-hatch]]
-
-[[circle: #h3 at=center:(17,5.9) radius=0.85 color=GREEN_E fill-opacity=1 sketch=true fill-style=solid]]
-
-[as written]{at=top:(2.9,7.05) font-size=16 color=muted}
-
-[sketch=true]{at=top:(7.1,7.05) font-size=16 color=muted}
-
-[hachure, the default]{at=top:(11.4,7.05) font-size=16 color=muted}
-
-[cross-hatch]{at=top:(14.2,7.05) font-size=16 color=muted}
-
-[solid]{at=top:(17,7.05) font-size=16 color=muted}
-
-[the same rectangle, twice]{at=top:(5,7.6) font-size=15 color=muted}
-
-[fill-style, with sketch=true]{at=top:(14.2,7.6) font-size=15 color=muted}
-
-`sketch=true` draws a shape, an icon, an arrow or a box as if by hand: a wobbly outline, and a hatched fill. `fill-style` changes the fill. {#sketch-key at=left-baseline:(0.65,9.4) width=18.7 font-size=19}
-
-`roughness` makes the outline wilder, and a style can draw a whole deck by hand. {#sketch-more at=left-baseline:(0.65,10.5) width=18.7 font-size=16 color=muted}
-:::
-
-::: slide {#icons width=20}
-## Icons
-
-[[docs: id=icons page=icons.html]]
-
-```markdown {#icons-source at=left-baseline:(0.65,1.725) width=18.7}
-[[icon: document #paper at=center:(2,6.4) size=1.4 color=BLUE_E label="submission"]]
-[[icon: users #panel at=center:(5.8,6.4) size=1.4 color=GREEN_E label="review"]]
-[[icon: check #accept at=center:(9.6,6.4) size=1.4 color=GOLD_E label="decision"]]
-[[arrow: #paper -> #panel, #a1]]
-[[arrow: #panel -> #accept, #a2, step=1]]
-[[artwork: traffic-light #light at=center:(14,6.4) size=1.4 lit=red font-size=20 label="artworks/traffic-light.ts"]]
-[[artwork: rocket #rocket at=center:(17.6,6.4) size=1.4 color=BLUE_E font-size=20 label="artworks/rocket.svg"]]
+```markdown {#math-src-4}
+$\N \subset \R$ and $\pair{x}{y} \in \R^2$
 ```
 
-[Built-in icons]{x=0.65 y=4.85 anchor=left-baseline font-size=18 color=muted}
-
-[[icon: document #paper at=center:(2,6.4) size=1.4 color=BLUE_E label="submission"]]
-
-[[icon: users #panel at=center:(5.8,6.4) size=1.4 color=GREEN_E label="review"]]
-
-[[icon: check #accept at=center:(9.6,6.4) size=1.4 color=GOLD_E label="decision"]]
-
-[[arrow: #paper -> #panel, #a1]]
-
-[[arrow: #panel -> #accept, #a2, step=1]]
-
-[[line: (11.9,4.6) -> (11.9,8.2), #icons-sep, color=GRAY, stroke-width=1]]
-
-[Artworks of this deck]{x=12.4 y=4.85 anchor=left-baseline font-size=18 color=muted}
-
-[[artwork: traffic-light #light at=center:(14,6.4) size=1.4 lit=red font-size=20 label="artworks/traffic-light.ts"]]
-
-[[artwork: rocket #rocket at=center:(17.6,6.4) size=1.4 color=BLUE_E font-size=20 label="artworks/rocket.svg"]]
-
-`[[icon: name]]` draws one of 39 built-in symbols, with a `label` if you like: people and machines, files, marks, actions. `[[artwork: name]]` draws a picture of the deck's own, from its `artworks/` folder: a program (`.ts`) or an SVG drawing. {#icons-key at=left-baseline:(0.65,9.4) width=18.7 font-size=19}
-
-Icons are placed, connected and drawn by hand like shapes. Press → for the second arrow. {#icons-more at=left-baseline:(0.65,10.6) width=18.7 font-size=16 color=muted}
+$\N \subset \R$ and $\pair{x}{y} \in \R^2$
 :::
 
-::: slide {#enclosures width=20}
-## Boxes and blobs
+[[box: #math-macros, #math-macros-panel, .panel]]
 
-[[docs: id=enclosures page=enclosures.html]]
-
-```markdown {#enclosures-source at=left-baseline:(0.65,1.725) width=18.7}
-[[icon: server #web at=center:(6.5,5.925) size=1.1 color=GREEN_E label="web" label-side=right]]
-[[icon: server #worker at=center:(6.5,7.725) size=1.1 color=GREEN_E label="worker" label-side=right]]
-[[icon: database #store at=center:(10,6.825) size=1.1 color=GOLD_E label="store" label-side=right]]
-[[box: #web #worker, #tier, buff=0.3, corner-radius=0.2, color=GRAY, step=1, hide=2]]
-[[blob: #web #worker #store, #backend, buff=0.45, smoothness=0.7, color=GREEN_E, fill-opacity=0.08, step=2, hide=3]]
-[[blob: #store, #attention, buff=0.3, color=RED, sketch=true, step=3, tremble=3]]
+```yaml {#math-macros below=#math-panel left-aligned=#math-rows buff=0.65}
+macros: { N: '\mathbb{N}', R: '\mathbb{R}', pair: ['\langle #1, #2 \rangle', 2] }
 ```
 
-[[icon: server #web at=center:(6.5,5.925) size=1.1 color=GREEN_E label="web" label-side=right]]
+[← in the deck's settings, for the line above]{#math-macros-note .small color=cue right-of=#math-macros-panel buff=0.35}
 
-[[icon: server #worker at=center:(6.5,7.725) size=1.1 color=GREEN_E label="worker" label-side=right]]
+Each line on the left writes the formula on its right. Commands of your own, such as `\N`, go in the deck's settings, as in the last block. {#math-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-[[icon: database #store at=center:(10,6.825) size=1.1 color=GOLD_E label="store" label-side=right]]
+Formulas are written in LaTeX: between single dollars inside a sentence, between `$$` on a line of their own. `\textcolor` and `\color` color parts of a formula. {#math-key .key above=#math-more left-aligned=#math-more buff=0.2 width=18.75}
 
-[[box: #web #worker, #tier, buff=0.3, corner-radius=0.2, color=GRAY, step=1, hide=2]]
-
-[[blob: #web #worker #store, #backend, buff=0.45, smoothness=0.7, color=GREEN_E, fill-opacity=0.08, step=2, hide=3]]
-
-[[blob: #store, #attention, buff=0.3, color=RED, sketch=true, step=3, tremble=3]]
-
-Press → three times: {.next at=left-baseline:(13.2,5.4)}
-
-1. a gray box around the two servers {at=left-baseline:(13.2,6.1) width=6.2 font-size=17}
-2. a green blob around the servers and the store {width=6.2 font-size=17}
-3. a red outline that highlights the store, and trembles {width=6.2 font-size=17}
-
-A box or a blob surrounds several elements: their names come first, then its own. A box is a rectangle around them; a blob is a smooth outline that follows them, in one piece where they stand close, in several where they are far apart. {#enclosures-key at=left-baseline:(0.65,9.4) width=18.7 font-size=19}
-
-`smoothness` sets how round a blob is, and `tremble=3` makes a drawing shake from the third click on. {#enclosures-more at=left-baseline:(0.65,10.6) width=18.7 font-size=16 color=muted}
+[[docs: id=math page=math.html]]
 :::
 
+::: slide {#images width=20}
+# Pictures {.title step=-1}
+
+[[box: #images-source, .panel]]
+
+```markdown {#images-source width=18.25 .boxed}
+![A slide drawn as a vector picture](assets/slides.svg){width=4}
+
+![An orbiting dot, an animated PNG](assets/orbit.png){width=2.5 play=once step=1}
+
+![The same animation](assets/orbit.png){width=2.5 play=loop step=2 hide=3}
+```
+
+::: grid {#images-results columns=3 width=18.75 row-gap=0.3 justify=center align=center .bigskip}
+an SVG drawing {.footnote}
+
+→ 1: an animated PNG, plays once {.next}
+
+→ 2: the same file, loops; → 3: `hide=3` removes it {.next}
+
+![A slide drawn as a vector picture](assets/slides.svg){#svg width=4}
+
+![An orbiting dot, an animated PNG](assets/orbit.png){#once width=2.5 play=once step=1}
+
+![The same animation](assets/orbit.png){#loop width=2.5 play=loop step=2 hide=3}
+:::
+
+PNG, JPEG, GIF, WebP and SVG pictures work, and SVG drawings stay sharp at any zoom. `play=once` plays an animated picture once at its click, `play=loop` until it is hidden. {#images-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+A picture is written as in Markdown, `![a description](file)`, and `width` sets its size. The description is for those who cannot see the picture; it is not shown. {#images-key .key above=#images-more left-aligned=#images-more buff=0.2 width=18.75}
+
+[[docs: id=images page=images.html]]
+:::
+
+::: slide {#listings width=20}
+# Code listings {.title step=-1}
+
+:::: columns {gap=1}
+::: column {width=8.75}
+The text {#listings-text-label .footnote}
+
+[[box: #listings-source, .panel]]
+
+````markdown {#listings-source font-size=16 .inset}
+```python {step=1}
+def visit(slide):
+    …
+```
+```pseudo {step=2}
+procedure gcd(a, b)
+  …
+```
+````
+
+languages/pseudo.json defines pseudo: {#listings-json-label .footnote .bigskip left-aligned=#listings-text-label}
+
+[[box: #listings-json, .panel]]
+
+```json {#listings-json font-size=16 .inset}
+{ "keywords": ["procedure", "while", "do", "return", "mod"],
+  "lineComment": ["//"] }
+```
+:::
+::: column
+→ 1 {.next}
+
+```python {#py .smallskip step=1}
+def visit(slide):
+    yield slide                 # pre-order
+    for child in slide.children:
+        yield from visit(child)
+```
+
+→ 2 {.next .bigskip}
+
+```pseudo {#pseudo .smallskip step=2}
+procedure gcd(a, b)
+  while b ≠ 0 do            // Euclid
+    (a, b) := (b, a mod b)
+  return a
+```
+:::
+::::
+
+Python, JavaScript, TypeScript, Java, C, Rust, Go, shell, JSON, LaTeX, HTML and Markdown are colored. A language of your own is a file in `languages/`: its keywords, comments and strings. {#listings-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+A code block names its language after the three backquotes and takes settings like any element: `step`, `width`, `font-size`. A block wider than its `width` shrinks to fit. {#listings-key .key above=#listings-more left-aligned=#listings-more buff=0.2 width=18.75}
+
+[[docs: id=listings page=code.html]]
+:::
+
+::: slide {#tables width=20}
+# Tables and charts {.title step=-1}
+
+:::: columns {gap=1}
+::: column {width=8.75}
+[[box: #tables-source, .panel]]
+
+````markdown {#tables-source font-size=16 .colboxed}
+::: element {#sales rules=rows stripe-opacity=0.08}
+| Region | 2023 | 2024 | Change |
+| :--- | ---: | ---: | ---: |
+| North | 3.2 | **5.0** | $+56\,\%$ |
+| South | 2.1 | 3.1 | $+48\,\%$ |
+:::
+
+```chart {#bars width=6 height=2.2 values=true}
+Region, 2023, 2024
+North, 3.2, 5.0
+South, 2.1, 3.1
+```
+````
+:::
+::: column
+Sales in millions, example values {.footnote}
+
+::: element {#sales rules=rows stripe-opacity=0.08 .medskip}
+| Region | 2023 | 2024 | Change |
+| :--- | ---: | ---: | ---: |
+| North | 3.2 | **5.0** | $+56\,\%$ |
+| South | 2.1 | 3.1 | $+48\,\%$ |
+:::
+
+```chart {#bars width=6 height=2.2 values=true .medskip}
+Region, 2023, 2024
+North, 3.2, 5.0
+South, 2.1, 3.1
+```
+:::
+::::
+
+`rules`, `stripe-opacity` and colors change a table's look. `type=line` or `type=pie` changes a chart, and `src=` reads its numbers from a file. {#tables-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+A table is written as in Markdown, with `|` between cells, which hold text, **bold** or formulas. A `chart` block holds rows of numbers, the first row naming the series. {#tables-key .key above=#tables-more left-aligned=#tables-more buff=0.2 width=18.75}
+
+[[docs: id=tables page=tables-charts.html]]
+:::
+
+<!-- ============================ 3 · Placing elements ============================ -->
+
+<!-- The example places its results by the points its own text names, on the right half. -->
 ::: slide {#layout width=20}
-## Placing elements
+# Placing elements {.title step=-1}
 
-[[docs: id=layout page=positioning.html]]
+[[box: #layout-source, .panel]]
 
-```markdown {#layout-source at=left-baseline:(0.65,1.725) width=9.1}
-### A heading {#h at=left-baseline:(10.6,2.325)}
+```markdown {#layout-source width=8.5 .boxed}
+### A heading {#h at=left-baseline:(10.6,2.725)}
 
 [Below it, left-aligned]{#p below=#h left-aligned=#h buff=0.3}
 
 [A side note]{#note right-of=#p buff=0.5}
 
-[Big]{#big at=left-baseline:(10.6,5.325) font-size=48 color=TEAL_E}
+[Big]{#big at=left-baseline:(10.6,5.425) font-size=48 color=TEAL_E}
 [shares the baseline]{x=12.3 baseline-aligned=#big}
 
 [Centered on a point]{x=15 y=7.725 anchor=center color=ORANGE}
 ```
 
-### A heading {#h at=left-baseline:(10.6,2.325)}
+### A heading {#h at=left-baseline:(10.6,2.725)}
 
 [Below it, left-aligned]{#p below=#h left-aligned=#h buff=0.3}
 
 [A side note]{#note right-of=#p buff=0.5}
 
-[[line: (10.4,5.325) -> (18.2,5.325), #layout-baseline, color=GRAY, stroke-width=1, dashed=true]]
+[[line: (10.4,5.425) -> (18.2,5.425), #layout-baseline, color=GRAY, stroke-width=1, dashed=true]]
 
-[Big]{#big at=left-baseline:(10.6,5.325) font-size=48 color=TEAL_E}
+[Big]{#big at=left-baseline:(10.6,5.425) font-size=48 color=TEAL_E}
 
 [shares the baseline]{x=12.3 baseline-aligned=#big}
 
 [[line: (12.4,7.725) -> (17.6,7.725), #layout-cross-h, color=ORANGE, stroke-width=1, dashed=true]]
 
-[[line: (15,6.9) -> (15,8.55), #layout-cross-v, color=ORANGE, stroke-width=1, dashed=true]]
+[[line: (15,7.1) -> (15,8.35), #layout-cross-v, color=ORANGE, stroke-width=1, dashed=true]]
 
 [Centered on a point]{x=15 y=7.725 anchor=center color=ORANGE}
 
-[dashed: guides drawn for this tour, not part of the example]{x=10.6 y=9.0 anchor=left-baseline font-size=14 color=muted}
+`x` and `y` place an element at a point by its top-left corner, or by the point `anchor=` names: the orange text stands by its center, at (15, 7.725) on this 20-unit-wide slide. Dashed lines are guides drawn for this tour. {#layout-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-Without a position, elements follow one another from the top. `below=#h` or `right-of=#p` places an element next to another, and `left-aligned=#h` lines it up with it. {#layout-key at=left-baseline:(0.65,9.35) width=18.7 font-size=19}
+Without a position, elements follow one another from the top. `below=#h` or `right-of=#p` places an element next to another, and `left-aligned=#h` lines it up with it. {#layout-key .key above=#layout-more left-aligned=#layout-more buff=0.2 width=18.75}
 
-`x` and `y` place an element at a point by its top-left corner, or by the point `anchor=` names: the orange text stands by its center, at (15, 7.725). This slide is 20 units wide; on the usual 16-unit slide, x = 15 is near the right edge. {#layout-more at=left-baseline:(0.65,10.45) width=18.7 font-size=15 color=muted}
+[[docs: id=layout page=positioning.html]]
 :::
 
 ::: slide {#anchors width=20}
-## Anchors, shifts and timing
+# Anchors, shifts and timing {.title step=-1}
 
-[[docs: id=anchors page=positioning.html#choose-which-point-of-an-element-is-placed-anchor]]
+[[box: #anchors-source, .panel]]
 
-```markdown {#anchors-source at=left-baseline:(0.65,1.725) width=18.7}
-![](assets/tiles.png){#img x=0.65 y=5.025 width=4 anchor=top-left}
+```markdown {#anchors-source width=18.25 .boxed}
+![](assets/tiles.png){#img x=0.65 y=5.4 width=4 anchor=top-left}
 [Nudged with dx and dy]{#nudge below=#img left-aligned=#img dx=0.4 dy=0.2}
-[Ends at x = 19.35]{#rb x=19.35 y=6.225 anchor=right-baseline color=ORANGE}
-[Fades in over 1.5 s]{#slow at=left-baseline:(6.5,6.225) step=1 run-time=1.5}
+[Ends at x = 19.35]{#rb x=19.35 y=6.6 anchor=right-baseline color=ORANGE}
+[Fades in over 1.5 s]{#slow at=left-baseline:(6.5,6.6) step=1 run-time=1.5}
 [Starts when the first has faded in]{#later below=#slow left-aligned=#slow step=1 lag=1.5 color=GREEN_E}
 ```
 
-![](assets/tiles.png){#img x=0.65 y=5.025 width=4 anchor=top-left}
+![](assets/tiles.png){#img x=0.65 y=5.4 width=4 anchor=top-left}
 
-[[dot: #corner at=center:(0.65,5.025) radius=0.1 color=RED]]
+[[dot: #corner at=center:#img.top-left radius=0.1 color=RED]]
 
 [Nudged with dx and dy]{#nudge below=#img left-aligned=#img dx=0.4 dy=0.2}
 
-[Ends at x = 19.35]{#rb x=19.35 y=6.225 anchor=right-baseline color=ORANGE}
+[Ends at x = 19.35]{#rb x=19.35 y=6.6 anchor=right-baseline color=ORANGE}
 
-[[dot: #rb-point at=center:(19.35,6.225) radius=0.1 color=RED]]
+[[dot: #rb-point at=center:(19.35,6.6) radius=0.1 color=RED]]
 
-[Timing, at click 1 (→)]{.next x=6.5 y=5.35 anchor=left-baseline}
+[→ 1: timing]{.next above=#slow left-aligned=#slow buff=0.35}
 
-[Fades in over 1.5 s]{#slow at=left-baseline:(6.5,6.225) step=1 run-time=1.5}
+[Fades in over 1.5 s]{#slow at=left-baseline:(6.5,6.6) step=1 run-time=1.5}
 
 [Starts when the first has faded in]{#later below=#slow left-aligned=#slow step=1 lag=1.5 color=GREEN_E}
 
-`anchor` chooses the point of an element that `x` and `y` place: its center, a side, a corner, or the baseline of a text. The red dots mark the points placed: the picture's top-left corner, and the orange text's right end on its baseline. {#anchors-key at=left-baseline:(0.65,9.4) width=18.7 font-size=19}
+`dx` and `dy` shift an element a little. On a click, `run-time` makes an element appear more slowly, and `lag` delays its start, counted from the click. {#anchors-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-`dx` and `dy` shift an element a little. On a click, `run-time` makes an element appear more slowly, and `lag` delays its start, counted from the click. {#anchors-more at=left-baseline:(0.65,10.5) width=18.7 font-size=16 color=muted}
+`anchor` chooses the point that `x` and `y` place: the center, a side, a corner, or a text's baseline. The red dots mark the points placed: the picture's top-left corner, the orange text's right end. {#anchors-key .key above=#anchors-more left-aligned=#anchors-more buff=0.2 width=18.75}
+
+[[docs: id=anchors page=positioning.html#choose-which-point-of-an-element-is-placed-anchor]]
 :::
 
 ::: slide {#styles width=20}
-## Styles, and points placed on points
+# Styles, points on points {.title step=-1}
 
-[[docs: id=styles page=styles.html]]
+[[box: #styles-source, #styles-panel, .panel]]
 
-```markdown {#styles-source at=left-baseline:(0.65,1.725) width=18.7}
-[[rectangle: #ref at=center:(3.5,6.525) width=3 height=1.4 color=GRAY]]
+```markdown {#styles-source width=18.25 .boxed}
+[[rectangle: #ref at=center:(3.5,6.9) width=3 height=1.4 color=GRAY]]
 [My top-left at its bottom-right]{#tl at=top-left:#ref.bottom-right color=GOLD_E}
 [[animate: #tl, step=1, dx=0.2, dy=0.2]]
 [A footnote, styled by .footnote]{.footnote at=#ref.bottom-left anchor=top-left dy=0.8}
-[Styled by .callout]{#co .callout at=center:(15,7.4)}
+[Styled by .callout]{#co .callout at=center:(15,8.05)}
 ```
 
-[Deck settings]{x=0.65 y=3.95 anchor=left-baseline font-size=16 color=muted}
-
-```yaml {#styles-json at=left-baseline:(0.65,4.425) width=9.1}
-styles:
-  footnote: font-size=18 color=muted
-```
-
-[Between slides, in the file]{x=10.6 y=3.95 anchor=left-baseline font-size=16 color=muted}
-
-```markdown {#styles-block at=left-baseline:(10.6,4.425) width=9.1}
-::: styles
-callout: color=ORANGE font-size=30
-heading: color=BLUE_E
-:::
-```
-
-[[rectangle: #ref at=center:(3.5,6.525) width=3 height=1.4 color=GRAY]]
+[[rectangle: #ref at=center:(3.5,6.9) width=3 height=1.4 color=GRAY]]
 
 [My top-left at its bottom-right]{#tl at=top-left:#ref.bottom-right color=GOLD_E}
 
@@ -1134,24 +1107,37 @@ heading: color=BLUE_E
 
 [[animate: #tl, step=1, dx=0.2, dy=0.2]]
 
-[→ 1: dx and dy then add a gap]{.next at=left-baseline:(5.3,6.6)}
+[→ 1: `dx` and `dy` then add a gap]{.next right-of=#ref buff=0.4}
 
 [A footnote, styled by .footnote]{.footnote at=#ref.bottom-left anchor=top-left dy=0.8}
 
-[Styled by .callout]{#co .callout at=center:(15,7.4)}
+[[box: #styles-defs, #styles-defs-panel, .panel]]
 
-`at=` puts a point of an element on a point of another: here the yellow text's top-left corner on the rectangle's bottom-right corner, the red dot. {#styles-key at=left-baseline:(0.65,9.4) width=18.7 font-size=19}
+```yaml {#styles-defs font-size=16 x=10.65 below=#styles-panel buff=0.5}
+styles:      # in the deck's settings
+  footnote: font-size=18 color=muted
+::: styles   # or between slides
+callout: color=ORANGE font-size=30
+heading: color=BLUE_E
+:::
+```
 
-A style names a set of settings once, in the deck's settings or in a `::: styles` block between slides, and `.callout` applies it. A style named after a role, such as `heading`, applies automatically: every heading of this tour is blue that way. {#styles-more at=left-baseline:(0.65,10.3) width=18.7 font-size=16 color=muted}
+[Styled by .callout]{#co .callout at=center:(15,8.05)}
+
+A style names a set of settings once, in the deck's settings or a `::: styles` block, and `.callout` applies it. A style named after a role, such as `heading`, applies by itself: every heading of this tour is blue that way. {#styles-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+`at=` puts a point of an element on a point of another: here the yellow text's top-left corner on the rectangle's bottom-right corner, the red dot. {#styles-key .key above=#styles-more left-aligned=#styles-more buff=0.2 width=18.75}
+
+[[docs: id=styles page=styles.html]]
 :::
 
 ::: slide {#groups width=20}
-## Groups
+# Groups {.title step=-1}
 
-[[docs: id=groups page=groups.html]]
+[[box: #groups-source, #groups-panel, .panel]]
 
-```markdown {#groups-source at=left-baseline:(0.65,1.725) width=9.1 font-size=16}
-::: group {#automaton x=11 y=6.125}
+```markdown {#groups-source width=8.5 font-size=16 .boxed}
+::: group {#automaton x=11 y=5.6}
 [[dot: #origin at=center:(0,0) color=RED]]
 [[circle: #q0 at=center:(1.4,0) radius=0.6 color=BLUE_E]]
 [$q_0$]{at=#q0.center anchor=center}
@@ -1164,7 +1150,7 @@ A style names a set of settings once, in the deck's settings or in a `::: styles
 [[animate: #automaton, step=2, dx=-1.5, dy=1]]
 ```
 
-::: group {#automaton x=11 y=6.125}
+::: group {#automaton x=11 y=5.6}
 [[dot: #origin at=center:(0,0) color=RED]]
 [[circle: #q0 at=center:(1.4,0) radius=0.6 color=BLUE_E]]
 [$q_0$]{at=#q0.center anchor=center}
@@ -1176,93 +1162,111 @@ A style names a set of settings once, in the deck's settings or in a `::: styles
 
 [[animate: #automaton, step=2, dx=-1.5, dy=1]]
 
-[the group's origin, (0, 0) inside it]{x=11 y=5.2 anchor=baseline font-size=15 color=RED hide=2}
+[the group's origin, (0, 0) inside it]{.footnote font-size=15 color=RED below=#origin buff=0.5 hide=2}
 
-[→ 1: a box around two members; → 2: the whole group moves]{.next x=10.6 y=3.0 anchor=left-baseline width=8.75}
+[→ 1: a box around two members; → 2: the whole group moves]{.next x=10.4 top-aligned=#groups-panel}
 
-A `::: group` makes several elements into one. It has coordinates of its own, from its origin (the red dot), and it appears, moves and is boxed as a whole: here the box is a member, so it moves with the rest. {#groups-key at=left-baseline:(0.65,9.4) width=18.7 font-size=19}
+A group is placed like any element, next to another or at a point, and arrows, braces and boxes can point at it. {#groups-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A group is placed like any element, next to another or at a point, and arrows, braces and boxes can point at it. {#groups-more at=left-baseline:(0.65,10.5) width=18.7 font-size=16 color=muted}
+A `::: group` makes several elements into one, with coordinates of its own from its origin, the red dot. It appears, moves and is boxed as a whole: here the box is a member, so it moves with the rest. {#groups-key .key above=#groups-more left-aligned=#groups-more buff=0.2 width=18.75}
+
+[[docs: id=groups page=groups.html]]
 :::
 
+<!-- Three layouts side by side, each its text on a panel and its result under it. -->
 ::: slide {#layouts width=20}
-## Rows, columns and grids
+# Rows, columns and grids {.title step=-1}
 
-[[docs: id=layouts page=layouts.html]]
+:::: columns {gap=0.6}
+::: column
+grid: cells filled row by row {#layouts-grid-label .footnote}
 
-````markdown {#layouts-grid-source at=top-left:(0.65,1.95) width=9.1 font-size=15}
-::: grid {#cells columns=2 gap=0.8}
-**First cell**, top left
+[[box: #layouts-grid-source, .panel]]
 
-**Second cell**, top right
+````markdown {#layouts-grid-source font-size=16 .inset}
+::: grid {columns=2 gap=0.6}
+**1** top left
 
-**Third cell**, row two
+**2** top right
 
-**Fourth cell**, beside it
+**3** row two
+
+**4** beside it
 :::
 ````
 
-[a grid: cells in rows and columns, filled row by row]{x=10.6 y=2.2 anchor=left-baseline font-size=16 color=muted}
+::: grid {#cells columns=2 gap=0.6 .bigskip left-aligned=#layouts-grid-label}
+**1** top left
 
-::: grid {#cells columns=2 gap=0.8 width=8.6 x=10.6 y=2.5}
-**First cell**, top left
+**2** top right
 
-**Second cell**, top right
+**3** row two
 
-**Third cell**, row two
-
-**Fourth cell**, beside it
+**4** beside it
 :::
+:::
+::: column
+stack: one after another {#layouts-stack-label .footnote}
 
-[[line: (0.65,5.2) -> (19.35,5.2), #layouts-rule-1, color=muted, stroke-width=1]]
+[[box: #layouts-stack-source, .panel]]
 
-````markdown {#layouts-stack-source at=top-left:(0.65,5.45) width=9.1 font-size=15}
+````markdown {#layouts-stack-source font-size=16 .inset}
 ::: stack {direction=right gap=0.5}
 [[circle: #s1 radius=0.35]]
 [[rectangle: #s2 width=1 height=0.5]]
-one after another
+in a row
 :::
 ````
 
-[a stack: elements one after another, here going right]{x=10.6 y=5.7 anchor=left-baseline font-size=16 color=muted}
+:::
+::: column
+multicol: one list over columns {#layouts-multicol-label .footnote}
 
-::: stack {#shapes-row direction=right gap=0.5 align=center x=10.6 y=6.05}
+[[box: #layouts-multicol-source, .panel]]
+
+````markdown {#layouts-multicol-source font-size=16 .inset}
+::: multicol {columns=2}
+- red
+- green
+- blue
+- gray
+:::
+````
+
+:::
+::::
+
+<!-- The stack's and the multicol's results stand level with the grid's, under the tallest panel. -->
+::: stack {#shapes-row direction=right gap=0.5 align=center left-aligned=#layouts-stack-label top-aligned=#cells}
 [[circle: #s1 radius=0.35 color=BLUE_E]]
 [[rectangle: #s2 width=1 height=0.5 color=GREEN_E]]
-one after another
+in a row
 :::
 
-[[line: (0.65,7.2) -> (19.35,7.2), #layouts-rule-2, color=muted, stroke-width=1]]
-
-````markdown {#layouts-multicol-source at=top-left:(0.65,7.45) width=9.1 font-size=15}
-::: multicol {columns=3}
-- reflexive
-- symmetric
-- transitive
-:::
-````
-
-[a multicol: one list, over three columns]{x=10.6 y=7.7 anchor=left-baseline font-size=16 color=muted}
-
-::: multicol {#props columns=3 width=8.6 x=10.6 y=8.0}
-- reflexive
-- symmetric
-- transitive
+::: multicol {#props columns=2 width=5.4 left-aligned=#layouts-multicol-label top-aligned=#cells}
+- red
+- green
+- blue
+- gray
 :::
 
-A `::: grid` puts its paragraphs in cells, row by row: with two columns, the third cell begins the second row. A `::: stack` puts elements one after another, and a `::: multicol` flows one text over several columns. {#layouts-key at=left-baseline:(0.65,9.6) width=18.7 font-size=17}
+`columns="2fr 1fr"` makes a wide column and a narrow one, and `::: columns` sets columns of text side by side. Each element inside keeps its own name and its own click. {#layouts-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-`columns="2fr 1fr"` makes a wide column and a narrow one, and `::: columns` sets columns of text side by side. Each element inside keeps its own name and its own click. {#layouts-more at=left-baseline:(0.65,10.65) width=18.7 font-size=15 color=muted}
+A `::: grid` fills its cells row by row, a `::: stack` lines elements up, a `::: multicol` flows one text over columns. {#layouts-key .key above=#layouts-more left-aligned=#layouts-more buff=0.2 width=18.75}
+
+[[docs: id=layouts page=layouts.html]]
 :::
 
 ::: slide {#config width=20}
-## Deck settings and the command
+# Deck settings and the command {.title step=-1}
 
-[[docs: id=config page=configuration.html]]
+:::: columns {gap=1}
+::: column {width=8.75}
+The settings, at the top of the deck's file {.footnote}
 
-[The settings, at the top of the deck's file]{x=0.65 y=1.85 anchor=left-baseline font-size=16 color=muted}
+[[box: #front-matter, .panel]]
 
-```yaml {#front-matter at=top-left:(0.65,2.1) width=9.1}
+```yaml {#front-matter .inset}
 ---
 title: ZoomDown tour
 classes: code-slides.ts
@@ -1275,10 +1279,16 @@ macros:
   pair: ['\langle #1, #2 \rangle', 2]
 ---
 ```
+:::
+::: column
+In a terminal, in the folder that holds talk.zd {#config-cli-label .footnote}
+:::
+::::
 
-[In a terminal, in the folder that holds talk.zd]{x=10.6 y=1.85 anchor=left-baseline font-size=16 color=muted}
+<!-- Level with the settings' panel, in the right column. -->
+[[box: #cli, #cli-panel, .panel]]
 
-```bash {#cli at=top-left:(10.6,2.1) width=8.75}
+```bash {#cli top-aligned=#front-matter left-aligned=#config-cli-label dx=0.25}
 # show the deck, reloading it at every save
 zoomdown serve talk.zd
 
@@ -1286,18 +1296,224 @@ zoomdown serve talk.zd
 zoomdown build talk.zd -o out --one-file
 ```
 
-The block between `---` lines at the top of a deck holds its settings: the title, text sizes, commands for formulas, styles. `viewport` is the shape of the player's frame; a slide's own canvas is 16 × 9 units unless the slide says `width=` or `height=`, or `layout.default-slide-size` changes it. {#config-key at=left-baseline:(0.65,9.0) width=18.7 font-size=18}
+`zoomdown serve` shows a deck and reloads it at every save; `zoomdown build` exports it as a folder or, with `--one-file`, as one file. The same lines work in a macOS or Linux shell and in PowerShell. {.small .medskip below=#cli-panel left-aligned=#config-cli-label width=8.95}
 
-`zoomdown serve` shows a deck and reloads it at every save; `zoomdown build` exports it as a folder or, with `--one-file`, as one file. The same lines work in a macOS or Linux shell and in PowerShell. {#config-more at=left-baseline:(0.65,10.35) width=18.7 font-size=15 color=muted}
+`viewport` is the shape of the player's frame; a slide's own canvas is 16 × 9 units unless the slide says `width=` or `height=`, or `layout.default-slide-size` changes it. {#config-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+The block between `---` lines at the top of a deck holds its settings: the title, text sizes, commands for formulas, styles. {#config-key .key above=#config-more left-aligned=#config-more buff=0.2 width=18.75}
+
+[[docs: id=config page=configuration.html]]
 :::
 
+<!-- ============================ 4 · Diagrams ============================ -->
+
+::: slide {#shapes width=20}
+# Shapes and arrows {.title step=-1}
+
+[[box: #shapes-source, .panel]]
+
+```markdown {#shapes-source width=18.25 .boxed}
+[[rectangle: #box at=center:(3.5,7.0) width=3.4 height=1.8 corner-radius=0.3 color=BLUE_E fill-opacity=0.15]]
+[[circle: #disk right-of=#box buff=4 radius=0.9 color=GREEN_E href=https://puppis.github.io/zoomdown/]]
+[[arrow: #box -> #disk, #edge, label="sends a request", bend=20]]
+[[arrow: #disk -> #disk, #self, loop=above, tip=open, color=GREEN_E]]
+[[line: #disk -> (15.5,8.5), #drop, color=GRAY, dashed=true, label="a dashed line", slanted=true]]
+```
+
+[[rectangle: #box at=center:(3.5,7.0) width=3.4 height=1.8 corner-radius=0.3 color=BLUE_E fill-opacity=0.15]]
+
+[[circle: #disk right-of=#box buff=4 radius=0.9 color=GREEN_E href=https://puppis.github.io/zoomdown/]]
+
+[[arrow: #box -> #disk, #edge, label="sends a request", bend=20]]
+
+[[arrow: #disk -> #disk, #self, loop=above, tip=open, color=GREEN_E]]
+
+[[line: #disk -> (15.5,8.5), #drop, color=GRAY, dashed=true, label="a dashed line", slanted=true]]
+
+[a rectangle, #box]{.footnote font-size=16 below=#box buff=0.2}
+
+[click the circle: the guide opens ↗]{#shapes-link .footnote font-size=16 color=BLUE_E below=#disk buff=0.25 href=https://puppis.github.io/zoomdown/}
+
+`bend` curves an arrow, `loop` brings it back to the same element, and `dashed=true` dashes a line. Any element with `href=` is a link, as the circle is. {#shapes-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+A shape is a directive such as `[[rectangle: …]]`, named after `#`; `color` and `fill-opacity` give its look. `[[arrow: #box -> #disk]]` joins two shapes, with a label if you like. {#shapes-key .key above=#shapes-more left-aligned=#shapes-more buff=0.2 width=18.75}
+
+[[docs: id=shapes page=shapes.html]]
+:::
+
+::: slide {#more-shapes width=20}
+# More shapes, braces and boxes {.title step=-1}
+
+[[box: #more-shapes-source, .panel]]
+
+```markdown {#more-shapes-source width=18.25 .boxed}
+[[dot: #p at=center:(1.5,6.9) color=GOLD_E]]
+[[ellipse: #e at=center:(4.5,6.9) width=3.4 height=1.6 color=TEAL_E fill-opacity=0.2]]
+[[polygon: #tri points="(7.7,7.8) (9.7,5.8) (10.7,7.8)" color=ORANGE fill-opacity=0.3]]
+[[arc: #a x=14 y=7.3 radius=1.4 angle=2.4 color=RED stroke-width=4]]
+[[brace: #e, #be, side=bottom, label="an ellipse"]]
+[[box: #tri, #bx, buff=0.2, corner-radius=0.1, color=GREEN_E, step=1]]
+```
+
+[[dot: #p at=center:(1.5,6.9) color=GOLD_E]]
+
+[[ellipse: #e at=center:(4.5,6.9) width=3.4 height=1.6 color=TEAL_E fill-opacity=0.2]]
+
+[[polygon: #tri points="(7.7,7.8) (9.7,5.8) (10.7,7.8)" color=ORANGE fill-opacity=0.3]]
+
+[[arc: #a x=14 y=7.3 radius=1.4 angle=2.4 color=RED stroke-width=4]]
+
+[[brace: #e, #be, side=bottom, label="an ellipse"]]
+
+[[box: #tri, #bx, buff=0.2, corner-radius=0.1, color=GREEN_E, step=1]]
+
+[→ 1: a box around the triangle]{#more-shapes-cue .next below=#tri buff=0.53}
+
+[an arc, 2.4 radians]{.footnote font-size=16 left-aligned=#a baseline-aligned=#more-shapes-cue}
+
+`opacity` makes any element see-through, `corner-radius` rounds a box, and `side` puts a brace on any side. {#more-shapes-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+Dots, ellipses, polygons and arcs are shapes too. A brace or a box is drawn around an element, and can appear on a click of its own. {#more-shapes-key .key above=#more-shapes-more left-aligned=#more-shapes-more buff=0.2 width=18.75}
+
+[[docs: id=more-shapes page=enclosures.html]]
+:::
+
+::: slide {#sketch width=20}
+# Hand-drawn style {.title step=-1}
+
+[[box: #sketch-source, .panel]]
+
+```markdown {#sketch-source width=18.25 .boxed}
+[[rectangle: #clean at=center:(2.9,6.4) width=3 height=1.7 color=BLUE_E fill-opacity=0.5]]
+[[rectangle: #rough at=center:(7.1,6.4) width=3 height=1.7 color=BLUE_E fill-opacity=0.5 sketch=true]]
+[[circle: #h1 at=center:(11.4,6.4) radius=0.85 color=GREEN_E fill-opacity=0.6 sketch=true]]
+[[circle: #h2 at=center:(14.2,6.4) radius=0.85 color=GREEN_E fill-opacity=0.6 sketch=true fill-style=cross-hatch]]
+[[circle: #h3 at=center:(17,6.4) radius=0.85 color=GREEN_E fill-opacity=1 sketch=true fill-style=solid]]
+```
+
+[[rectangle: #clean at=center:(2.9,6.4) width=3 height=1.7 color=BLUE_E fill-opacity=0.5]]
+
+[[rectangle: #rough at=center:(7.1,6.4) width=3 height=1.7 color=BLUE_E fill-opacity=0.5 sketch=true]]
+
+[[circle: #h1 at=center:(11.4,6.4) radius=0.85 color=GREEN_E fill-opacity=0.6 sketch=true]]
+
+[[circle: #h2 at=center:(14.2,6.4) radius=0.85 color=GREEN_E fill-opacity=0.6 sketch=true fill-style=cross-hatch]]
+
+[[circle: #h3 at=center:(17,6.4) radius=0.85 color=GREEN_E fill-opacity=1 sketch=true fill-style=solid]]
+
+[as written]{#sketch-l1 .footnote font-size=16 below=#clean buff=0.25}
+
+[sketch=true]{#sketch-l2 .footnote font-size=16 below=#rough buff=0.25}
+
+[hachure, the default]{#sketch-l3 .footnote font-size=16 below=#h1 buff=0.25}
+
+[cross-hatch]{#sketch-l4 .footnote font-size=16 below=#h2 buff=0.25}
+
+[solid]{#sketch-l5 .footnote font-size=16 below=#h3 buff=0.25}
+
+[[brace: #clean #rough #sketch-l1 #sketch-l2, #sketch-b1, side=bottom, color=muted, label="the same rectangle, twice", label-color=muted]]
+
+[[brace: #h1 #h3 #sketch-l3 #sketch-l5, #sketch-b2, side=bottom, color=muted, label="fill-style, with sketch=true", label-color=muted]]
+
+`roughness` makes the outline wilder, and a style can draw a whole deck by hand. {#sketch-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+`sketch=true` draws a shape, an icon, an arrow or a box as if by hand: a wobbly outline, and a hatched fill. `fill-style` changes the fill. {#sketch-key .key above=#sketch-more left-aligned=#sketch-more buff=0.2 width=18.75}
+
+[[docs: id=sketch page=sketch.html]]
+:::
+
+::: slide {#icons width=20}
+# Icons {.title step=-1}
+
+[[box: #icons-source, #icons-panel, .panel]]
+
+```markdown {#icons-source width=18.25 .boxed}
+[[icon: document #paper at=center:(2,7.1) size=1.4 color=BLUE_E label="submission"]]
+[[icon: users #panel at=center:(5.8,7.1) size=1.4 color=GREEN_E label="review"]]
+[[icon: check #accept at=center:(9.6,7.1) size=1.4 color=GOLD_E label="decision"]]
+[[arrow: #paper -> #panel, #a1]]
+[[arrow: #panel -> #accept, #a2, step=1]]
+[[artwork: traffic-light #light at=center:(14,7.1) size=1.4 lit=red font-size=20 label="artworks/traffic-light.ts"]]
+[[artwork: rocket #rocket at=center:(17.6,7.1) size=1.4 color=BLUE_E font-size=20 label="artworks/rocket.svg"]]
+```
+
+[[icon: document #paper at=center:(2,7.1) size=1.4 color=BLUE_E label="submission"]]
+
+[[icon: users #panel at=center:(5.8,7.1) size=1.4 color=GREEN_E label="review"]]
+
+[[icon: check #accept at=center:(9.6,7.1) size=1.4 color=GOLD_E label="decision"]]
+
+[[arrow: #paper -> #panel, #a1]]
+
+[[arrow: #panel -> #accept, #a2, step=1]]
+
+[[line: (11.9,5.9) -> (11.9,8.6), #icons-sep, color=GRAY, stroke-width=1]]
+
+[[artwork: traffic-light #light at=center:(14,7.1) size=1.4 lit=red font-size=20 label="artworks/traffic-light.ts"]]
+
+[[artwork: rocket #rocket at=center:(17.6,7.1) size=1.4 color=BLUE_E font-size=20 label="artworks/rocket.svg"]]
+
+[Built-in icons; → 1: the second arrow]{#icons-l1 .footnote .smallskip left-aligned=#icons-panel below=#icons-panel}
+
+[Artworks of this deck]{#icons-l2 .footnote left-aligned=#light baseline-aligned=#icons-l1 dx=-0.6}
+
+Icons are placed, connected and drawn by hand like shapes. {#icons-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+`[[icon: name]]` draws one of 39 built-in symbols, with a `label` if you like: people and machines, files, marks, actions. `[[artwork: name]]` draws a picture of the deck's own, from its `artworks/` folder: a program (`.ts`) or an SVG drawing. {#icons-key .key above=#icons-more left-aligned=#icons-more buff=0.2 width=18.75}
+
+[[docs: id=icons page=icons.html]]
+:::
+
+::: slide {#enclosures width=20}
+# Boxes and blobs {.title step=-1}
+
+[[box: #enclosures-source, .panel]]
+
+```markdown {#enclosures-source width=18.25 .boxed}
+[[icon: server #web at=center:(1.85,6.0) size=1.1 color=GREEN_E label="web" label-side=right]]
+[[icon: server #worker at=center:(1.85,7.6) size=1.1 color=GREEN_E label="worker" label-side=right]]
+[[icon: database #store at=center:(5.35,6.8) size=1.1 color=GOLD_E label="store" label-side=right]]
+[[box: #web #worker, #tier, buff=0.3, corner-radius=0.2, color=GRAY, step=1, hide=2]]
+[[blob: #web #worker #store, #backend, buff=0.45, smoothness=0.7, color=GREEN_E, fill-opacity=0.08, step=2, hide=3]]
+[[blob: #store, #attention, buff=0.3, color=RED, sketch=true, step=3, tremble=3]]
+```
+
+[[icon: server #web at=center:(1.85,6.0) size=1.1 color=GREEN_E label="web" label-side=right]]
+
+[[icon: server #worker at=center:(1.85,7.6) size=1.1 color=GREEN_E label="worker" label-side=right]]
+
+[[icon: database #store at=center:(5.35,6.8) size=1.1 color=GOLD_E label="store" label-side=right]]
+
+[[box: #web #worker, #tier, buff=0.3, corner-radius=0.2, color=GRAY, step=1, hide=2]]
+
+[[blob: #web #worker #store, #backend, buff=0.45, smoothness=0.7, color=GREEN_E, fill-opacity=0.08, step=2, hide=3]]
+
+[[blob: #store, #attention, buff=0.3, color=RED, sketch=true, step=3, tremble=3]]
+
+::: group {#enclosures-cues x=10.4 top-aligned=#web}
+Press → three times: {.next}
+
+1. a gray box around the two servers {.small}
+2. a green blob around the servers and the store {.small}
+3. a red outline that highlights the store, and trembles {.small}
+:::
+
+`smoothness` sets how round a blob is, and `tremble=3` makes a drawing shake from the third click on. {#enclosures-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+A box or a blob surrounds several elements: their names come first, then its own. A box is a rectangle around them; a blob is a smooth outline that follows them, in one piece where they stand close, in several where they are far apart. {#enclosures-key .key above=#enclosures-more left-aligned=#enclosures-more buff=0.2 width=18.75}
+
+[[docs: id=enclosures page=enclosures.html]]
+:::
+
+<!-- ============================ 5 · Steps and animation ============================ -->
+
 ::: slide {#fragments width=20}
-## One click at a time
+# One click at a time {.title step=-1}
 
-[[docs: id=fragments page=fragments.html]]
+[[box: #fragments-source, #fragments-panel, .panel]]
 
-```markdown {#fragments-source at=left-baseline:(0.65,1.725) width=9.1 font-size=16}
-::: group {#demo x=10.6 y=3.6}
+```markdown {#fragments-source width=8.5 font-size=16 .boxed}
+::: stack {#demo below=#stages left-aligned=#stages buff=0.75 gap=0.3}
 [On entry; hidden at click 3]{#hint hide=3}
 
 [Click 1 shows this]{#one step=1 color=GREEN_E}
@@ -1310,14 +1526,13 @@ The block between `---` lines at the top of a deck holds its settings: the title
 
 [Click 6 follows click 4]{#six step=6 color=RED}
 :::
-
 [[next: step=2]]
 [[show: #hint step=4]]
 [[hide: #one step=4]]
 [[skip-next: step=4]]
 ```
 
-::: group {#demo x=10.6 y=3.6}
+::: stack {#demo below=#stages left-aligned=#stages buff=0.75 gap=0.3}
 [On entry; hidden at click 3]{#hint hide=3}
 
 [Click 1 shows this]{#one step=1 color=GREEN_E}
@@ -1339,394 +1554,220 @@ The block between `---` lines at the top of a deck holds its settings: the title
 
 [[skip-next: step=4]]
 
-[The clicks of this slide, the current one marked:]{x=10.6 y=1.9 anchor=left-baseline font-size=16 color=muted}
+[The clicks of this slide, the current one marked:]{#stage-label .footnote x=10.4 top-aligned=#fragments-panel}
 
-[entry]{#stage-0 x=11.0 y=2.65 anchor=baseline font-size=18}
+::: stack {#stages direction=right gap=0.55 below=#stage-label left-aligned=#stage-label buff=0.3}
+[entry]{#stage-0 .small}
 
-[→ 1]{#stage-1 x=12.3 y=2.65 anchor=baseline font-size=18}
+[→ 1]{#stage-1 .small}
 
-[→ 2]{#stage-2 x=13.5 y=2.65 anchor=baseline font-size=18}
+[→ 2]{#stage-2 .small}
 
-[→ 3, no click]{#stage-3 x=15.1 y=2.65 anchor=baseline font-size=18}
+[→ 3, no click]{#stage-3 .small}
 
-[→ 4]{#stage-4 x=16.9 y=2.65 anchor=baseline font-size=18}
+[→ 4]{#stage-4 .small}
 
-[→ 6]{#stage-6 x=18.1 y=2.65 anchor=baseline font-size=18}
+[→ 6]{#stage-6 .small}
+:::
 
-[[dot: #stage-marker at=center:(11.0,2.95) radius=0.1 color=cue]]
+[[dot: #stage-marker at=top:#stage-0.bottom dy=0.12 radius=0.1 color=cue]]
 
-[[animate: #stage-marker, step=1, x=12.3, anchor=center, run-time=0.3]]
+[[animate: #stage-marker, step=1, at=top:#stage-1.bottom, dy=0.12, run-time=0.3]]
 
-[[animate: #stage-marker, step=2, x=13.5, anchor=center, run-time=0.3]]
+[[animate: #stage-marker, step=2, at=top:#stage-2.bottom, dy=0.12, run-time=0.3]]
 
-[[animate: #stage-marker, step=3, x=15.1, anchor=center, run-time=0.3]]
+[[animate: #stage-marker, step=3, at=top:#stage-3.bottom, dy=0.12, run-time=0.3]]
 
-[[animate: #stage-marker, step=4, x=16.9, anchor=center, run-time=0.3]]
+[[animate: #stage-marker, step=4, at=top:#stage-4.bottom, dy=0.12, run-time=0.3]]
 
-[[animate: #stage-marker, step=6, x=18.1, anchor=center, run-time=0.3]]
+[[animate: #stage-marker, step=6, at=top:#stage-6.bottom, dy=0.12, run-time=0.3]]
 
-`step=1` shows an element at the first click, and `hide=3` hides it at the third. `[[show: …]]` and `[[hide: …]]` change an element again at a later click. Everything with the same number happens together. {#fragments-key at=left-baseline:(0.65,9.35) width=18.7 font-size=19}
+`[[next: step=2]]` goes on to step 3 without a click; `[[skip-next: step=4]]` leaves out the click after click 4. {#fragments-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-Then two directives change the clicks themselves: `[[next: step=2]]` goes on to step 3 without a click, and `[[skip-next: step=4]]` leaves out the click after click 4, so the numbers and the presses part ways. {#fragments-more at=left-baseline:(0.65,10.45) width=18.7 font-size=16 color=muted}
+`step=1` shows an element at the first click, `hide=3` hides it at the third; `[[show: …]]` and `[[hide: …]]` change it again later. Everything with the same number happens together. {#fragments-key .key above=#fragments-more left-aligned=#fragments-more buff=0.2 width=18.75}
+
+[[docs: id=fragments page=fragments.html]]
+:::
+
+<!-- The two children are placed by the points the example's own text names. -->
+::: slide {#children width=20}
+# The order of visits {.title step=-1}
+
+[[box: #children-source, .panel]]
+
+```markdown {#children-source width=8.5 .boxed}
+[[include: #visited-second at=center:(17.05,6.8) width=4.6 step=2 skip-return]]
+[[include: #visited-first at=center:(2.95,6.8) width=4.6 step=1 transition=cut force-return]]
+
+[Click 1 shows this, then visits the left child]{#between at=left-baseline:(0.65,5.0) step=1}
+
+[[include: #missing at=center:(17.35,3.225) width=4]]
+```
+
+[[include: #visited-second at=center:(17.05,6.8) width=4.6 step=2 skip-return color=GREEN_E stroke-width=2]]
+
+[[include: #visited-first at=center:(2.95,6.8) width=4.6 step=1 transition=cut force-return color=BLUE_E stroke-width=2]]
+
+[Click 1 shows this, then visits the left child]{#between at=left-baseline:(0.65,5.0) step=1}
+
+[[include: #missing, #missing-tile, at=center:(17.35,3.225) width=4]]
+
+[a slide that does not exist, on purpose →]{.footnote font-size=15 color=RED left-of=#missing-tile buff=0.25}
+
+After a child, `force-return` always zooms back out to the parent and `skip-return` never does; `transition=cut` cuts instead of zooming. A slide that does not exist shows as a red box and is passed over. {#children-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+A slide shows its own clicks, then visits its children in the order of the include lines, not of the slides in the file. `step` on an include visits it at that click: here the left tile at click 1, though written second. {#children-key .key above=#children-more left-aligned=#children-more buff=0.2 width=18.75}
+
+[[docs: id=children page=slides.html#change-the-order-of-visits]]
+:::
+
+::: slide {#visited-first width=20}
+[[rectangle: #visited-first-frame at=center:(10,5.625) width=19.6 height=10.85 color=BLUE_E stroke-width=6]]
+
+# 1 · Visited first, at click 1 {.title color=BLUE_E step=-1}
+
+Its include says `force-return`: the next → zooms back out to the parent, although the second child comes next. {.medskip width=17}
+:::
+
+::: slide {#visited-second width=20}
+[[rectangle: #visited-second-frame at=center:(10,5.625) width=19.6 height=10.85 color=GREEN_E stroke-width=6]]
+
+# 2 · Visited second, at click 2 {.title color=GREEN_E step=-1}
+
+Its include says `skip-return`: although it is the last child, the next → does not zoom back out, and the tour goes on from here. {.medskip width=17}
 :::
 
 ::: slide {#focus width=20}
 [[rectangle: #paper at=center:(10,5.625) width=20 height=11.25 fill-color="#E2E8F0" fill-opacity=1 stroke-width=0 focus-only=true]]
 
-[[docs: id=focus page=fragments.html#show-something-only-when-its-slide-fills-the-screen]]
+# Shown only in focus {.title step=-1}
 
-## Shown only when the slide fills the screen
+[[box: #focus-source, .panel]]
 
-```markdown {#focus-source at=left-baseline:(0.65,1.725) width=18.7 font-size=17}
+```markdown {#focus-source width=18.25 font-size=17 .boxed}
 [[rectangle: #paper at=center:(10,5.625) width=20 height=11.25 fill-color="#E2E8F0" fill-opacity=1 stroke-width=0 focus-only=true]]
-[A detail for whoever zooms in: the overview stays clean]{#caption at=left-baseline:(0.65,5.4) width=11 focus-only=true color=BLUE_E}
-[[icon: search #lens at=center:(15.5,5.6) size=2 color=BLUE_E focus-only=true label="the close-up"]]
+[A detail for whoever zooms in: the overview stays clean]{#caption at=left-baseline:(0.65,5.6) width=11 focus-only=true color=BLUE_E}
+[[icon: search #lens at=center:(15.5,5.8) size=2 color=BLUE_E focus-only=true label="the close-up"]]
 ```
 
-[A detail for whoever zooms in: the overview stays clean]{#caption at=left-baseline:(0.65,5.4) width=11 focus-only=true color=BLUE_E}
+[A detail for whoever zooms in: the overview stays clean]{#caption at=left-baseline:(0.65,5.6) width=11 focus-only=true color=BLUE_E}
 
-[[icon: search #lens at=center:(15.5,5.6) size=2 color=BLUE_E focus-only=true label="the close-up"]]
+[[icon: search #lens at=center:(15.5,5.8) size=2 color=BLUE_E focus-only=true label="the close-up"]]
 
-`focus-only=true` makes such decorations: they appear when the camera zooms in, and fade when it leaves. Here the gray panel, the blue caption and the magnifier are focus-only; this text is not. {#focus-key at=left-baseline:(0.65,8.6) width=18.7 font-size=19}
+[See this slide from its parent, without them ↗]{#focus-parent .footnote color=BLUE_E above-right-of=#BOTTOMLEFT href=#slide=sec-motion}
 
-[See this slide from its parent, without them ↗]{#focus-parent at=left-baseline:(0.65,10.2) font-size=18 color=BLUE_E href=#slide=sec-motion}
+`focus-only=true` makes such decorations: they appear when the camera zooms in, and fade when it leaves. Here the gray panel, the blue caption and the magnifier are focus-only; this text is not. {#focus-key .key above=#focus-parent left-aligned=#focus-parent buff=0.35 width=18.75}
+
+[[docs: id=focus page=fragments.html#show-something-only-when-its-slide-fills-the-screen]]
 :::
 
-::: slide {#children width=20}
-## The order of visits
-
-[[docs: id=children page=slides.html#change-the-order-of-visits]]
-
-```markdown {#children-source at=left-baseline:(0.65,1.725) width=9.1}
-[[include: #visited-second at=center:(14.7,6.925) width=6 step=2 skip-return]]
-[[include: #visited-first at=center:(5.3,6.925) width=6 step=1 transition=cut force-return]]
-
-[Click 1 shows this, then visits the left child]{#between at=left-baseline:(0.65,4.925) step=1}
-
-[[include: #missing at=center:(17.3,3.025) width=4]]
-```
-
-[1]{at=right:(2.1,5.6) font-size=40 color=BLUE_E}
-
-[2]{at=right:(11.5,5.6) font-size=40 color=GREEN_E}
-
-[[include: #visited-second at=center:(14.7,6.925) width=6 step=2 skip-return color=GREEN_E stroke-width=2]]
-
-[[include: #visited-first at=center:(5.3,6.925) width=6 step=1 transition=cut force-return color=BLUE_E stroke-width=2]]
-
-[Click 1 shows this, then visits the left child]{#between at=left-baseline:(0.65,4.925) step=1}
-
-[[include: #missing at=center:(17.3,3.025) width=4]]
-
-[a slide that does not exist, on purpose →]{at=right:(15.1,3.025) font-size=15 color=RED}
-
-By default a slide shows its own clicks first, then visits its children in the order of the include lines; the order in which the slides are written in the file does not count. `step` on an include visits that child at that click instead: here the left tile at click 1, after the line of click 1, though its include is written second. {#children-key at=left-baseline:(0.65,9.0) width=18.7 font-size=18}
-
-After a child, the camera goes straight on to the next one, or zooms back out to the parent: `force-return` always zooms back out, `skip-return` never does, and `transition=cut` cuts instead of zooming. A slide that does not exist shows as a red box and is passed over. {#children-more at=left-baseline:(0.65,10.35) width=18.7 font-size=15 color=muted}
-:::
-
-::: slide {#visited-first}
-[[rectangle: #visited-first-frame at=center:(8,4.5) width=15.7 height=8.7 color=BLUE_E stroke-width=6]]
-
-## 1 · Visited first, at click 1 {color=BLUE_E}
-
-Its include says `force-return`: the next → zooms back out to the parent, although the second child comes next. {x=0.65 width=14.7 font-size=24}
-:::
-
-::: slide {#visited-second}
-[[rectangle: #visited-second-frame at=center:(8,4.5) width=15.7 height=8.7 color=GREEN_E stroke-width=6]]
-
-## 2 · Visited second, at click 2 {color=GREEN_E}
-
-Its include says `skip-return`: although it is the last child, the next → does not zoom back out, and the tour goes on from here. {x=0.65 width=14.7 font-size=24}
-:::
-
-::: slide {#imports width=20}
-## Splitting a deck into files
-
-[[docs: id=imports page=slides.html#splitting-a-deck-into-files]]
-
-[slides.zd]{x=0.65 y=1.85 anchor=left-baseline font-size=16 color=muted}
-
-```markdown {#imports-source at=top-left:(0.65,2.1) width=9.1}
-::: slide {#imports width=20}
-## Splitting a deck into files
-[[import: parts/footer.zd]]
-[[include: #appendix at=center:(15,6.9) width=5 preview=true]]
-:::
-
-[[import: parts/appendix.zd]]
-```
-
-[parts/footer.zd]{x=10.6 y=1.85 anchor=left-baseline font-size=16 color=muted}
-
-```markdown {#imports-footer at=top-left:(10.6,2.1) width=8.75 font-size=15}
-[① Imported from parts/footer.zd]{#footer at=left-baseline:(0.65,10.775) color=cue}
-```
-
-[parts/appendix.zd]{x=10.6 y=3.15 anchor=left-baseline font-size=16 color=muted}
-
-```markdown {#imports-appendix at=top-left:(10.6,3.4) width=8.75 font-size=15}
-::: slide {#appendix}
-## An appendix
-…
-:::
-```
-
-[[import: parts/footer.zd]]
-
-[[include: #appendix, #imports-tile, at=center:(15,6.9) width=5 preview=true color=GOLD_E stroke-width=2]]
-
-[② #appendix, from parts/appendix.zd]{at=top:#imports-tile.bottom dy=0.15 font-size=15 color=cue}
-
-① `[[import: parts/footer.zd]]` inside a slide puts the lines of that file in its place: the footer at the bottom of this slide. ② Between slides, `[[import: parts/appendix.zd]]` brings in the slides that file defines, and `[[include: #appendix]]` places one of them here, as a tile. {#imports-key at=left-baseline:(0.65,6.0) width=9.1 font-size=17}
-
-An import inserts the contents of another file. A component is markup written once that takes values: the Documentation link at the top right of each slide is the component `docs`, used as `[[docs: id=… page=…]]`. {#imports-more at=left-baseline:(0.65,9.75) width=18.7 font-size=15 color=muted}
-:::
-
-[[import: parts/appendix.zd]]
-
-::: slide {#tables width=20}
-## Tables and charts
-
-[[docs: id=tables page=tables-charts.html]]
-
-````markdown {#tables-source at=left-baseline:(0.65,1.725) width=9.1 font-size=16}
-::: element {#sales rules=rows stripe-opacity=0.08}
-| Region | 2023 | 2024 | Change |
-| :--- | ---: | ---: | ---: |
-| North | 3.2 | **5.0** | $+56\,\%$ |
-| South | 2.1 | 3.1 | $+48\,\%$ |
-:::
-
-```chart {#bars width=6 height=2.6 values=true}
-Region, 2023, 2024
-North, 3.2, 5.0
-South, 2.1, 3.1
-```
-````
-
-[Sales in millions, example values]{x=15 y=1.85 anchor=baseline font-size=17 color=muted}
-
-::: element {#sales at=top:(15,2.15) rules=rows stripe-opacity=0.08}
-| Region | 2023 | 2024 | Change |
-| :--- | ---: | ---: | ---: |
-| North | 3.2 | **5.0** | $+56\,\%$ |
-| South | 2.1 | 3.1 | $+48\,\%$ |
-:::
-
-```chart {#bars at=top:(15,4.75) width=6 height=2.6 values=true}
-Region, 2023, 2024
-North, 3.2, 5.0
-South, 2.1, 3.1
-```
-
-A table is written as in Markdown, with `|` between cells, which hold text, **bold** or formulas. A `chart` block holds rows of numbers, the first row naming the series. {#tables-key at=left-baseline:(0.65,7.2) width=9.1 font-size=18}
-
-`rules`, `stripe-opacity` and colors change a table's look. `type=line` or `type=pie` changes a chart, and `src=` reads its numbers from a file. {#tables-more below=#tables-key left-aligned=#tables-key buff=0.3 width=9.1 font-size=15 color=muted}
-:::
-
-::: slide {#code-slides width=20}
-## Slides written in TypeScript
-
-[[docs: id=code-slides page=code-slides.html]]
-
-Optional, for slides whose content comes from data or needs logic of its own: a slide can be a TypeScript class. Here a loop places twelve marks on a circle, and a dot runs once around them. {#code-slides-why at=left-baseline:(0.65,1.9) width=18.7 font-size=19}
-
-[In the deck's settings]{x=0.65 y=3.45 anchor=left-baseline font-size=15 color=muted}
-
-```yaml {#code-slides-settings at=top-left:(0.65,3.65) width=9.1}
-classes: code-slides.ts
-```
-
-[In slides.zd]{x=0.65 y=4.6 anchor=left-baseline font-size=15 color=muted}
-
-```markdown {#code-slides-source at=top-left:(0.65,4.8) width=9.1}
-[[include: Orbit at=center:(15,6.4) width=7 step=1 preview]]
-```
-
-[code-slides.ts, shortened; the whole file ↗]{x=0.65 y=5.75 anchor=left-baseline font-size=15 color=BLUE_E href=https://github.com/puppis/zoomdown/blob/main/examples/tour/code-slides.ts}
-
-```typescript {#orbit-source at=top-left:(0.65,5.95) width=9.1 font-size=15}
-export class Orbit extends Slide {
-  override build(ctx: SlideContext) {
-    for (let hour = 0; hour < 12; hour++)
-      ctx.add(new Dot({ point: onCircle(hour) }));
-    ctx.add(path, dot);
-  }
-  override async construct(ctx: SlideContext) {
-    await ctx.play(new MoveAlongPath(dot, { path }));
-    ctx.stop();
-  }
-}
-```
-
-[[include: Orbit at=center:(15,6.4) width=7 step=1 preview]]
-
-[→ 1: enter the example; inside, → runs one orbit]{.next at=bottom:(15,4.2)}
-
-`build` creates the objects once, and `construct` plays the animations, with the whole animation engine at hand. {#code-slides-more at=left-baseline:(0.65,10.65) width=18.7 font-size=15 color=muted}
-:::
-
-::: slide {#listings width=20}
-## Code listings
-
-[[docs: id=listings page=code.html]]
-
-[The text]{x=0.65 y=1.85 anchor=left-baseline font-size=17 color=muted}
-
-````markdown {#listings-source at=top-left:(0.65,2.1) width=9.1 font-size=16}
-```python {step=1}
-def visit(slide):
-    yield slide                 # pre-order
-    for child in slide.children:
-        yield from visit(child)
-```
-
-```pseudo {step=2}
-procedure gcd(a, b)
-  while b ≠ 0 do            // Euclid
-    (a, b) := (b, a mod b)
-  return a
-```
-````
-
-[The deck's file languages/pseudo.json defines the language pseudo:]{#listings-json-label below=#listings-source left-aligned=#listings-source buff=0.35 width=9.1 font-size=16 color=muted}
-
-```json {#listings-json below=#listings-json-label left-aligned=#listings-json-label buff=0.15 width=9.1 font-size=16}
-{ "keywords": ["procedure", "while", "do", "return", "mod"],
-  "lineComment": ["//"] }
-```
-
-[The result: → 1]{.next x=10.6 y=1.85 anchor=left-baseline}
-
-```python {#py at=top-left:(10.6,2.1) width=8.75 step=1}
-def visit(slide):
-    yield slide                 # pre-order
-    for child in slide.children:
-        yield from visit(child)
-```
-
-[→ 2]{.next x=10.6 y=4.85 anchor=left-baseline}
-
-```pseudo {#pseudo at=top-left:(10.6,5.1) width=8.75 step=2}
-procedure gcd(a, b)
-  while b ≠ 0 do            // Euclid
-    (a, b) := (b, a mod b)
-  return a
-```
-
-A code block names its language after the three backquotes, and takes settings like any element: `step`, `width`, `font-size`. A block wider than its `width` shrinks to fit. {#listings-key at=left-baseline:(0.65,9.5) width=18.7 font-size=19}
-
-Python, JavaScript, TypeScript, Java, C, Rust, Go, shell, JSON, LaTeX, HTML and Markdown are colored. A language of your own is a file in the deck's `languages/` folder: the keywords, comments and strings to color (the tour's file names more keywords than shown here). {#listings-more at=left-baseline:(0.65,10.6) width=18.7 font-size=15 color=muted}
-:::
-
+<!-- The example's own text places the demo on the right; one orange cue under it says what the next click does. -->
 ::: slide {#animations width=20}
-## Animations
+# Animations {.title step=-1}
+
+[[box: #animations-source, .panel]]
+
+```markdown {#animations-source width=8.5 font-size=15 .boxed}
+[[dot: #ball at=center:(11.5,4.8) radius=0.3 color=GOLD_E]]
+[[arc: #orbit x=14 y=4.8 radius=2.5 angle=3.14 color=GRAY]]
+[[rectangle: #card at=center:(17.9,6.1) width=2 height=1.2 color=TEAL_E fill-opacity=0.3]]
+[Morph me]{#before at=center:(14,5.75) font-size=30}
+[$x^2 + y^2 = r^2$]{#after at=center:(14,5.75) font-size=30 step=4}
+
+[[animate: #ball, step=1, x=16.5, run-time=1.2, rate=ease-in-out, anchor=center]]
+[[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
+[[effect: pulse #card, step=3]]
+[[transform: #before -> #after, step=4, run-time=1]]
+[[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
+[[animate: #satellite, step=6, at=center:(15.6,8.75), run-time=1.5]]
+[[include: #satellite at=center:(12.3,8.75) width=3.6 step=7 preview=true]]
+```
+
+[[circle: #ball-start at=center:(11.5,4.8) radius=0.36 color=GRAY stroke-width=1]]
+
+[start]{.footnote font-size=14 below=#ball-start buff=0.1}
+
+[[dot: #ball at=center:(11.5,4.8) radius=0.3 color=GOLD_E]]
+
+[[arc: #orbit x=14 y=4.8 radius=2.5 angle=3.14 color=GRAY]]
+
+[the arc starts at its right end]{.footnote font-size=14 above=#orbit buff=0.15}
+
+[[rectangle: #card at=center:(17.9,6.1) width=2 height=1.2 color=TEAL_E fill-opacity=0.3]]
+
+[Morph me]{#before at=center:(14,5.75) font-size=30}
+
+[$x^2 + y^2 = r^2$]{#after at=center:(14,5.75) font-size=30 step=4}
+
+[[animate: #ball, step=1, x=16.5, run-time=1.2, rate=ease-in-out, anchor=center]]
+
+[[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
+
+[[effect: pulse #card, step=3]]
+
+[[transform: #before -> #after, step=4, run-time=1]]
+
+[[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
+
+[[animate: #satellite, step=6, at=center:(15.6,8.75), run-time=1.5]]
+
+[[include: #satellite at=center:(12.3,8.75) width=3.6 step=7 preview=true]]
+
+Each happens at a click (`step`) and takes the time you give it (`run-time`); even a child slide can move before it is visited. `pulse` is an effect of this deck's own, in its `effects/` folder. {#animations-more .footnote above-right-of=#BOTTOMLEFT width=9.1}
+
+`animate` moves, turns, scales, recolors or fades an element; `effect` draws attention to it; `transform` turns one element into another; `move-along` makes it follow a shape, from its first point. {#animations-key .key above=#animations-more left-aligned=#animations-more buff=0.25 width=9.1}
+
+[Next →: the ball moves right]{#anim-cue-0 .next above-left-of=#BOTTOMRIGHT hide=1}
+
+[Next →: the card turns, grows and turns orange]{.next at=bottom-right:#anim-cue-0.bottom-right step=1 hide=2}
+
+[Next →: the card pulses]{.next at=bottom-right:#anim-cue-0.bottom-right step=2 hide=3}
+
+[Next →: the words turn into the circle's equation]{.next at=bottom-right:#anim-cue-0.bottom-right step=3 hide=4}
+
+[Next →: the ball goes back along the arc, from its start]{.next at=bottom-right:#anim-cue-0.bottom-right step=4 hide=5}
+
+[Next →: the child tile below moves to the right]{.next at=bottom-right:#anim-cue-0.bottom-right step=5 hide=6}
+
+[Next →: the camera visits the child]{.next at=bottom-right:#anim-cue-0.bottom-right step=6}
 
 [[docs: id=animations page=animations.html]]
-
-```markdown {#animations-source at=left-baseline:(0.65,1.725) width=9.1 font-size=15}
-[[dot: #ball at=center:(11.5,4.125) radius=0.3 color=GOLD_E]]
-[[arc: #orbit x=14 y=4.125 radius=2.5 angle=3.14 color=GRAY]]
-[[rectangle: #card at=center:(17.9,5.45) width=2 height=1.2 color=TEAL_E fill-opacity=0.3]]
-[Morph me]{#before at=center:(14,5.1) font-size=30}
-[$x^2 + y^2 = r^2$]{#after at=center:(14,5.1) font-size=30 step=4}
-
-[[animate: #ball, step=1, x=16.5, run-time=1.2, rate=ease-in-out, anchor=center]]
-[[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
-[[effect: pulse #card, step=3]]
-[[transform: #before -> #after, step=4, run-time=1]]
-[[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
-[[animate: #satellite, step=6, at=center:(15.6,8.9), run-time=1.5]]
-[[include: #satellite at=center:(12.3,8.9) width=3.6 step=7 preview=true]]
-```
-
-[[circle: #ball-start at=center:(11.5,4.125) radius=0.36 color=GRAY stroke-width=1]]
-
-[start]{at=top:#ball-start.bottom dy=0.1 font-size=14 color=muted}
-
-[the arc starts at its right end]{at=bottom:(14,1.45) font-size=14 color=muted}
-
-[[dot: #ball at=center:(11.5,4.125) radius=0.3 color=GOLD_E]]
-
-[[arc: #orbit x=14 y=4.125 radius=2.5 angle=3.14 color=GRAY]]
-
-[[rectangle: #card at=center:(17.9,5.45) width=2 height=1.2 color=TEAL_E fill-opacity=0.3]]
-
-[Morph me]{#before at=center:(14,5.1) font-size=30}
-
-[$x^2 + y^2 = r^2$]{#after at=center:(14,5.1) font-size=30 step=4}
-
-[[animate: #ball, step=1, x=16.5, run-time=1.2, rate=ease-in-out, anchor=center]]
-
-[[animate: #card, step=2, angle=0.4, scale=1.3, color=ORANGE, opacity=0.6]]
-
-[[effect: pulse #card, step=3]]
-
-[[transform: #before -> #after, step=4, run-time=1]]
-
-[[move-along: #ball, step=5, path=#orbit, run-time=2, rate=linear]]
-
-[[animate: #satellite, step=6, at=center:(15.6,8.9), run-time=1.5]]
-
-[[include: #satellite at=center:(12.3,8.9) width=3.6 step=7 preview=true]]
-
-[Next →: the ball moves right]{.next x=10.6 y=10.7 anchor=left-baseline hide=1}
-
-[Next →: the card turns, grows and turns orange]{.next x=10.6 y=10.7 anchor=left-baseline step=1 hide=2}
-
-[Next →: the card pulses]{.next x=10.6 y=10.7 anchor=left-baseline step=2 hide=3}
-
-[Next →: the words turn into the circle's equation]{.next x=10.6 y=10.7 anchor=left-baseline step=3 hide=4}
-
-[Next →: the ball goes back along the arc, from its start]{.next x=10.6 y=10.7 anchor=left-baseline step=4 hide=5}
-
-[Next →: the child tile below moves to the right]{.next x=10.6 y=10.7 anchor=left-baseline step=5 hide=6}
-
-[Next →: the camera visits the child]{.next x=10.6 y=10.7 anchor=left-baseline step=6}
-
-`animate` moves, turns, scales, recolors or fades an element; `effect` draws attention to it; `transform` turns one element into another; `move-along` makes it follow a shape, from the shape's first point. {#animations-key at=left-baseline:(0.65,7.6) width=9.1 font-size=17}
-
-Each happens at a click (`step`) and takes the time you give it (`run-time`). Even a child slide can move before it is visited. `pulse` is an effect of this deck's own, in its `effects/` folder. {#animations-more at=left-baseline:(0.65,9.6) width=9.4 font-size=15 color=muted}
 :::
 
-::: slide {#satellite}
-[[rectangle: #satellite-frame at=center:(8,4.5) width=15.7 height=8.7 color=ORANGE stroke-width=6]]
+::: slide {#satellite width=20}
+[[rectangle: #satellite-frame at=center:(10,5.625) width=19.6 height=10.85 color=ORANGE stroke-width=6]]
 
-## A moving child {color=ORANGE}
+# A moving child {.title color=ORANGE step=-1}
 
-[[icon: star #satellite-star at=center:(12.6,5.4) size=3.2 color=GOLD_E]]
+Its parent moved this tile with `[[animate: #satellite …]]` before the camera came in. `preview` on the include showed the tile from the start, so you could watch it move. {#satellite-text .medskip width=11}
 
-Its parent moved this tile with `[[animate: #satellite …]]` before the camera came in. `preview` on the include showed the tile from the start, so you could watch it move. {x=0.65 width=9.2 font-size=24}
+[[icon: star #satellite-star right-of=#satellite-text buff=1.5 size=3.6 color=GOLD_E]]
 :::
 
 <!-- One slide longer than the screen: the proof goes on past the bottom edge; one move of the
      viewport puts its fourth line at the top and brings the rest of the proof in. The cues stand
      at the bottom-left corner of the view of their click. -->
 ::: slide {#long-slide width=20}
-## A slide longer than the screen
+# A slide longer than the screen {.title step=-1}
 
-[[docs: id=long-slide page=animations.html#move-the-view-along-a-long-slide]]
+:::: columns {gap=1}
+::: column {width=8.75}
+[[box: #long-slide-source, #long-slide-panel, .panel]]
 
-```markdown {#long-slide-source at=left-baseline:(0.65,1.725) width=9.1 font-size=17}
+```markdown {#long-slide-source font-size=17 .colboxed}
 **Claim.** $1 + 2 + \dots + n = …$ {#claim}
 Write the sum twice, … {step=1}
 …
 Add them column by column, … {#add step=3}
 $$ 2S = … $$ {step=4}
-
-[[move-viewport: top-aligned=#add step=5]]
-
+[[move-viewport: top-aligned=#add dy=-0.65 step=5]]
 There are $n$ columns, … {step=5}
 Halve: … {step=6}
-
 [Next →: …]{.next above-right-of=#BOTTOMLEFT step=4 hide=5}
 ```
-
-The proof on the right goes on past the bottom edge of the slide. At a click, `[[move-viewport]]` moves what the camera shows down along it. {#long-slide-key at=left-baseline:(0.65,8.4) width=9.1 font-size=19}
-
-::: stack {#long-slide-thread at=top-left:(10.4,1.3) width=9.1 gap=0.9}
+:::
+::: column
+::: stack {#long-slide-thread gap=0.9 x=0 dy=0.25}
 **Claim.** $1 + 2 + \dots + n = \dfrac{n(n+1)}{2}$
 
 Write the sum twice, the second time backwards: {step=1}
@@ -1743,40 +1784,153 @@ Halve: $S = \dfrac{n(n+1)}{2}$. {step=6}
 
 The same trick sums any arithmetic sequence. {step=7}
 :::
+:::
+::::
 
-[[move-viewport: top-aligned=#long-slide-add step=5]]
+[[move-viewport: top-aligned=#long-slide-add dy=-0.65 step=5]]
 
-`top-aligned=#add`: the view moved down until *Add them* stood at its top, its size unchanged, so the end of the proof stays above what is new. `#BOTTOMLEFT` now names the corner of this view: the link below stands there. {below=#long-slide-key left-aligned=#long-slide-key buff=0.6 width=9.1 font-size=19 step=5}
+The proof on the right goes on past the bottom edge of the slide. At a click, `[[move-viewport]]` moves what the camera shows down along it. {#long-slide-key .key left-aligned=#long-slide-panel top-aligned=#long-slide-add width=8.75}
 
-[From its parent, this slide is one tall tile ↗]{above-right-of=#BOTTOMLEFT font-size=18 color=BLUE_E href=#slide=sec-motion step=7}
+`top-aligned=#add dy=-0.65`: the view moved down until *Add them* stood near its top, its size unchanged, so the end of the proof stays above what is new. `#BOTTOMLEFT` now names the corner of this view: the link below stands there. {.key below=#long-slide-key left-aligned=#long-slide-key buff=0.7 width=8.75 step=5}
+
+[From its parent, this slide is one tall tile ↗]{.footnote color=BLUE_E above-right-of=#BOTTOMLEFT href=#slide=sec-motion step=7}
 
 [Next →: the proof, line by line]{.next above-right-of=#BOTTOMLEFT hide=1}
 
-[Next →: the view moves down, *Add them* to its top]{.next above-right-of=#BOTTOMLEFT step=4 hide=5}
+[Next →: the view moves down to *Add them*]{.next above-right-of=#BOTTOMLEFT step=4 hide=5}
+
+[[docs: id=long-slide page=animations.html#move-the-view-along-a-long-slide]]
 :::
 
 ::: slide {#media width=20}
-## Videos, web pages and going back
+# Videos, web pages and going back {.title step=-1}
 
-[[docs: id=media page=live-pages.html]]
+[[box: #media-source, .panel]]
 
-```markdown {#media-source at=left-baseline:(0.65,1.725) width=18.7}
-![A silent clip](assets/clip.mp4){#movie at=center:(5,6.225) width=7.5 play=once step=1}
-
-[[iframe: assets/embedded.html, #page, at=center:(15,6.225), width=8, height=4.5, step=2, poster=assets/page.png]]
+```markdown {#media-source width=18.25 .boxed}
+![A silent clip](assets/clip.mp4){#movie at=center:(5,6.2) width=6.4 play=once step=1}
+[[iframe: assets/embedded.html, #page, at=center:(14.9,6.2), width=6.8, height=3.825, step=2, poster=assets/page.png]]
 ```
 
-[→ 1: a silent clip plays once]{.next x=5 y=3.65 anchor=baseline}
+![A silent clip](assets/clip.mp4){#movie at=center:(5,6.2) width=6.4 play=once step=1}
 
-![A silent clip](assets/clip.mp4){#movie at=center:(5,6.225) width=7.5 play=once step=1}
+[→ 1: a silent clip plays once]{#movie-cue .next above=#movie left-aligned=#movie buff=0.25}
 
-[→ 2: a live web page; try its button]{.next x=15 y=3.65 anchor=baseline}
+[[iframe: assets/embedded.html, #page, at=center:(14.9,6.2), width=6.8, height=3.825, step=2, poster=assets/page.png]]
 
-[[iframe: assets/embedded.html, #page, at=center:(15,6.225), width=8, height=4.5, step=2, poster=assets/page.png]]
+[→ 2: a live web page; try its button]{.next left-aligned=#page baseline-aligned=#movie-cue}
 
-[until the camera stops here, a still picture, its poster, stands in]{at=top:(15,8.6) font-size=14 color=muted}
+← goes back by playing the last click backwards; videos jump back instead. After a click inside the page, the page has the keys: click the slide outside it, or use the ← button under the slide. {#media-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A video is written like a picture, and `play=once` plays it at a click. `[[iframe: …]]` puts a live web page on the slide. The clip, the page and its poster are files of the tour's `assets/` folder, which an export takes along. {#media-key at=left-baseline:(0.65,9.35) width=18.7 font-size=18}
+A video is written like a picture; `play=once` plays it at a click. `[[iframe: …]]` puts a live web page on the slide, with a still picture, its `poster`, until the camera stops there. All three are files of `assets/`, which an export takes along. {#media-key .key above=#media-more left-aligned=#media-more buff=0.2 width=18.75}
 
-← goes back by playing the last click backwards; videos jump back instead. After a click inside the page, the page has the keys: click the slide outside it, or use the ← button under the slide. {#media-more at=left-baseline:(0.65,10.5) width=18.7 font-size=16 color=muted}
+[[docs: id=media page=live-pages.html]]
+:::
+
+<!-- ============================ 6 · Going further ============================ -->
+
+::: slide {#imports width=20}
+# Splitting a deck into files {.title step=-1}
+
+:::: columns {gap=1}
+::: column {width=8.75}
+slides.zd {#imports-src-label .footnote}
+
+[[box: #imports-source, .panel]]
+
+```markdown {#imports-source width=8.25 .inset}
+::: slide {#imports width=20}
+# Splitting a deck into files
+[[import: parts/footer.zd]]
+[[include: #appendix at=center:(17.05,5.73) width=4.6 preview=true]]
+:::
+
+[[import: parts/appendix.zd]]
+```
+
+① `[[import: parts/footer.zd]]` inside a slide puts the lines of that file in its place: the footer at the bottom of this slide. ② Between slides, `[[import: parts/appendix.zd]]` brings in the slides that file defines, and `[[include: #appendix]]` places one here, as a tile. {#imports-key .small .bigskip left-aligned=#imports-src-label}
+:::
+::: column
+parts/footer.zd {#imports-footer-label .footnote}
+:::
+::::
+
+<!-- Level with slides.zd's panel, in the right column. -->
+[[box: #imports-footer, #imports-footer-panel, .panel]]
+
+```markdown {#imports-footer font-size=15 width=8.45 top-aligned=#imports-source left-aligned=#imports-footer-label dx=0.25}
+[① Imported from parts/footer.zd]{#footer above-right-of=#BOTTOMLEFT color=cue}
+```
+
+parts/appendix.zd {#imports-appendix-label .footnote .medskip below=#imports-footer-panel left-aligned=#imports-footer-label}
+
+[[box: #imports-appendix, .panel]]
+
+```markdown {#imports-appendix font-size=15 .inset}
+::: slide {#appendix width=20}
+# An appendix {.title step=-1}
+…
+:::
+```
+
+[[import: parts/footer.zd]]
+
+[[include: #appendix, #imports-tile, at=center:(17.05,5.73) width=4.6 preview=true color=GOLD_E stroke-width=2]]
+
+[② #appendix, from parts/appendix.zd]{.footnote font-size=15 color=cue below=#imports-tile buff=0.15}
+
+An import inserts the contents of another file. A component is markup written once that takes values: the Documentation link at the top right of each slide is the component `docs`, used as `[[docs: id=… page=…]]`. {#imports-more .footnote above=#footer left-aligned=#footer buff=0.25 width=18.75}
+
+[[docs: id=imports page=slides.html#splitting-a-deck-into-files]]
+:::
+
+[[import: parts/appendix.zd]]
+
+::: slide {#code-slides width=20}
+# Slides written in TypeScript {.title step=-1}
+
+Optional, for content that comes from data or needs logic: a slide can be a TypeScript class. Here a loop places twelve marks on a circle, and a dot runs once around them. {#code-slides-why .key}
+
+:::: columns {gap=1 .medskip}
+::: column {width=8.75}
+[code-slides.ts, shortened; the whole file ↗]{.footnote color=BLUE_E href=https://github.com/puppis/zoomdown/blob/main/examples/tour/code-slides.ts}
+
+[[box: #orbit-source, .panel]]
+
+```typescript {#orbit-source font-size=15 .inset}
+export class Orbit extends Slide {
+  override build(ctx: SlideContext) {
+    for (let hour = 0; hour < 12; hour++)
+      ctx.add(new Dot({ point: onCircle(hour) }));
+    ctx.add(path, dot);
+  }
+  override async construct(ctx: SlideContext) {
+    await ctx.play(new MoveAlongPath(dot, { path }));
+    ctx.stop();
+  }
+}
+```
+:::
+::: column
+slides.zd: the settings, then a slide {#code-slides-label .footnote}
+:::
+::::
+
+<!-- Level with the TypeScript's panel, in the right column. -->
+[[box: #code-slides-source, #code-slides-panel, .panel]]
+
+```markdown {#code-slides-source font-size=16 top-aligned=#orbit-source left-aligned=#code-slides-label dx=0.25}
+---
+classes: code-slides.ts
+---
+[[include: Orbit at=center:(14.1,8.15) width=5.4 step=1 preview]]
+```
+
+[[include: Orbit at=center:(14.1,8.15) width=5.4 step=1 preview]]
+
+[→ 1: enter the example; inside, → runs one orbit]{.next .medskip below=#code-slides-panel left-aligned=#code-slides-label}
+
+`build` creates the objects once, and `construct` plays the animations, with the whole animation engine at hand. {#code-slides-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+
+[[docs: id=code-slides page=code-slides.html]]
 :::
