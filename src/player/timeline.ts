@@ -76,6 +76,8 @@ export type TimelineEvent =
   /** The spotlight or laser at a point of the slide viewport (surface units, 1000 tall), with its radius. */
   | { t: number; type: 'pointer'; mode: PointerKind; x: number; y: number; r: number }
   | { t: number; type: 'pointer-off' }
+  /** The popup opened by the presenter (`hover=`), by its slide and the key of what opened it; or none, closed by hand. A navigation closes it too. */
+  | { t: number; type: 'popup'; slide: string | null; trigger: string | null }
   /** Where the recording was paused and resumed; the gap is not in the recording. */
   | { t: number; type: 'cut' }
   /** The proportions (width over height) of the stage the deck was presented on, at the start and after each resize. */
@@ -219,16 +221,19 @@ export interface TimelineState {
   /** Whether the filmed screen shows the camera's floating window, so that the corner picture is left out. */
   cameraInScreen: boolean;
   pointer: { mode: PointerKind; x: number; y: number; r: number } | null;
+  /** The popup open: its slide and the key of its trigger. */
+  popup: { slide: string; trigger: string } | null;
 }
 
 /** Fold the events at or before `t` into the state they leave behind. */
 export function stateAt(events: TimelineEvent[], t: number): TimelineState {
-  const state: TimelineState = { stop: null, animated: false, speed: 1, board: false, pan: { x: 0, y: 0 }, camera: false, cornerHidden: false, cameraInScreen: false, pointer: null };
+  const state: TimelineState = { stop: null, animated: false, speed: 1, board: false, pan: { x: 0, y: 0 }, camera: false, cornerHidden: false, cameraInScreen: false, pointer: null, popup: null };
   for (const event of events) {
     if (event.t > t) break;
     switch (event.type) {
-      case 'go': state.stop = event.stop; state.animated = event.autoplay; break;
-      case 'rewind': state.stop = event.stop; state.animated = false; break;
+      case 'go': state.stop = event.stop; state.animated = event.autoplay; state.popup = null; break;
+      case 'rewind': state.stop = event.stop; state.animated = false; state.popup = null; break;
+      case 'popup': state.popup = event.slide !== null && event.trigger !== null ? { slide: event.slide, trigger: event.trigger } : null; break;
       case 'speed': state.speed = event.value; break;
       case 'board': state.board = event.on; break;
       case 'pan': state.pan = { x: event.x, y: event.y }; break;

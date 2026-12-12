@@ -133,11 +133,13 @@ function coloredSpan(state: StateInline, silent: boolean): boolean {
   const line = (state.env as Env).line ?? 1;
   if (close < 0) throw new MarkupError('Unclosed span attributes', line);
   const attrs = parseAttributes(state.src.slice(end + 1, close + 1), line);
-  if (Object.keys(attrs).some((key) => key !== 'color' && key !== 'underline')) {
-    const block = Object.keys(attrs).filter((key) => key !== 'color' && key !== 'underline').map((key) => (key === 'id' ? '#id' : key === 'class' ? '.class' : `${key}=`));
-    throw new MarkupError(`A span inside text takes color and underline only, not ${block.join(', ')}: a block's attributes go at its end, after a space (Some text {#id x=1}), or on a span that is the whole paragraph ([Some text]{#id x=1}); lines with no blank line between them are one paragraph`, line);
+  const inline = (key: string) => key === 'color' || key === 'underline' || key === 'hover';
+  if (Object.keys(attrs).some((key) => !inline(key))) {
+    const block = Object.keys(attrs).filter((key) => !inline(key)).map((key) => (key === 'id' ? '#id' : key === 'class' ? '.class' : `${key}=`));
+    throw new MarkupError(`A span inside text takes color, underline and hover only, not ${block.join(', ')}: a block's attributes go at its end, after a space (Some text {#id x=1}), or on a span that is the whole paragraph ([Some text]{#id x=1}); lines with no blank line between them are one paragraph`, line);
   }
   if ('underline' in attrs && !['true', 'false'].includes(attrs.underline)) throw new MarkupError('underline must be true or false', line);
+  if ('hover' in attrs && !attrs.hover.trim()) throw new MarkupError('hover names a popup (hover=#id) or gives its text (hover="…"), not nothing', line);
   if (!silent) {
     const token = state.push('styled_span', 'span', 0);
     token.meta = attrs;
@@ -157,9 +159,11 @@ interface SpanStyle {
   strike: boolean;
   underline: boolean;
   script: 'sub' | 'sup' | null;
+  /** The popup of the span, `hover=` on it or a span around it. */
+  hover: string | null;
 }
 
-const PLAIN: SpanStyle = { bold: false, italic: false, color: null, href: null, strike: false, underline: false, script: null };
+const PLAIN: SpanStyle = { bold: false, italic: false, color: null, href: null, strike: false, underline: false, script: null, hover: null };
 
 function spans(tokens: Token[], outer: SpanStyle = PLAIN): InlineSpan[] {
   const result: InlineSpan[] = [];
@@ -168,7 +172,7 @@ function spans(tokens: Token[], outer: SpanStyle = PLAIN): InlineSpan[] {
   let struck = outer.strike ? 1 : 0;
   const links: Array<string | null> = [];
   const currentHref = () => (links.length ? links[links.length - 1] : outer.href);
-  const style = (): SpanStyle => ({ bold: strong > 0, italic: emphasis > 0, color: outer.color, href: currentHref(), strike: struck > 0, underline: outer.underline, script: outer.script });
+  const style = (): SpanStyle => ({ bold: strong > 0, italic: emphasis > 0, color: outer.color, href: currentHref(), strike: struck > 0, underline: outer.underline, script: outer.script, hover: outer.hover });
   for (const token of tokens) {
     switch (token.type) {
       case 'strong_open': strong += 1; break;
@@ -182,6 +186,7 @@ function spans(tokens: Token[], outer: SpanStyle = PLAIN): InlineSpan[] {
         const inner = style();
         if (attrs.color) inner.color = attrs.color;
         if (attrs.underline) inner.underline = attrs.underline === 'true';
+        if (attrs.hover) inner.hover = attrs.hover.trim();
         result.push(...spans(token.children ?? [], inner));
         break;
       }
@@ -203,6 +208,7 @@ function spans(tokens: Token[], outer: SpanStyle = PLAIN): InlineSpan[] {
         if (now.strike) piece.strike = true;
         if (now.underline) piece.underline = true;
         if (now.script) piece.script = now.script;
+        if (now.hover) piece.hover = now.hover;
         result.push(piece);
         break;
       }
@@ -306,8 +312,56 @@ export class MarkupParser {
     }
     if (!slides.length) throw new MarkupError('The document contains no slides');
     Object.assign(styles, this._passed);
+    this._textPopups(slides, styles);
     const document = new MarkupDocument(slides, (options.root ?? '').replace(/^#/, ''), options.basePath ?? '', styles);
     return new ASTTransformer({ steps: this._steps }).validate(document);
+  }
+
+  /**
+   * The popups written as their text, `hover="…"` on an element or a span: each becomes a group
+   * of the slide, the text (in the deck's `hover` style) on a box (in its `hover-box` style), and
+   * what opens it names the group (`hover=#…`), as a popup written in full is named.
+   */
+  private _textPopups(slides: SlideSpec[], styles: StyleSheet): void {
+    for (const slide of slides) {
+      const made: GroupSpec[] = [];
+      const popupFor = (text: string, line: number, near: string): string => {
+        const id = `${near}-popup-${made.length + 1}`;
+        const content = new ElementSpec(`${id}-text`, 'text', this.parseInlineSpans(text, line), {}, '', line);
+        content.role = 'hover';
+        const box = new ElementSpec(`${id}-box`, 'box', [], { target: `${id}-text` }, '', line);
+        box.role = 'hover-box';
+        made.push(new GroupSpec(id, [box, content], {}, line));
+        return `#${id}`;
+      };
+      const isText = (value: string | undefined): boolean => value !== undefined && !value.trim().startsWith('#');
+      const scan = (items: readonly SlideItem[]): void => {
+        for (const item of items) {
+          if (!(item instanceof ElementSpec)) continue;
+          if (isText(item.attributes.hover)) item.attributes.hover = popupFor(item.attributes.hover, item.line, item.id);
+          // A span names its popup by its id alone.
+          // The pieces of one span (a word in bold inside it) open one popup.
+          const texts = item instanceof TableSpec ? item.rows.flat(2) : item.spans;
+          const opened = new Map<string, string>();
+          for (const span of texts) {
+            const value = span.hover;
+            if (value === undefined) continue;
+            if (!isText(value)) {
+              span.hover = value.trim().slice(1);
+              continue;
+            }
+            if (!opened.has(value)) opened.set(value, popupFor(value, item.line, item.id).slice(1));
+            span.hover = opened.get(value);
+          }
+          if (item instanceof GroupSpec) scan(item.items);
+        }
+      };
+      scan(slide.items);
+      if (!made.length) continue;
+      slide.items.push(...made);
+      // The box of a popup written as its text: a thin frame filled with the slide's background (see the renderer).
+      styles['hover-box'] ??= { buff: '0.15', corner_radius: '0.1', fill_opacity: '1', stroke_width: '1.5', color: 'GRAY' };
+    }
   }
 
   /**
@@ -1583,6 +1637,9 @@ export class MarkupParser {
 
 const RESERVED_LAST = 'LAST is reserved: #LAST names the element written just before';
 
+/** A reference to what opens a popup, in a popup's placement. */
+const HOVERED = /#HOVERED\b/;
+
 /** An action names its target as every reference does, by #id: without the # it is a former spelling. */
 function targetWithHash(kind: string, value: string, line: number): void {
   const target = value.trim().split(/[\s,]/)[0];
@@ -1688,6 +1745,7 @@ export class ASTTransformer {
       // color and line height, a member taking those it has (a shape no font, an arrow no line height).
       ASTTransformer._tileNames(slide);
       ASTTransformer._resolveNames(slide);
+      ASTTransformer._popups(slide);
       // One numbering of steps per slide: the members of a group count on, from the group's step.
       const visit = (items: SlideItem[], scope: string, inherited: Attributes = {}, start = 0): number => {
         // The element written last in this scope, which `#LAST` names: arrows, lines and
@@ -1762,7 +1820,7 @@ export class ASTTransformer {
             // #LAST names what was written: a verdict is part of its include. A row of tiles passes
             // over what does not flow (pictures, drawings, parts of blocks, anything placed by a point
             // or against another element, a label over a group of tiles): a block that flows ends it.
-            if (!CONNECTIONS.has(item.kind) && !ATTACHMENTS.has(item.kind) && item.verdictOf === null) {
+            if (!CONNECTIONS.has(item.kind) && !ATTACHMENTS.has(item.kind) && item.verdictOf === null && !item.popup) {
               last = item.id;
               const placed = Object.keys(item.attributes).some((key) => key === 'x' || key === 'y' || key === 'at' || POSITION_REFERENCES.has(key));
               if (!placed && item.part === null) before = item;
@@ -1947,6 +2005,8 @@ export class ASTTransformer {
   private _sequenced(item: SlideItem, previous: number): number {
     const sequential = this.options.steps === 'sequential';
     if (item instanceof ElementSpec) {
+      // A popup is shown while the pointer rests on what names it, never at a click.
+      if (item.popup) return previous;
       // A verdict takes the click after its tile's visit, whatever the steps; a layout container
       // is not shown itself, what it holds is.
       if (item.verdictOf !== null || item instanceof LayoutSpec) return previous;
@@ -2027,6 +2087,81 @@ export class ASTTransformer {
   }
 
   /** The attributes an element of this kind takes, or null when it takes any (an artwork or element of the deck's own). */
+  /**
+   * The popups of a slide: the elements named by `hover=#id` on an element, or on a span of text.
+   * A popup stands on the slide itself, outside groups and layouts; it is an element or a group,
+   * shown all at once while the pointer rests on what names it, so it takes no step and holds no
+   * popup of its own. One without a position goes by what opens it, near it (the player places
+   * it), and is kept out of the flow meanwhile; one with a position goes where it says.
+   */
+  private static _popups(slide: SlideSpec): void {
+    const named = new Map<string, number>();
+    const note = (value: string | undefined, line: number, span: boolean): void => {
+      if (value === undefined) return;
+      const id = span ? value : value.trim().replace(/^#/, '');
+      if (!span && !value.trim().startsWith('#')) throw new MarkupError('hover names a popup by its id, hover=#id, or gives its text, hover="…"', line);
+      if (!id) throw new MarkupError('hover names a popup (hover=#id) or gives its text (hover="…"), not nothing', line);
+      if (!named.has(id)) named.set(id, line);
+    };
+    const scan = (items: readonly SlideItem[]): void => {
+      for (const item of items) {
+        if (!(item instanceof ElementSpec)) continue;
+        note(item.attributes.hover, item.line, false);
+        for (const span of item instanceof TableSpec ? item.rows.flat(2) : item.spans) note(span.hover, item.line, true);
+        if (item instanceof GroupSpec) scan(item.items);
+      }
+    };
+    scan(slide.items);
+    ASTTransformer._markPopups(slide, named);
+    // #HOVERED is what opens a popup: nothing else is placed against it.
+    const against = (items: readonly SlideItem[]): void => {
+      for (const item of items) {
+        if (item instanceof ElementSpec && item.id === 'HOVERED') throw new MarkupError('HOVERED is reserved: #HOVERED names what opens a popup', item.line);
+        if (!(item instanceof ElementSpec || item instanceof IncludeSpec)) continue;
+        if (!(item instanceof ElementSpec && item.popup) && Object.values(item.attributes).some((value) => HOVERED.test(value))) {
+          throw new MarkupError('#HOVERED names what opens a popup: only a popup (an element named by hover=) is placed against it', item.line);
+        }
+        if (item instanceof GroupSpec) against(item.items);
+      }
+    };
+    against(slide.items);
+  }
+
+  /** Mark the popups `named` (their ids, with the line of what first names each) and settle how each is placed. */
+  private static _markPopups(slide: SlideSpec, named: ReadonlyMap<string, number>): void {
+    if (!named.size) return;
+    const standing = new Map<string, ElementSpec>();
+    for (const item of slide.items) if (item instanceof ElementSpec && !LAYOUT_HOLDER.has(item)) standing.set(item.id, item);
+    const opens = (item: ElementSpec) => 'hover' in item.attributes || (item instanceof TableSpec ? item.rows.flat(2) : item.spans).some((span) => span.hover);
+    for (const [id, line] of named) {
+      const popup = standing.get(id);
+      if (!popup) throw new MarkupError(`hover=#${id} names no element standing on the slide: a popup is an element or a ::: group of the slide, written outside groups and layouts`, line);
+      if (popup instanceof LayoutSpec) throw new MarkupError(`#${id} is a layout or a drawing block: a popup is an element or a ::: group; put the block in a group`, popup.line);
+      // What a popup holds shows with it, all at once, and opens nothing.
+      const check = (item: ElementSpec, member: boolean): void => {
+        for (const key of ['step', 'hide', 'focus_only']) {
+          if (key in item.attributes) throw new MarkupError(`${member ? `#${item.id} is in the popup #${id}, which shows` : `#${id} is a popup, shown`} while the pointer rests on what names it: no ${shownName(key)}= in it`, item.line);
+        }
+        if (opens(item)) throw new MarkupError(`${member ? `#${item.id}, in the popup #${id},` : `The popup #${id}`} opens a popup of its own: a popup holds none`, item.line);
+        if (item instanceof GroupSpec) for (const inner of item.items) if (inner instanceof ElementSpec) check(inner, true);
+      };
+      check(popup, false);
+      // Validated again (the builder does), a popup keeps what it was found to be the first time.
+      if (popup.popup) continue;
+      const placing = (key: string) => key === 'x' || key === 'y' || key === 'at' || key === 'dx' || key === 'dy' || key === 'buff' || key === 'anchor' || POSITION_REFERENCES.has(key);
+      const placed = Object.keys(popup.attributes).some((key) => key === 'x' || key === 'y' || key === 'at' || POSITION_REFERENCES.has(key));
+      const byOpener = Object.entries(popup.attributes).some(([key, value]) => placing(key) && HOVERED.test(value));
+      popup.popup = placed && !byOpener ? 'placed' : 'follows';
+      if (popup.popup === 'placed') continue;
+      // Placed by what opens it: its placement waits for the player; on the slide it stands out of the flow.
+      if (byOpener) {
+        popup.popupPlacement = Object.fromEntries(Object.entries(popup.attributes).filter(([key]) => placing(key)));
+        for (const key of Object.keys(popup.popupPlacement)) delete popup.attributes[key];
+      }
+      Object.assign(popup.attributes, { x: '0', y: '0' });
+    }
+  }
+
   static allowedAttributes(item: ElementSpec): Set<string> | null {
     let allowed: Set<string> | null;
     if (item instanceof LayoutSpec) allowed = new Set(LAYOUT_ATTRS[item.kind]);
@@ -2079,6 +2214,8 @@ export class ASTTransformer {
       }
     }
     if (allowed && VECTOR_KINDS.has(item.kind)) for (const key of TREMBLE_ATTRS) allowed.add(key);
+    // Whatever can be a link can open a popup, but a live page, which takes the pointer itself.
+    if (allowed?.has('href') && item.kind !== 'iframe') allowed.add('hover');
     return allowed;
   }
 

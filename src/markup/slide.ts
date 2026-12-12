@@ -19,13 +19,13 @@ import { markEarly, setSourceRank } from '../display';
 import { BRIDGE_PATHS, findBridges, withBridges, type BridgePath } from '../bridges';
 import {
   ALIGNMENTS, ATTACHMENTS, CONNECTIONS, EFFECT_NAMES, ENTER_STYLES, EXIT_STYLES, HORIZONTAL_POSITION, NEIGHBORS, POSITION_REFERENCES, TEXT_LIKE, VERTICAL_POSITION, textReference, type Attributes,
-  ActionSpec, ALIGN_BLOCK, type AlignSpec, AnimationStep, ElementSpec, placedChildren, EventSpec, GroupSpec, CodeSlideSpec, INCLUDE_ROW, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec,
+  ActionSpec, ALIGN_BLOCK, type AlignSpec, AnimationStep, ElementSpec, placedChildren, EventSpec, GroupSpec, CodeSlideSpec, INCLUDE_ROW, IncludeSpec, LayoutSpec, MarkupDocument, MarkupError, NextSpec, TableSpec,
   SkipNextSpec, SlideItem, SlideSpec, StepChange, SLIDE_EDGES, attachmentTargets, childKey, connectionEnd, numberValue, parseAt, parseColor, parseTremble, positionTargets,
   elementStep, roleStyledKeys, trackList, trackSize, trackWidths, type TrackSize,
   stepValue, holdsFrame,
 } from './ast';
 import { LatexError, type MacroDefinition } from './latex';
-import { StyledLine, markLines, textLines, type SharedColumns, type TextLines } from './text';
+import { HOVER_PIECES, StyledLine, markLines, textLines, type SharedColumns, type TextLines } from './text';
 import { ASTTransformer } from './parser';
 import {
   LOCAL_FRAME, LayoutConfig, MarkupRenderer, anchorPoint, applyOpacity, canvasAxis, centeredAnchor, elementAnchor, looseOutlines, onCanvas, placeRelative, referenced, slideFrame, turnElement, unionRect, type Frame, type ListItemMobject, type OriginMobject, type PartsMobject, slideEdges, frameEdges, isEdge, scaleAbout,
@@ -393,11 +393,59 @@ class ViewportPlan {
   }
 }
 
+/**
+ * What opens a popup on a slide: an element with `hover=#id`, a run of a text's words (the
+ * `index`th of `line.hovers`), or a formula inside a text. `key` names it within its slide, the
+ * same each time the deck loads, for the talks that record it.
+ */
+export interface HoverTrigger {
+  key: string;
+  popup: string;
+  object: Mobject;
+  line?: StyledLine;
+  index?: number;
+}
+
+/** A popup's shape, which is not on its slide until the pointer rests on what opens it. */
+export type PopupMobject = Mobject & { markupPopup?: 'follows' | 'placed' };
+
+/**
+ * What opens the popups of a slide: elements with `hover=#id`, then, inside each element that is
+ * not a group (a group's members are found as such), its runs of words and formulas that do.
+ */
+function hoverTriggers(items: readonly SlideItem[], elements: ReadonlyMap<string, Mobject>): HoverTrigger[] {
+  const found: HoverTrigger[] = [];
+  const visit = (list: readonly SlideItem[]): void => {
+    for (const item of list) {
+      if (!(item instanceof ElementSpec)) continue;
+      const obj = elements.get(item.id);
+      if (obj && !item.popup) {
+        const own = item.attributes.hover?.trim().replace(/^#/, '');
+        if (own) found.push({ key: item.id, popup: own, object: obj });
+        // Only a text with words that open a popup is looked into, so that a deck without popups pays nothing.
+        if (!(item instanceof GroupSpec) && (item instanceof TableSpec ? item.rows.flat(2) : item.spans).some((span) => span.hover)) {
+          let n = 0;
+          for (const member of obj.getFamily()) {
+            if (member instanceof StyledLine) member.hovers.forEach((box, index) => found.push({ key: `${item.id}~${n++}`, popup: box.popup, object: member, line: member, index }));
+            const piece = HOVER_PIECES.get(member);
+            if (piece) found.push({ key: `${item.id}~${n++}`, popup: piece, object: member });
+          }
+        }
+      }
+      if (item instanceof GroupSpec) visit(item.items);
+    }
+  };
+  visit(items);
+  return found;
+}
+
 export class MarkupSlide extends Slide {
   readonly spec: SlideSpec;
   readonly renderer: MarkupRenderer;
   readonly animationSteps: AnimationStep[];
   readonly elements = new Map<string, Mobject>();
+  /** What opens the slide's popups, found when it is built. */
+  hoverTriggers: HoverTrigger[] = [];
   readonly movies = new Map<string, RasterMovie | VideoPlay>();
   readonly components = new Map<string, Slide>();
   /** Where a line of the parsed document was written (the document itself, or an imported file). */
@@ -591,9 +639,10 @@ export class MarkupSlide extends Slide {
   /** Lay out content and component previews once in this logical canvas. */
   override async build(ctx: SlideContext): Promise<void> {
     await this._prepare();
-    // Elements draw in source order, whichever click reveals each one.
+    // Elements draw in source order, whichever click reveals each one; popups over all of them.
+    const count = this.spec.items.length;
     for (const [rank, item] of this.spec.items.entries()) {
-      if (item instanceof ElementSpec && this.elements.has(item.id)) setSourceRank(this.elements.get(item.id) as Mobject, rank);
+      if (item instanceof ElementSpec && this.elements.has(item.id)) setSourceRank(this.elements.get(item.id) as Mobject, item.popup ? count + rank : rank);
     }
     const focused: Mobject[] = [];
     for (const item of this.spec.items) {
@@ -602,6 +651,11 @@ export class MarkupSlide extends Slide {
       const appear = elementStep(item.attributes, item.line);
       if (appear > 0) continue;
       const obj = this.elements.get(item.id) as Mobject;
+      // A popup waits off the slide until the pointer rests on what opens it (see the player's hover layer).
+      if (item.popup) {
+        (obj as PopupMobject).markupPopup = item.popup;
+        continue;
+      }
       if (item.attributes.focus_only === 'true') {
         focused.push(obj);
         continue;
@@ -627,6 +681,38 @@ export class MarkupSlide extends Slide {
       }
     };
     for (const item of this.spec.items) if (item instanceof GroupSpec) waiting(item, elementStep(item.attributes, item.line));
+    this.hoverTriggers = hoverTriggers(this.spec.items, this.elements);
+  }
+
+  /** The shape of the popup `id`, if the slide has one by that name. */
+  popup(id: string): PopupMobject | null {
+    const obj = this.elements.get(id) as PopupMobject | undefined;
+    return obj?.markupPopup ? obj : null;
+  }
+
+  /**
+   * Place a popup that goes by what opens it, `trigger`, whose box on the slide is `box`: by its
+   * own placement against `#HOVERED` (`right-of=#HOVERED`, `at=top-left:#HOVERED.bottom-right`), or
+   * below it, left-aligned with it (`above` it instead). An element of the slide itself stands for
+   * itself (texts line up as lines of type); anything else, a run of words or a member of a group,
+   * for its box. Returns whether the popup was placed by default, which the player may turn above
+   * when there is no room below.
+   */
+  placePopup(trigger: HoverTrigger, box: { left: number; right: number; top: number; bottom: number }, above = false): 'default' | 'own' {
+    const spec = this.spec.items.find((item): item is ElementSpec => item instanceof ElementSpec && item.id === trigger.popup);
+    const obj = this.elements.get(trigger.popup);
+    if (!spec || !obj) return 'own';
+    const standing = trigger.line === undefined && this.spec.items.some((item) => item instanceof ElementSpec && item.id === trigger.key);
+    const hovered: Mobject = standing
+      ? trigger.object
+      : new Rectangle({ width: Math.max(box.right - box.left, 1e-6), height: Math.max(box.top - box.bottom, 1e-6) }).moveTo([(box.left + box.right) / 2, (box.top + box.bottom) / 2, 0]);
+    const placement = spec.popupPlacement ?? { [above ? 'above' : 'below']: '#HOVERED', 'left-aligned': '#HOVERED' };
+    const item = Object.assign(Object.create(Object.getPrototypeOf(spec) as object) as ElementSpec, spec, { attributes: { ...placement } });
+    const objects = new Map(this.elements);
+    objects.set('HOVERED', hovered);
+    const layout = this.renderer.layout;
+    placeRelative(item, obj, objects, layout.gap, layout.textAnchor, layout.margin, slideFrame(this.width, this.height));
+    return spec.popupPlacement ? 'own' : 'default';
   }
 
   /**

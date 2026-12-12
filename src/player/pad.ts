@@ -48,6 +48,51 @@ export type PadMessage =
   | ({ type: 'ink'; surface: InkSurfaceName } & InkOp)
   | { type: 'hover'; x: number; y: number; visible: boolean };
 
+/**
+ * The tablet's strokes on the slide, followed to tell a tap from a drawing: a stroke that ends
+ * within `reach` surface units of where it began, `within` milliseconds after it began, is a tap,
+ * which opens or closes a popup (`hover=`) instead of leaving a dot.
+ */
+export class PadTaps {
+  private readonly _strokes = new Map<string, { at: number; minX: number; minY: number; maxX: number; maxY: number }>();
+
+  constructor(private readonly reach = 8, private readonly within = 500) {}
+
+  /** Follow an ink operation at time `now`; when it ends a tap, the tap's point (surface units) and the stroke's id. */
+  follow(op: InkOp, now: number): { x: number; y: number; id: string } | null {
+    const extend = (stroke: { minX: number; minY: number; maxX: number; maxY: number }, samples: readonly InkSample[]) => {
+      for (const { x, y } of samples) {
+        stroke.minX = Math.min(stroke.minX, x);
+        stroke.maxX = Math.max(stroke.maxX, x);
+        stroke.minY = Math.min(stroke.minY, y);
+        stroke.maxY = Math.max(stroke.maxY, y);
+      }
+    };
+    switch (op.op) {
+      case 'begin': {
+        const stroke = { at: now, minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+        extend(stroke, op.stroke.samples);
+        this._strokes.set(op.stroke.id, stroke);
+        return null;
+      }
+      case 'extend': {
+        const stroke = this._strokes.get(op.id);
+        if (stroke) extend(stroke, op.samples);
+        return null;
+      }
+      case 'end': {
+        const stroke = this._strokes.get(op.id);
+        this._strokes.delete(op.id);
+        if (!stroke || !Number.isFinite(stroke.minX) || now - stroke.at > this.within) return null;
+        if (stroke.maxX - stroke.minX > this.reach || stroke.maxY - stroke.minY > this.reach) return null;
+        return { x: (stroke.minX + stroke.maxX) / 2, y: (stroke.minY + stroke.maxY) / 2, id: op.id };
+      }
+      default:
+        return null;
+    }
+  }
+}
+
 interface Envelope {
   room: string;
   from: string;

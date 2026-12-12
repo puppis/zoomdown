@@ -103,6 +103,8 @@ export interface InlineSpan {
   script?: 'sub' | 'sup';
   /** A `\\` break's indent of the line it starts: the spaces that begin that line in the source. */
   indent?: number;
+  /** The popup the span opens when the pointer rests on it (`[term]{hover=#id}`): the id of an element of the slide. */
+  hover?: string;
 }
 
 export function span(
@@ -178,6 +180,20 @@ export class ElementSpec {
 
   /** The name a line of a timeline or a graph gave the element, local to its block (its id is `<block>.<name>`), or null. */
   localName: string | null = null;
+
+  /**
+   * Whether the element is a popup, which another one names with `hover=`: shown only while the
+   * pointer rests on that one, never at a click. `follows` when it has no position of its own and
+   * goes by the element it pops up from; `placed` when it says where it goes.
+   */
+  popup: 'follows' | 'placed' | null = null;
+
+  /**
+   * A popup's placement against what opens it, `#HOVERED` (`right-of=#HOVERED`,
+   * `at=top-left:#HOVERED.bottom-right`), kept for the player, which places it when it opens; null
+   * for one placed below what opens it, left-aligned with it, the default.
+   */
+  popupPlacement: Attributes | null = null;
 
   /** Explicit local coordinates, interpreted using the element's anchor. */
   get position(): [number, number, number] | null {

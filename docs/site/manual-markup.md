@@ -174,6 +174,28 @@ listings. Formulas take the size of the text they sit in.
 
 A link responds only on the slide the camera is on, not in a tile.
 
+### Popups
+
+`hover=#id` on an element, a group, a connection or an attachment (anything that takes `href`,
+but a live page), or on words inside a text (`[term]{hover=#id}`), opens a popup while the
+pointer rests on it: the element `#id` of the same slide, often a `::: group`. `hover="…"` gives
+the popup's text instead: a text in the deck's `hover` style on a box in its `hover-box` style
+(thin and gray, filled with the slide's background, by default); a value without `#` is such a
+text.
+
+- A popup stands on the slide itself, outside groups and layouts. It is an element or a group,
+  not a layout or a drawing block (put one in a group). Several elements may name one popup.
+- A popup is not on the slide and takes no click: no `step`, `hide` or `focus-only` on it or in
+  it, and its place in the flow is not kept. It opens no popup of its own.
+- Without a position, it goes below what opens it, left-aligned with it, above it when there is
+  no room below. Placed against `#HOVERED`, what opened it, it goes where its placement says
+  (`right-of=#HOVERED buff=0.3`, `at=top-left:#HOVERED.bottom-right`); only a popup is placed
+  against `#HOVERED`, and `HOVERED` is no element's name. With any other position
+  (`right-of=#sum`), it shows at that place whichever element opened it. In every case it is kept
+  inside the view.
+- Popups open only on the slide the camera is on, while it rests at a stop that does not loop;
+  what the player does with them is in the [player manual](manual-player.html#popups).
+
 ## Document structure
 
 ### ::: slide
@@ -464,6 +486,7 @@ Text elements take the common attributes:
 | `focus-only` | flag | false | a decoration shown only while the slide is focused |
 | `class` | names | | style classes, the same as `.name` tokens |
 | `href` | link | | makes the block a link |
+| `hover` | `#id` or text | | opens a popup while the pointer rests on the block; see [Popups](#popups) |
 
 A text placed by a point stands by its top-left corner unless `anchor` (or `layout.text-anchor`
 for the whole deck) names another point. Here each line is placed at a red dot: the first by its
@@ -492,15 +515,16 @@ or icon:
 | `` `code` `` | inline code, in the code face |
 | `$x^2$` | an inline formula, rendered by MathJax with the deck's `macros`; a dollar needs a backslash to stay literal; space it starts or ends with (`$\qquad x$`, `$m \in {}$`) keeps its width, and a character MathJax's fonts lack (`$☞$`) is drawn in the prose face |
 | `[text](https://…)` | a link; targets as under [Links](#links) |
-| `[text]{color=RED}` | a colored span; an inline span takes `color` and `underline` only |
+| `[text]{color=RED}` | a colored span; an inline span takes `color`, `underline` and `hover` only |
 | `[text]{underline=true}` | underlined text that is no link |
+| `[text]{hover=#id}`, `[text]{hover="…"}` | words that open a popup while the pointer rests on them; see [Popups](#popups) |
 | `~~text~~` | text struck through the middle of its lowercase letters |
 | `H~2~O`, `x^2^` | a subscript and a superscript of text, as in Pandoc: 0.7 as large, lowered 0.15 em or raised 0.363 em, as LaTeX's `\textsubscript` and `\textsuperscript`; it holds no space but an escaped one (`T~max\ load~`, a no-break space) and no formula, code or bracket, takes emphasis inside (`y~*i*~`) and the style around it (`**x^2^**`); `\~` and `\^` are literal |
 | `&nbsp;`, `&ensp;`, `&emsp;`, `&thinsp;` | a space that keeps its width: no-break, half an em, an em, thin; Markdown collapses runs of plain spaces, and a no-break space never breaks a line; at the start of a line, a paragraph or a list item, such spaces (as entities or characters) and a formula of space alone indent it: `$\phantom{X}$` as wide as `$X$`, `$\quad$` and `$\hspace{…}$` as wide as they are typeset; a paragraph, a list item or a cell of them alone is a blank line, as tall as a line of its text (an empty cell of a grid: `&nbsp;`) |
 | `\\` | a hard line break; the spaces that start the next source line indent it, each a plain space of the font and a tab to the next multiple of four (not in a block with `&&` columns; in a list item, counted from the item's text), and the lines it wraps to keep the indent; a lone newline inside a paragraph is a space |
 | `&&` | a column separator: in a block of two lines or more that contains one (in a single line it is two ampersands), every source line is a row and the cells align in columns across the rows, each as wide as its widest cell, an em apart ([Columns](text.html#line-up-text-in-columns)); the texts of a [`::: align`](#align) block share their columns, those of one line too; `\&&` is a literal |
 
-A `[text]{…}` inside text is an inline span and takes `color` and `underline` only; a paragraph
+A `[text]{…}` inside text is an inline span and takes `color`, `underline` and `hover` only; a paragraph
 that is one span and nothing else, `[Caption]{#c x=2}`, is that paragraph with those attributes; a
 block's attributes otherwise go at its end, after its text. A strike or an underline covers the
 spaces between its words, not inline formulas. Raw HTML is not interpreted; its entities are.
@@ -566,7 +590,7 @@ A row whose first cell is empty starts with its `&&`, indented or not. In a `:::
 | `gap` | units, nonnegative | an em of the largest row | the space between two columns |
 | `step`, `hide` | as for elements | | for each row that writes none (`+` counts for each) |
 | `buff` | units | the flow's | the space before each row after the first, unless it writes its own |
-| `color`, `font-size`, `font`, `line-height`, `opacity`, `width`, `href`, `enter`, `exit`, `run-time`, `lag` | as for text | | for each row that writes none |
+| `color`, `font-size`, `font`, `line-height`, `opacity`, `width`, `href`, `hover`, `enter`, `exit`, `run-time`, `lag` | as for text | | for each row that writes none |
 | `x`, `y`, `at`, `dx`, `dy`, `anchor`, the relative references | as for elements | | the first row's, under which the others flow; an `x` alone is every row's. A reference or `at=` places the block as a whole, its rows together (`above-right-of=#BOTTOMLEFT` puts its last row above the bottom margin), as it places a block of one text |
 | `class` | names | | fills in what the block does not write, of the above |
 
@@ -868,7 +892,7 @@ labels, `label-pos`, `slanted`, dashes, hand-drawn strokes and `halo-bridge` fol
 | `amplitude` | units | 0.1 | how far the wave reaches from the line, to the left of the way first (negative: to the right); requires `wavy` |
 | `via` | `(x,y)`, `+(x,y)`, `++(x,y)` … | | a smooth curve through the points: `+(x,y)` from the start (the center or anchor it leaves), so that it moves with its elements, `++(x,y)` from the point before, `(x,y)` on the slide |
 | `opacity` | 0 to 1 | 1 | |
-| `step`, `hide`, `run-time`, `lag`, `href` | | | as for elements; connections fade only |
+| `step`, `hide`, `run-time`, `lag`, `href`, `hover` | | | as for elements; connections fade only |
 | `sketch` and the hand-drawn attributes, `tremble`, `tremble-amplitude`, `tremble-rate` | | | see [Appearance](#appearance) and [tremble](#tremble) |
 
 ### [[brace]]
@@ -888,7 +912,7 @@ box. The targets come first, then `#id` and the attributes.
 | `label-font-size` | points | `font-size` | the label's size, written as `label-color` and `label-buff` are |
 | `label-color` | color | `color` | the label in a color of its own |
 | `label-buff` | units | 0.1 | the distance between the brace and the label's lines |
-| `color`, `stroke-width`, `opacity`, `step`, `hide`, `run-time`, `lag`, `href` | | | as for connections |
+| `color`, `stroke-width`, `opacity`, `step`, `hide`, `run-time`, `lag`, `href`, `hover` | | | as for connections |
 | the hand-drawn attributes, `tremble` | | | |
 
 Braces, boxes and blobs are made once the elements they surround are placed, so they may name elements written after them, and may be the reference of a position: an element placed against one waits for it, unless the attachment surrounds that element.
@@ -917,7 +941,7 @@ text, and a blob or a brace, are met at their drawn edge.
 | `corner-radius` | units | 0 | box only |
 | `smoothness` | 0 to 1 | 0.5 | blob only: the radius of the disc that rounds the outline's hollows, up to twice `buff` |
 | `fill-color`, `fill-opacity` | | the stroke color, 0 | |
-| `color`, `stroke-width`, `opacity`, `step`, `hide`, `run-time`, `lag`, `href` | | | as for connections |
+| `color`, `stroke-width`, `opacity`, `step`, `hide`, `run-time`, `lag`, `href`, `hover` | | | as for connections |
 | the hand-drawn attributes, `tremble` | | | |
 
 Targets must be text, image, math, code, shapes, icons or groups of the same scope or of a group
@@ -988,7 +1012,7 @@ path, or a `.html` file. `width` and `height` are required.
 | `title` | text | the URL | the accessible name |
 | `poster` | path | | an image shown until the page is live, and in exports |
 | `stroke-width` | engine units | 0 | a border around the frame, in `color`; none by default |
-| `x`, `y`, `anchor`, `at`, `dx`, `dy`, `buff`, the relative references, `class`, `step`, `hide`, `color`, `href`, `run-time`, `lag` | | | as for elements |
+| `x`, `y`, `anchor`, `at`, `dx`, `dy`, `buff`, the relative references, `class`, `step`, `hide`, `color`, `href`, `hover`, `run-time`, `lag` | | | as for elements |
 
 ### ::: timeline and ::: graph
 
@@ -1113,7 +1137,7 @@ on its slide's timeline.
 | `width` | units | the available width | the flow width inside the group, the width of its frame |
 | `height` | units | | the height of its frame, for `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER` and the bottom corners inside it |
 | `scale` | positive number | 1 | the size of one of its units in its slide's, about its origin: `0.5` draws it half as large |
-| `at`, `dx`, `dy`, `buff`, the relative references, `angle`, `class`, `opacity`, `step`, `hide`, `enter`, `exit`, `run-time`, `lag`, `focus-only`, `href` | | | as for elements; a group turns about its center, or the anchor it names |
+| `at`, `dx`, `dy`, `buff`, the relative references, `angle`, `class`, `opacity`, `step`, `hide`, `enter`, `exit`, `run-time`, `lag`, `focus-only`, `href`, `hover` | | | as for elements; a group turns about its center, or the anchor it names |
 | `font-size`, `font`, `color`, `line-height` | | | passed to the members, nested groups included, that take them and do not set their own (a shape takes the color only), as CSS inherits them |
 | `tremble`, `tremble-amplitude`, `tremble-rate` | | | shake the group's geometry |
 

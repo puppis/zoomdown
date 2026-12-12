@@ -71,6 +71,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `rules`, `valign`, `header`, `header-font-size`, `col-font-size`, `padding`, `padding-x`, `padding-y`, `col-width`, `border-color`, `row-rule-color`, `row-rule-width`, `col-rule-color`, `col-rule-width`, `header-col-rules`, `header-col-rule-color`, `header-col-rule-width`, `header-color`, `header-opacity`, `stripe-opacity` | tables | rules (all, or rows and columns apart, and whether the vertical rules cross the header row), header row, text sizes of the header and of each column, cell padding, column widths and shading |
 | `type`, `src`, `colors`, `axis-color`, `border-color`, `grid`, `legend`, `values`, `min`, `max`, `header` | charts | chart kind (built in, or a module of the deck's `charts/` folder), data file, palette, axes, gridlines, legend, value labels and axis bounds |
 | `href` | every element, group, connection and attachment | URL opened by a click on the element (a drag still draws); `#slide=id` and `#step=N` move within the deck instead of opening a page |
+| `hover` | every element, group, connection and attachment but live pages, and words (`[term]{hover=…}`) | a popup while the pointer rests on it: `#id`, an element or group of the slide shown only so, or a text in the `hover` and `hover-box` styles; placed below it, or against `#HOVERED` |
 
 ## Diagrams
 

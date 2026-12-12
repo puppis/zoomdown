@@ -17,7 +17,7 @@ import {
   DEFAULT_PEN_STYLE, HIGHLIGHTER_COLOR, InkSurface, LASER_MARK_COLOR, PEN_PRESETS, PEN_PRESET_LABELS, newStrokeId, type InkSample, type InkStroke, type InkTool, type PenPreset,
 } from './ink';
 import MarkdownIt from 'markdown-it';
-import { PAD_ALIVE_MS, PAD_GONE_MS, PadLink, fetchPairingInfo, onCableChange, padCode, padLinkAvailable, padUrl, type CableState, type InkOp, type InkSurfaceName, type PadDevice, type PadMessage, type PairingLink } from './pad';
+import { PAD_ALIVE_MS, PAD_GONE_MS, PadLink, PadTaps, fetchPairingInfo, onCableChange, padCode, padLinkAvailable, padUrl, type CableState, type InkOp, type InkSurfaceName, type PadDevice, type PadMessage, type PairingLink } from './pad';
 import { PEN_COLORS, Swatches } from './swatches';
 import { Recorder, initialEvents, type CapturedMedia } from './recorder';
 import { Playback } from './playback';
@@ -34,6 +34,10 @@ import { awayFromDeck } from './away';
 import { boardSaveAvailable, boardStoreAvailable, loadBoard, saveBoard } from './board';
 import { displayWidth, frameAspect, frameSize, renderPageUrl, renderPlan, RenderSession, renderStatus, renderTalk, requestRender, VIDEO_HEIGHTS, type AspectChoice, type RenderStatus } from './render';
 import { appendPart, aspectName, formatTime, inCameraLane, presentedAspect, recordingName, stopRef, structureHash, timeOfStop, type Corner, type MediaLane, type PointerKind, type Timeline, type TimelineEvent, type TimelineMedia, type UntimedEvent } from './timeline';
+
+/** The longest a tablet's tap lasts, in milliseconds, and how far it may wander, in surface units (the slide is 1000 tall). */
+const PAD_TAP_MS = 500;
+const PAD_TAP_REACH = 8;
 
 /** A tablet page known to the presenter. */
 interface PadEntry {
@@ -2336,6 +2340,30 @@ export class PlayerUI {
     return this._playback !== null;
   }
 
+  /** Whether the whiteboard is shown over the deck. */
+  get boardOn(): boolean {
+    return this._boardOn;
+  }
+
+  /** Shows the popup a talk being played back had open (`hover=`), or none. */
+  onPopup: ((state: { slide: string; trigger: string } | null) => void) | null = null;
+
+  /**
+   * A tap on the tablet (a stroke on the slide with no length to speak of), at a point of the
+   * page: true when it opened or closed a popup, and the dot it drew is then taken back.
+   */
+  onPadTap: ((clientX: number, clientY: number) => boolean) | null = null;
+
+  /** Record that the presenter opened a popup (or closed it, `null`), for a talk being recorded. */
+  notePopup(state: { slide: string; trigger: string } | null): void {
+    this._note({ type: 'popup', slide: state?.slide ?? null, trigger: state?.trigger ?? null });
+  }
+
+  /** The view changed in place (a popup opened or closed): the tablet gets a fresh picture. */
+  refreshPadFrame(): void {
+    this._requestFrame(250);
+  }
+
   /** Whether drawing is on (D): a plain drag draws, and links and live pages under the pointer are inert. */
   get drawingOn(): boolean {
     return this._drawingOn;
@@ -2604,6 +2632,7 @@ export class PlayerUI {
         this.stageHost.classList.remove('spotlight-active');
         this._updateSpotlight();
         break;
+      case 'popup': this.onPopup?.(event.slide !== null && event.trigger !== null ? { slide: event.slide, trigger: event.trigger } : null); break;
       case 'go': case 'rewind': case 'speed': case 'cut': case 'stage': break;
     }
   }
@@ -4914,7 +4943,15 @@ export class PlayerUI {
         if (!this._playback && this._padAdmitted(from)) this._applyBoard(message.on, message.pan);
         break;
       case 'ink':
-        if (!this._playback && this._padAdmitted(from)) this._applyInk(message.surface, message);
+        if (!this._playback && this._padAdmitted(from)) {
+          this._applyInk(message.surface, message);
+          // A tap of the pencil on what opens a popup opens or closes it, and leaves no dot.
+          const tap = this._padTap(message);
+          if (tap && this.onPadTap?.(tap.x, tap.y)) {
+            this._applyInk('slide', { op: 'erase', id: tap.id });
+            this._broadcast({ type: 'ink', surface: 'slide', op: 'erase', id: tap.id });
+          }
+        }
         break;
       case 'hover':
         if (this._padAdmitted(from)) this._showRemoteCursor(message);
@@ -4925,6 +4962,18 @@ export class PlayerUI {
       case 'alive':
         break;
     }
+  }
+
+  /** The tablet's strokes on the slide, to tell a tap (which opens or closes a popup) from a drawing. */
+  private readonly _padTaps = new PadTaps(PAD_TAP_REACH, PAD_TAP_MS);
+
+  /** A tap of the tablet on the slide (not the whiteboard): its point on the page and the stroke's id. */
+  private _padTap(message: { surface: InkSurfaceName } & InkOp): { x: number; y: number; id: string } | null {
+    if (message.surface !== 'slide' || this._boardOn) return null;
+    const tap = this._padTaps.follow(message, performance.now());
+    if (!tap) return null;
+    const { bounds, scale } = this._highlightGeometry();
+    return { x: bounds.left + bounds.width / 2 + tap.x * scale, y: bounds.top + bounds.height / 2 + tap.y * scale, id: tap.id };
   }
 
   /** When each unknown tablet page was last asked to say hello. */

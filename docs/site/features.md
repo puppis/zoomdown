@@ -101,6 +101,30 @@ $$ x^2 + y^2 = r^2 $$
 :::
 ```
 
+## Show more while the pointer rests on something
+
+<a class="try" href="tour.html#slide=popups">This slide in the tour ↗</a>
+
+A word or an element can open a popup: a note, a formula, a listing in a box, shown while the
+pointer rests on it, with no click. A tap opens it on a tablet, and a recorded talk keeps it.
+
+**How:** [Popups](popups.html)
+
+```zoomdown code=hidden
+::: slide {#popup-demo width=20}
+# Popups
+
+[Relax]{hover=#relax-rule} the edges of the closest node: the [frontier]{hover="the nodes reached, not yet settled"} grows by one.
+
+Rest the pointer on *Relax* or on *frontier*. {color=GRAY}
+
+::: group {#relax-rule}
+[[box: #relax-formula, fill-color=WHITE fill-opacity=1 color=GRAY corner-radius=0.1]]
+$$d(v) \gets \min\bigl(d(v),\ d(u) + w(u,v)\bigr)$$ {#relax-formula}
+:::
+:::
+```
+
 ## Draw diagrams
 
 <a class="try" href="tour.html#slide=feat-math">This chapter in the tour ↗</a>

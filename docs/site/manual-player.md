@@ -157,6 +157,26 @@ drawing is on they are inert. On a touch screen a finger never draws, so a resti
 drawing takes a pen, a stylus or the mouse. A **fingertip rubbed over a stroke erases it**, and
 undo brings it back where it was; two fingers scroll the whiteboard.
 
+## Popups
+
+An element or words with `hover=` open a popup (see the [markup manual](manual-markup.html#popups)).
+With the mouse, a popup opens when the pointer comes over what opens it, and the pointer turns
+into a question mark there; it stays open while the pointer is over that element or over the popup,
+and closes when the pointer leaves both. Another element that opens the same popup takes it along.
+While a button is held (a stroke of the pen, say), nothing opens or closes.
+
+A finger or a pen on the screen opens a popup with a tap (a press and release within half a
+second, moving less than 6 pixels) and closes it with another tap, or with a tap elsewhere but on
+the popup; the dot the tap would leave is taken back. A stroke draws, even when it starts on the
+element. A tablet paired as a drawing pad does the same: its taps open and close popups, its strokes draw,
+and its picture of the slide shows the popup.
+
+Popups open only on the slide the camera is on, while the player rests at a stop (not while a
+stop plays, nor at a stop that loops, such as an element that trembles), and not while a talk is
+played back or the whiteboard is shown. A click, or any move of the camera, closes the popup.
+Pictures of slides, printing and videos made from the deck leave popups out; a talk recorded
+while one opens keeps it, and its replay and its video show it at the same moments.
+
 ## The pen and the look of strokes
 
 A stroke is a path of samples with pressure, drawn as a filled shape whose width varies along it,

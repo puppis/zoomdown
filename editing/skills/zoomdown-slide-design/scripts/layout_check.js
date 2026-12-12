@@ -183,6 +183,12 @@
     return snapshots;
   };
 
+  // Popups (`hover=`) and what they hold: shown over the slide while the pointer rests on what opens them, never part of its layout.
+  const popups = (slide) => {
+    const found = new Set();
+    for (const o of slide.elements.values()) if (o.markupPopup) for (const member of o.getFamily()) found.add(member);
+    return found;
+  };
   const r2 = (v) => Math.round(v * 100) / 100;
   const box = (o, w, h) => {
     // Engine boxes are centered, y upward; report them from the top-left corner, y downward.
@@ -200,8 +206,9 @@
     const scale = (tile.x1 - tile.x0) / c.width;
     const kinds = kindsOf(c.spec);
     const result = [];
+    const popped = popups(c);
     for (const [eid, o] of c.elements) {
-      if (!TEXTUAL.has(kinds.get(eid))) continue;
+      if (!TEXTUAL.has(kinds.get(eid)) || popped.has(o)) continue;
       let b;
       try { b = box(o, c.width, c.height); } catch { continue; }
       if (!isFinite(b.x0) || !(shown.get(eid) ?? true)) continue;
@@ -234,7 +241,9 @@
     const w = s.width, h = s.height;
     const kinds = kindsOf(s.spec);
     const items = [];
+    const popped = popups(s);
     for (const [eid, o] of s.elements) {
+      if (popped.has(o)) continue;
       let b;
       try { b = box(o, w, h); } catch { continue; }
       if (!isFinite(b.x0) || b.x1 - b.x0 <= 0) continue;

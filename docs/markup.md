@@ -152,7 +152,11 @@ per level, also under an explicit `x`. A block indented under an item after a bl
 paragraph, `$$…$$`, a listing, an image or a table) continues the item and starts where its text
 starts, past the marker. Blank lines separate elements. HTML comments are
 discarded and raw HTML is shown as text. `href=` on any element, group, connection or attachment
-makes the whole element a link that opens in a new tab. Links (`[label](https://…)`, also `mailto:` and relative
+makes the whole element a link that opens in a new tab. `hover=#id` on an element or on words
+(`[term]{hover=#id}`) opens the element `#id` of the slide (often a `::: group`, shown only so,
+outside groups and layouts, with no step) as a popup while the pointer rests on it, below it by
+default or as its placement against `#HOVERED` says; `hover="…"` is a text popup in the `hover`
+and `hover-box` styles. Links (`[label](https://…)`, also `mailto:` and relative
 URLs) are underlined and clickable in the player, opening in a new tab. Explicit line breaks take two
 trailing spaces, a backslash before the newline, or `\\`. Prose wraps to the element's `width`,
 mixed prose and math share one baseline, and a paragraph with inline math stays one element.

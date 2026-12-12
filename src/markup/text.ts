@@ -49,6 +49,8 @@ export interface TextRun {
   underline?: boolean;
   /** A subscript or a superscript: smaller, lowered or raised. */
   script?: 'sub' | 'sup';
+  /** The popup the run opens when the pointer rests on it: the id of an element of its slide. */
+  hover?: string;
 }
 
 /**
@@ -80,6 +82,18 @@ export interface LinkBox {
 
 /** Every live line that carries links, for the player's link layer. */
 export const LINKED_LINES = new Set<StyledLine>();
+
+/** Where a run that opens a popup lies on its rendered line, in the line's local world coordinates. */
+export interface HoverBox {
+  popup: string;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** The formulas inside a text that open a popup, by the popup's id. */
+export const HOVER_PIECES = new WeakMap<object, string>();
 
 /** Every live line, so the player can redraw text at the screen's resolution when the camera settles. */
 export const TEXT_LINES = new Set<StyledLine>();
@@ -248,6 +262,8 @@ export class StyledLine extends Text {
   fontDescent = 0;
   /** Link hit boxes in local coordinates (origin at the plane center). */
   links: LinkBox[] = [];
+  /** Where its runs that open popups lie (`[term]{hover=#id}`). */
+  hovers: HoverBox[] = [];
   private _layout: LineLayout | null = null;
   /** Canvas density relative to the base resolution; 1 until the player asks for another. */
   private _density = 1;
@@ -517,11 +533,17 @@ export class StyledLine extends Text {
     this._draw(this._layout);
     let x = originX;
     const linkRuns: Array<{ href: string; from: number; to: number }> = [];
+    const hoverRuns: Array<{ popup: string; from: number; to: number }> = [];
     runs.forEach((run, i) => {
       if (run.href) {
         const last = linkRuns[linkRuns.length - 1];
         if (last && last.href === run.href && Math.abs(last.to - x) < 0.5) last.to = x + metrics[i].advance;
         else linkRuns.push({ href: run.href, from: x, to: x + metrics[i].advance });
+      }
+      if (run.hover) {
+        const last = hoverRuns[hoverRuns.length - 1];
+        if (last && last.popup === run.hover && Math.abs(last.to - x) < 0.5) last.to = x + metrics[i].advance;
+        else hoverRuns.push({ popup: run.hover, from: x, to: x + metrics[i].advance });
       }
       x += metrics[i].advance;
     });
@@ -535,6 +557,13 @@ export class StyledLine extends Text {
       bottom: -this._worldHeight / 2,
     }));
     if (this.links.length) LINKED_LINES.add(this);
+    this.hovers = hoverRuns.map((run) => ({
+      popup: run.popup,
+      left: run.from / pxPerWorld - this._worldWidth / 2,
+      right: run.to / pxPerWorld - this._worldWidth / 2,
+      top: this._worldHeight / 2,
+      bottom: -this._worldHeight / 2,
+    }));
     this.advance = cursor / pxPerWorld;
     this.originInset = originX / pxPerWorld;
     this.inkAscent = ascent / pxPerWorld;
@@ -732,6 +761,7 @@ export function inlineRows(spans: InlineSpan[], columns = hasColumns(spans)): Ro
           gap = [{ content: ' ', kind: 'text', bold: false, italic: false, color: null, href: s.href ?? null }];
           if (s.strike) gap[0].strike = true;
           if (s.underline) gap[0].underline = true;
+          if (s.hover) gap[0].hover = s.hover;
         }
       } else {
         current.push(...gap);
@@ -758,9 +788,10 @@ function runsOf(atoms: Atom[], defaultColor: string): TextRun[] {
     if (atom.strike) run.strike = true;
     if (atom.underline) run.underline = true;
     if (atom.script) run.script = atom.script;
+    if (atom.hover) run.hover = atom.hover;
     const last = runs[runs.length - 1];
     if (last && last.bold === run.bold && last.italic === run.italic && last.color === run.color && last.mono === run.mono && (last.href ?? null) === run.href
-      && Boolean(last.strike) === Boolean(run.strike) && Boolean(last.underline) === Boolean(run.underline) && last.script === run.script) {
+      && Boolean(last.strike) === Boolean(run.strike) && Boolean(last.underline) === Boolean(run.underline) && last.script === run.script && last.hover === run.hover) {
       last.text += run.text;
     } else runs.push(run);
   }
@@ -871,6 +902,7 @@ export async function layoutParagraph(spans: InlineSpan[], options: ParagraphOpt
       if ('math' in segment) {
         const template = await mathFor(segment.math);
         const piece: MathPiece = { ...template, mobject: template.mobject.copy() };
+        if (segment.math.hover) HOVER_PIECES.set(piece.mobject, segment.math.hover);
         parts.push({ kind: 'math', piece });
         advance += piece.advance;
       } else {

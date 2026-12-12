@@ -12,6 +12,7 @@ import type { SlideNamespace } from '../markup/slide';
 import { drawingError, Stage } from './stage';
 import { SlidePictures } from './pictures';
 import { LinkLayer } from './links';
+import { HoverLayer } from './hover';
 import { IframeLayer } from './iframes';
 import { VideoClip } from '../video';
 import { loadDefaultFonts } from '../fonts';
@@ -163,6 +164,26 @@ export async function runDeck(definition: DeckDefinition | ResolvedDeck, options
   const pictures = new SlidePictures(stage, presenter, rendering.antialias);
   pictures.enabled = rendering.slidePictures;
   stage.pictures = pictures;
+  // Popups (`hover=`): an element shown while the pointer rests on what opens it, or after a tap on
+  // it; only while the player rests at a stop, and recorded in a talk as the presenter opens them.
+  const hover = new HoverLayer(ui.stageHost, stage, presenter);
+  // A stop that loops (an element trembling, a video looping) replays itself over and over: no popup there.
+  const resting = new Set(['paused', 'finished']);
+  player.on('state', ({ state }) => {
+    hover.still = resting.has(state);
+  });
+  player.on('navigate', () => hover.close());
+  hover.onChange = (state) => ui.notePopup(state);
+  hover.onShown = (open) => {
+    pictures.held = open;
+    if (!open) pictures.rest();
+    ui.refreshPadFrame();
+  };
+  ui.onPopup = (state) => hover.show(state);
+  ui.onPadTap = (x, y) => {
+    hover.enabled = !ui.playingBack && !ui.boardOn;
+    return hover.tap(x, y) !== null;
+  };
   // Slides decoded after a settled state is shown must reach the screen, on every stage of the page.
   stages.add(stage);
   const players = new WeakMap<Stage, Player>();
@@ -304,7 +325,29 @@ export async function runDeck(definition: DeckDefinition | ResolvedDeck, options
     if (event.pointerType === 'touch') return;
     // While drawing is on, links are inert and the pointer stays a pencil over them.
     ui.stageHost.classList.toggle('over-link', !ui.playingBack && !ui.drawingOn && !(event.buttons & 1) && links.linkAt(event.clientX, event.clientY) !== null);
+    // A mouse resting on what opens a popup opens it; a stroke (a button held) changes nothing.
+    if (event.pointerType !== 'mouse' || event.buttons & 1) return;
+    hover.enabled = !ui.playingBack && !ui.boardOn;
+    ui.stageHost.classList.toggle('over-hover', hover.move(event.clientX, event.clientY) && hover.enabled && !ui.drawingOn);
   });
+  ui.stageHost.addEventListener('pointerleave', (event) => {
+    if (event.pointerType !== 'mouse' || event.buttons & 1) return;
+    hover.move(-1e6, -1e6);
+    ui.stageHost.classList.remove('over-hover');
+  });
+  // A finger or a pencil on the page opens and closes a popup with a tap, and leaves no dot then; a stroke draws.
+  let hoverTap: { x: number; y: number; at: number; pointer: number } | null = null;
+  ui.stageHost.addEventListener('pointerdown', (event) => {
+    hoverTap = event.pointerType !== 'mouse' && event.button === 0 && !ui.playingBack ? { x: event.clientX, y: event.clientY, at: performance.now(), pointer: event.pointerId } : null;
+  });
+  document.addEventListener('pointerup', (event) => {
+    const started = hoverTap;
+    hoverTap = null;
+    if (!started || event.pointerId !== started.pointer) return;
+    if (performance.now() - started.at > 500 || Math.hypot(event.clientX - started.x, event.clientY - started.y) > 6) return;
+    hover.enabled = !ui.playingBack && !ui.boardOn;
+    if (hover.tap(event.clientX, event.clientY)) ui.dropTaps(1);
+  }, { signal });
   ui.stageHost.addEventListener('dblclick', (event) => {
     if (ui.playingBack || ui.drawingOn || event.button !== 0) return;
     const hash = links.deckLinkAt(event.clientX, event.clientY);

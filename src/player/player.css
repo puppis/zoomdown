@@ -133,6 +133,8 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 .zd-stage.sketch-active { cursor: var(--pen-cursor, crosshair); }
 /* Over a link the hand shows while drawing is off (the player sets over-link only then); the spotlight and laser keep their own cursor. */
 .zd-stage.over-link:not(.spotlight-active) { cursor: pointer; }
+/* Over what opens a popup (`hover=`), the help cursor, unless it is a link too. */
+.zd-stage.over-hover:not(.over-link):not(.spotlight-active) { cursor: help; }
 /* Drawing on: live pages are inert too, so that a stroke can cross them. */
 .zd-stage.drawing-on .iframes iframe { pointer-events: none; }
 .zd-stage.spotlight-active, .zd-stage.sketch-active, .zd-stage.stroking { user-select: none; }

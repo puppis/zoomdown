@@ -70,7 +70,7 @@ describe('a span', () => {
     expect(byId(items('Some text {#t x=2}'), 't').attributes).toMatchObject({ x: '2' });
     const inline = items('Some [red]{color=RED} words {#w}');
     expect(byId(inline, 'w').spans.some((span) => span.color === 'RED')).toBe(true);
-    expect(() => items('Some text [more]{x=1}')).toThrow(/A span inside text takes color and underline only, not x=/);
+    expect(() => items('Some text [more]{x=1}')).toThrow(/A span inside text takes color, underline and hover only, not x=/);
     // As it was read before: the block's attributes, the brackets kept.
     const legacy = readLegacy(() => parse('Some text [more]{#m x=1}')).slides[0].items;
     expect(byId(legacy, 'm').attributes).toMatchObject({ x: '1' });

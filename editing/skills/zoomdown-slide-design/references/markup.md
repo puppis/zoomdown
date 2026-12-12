@@ -280,6 +280,12 @@ then name the view of each element's click, and `#VIEWPORT` the view itself.
   `[[transform: #a -> #b]]` with `step=` on `#b`, `[[move-along: #token, path=#ring, step=+]]`,
   `enter=write|grow|create|draw` and `exit=shrink|uncreate` on elements. Animate only to show
   change; never animate the camera for effect.
+- Popups: `hover=#id` on an element or on words (`[term]{hover=#def}`) shows the element `#id`
+  (usually a `::: group`, written on the slide outside groups and layouts, with no step) while the
+  pointer rests there; `hover="a short note"` is a text popup. It goes below what opens it, or as
+  placed against `#HOVERED` (`right-of=#HOVERED`). Use them for a definition, a formula or a
+  listing a curious viewer may want, not for what the talk needs: a popup costs no click, but
+  the audience sees it only if the presenter rests the pointer there.
 
 ## 8. Styles and colors
 

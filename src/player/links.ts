@@ -16,7 +16,7 @@ let nextLineId = 1;
 const lineIds = new WeakMap<StyledLine, number>();
 
 /** The display group carrying the slide transform above an object, if any. */
-function displayGroup(object: THREE.Object3D): THREE.Object3D | null {
+export function displayGroup(object: THREE.Object3D): THREE.Object3D | null {
   for (let node = object.parent; node; node = node.parent) if (node.userData[DISPLAY_GROUP_FLAG]) return node;
   return null;
 }
@@ -27,7 +27,7 @@ function displayGroup(object: THREE.Object3D): THREE.Object3D | null {
  * say) and would otherwise catch every click on it, and a descendant's links are tiny and
  * unexpected until the camera reaches it.
  */
-function inFocus(object: THREE.Object3D, focused: Slide | null): boolean {
+export function inFocus(object: THREE.Object3D, focused: Slide | null): boolean {
   if (!focused) return true;
   const slide = displayGroup(object)?.userData[DISPLAY_SLIDE_KEY] as Slide | undefined;
   return !slide || slide === focused;
@@ -40,7 +40,7 @@ const partBox = new THREE.Box3();
  * are instanced lines whose template vertices mean nothing; their geometry box is exact),
  * with the world matrices refreshed first. False when nothing visible has geometry.
  */
-function worldBounds(object: THREE.Object3D, box: THREE.Box3): boolean {
+export function worldBounds(object: THREE.Object3D, box: THREE.Box3): boolean {
   box.makeEmpty();
   object.updateWorldMatrix(true, false);
   object.traverseVisible((node) => {
@@ -54,7 +54,8 @@ function worldBounds(object: THREE.Object3D, box: THREE.Box3): boolean {
   return !box.isEmpty();
 }
 
-function attached(object: THREE.Object3D, root: THREE.Object3D): boolean {
+/** Whether an object is in the scene under `root`, and shown. */
+export function attached(object: THREE.Object3D, root: THREE.Object3D): boolean {
   for (let node: THREE.Object3D | null = object; node; node = node.parent) {
     if (!node.visible) return false;
     if (node === root) return true;

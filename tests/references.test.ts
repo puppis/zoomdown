@@ -119,7 +119,7 @@ describe('quoted attribute values', () => {
   });
 
   it('say how to make a styled span a block of its own', () => {
-    expect(() => new MarkupParser().parse('::: slide {#s}\n[one]{#a x=1}\n[two]{#b x=2}\n:::')).toThrow(/A span inside text takes color and underline only, not #id, x=: a block's attributes go at its end/);
+    expect(() => new MarkupParser().parse('::: slide {#s}\n[one]{#a x=1}\n[two]{#b x=2}\n:::')).toThrow(/A span inside text takes color, underline and hover only, not #id, x=: a block's attributes go at its end/);
   });
 });
 

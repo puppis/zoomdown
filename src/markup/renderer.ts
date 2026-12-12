@@ -1592,7 +1592,8 @@ export class MarkupRenderer {
       }
     } else {
       const cornerRadius = Number(attrs.corner_radius ?? 0);
-      const fillColor = attrs.fill_color ? parseColor(attrs.fill_color) : color;
+      // The box of a popup written as its text is filled with the slide's background, unless its style says otherwise.
+      const fillColor = attrs.fill_color ? parseColor(attrs.fill_color) : element.role === 'hover-box' ? this.background : color;
       const fillOpacity = Number(attrs.fill_opacity ?? 0);
       // The box surrounds the joint bounding box of all its targets.
       const bounds = unionRect(targets);

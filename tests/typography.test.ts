@@ -161,7 +161,7 @@ describe('struck and underlined text', () => {
 
   it('takes underline as true or false, and other attributes only on a block of its own', () => {
     expect(() => parse('uses [this]{underline=maybe} today')).toThrow(/underline must be true or false/);
-    expect(() => parse('uses [this]{underline=true step=2} today')).toThrow(/A span inside text takes color and underline only, not step=/);
+    expect(() => parse('uses [this]{underline=true step=2} today')).toThrow(/A span inside text takes color, underline and hover only, not step=/);
   });
 });
 

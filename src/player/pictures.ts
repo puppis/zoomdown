@@ -490,6 +490,9 @@ export class SlidePictures {
     picture.target.dispose();
   }
 
+  /** While a popup is open (`hover=`), no picture is drawn: the view on screen is not a slide's own. */
+  held = false;
+
   /** Let every picture go. */
   clear(): void {
     this.pause();
@@ -544,6 +547,8 @@ export class SlidePictures {
    */
   rest(): void {
     this.pause();
+    // A popup is open: what is on screen now is no picture of a slide.
+    if (this.held) return;
     const frame = this._makeFrame(true);
     if (!frame) return;
     const presenter = this.presenter;
