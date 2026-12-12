@@ -307,8 +307,8 @@ export function applyTheme(options: MarkupDeckOptions, theme: ThemeParts): Marku
 
 /**
  * The options with a deck's settings under them: what the options say wins, maps (layout,
- * presenter, macros, styles) merge entry by entry, and the options' folders come before the
- * settings' ones.
+ * presenter, macros, styles, colors) merge entry by entry, and the options' folders come before
+ * the settings' ones.
  */
 function withSettings(options: MarkupDeckOptions, settings: DeckSettings): MarkupDeckOptions {
   const folders = Object.fromEntries(FOLDER_SETTINGS.map((key) => {
