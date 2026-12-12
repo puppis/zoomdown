@@ -2775,6 +2775,7 @@ export class ASTTransformer {
         if (decoration(target)) throw new MarkupError('at= cannot reference an arrow, line, brace, box or blob', item.line);
         const refused = outside(scopeOf, elements, scopeOfTarget(target) as string, scope);
         if (refused) throw new MarkupError(`#${at.target.id} ${refused}`, item.line);
+        crossColumn(item, target, `#${at.target.id}`, elements, scopeOf);
         if (at.target.anchor) ASTTransformer._checkAnchorFor(target, at.target.anchor, item.line);
       }
       return;
@@ -2818,6 +2819,7 @@ export class ASTTransformer {
       if (decoration(target)) throw new MarkupError('Positioning references cannot target an arrow, line, brace, box or blob', item.line);
       const refused = outside(scopeOf, elements, scopeOfTarget(target) as string, scope);
       if (refused) throw new MarkupError(`${reference} ${refused}`, item.line);
+      crossColumn(item, target, reference, elements, scopeOf);
       if (key === 'baseline-aligned' && !(target instanceof ElementSpec && TEXT_LIKE.has(target.kind))) {
         throw new MarkupError('baseline-aligned must reference text, math or code', item.line);
       }
@@ -3095,6 +3097,43 @@ function pinned(group: ElementSpec): boolean {
  * what is in its own group or in groups inside it, at any depth, always; what is outside, when
  * every group between the two is pinned (see pinned), since its members are then placed after it.
  */
+/** The ::: column that holds `item`, at any depth (through the groups and containers inside it), or null. */
+function columnOf(item: SlideItem, elements: ReadonlyMap<string, ElementSpec>, scopeOf: ReadonlyMap<string, string>): LayoutSpec | null {
+  const seen = new Set<SlideItem>();
+  let current: SlideItem | undefined = item;
+  while (current && !seen.has(current)) {
+    seen.add(current);
+    const holder = LAYOUT_HOLDER.get(current);
+    if (holder) {
+      if (holder.kind === 'column') return holder;
+      current = holder;
+      continue;
+    }
+    // A member of a group: where the group stands.
+    const group: string | undefined = current instanceof ElementSpec ? scopeOf.get(current.id) : undefined;
+    current = group ? elements.get(group) : undefined;
+  }
+  return null;
+}
+
+/**
+ * Refuse a position, in a ::: column, against what that column does not hold: each column is laid
+ * out on its own, before the columns are put side by side, and reaches only what it holds.
+ */
+function crossColumn(
+  item: ElementSpec | IncludeSpec | CodeSlideSpec, target: ElementSpec | IncludeSpec | CodeSlideSpec, reference: string,
+  elements: ReadonlyMap<string, ElementSpec>, scopeOf: ReadonlyMap<string, string>,
+): void {
+  const column = columnOf(item, elements, scopeOf);
+  if (!column || columnOf(target, elements, scopeOf) === column) return;
+  const name = item instanceof ElementSpec ? `#${item.id}` : item instanceof IncludeSpec ? `the tile of #${item.target}` : `the tile of ${item.className}`;
+  throw new MarkupError(
+    `${name} is in a ::: column and placed against ${reference}, which that column does not hold: a column is laid out on its own and reaches only what it holds. `
+    + `To line ${name} up with ${reference}, write it after the ::: columns, where what every column holds is placed (as in [text]{top-aligned=${reference} left-aligned=#first}, #first in the column it goes to), or use a ::: grid, whose rows line up`,
+    item.line,
+  );
+}
+
 function outside(scopeOf: ReadonlyMap<string, string>, elements: ReadonlyMap<string, ElementSpec>, target: string, scope: string): string | null {
   for (let current = scope; !within(scopeOf, target, current); current = scopeOf.get(current) ?? '') {
     const group = elements.get(current);

@@ -1138,7 +1138,10 @@ container's first. The container itself is placed as a block: in the flow, by
 and `below=#grid` places something under it; it is not drawn, so it takes no `[[show]]`,
 `[[hide]]` or `[[animate]]` of its own. What it holds takes no position (`x`, `y`, `at`, `anchor`,
 a relative placement): the layout gives it one. `dx` and `dy` still move a member, and a
-member's references stay inside the container. A layout without an id is named by its kind and
+member's references stay inside the container. What a `::: column` holds may be placed against what
+the same column holds only: each column is laid out on its own, before the columns stand side by
+side. To line up something with what another column holds, write it after the `::: columns`, where
+it may reference what every column holds (`top-aligned=#a left-aligned=#first`). A layout without an id is named by its kind and
 line (`grid-12`), its members without one `grid-12.element-1`.
 
 Every layout container takes these attributes:

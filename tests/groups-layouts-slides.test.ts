@@ -157,3 +157,36 @@ describe('the tile of a slide written in TypeScript', () => {
     expect(() => parse('[[include: Orbit, #c]]\n\n[[include: #c]]')).toThrow(/names the tile of Orbit and the included slide #c/);
   });
 });
+
+describe('a position in a column', () => {
+  const COLUMNS = (left: string, right: string, after = '') => `::: slide {#s width=16 height=9}\n:::: columns\n::: column\nFirst paragraph.\n\n[The left one]{#a}\n:::\n::: column\n${right}\n:::\n::::\n${after}\n:::`.replace('First paragraph.', left);
+
+  it('against what another column holds is refused with its line, saying how to line them up', () => {
+    let thrown: unknown = null;
+    try {
+      new MarkupParser().parse(COLUMNS('First paragraph.', '[The right one]{#b top-aligned=#a}'));
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(Error);
+    expect((thrown as Error).message).toMatch(/^Line 9: #b is in a ::: column and placed against #a, which that column does not hold/);
+    expect((thrown as Error).message).toMatch(/write it after the ::: columns/);
+    // at= too, and from inside a group in the column.
+    expect(() => new MarkupParser().parse(COLUMNS('First paragraph.', '[The right one]{#b at=left:#a.right}'))).toThrow(/#b is in a ::: column and placed against #a/);
+    // A group's own rule speaks first; a group pinned at a point passes it, and the column's then speaks.
+    expect(() => new MarkupParser().parse(COLUMNS('First paragraph.', '::: group {#g}\n[The right one]{#b top-aligned=#a}\n:::'))).toThrow(/Line 10: #a is outside the group #g/);
+    expect(() => new MarkupParser().parse(COLUMNS('First paragraph.', '::: group {#g x=0 y=0}\n[The right one]{#b top-aligned=#a}\n:::'))).toThrow(/Line 10: #b is in a ::: column and placed against #a/);
+  });
+
+  it('against what the same column holds, at any depth, is placed as before', async () => {
+    const s = await slide('width=16 height=9', ':::: columns\n::: column\n[One]{#one}\n\n::: group {#g}\n[Two]{#two}\n:::\n\n[Three]{#three right-of=#two}\n:::\n::: column\nRight\n:::\n::::');
+    expect(element(s, 'three').getLeft()[0]).toBeGreaterThan(element(s, 'two').getRight()[0]);
+  });
+
+  it('written after the columns, lines up with what any column holds', async () => {
+    const s = new SlideBuilder().build(new MarkupParser().parse(COLUMNS('First paragraph.', '[Top of the right column]{#c}', '\n[The right one]{#b top-aligned=#a left-aligned=#c}'))) as MarkupSlide;
+    await new Presenter({ config: new PresenterConfig({}) }).play(s);
+    expect(element(s, 'b').getTop()[1]).toBeCloseTo(element(s, 'a').getTop()[1], 6);
+    expect(element(s, 'b').getLeft()[0]).toBeCloseTo(element(s, 'c').getLeft()[0], 6);
+  });
+});
