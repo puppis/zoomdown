@@ -163,6 +163,15 @@ When it converts slides or notes, the skill keeps every definition, result and e
 shorten the text, it turns prose into drawings and moves details into slides of their own or onto
 later clicks; it lists whatever it leaves out.
 
+> Improve the positioning, spacing and alignment of `slides.zd`.
+
+For such a revision, the skill records where every element stands, looks over the deck on
+contact sheets (four slides to a picture), and fixes what its layout check reports: edges that
+almost line up, frames a little higher than their neighbors, labels of one row on several
+baselines, titles off the margin, text crowded above the bottom line or under a frame, a label
+touching an icon. It then compares the new positions with the old ones, so that nothing moves
+that should not.
+
 ## What to check
 
 - The content. The skill checks how the deck looks, not whether a proof or a number is right.

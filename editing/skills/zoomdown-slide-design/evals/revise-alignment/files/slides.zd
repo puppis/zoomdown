@@ -1,0 +1,121 @@
+---
+title: Serving a web page
+viewport: 16x9
+colors:
+  term: '#1d4ed8'
+  muted: '#5f6368'
+  pale: '#eceff1'
+layout:
+  font-size: 27
+  heading-size: 40.5
+  code-size: 20
+  margin: 0.65
+  gap: 0.3
+  steps: sequential
+styles:
+  slide: 'flow-top=2.9'
+  title: 'font-size=80 below-right-of=#TOPLEFT buff=0.5'
+  small: 'font-size=20'
+  note: 'color=muted'
+  key: 'font-size=20 color=muted'
+  medskip: 'buff=0.4'
+  bigskip: 'buff=0.7'
+  frame: 'color=term fill-color=term fill-opacity=0.06 corner-radius=0.12 buff=0.25 stroke-width=1.5'
+---
+
+<!-- Plan:
+  overview   the map: three parts in a row
+  request    a request and its answer, a framed listing beside the page it brings
+  servers    two servers compared, side by side
+  path       the stations on the way, drawn
+-->
+
+::: slide {#overview}
+# Serving a web page {.title}
+
+*What happens between typing an address in the browser and seeing the page appear in its window.*
+
+::: grid {columns=3 gap=0.5 .medskip}
+[[include: #request preview]]
+[[include: #servers preview]]
+[[include: #path preview]]
+:::
+:::
+
+::: slide {#request}
+# One request {.title step=-1}
+
+The browser asks the server for a page; the server answers with a status and the page.
+
+```http {#exchange .medskip}
+GET /index.html HTTP/1.1
+Host: example.org
+
+HTTP/1.1 200 OK
+Content-Type: text/html
+```
+
+[[box: #exchange, #exchange-frame, .frame]]
+
+[[rectangle: #page right-of=#exchange-frame buff=1.5 top-aligned=#exchange width=4.5 height=2.4 color=muted]]
+
+[the page it brings back]{.small at=center:#page.center}
+
+The first line names the method and the path; the answer starts with a status code.
+
+The headers follow, one per line; an empty line ends them.
+
+Every request is answered once, by a status code and, most of the time, a body. {.key above-right-of=#BOTTOMLEFT}
+:::
+
+::: slide {#servers}
+# Two servers {.title step=-1}
+
+:::: columns {gap=0.6}
+::: column {width=3fr}
+```bash {#static-code}
+# a static server
+python3 -m http.server 8000
+```
+
+[[box: #static-code, #static-frame, .frame]]
+
+It sends the files as they are on the disk. {.medskip}
+:::
+::: column {width=2fr}
+```bash {#app-code}
+# an application server
+node server.js
+```
+
+[[box: #app-code, #app-frame, .frame]]
+
+It runs code for every request. {.medskip}
+:::
+::::
+:::
+
+::: slide {#path}
+# The path {.title step=-1}
+
+:::: columns {gap=1}
+::: column {width=2fr}
+The address goes to a name server first, then to the web server.
+:::
+::: column {width=3fr}
+A firewall may stand between them. {.note}
+:::
+::::
+
+[[circle: #browser at=center:(3,5.6) radius=0.6 color=term]]
+[[rectangle: #dns at=center:(8,5.6) width=2 height=1 color=term]]
+[[icon: server #web at=center:(13.6,5.6) size=1.6 color=term]]
+
+[browser]{.small below=#browser buff=0.2}
+
+[name server]{.small below=#dns buff=0.2}
+
+[web server]{.small at=left:(14.15,6.3)}
+
+Each step of the path is a request of its own, answered before the next one starts, so one slow name server delays everything. {.note width=15 y=7.6}
+:::

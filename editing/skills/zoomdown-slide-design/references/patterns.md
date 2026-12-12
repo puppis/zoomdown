@@ -47,11 +47,12 @@ Two ways to show the map:
 
 ```markdown
 ::: slide {#gallery}
-# Slide patterns {.title}
+# Slide patterns {.title step=-1}
 
 *One relationship between ideas, one layout that shows it.*
 
-::: grid {columns=4 gap=0.5 .medskip}
+<!-- A single row of tiles, centered on the room under the lead line (from 2.6 to the bottom margin, 8.5). -->
+::: grid {columns=4 gap=0.5 at=center:(8,5.2)}
 [[include: #structure preview]]
 [[include: #relations preview]]
 [[include: #change preview]]
@@ -59,6 +60,13 @@ Two ways to show the map:
 :::
 :::
 ```
+
+A **single row of tiles** stands centered on the room under the lead line, by its center at the
+middle of that room (`at=center:(8,y)`, y halfway between the lead line's bottom and the bottom
+margin), not right under the lead line with the bottom half of the slide empty. A **shorter
+second row** is centered under the first: write the first row as a `::: stack {#row1
+direction=right gap=0.5}` (or a grid), and the second as a stack placed `below=#row1`, which a
+direction centers on the other axis.
 
 A front page can also be a **concept map**: the title's key word splitting into its readings or
 kinds, with the tiles under each branch (see *Categories*), or a hub: the central concept with
@@ -74,7 +82,8 @@ the final view is a conclusion, not the opening slide again:
 
 **Pitfalls.** More than six tiles on one map: group them into sections. Tiles of different
 sizes for peers: the larger looks more important. A map whose tiles are all text: give each
-child one visual in its first view.
+child one visual in its first view. A lead line that wraps with a word or two alone on its
+second line: shorten it to one line, or rewrite it to fill two.
 
 ### A detail beside its anchor
 
@@ -309,12 +318,13 @@ first slide, since the parent's text is off screen.
 **When.** Two models, two algorithms, naive and improved, before and after, theory and practice.
 
 **Layout.** Two columns with parallel structure: the same kind of head, the same rows in the
-same order, so the eye compares row by row. Each side has its color and an icon; the head is in
+same order, so the eye compares row by row. The columns are the deck's one split,
+`:::: columns {.split}`, so the right column starts where it does on every other slide. Each side has its color and an icon; the head is in
 that color. For three or more items against three or more criteria, use a table instead. Gray
 marks what a variant shares with the one before (inherited assumptions), black what is new.
 
 ```markdown
-:::: columns {gap=1}
+:::: columns {.split}
 ::: column
 [[icon: clock size=1 color=sync]]
 
@@ -829,6 +839,19 @@ Refactoring triggers:
   argument cut into unrelated children; let it run past the bottom and move the viewport.
 - **Unrelated things in a row**: proximity says "related" and order says "sequence"; separate
   what is not a sequence with space, a rule or a heading.
+- **Near misses** (EDGE, LEVEL, BASELINE): two left edges 0.1 apart, a title at 0.5 over text
+  at 0.65, two framed listings side by side whose frames' tops differ, labels of one row on two
+  baselines. Edges that almost match look like mistakes: make them match.
+- **Frames sticking out** (EDGE, MARGIN): a box or a framed listing at the text's left edge, its
+  frame past the column by its margin. Indent the framed block by the margin (`.inset`).
+- **A different split on every slide**: right columns at 6.9 here, 8.4 there. Use `.split`.
+- **Off the margins** (MARGIN): a title off the layout margin, a block past the right margin.
+- **Crowded bottom** (CRAMPED): content ending just above a key line or a note at the bottom
+  edge, or text squeezed under a panel. Cut words or split; never shrink the text.
+- **Touching** (OVERLAP): a label touching an icon, a picture or a shape it is not inside.
+- **A map's row stuck under the lead line**, the bottom half of the slide empty; a shorter second
+  row starting at the left.
+- **A widow in a lead line**: a word or two alone on its second line.
 
 ## 7. Checklist
 
@@ -847,4 +870,15 @@ Before handing over a deck:
 - [ ] Clicks reveal in reading order, cumulatively; what changes is marked where it changes.
 - [ ] `lint_zd.py` is clean or every warning is deliberate.
 - [ ] The deck loads; `layout_check.js` reports no OUT, OVERLAP, VIEW or CHAIN.
+- [ ] Margins: every title at the layout margin from the corner, nothing but tiles past the right
+      margin, the flow starting about 0.6 below the title (`flow-top`); MARGIN reports none.
+- [ ] Left edges that should match do (EDGE): titles, text, panels (framed blocks indented by the
+      frame's margin), tiles; one split for every two-column slide (`.split`).
+- [ ] Side by side, frames and pictures share their top (LEVEL), and each row's labels share a
+      baseline (BASELINE: `baseline-aligned=` the first).
+- [ ] At least 0.45 above a key line or a note at the bottom, and under a panel (CRAMPED); no text
+      touching an icon, a picture or a shape (OVERLAP).
+- [ ] A map's single row of tiles centered on the room under the lead line; a shorter second row
+      centered under the first; no lead line with a word or two alone on its second line.
+- [ ] Every warning of the layout check fixed, or explained in the report.
 - [ ] Every stop was looked at, parents at their own scale too.

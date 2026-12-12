@@ -21,6 +21,8 @@ layout:
   font-size: 27
   heading-size: 40.5
   code-size: 20
+  # The margin on all four sides: the title's offset from the corner (the title style's buff) is the
+  # same number, and nothing but a tile passes the right margin. Change the three together.
   margin: 0.5
   gap: 0.3
   # Steps follow the source: an element without step comes with the one before, step=+ is the next click.
@@ -28,9 +30,11 @@ layout:
 macros:
   N: '\mathbb{N}'
 styles:
-  # Every slide's flow starts below its title, also when the title is a caption (step=-1), which the flow passes over.
-  slide: 'flow-top=2.7'
-  # Every slide's title, also when it is the child's caption on its parent's tile (step=-1).
+  # Every slide's flow starts about 0.6 below its title: flow-top = margin + 1.4 x title size / 100
+  # + 0.6 (0.5 + 1.12 + 0.6 for a title of 80; 1.9 for one of 60). Every title is a caption
+  # (step=-1), the root's too, so that the flow passes over it and starts here on every slide.
+  slide: 'flow-top=2.2'
+  # Every slide's title, at the margin from the top-left corner: its buff is the layout margin.
   title: 'font-size=80 below-right-of=#TOPLEFT buff=0.5'
   # The one size besides body, headings and titles: labels inside drawings, notes that do not fit.
   small: 'font-size=20'
@@ -42,6 +46,15 @@ styles:
   smallskip: 'buff=0.15'
   medskip: 'buff=0.4'
   bigskip: 'buff=0.7'
+  # The one two-column split of the deck: every :::: columns {.split} (and every grid of two
+  # columns, with gap=1) has its right column at the slide's middle plus the margin, x = 8.5 on a
+  # 16-wide slide, where a page that continues it across starts too (flow-left=8.5). Give the
+  # columns no widths.
+  split: 'gap=1'
+  # A block on a frame (a .statement box, a framed listing) is indented by the frame's margin, so
+  # that the frame's edge lines up with the text around it; give it width= its column's width less
+  # twice the margin (14.5 on a full 16-wide slide). Place what follows against the frame.
+  inset: 'left-aligned=#LAST dx=0.25'
   # One table look for the whole deck.
   table: 'rules=all border-color=white stroke-width=2 col-rule-color=black col-rule-width=1.5 fill-color=cell fill-opacity=1 header-color=white header-opacity=1'
   # The statement to remember (a definition, a theorem): a quiet frame, used sparingly.

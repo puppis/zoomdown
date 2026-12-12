@@ -11,6 +11,21 @@
 //     sharing its left or top edge, a long section read through a moving window), content of two
 //     pages that crosses on the parent, or the camera zooming out between two pages;
 //   - STOPS: the number of stops of the deck, and how many each slide takes, with its chains.
+// Then warnings on alignment and spacing, each with the slide, the elements and the amount, read
+// from the same boxes (parts of drawings, which their own coordinates place, are left out):
+//   - EDGE: blocks whose left edges lie within 0.3 of each other without matching (a title at 0.5
+//     over text at 0.65, a panel sticking out of the text column);
+//   - LEVEL: frames, panels, tiles and pictures side by side whose tops differ by 0.02 to 0.3,
+//     neither their centers nor their bottoms matching (two framed listings in two columns);
+//   - BASELINE: texts of one row (the same kind and size, side by side, tops within 0.3) that do
+//     not share a baseline;
+//   - MARGIN: anything but a tile past the right margin, and a title whose offset from the
+//     top-left corner differs from the layout margin;
+//   - CRAMPED: less than 0.45 between content and a block anchored to the bottom edge (a key
+//     line, a note), or between a panel ([[box]]) and what follows under it (0.35 between two
+//     frames, which the markup notes space by 0.4);
+//   - OVERLAP (a warning here): a text crossing or touching an icon, an artwork, a picture, a
+//     shape or a panel without standing inside it.
 // It only reads the laid-out slides; it changes nothing. Boxes are in slide units, from the
 // slide's top-left corner, y downward, as the markup writes them.
 (() => {
@@ -39,6 +54,92 @@
     return kinds;
   };
   const TEXTUAL = new Set(['text', 'math', 'code', 'table', 'chart']);
+
+  // What each element of a slide is, from the parsed slide (its kind, heading level and
+  // attributes), and the drawing that holds it, if any: a group, a graph or a timeline places its
+  // parts by its own coordinates, so the alignment checks see the drawing as one block.
+  const DRAWINGS = new Set(['group', 'graph', 'timeline']);
+  const ARRANGING = new Set(['grid', 'stack', 'multicol']);
+  const describe = (spec) => {
+    const info = new Map();
+    const inside = new Map();
+    // What a grid, a stack, a multicol or an align block places (its rows line up by its own rule).
+    const arranged = new Set();
+    // What a box surrounds: the box stands for it.
+    const framed = new Set();
+    const seen = new Set();
+    const mark = (container, top, depth = 0) => {
+      if (depth > 20) return;
+      for (const member of [...(container.items ?? []), ...(container.members ?? [])]) {
+        if (!member || typeof member !== 'object') continue;
+        if (typeof member.id === 'string' && member.id !== top) inside.set(member.id, top);
+        if (member.items || member.members) mark(member, top, depth + 1);
+      }
+    };
+    const visit = (item) => {
+      if (!item || typeof item !== 'object' || seen.has(item)) return;
+      seen.add(item);
+      if (typeof item.id === 'string' && typeof item.kind === 'string') info.set(item.id, { kind: item.kind, level: item.level ?? 0, attrs: item.attributes ?? {}, list: Boolean(item.list) });
+      if (typeof item.id === 'string' && DRAWINGS.has(item.kind)) mark(item, item.id);
+      if (ARRANGING.has(item.kind)) for (const member of item.members ?? []) if (typeof member?.id === 'string') arranged.add(member.id);
+      if (item.align && typeof item.id === 'string') arranged.add(item.id);
+      if (item.kind === 'box') for (const target of String(item.attributes?.target ?? '').split(/\s+/)) if (target) framed.add(target.replace(/\.text$/, ''));
+      for (const key of ['items', 'members', 'children', 'elements', 'lines', 'columns', 'rows']) {
+        const v = item[key];
+        if (Array.isArray(v)) v.forEach(visit);
+        else if (v instanceof Map) [...v.values()].forEach(visit);
+      }
+    };
+    (spec.items ?? []).forEach(visit);
+    // A drawing inside a drawing: its parts belong to the outermost one.
+    for (const [id, top] of inside) {
+      let outer = top;
+      for (let k = 0; k < 20 && inside.has(outer); k++) outer = inside.get(outer);
+      inside.set(id, outer);
+    }
+    return { info, inside, arranged, framed };
+  };
+  // Blocks lined up by their left edges; frames and pictures lined up by their tops; texts by
+  // their baselines; what a text must not touch.
+  const BLOCKS = new Set(['text', 'math', 'code', 'table', 'chart', 'image', 'iframe', 'video', 'icon', 'custom', 'box', 'rectangle', 'group', 'tile']);
+  // A group is left out: most hold text, which lines up by its baselines.
+  const FRAMES = new Set(['box', 'rectangle', 'tile', 'image', 'iframe', 'video', 'table', 'chart', 'custom']);
+  const LINED = new Set(['text', 'math', 'code']);
+  // Dots are left out: one marks a point, often a text's own anchor.
+  const SOLID = new Set(['icon', 'custom', 'image', 'iframe', 'video', 'rectangle', 'circle', 'ellipse', 'polygon', 'box']);
+  const CONNECTIONS = new Set(['arrow', 'line']);
+  const MATCH = 0.03; // edges this close match
+  const NEAR = 0.3; // edges this close should match
+  const ROOM = 0.45; // the least space above a block at the bottom edge, and under a panel
+  const FRAME_ROOM = 0.35; // between two frames
+  // A text's first baseline and the height of its line box, in slide units from the top.
+  const baselineOf = (o, h) => {
+    const m = o.markupLines;
+    if (!m) return null;
+    const H = o.getHeight(), c = o.getCenter()[1];
+    return { base: h / 2 - (c + m.first * H), size: (m.ascent + m.descent) * H };
+  };
+  // Groups of `list`, joined by `linked` (pairs), as arrays.
+  const clusters = (list, pairs) => {
+    const parent = new Map(list.map((x) => [x, x]));
+    const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+    for (const [a, b] of pairs) parent.set(find(a), find(b));
+    const groups = new Map();
+    for (const x of list) { const r = find(x); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(x); }
+    return [...groups.values()].filter((g) => g.length > 1);
+  };
+  // Values within MATCH of one another as one: [[value, [names]], ...], in order.
+  const byValue = (entries) => {
+    const sorted = [...entries].sort((a, b) => a[0] - b[0]);
+    const groups = [];
+    for (const [v, name] of sorted) {
+      const last = groups[groups.length - 1];
+      if (last && v - last.v <= MATCH) last.names.push(name);
+      else groups.push({ v, names: [name] });
+    }
+    return groups;
+  };
+  const named = (it) => (it.kind === 'tile' ? it.id : `#${it.id}`);
 
   // Which elements are on screen at each step of a slide: an element first shown by a step is
   // hidden before it; one first hidden by a step is on screen from the start.
@@ -92,13 +193,15 @@
     return result;
   };
   const near = (u, v, by) => Math.abs(u - v) <= by;
-  // Two tiles chained: one size, crossing, the same left edge (a column) or top edge (a row).
-  const chained = (a, b) => near(a.x1 - a.x0, b.x1 - b.x0, TOL) && near(a.y1 - a.y0, b.y1 - b.y0, TOL) && cross(a, b) && (near(a.x0, b.x0, TOL) || near(a.y0, b.y0, TOL));
+  // Two tiles chained: one size, crossing, the same left edge (a column) or top edge (a row), one
+  // further along than the other (tiles at one place are slides shown in turn, not pages).
+  const chained = (a, b) => near(a.x1 - a.x0, b.x1 - b.x0, TOL) && near(a.y1 - a.y0, b.y1 - b.y0, TOL) && cross(a, b) && (near(a.x0, b.x0, TOL) || near(a.y0, b.y0, TOL)) && !(near(a.x0, b.x0, TOL) && near(a.y0, b.y0, TOL));
   // Clips name their slide by its id, which is not its place in the list when a deck has hidden slides.
   const keyOf = new Map(z.navigation.slides.map((sl) => [sl.id, sl.key]));
   const slideIndex = new Map(z.navigation.slides.map((sl) => [sl.key, sl.id]));
 
   const out = [];
+  const warn = [];
   const perSlide = [];
   // The stops the player plays on each slide: its entry, its clicks, the returns to it from a child.
   const clipsOf = new Map();
@@ -144,6 +247,8 @@
       for (let j = i + 1; j < textual.length; j++) {
         const a = textual[i], b = textual[j];
         if (a.kind === 'tile' && b.kind === 'tile' && linked.has(a) && linked.has(b) && chained(a.b, b.b)) continue;
+        // Tiles at one place are slides shown there in turn.
+        if (a.kind === 'tile' && b.kind === 'tile' && near(a.b.x0, b.b.x0, TOL) && near(a.b.y0, b.b.y0, TOL) && near(a.b.x1, b.b.x1, TOL) && near(a.b.y1, b.b.y1, TOL)) continue;
         if (!cross(a.b, b.b)) continue;
         if (a.id.startsWith(b.id + '.') || b.id.startsWith(a.id + '.')) continue; // a member and its block
         const together = a.kind === 'tile' || b.kind === 'tile' || snaps.some((m) => (m.get(a.id) ?? true) && (m.get(b.id) ?? true));
@@ -215,11 +320,169 @@
         if (outside) out.push(`VIEW    #${id}: ${it.id} (${it.kind}) appears at click ${step} at ${fmt(b)}, not inside the view then, (${r2(view.x)},${r2(view.y)})-(${r2(view.x + vw)},${r2(view.y + vh)}): move the viewport first, or give it a later step`);
       }
     }
+    // The warnings on alignment and spacing.
+    {
+      const { info, inside, arranged, framed } = describe(s.spec);
+      const ever = everShown(s, items.map((it) => it.id));
+      const shownTogether = (a, b) => a.kind === 'tile' || b.kind === 'tile' || snaps.some((m) => (m.get(a.id) ?? true) && (m.get(b.id) ?? true));
+      // What a click moves, turns or turns into another stands where the page shows it now, not
+      // where the audience sees it: the alignment checks leave it out.
+      const moving = new Set();
+      for (const st of s.animationSteps ?? []) for (const ch of st.changes ?? []) {
+        if (['show', 'hide', 'effect'].includes(ch.action)) continue;
+        if (ch.target) moving.add(ch.target);
+        if (ch.to) moving.add(ch.to);
+      }
+      const loose = items.filter((it) => (it.kind === 'tile' || (ever.get(it.id) ?? true)) && !inside.has(it.id) && !moving.has(it.id));
+      const margin = Number(s.renderer?.layout?.margin ?? 0.5);
+      const hOverlap = (a, b) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+      const vOverlap = (a, b) => Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      const apart = (a, b) => a.x1 <= b.x0 + TOL || b.x1 <= a.x0 + TOL;
+
+      // MARGIN, the title: its offset from the top-left corner is the layout margin. A title off it is
+      // reported here once, and left out of EDGE.
+      let offTitle = null;
+      const titleSpec = (s.spec.items ?? []).find((item) => item && item.level >= 1 && typeof item.id === 'string' && s.elements.has(item.id) && !inside.has(item.id));
+      const title = titleSpec && items.find((it) => it.id === titleSpec.id);
+      if (title && title.b.y0 < 2.5) {
+        const dx = title.b.x0 - margin, dy = title.b.y0 - margin;
+        if ((Math.abs(dx) > MATCH && Math.abs(dx) <= 0.5) || (Math.abs(dy) > MATCH && Math.abs(dy) <= 0.5)) {
+          offTitle = title;
+          warn.push(`MARGIN   #${id}: the title stands at (${r2(title.b.x0)},${r2(title.b.y0)}), not at the layout margin ${r2(margin)} from the corner: give the title style buff= the margin`);
+        }
+      }
+
+      // EDGE: left edges near but not matching, unless the two are centered on one axis or share
+      // their right edge (a block centered or right-aligned on purpose).
+      // What a panel surrounds is indented by its margin: the panel's edge stands for it.
+      const blocks = loose.filter((it) => BLOCKS.has(it.kind) && !framed.has(it.id) && it !== offTitle);
+      const edgePairs = [];
+      for (let i = 0; i < blocks.length; i++) for (let j = i + 1; j < blocks.length; j++) {
+        const a = blocks[i].b, b = blocks[j].b;
+        const d = Math.abs(a.x0 - b.x0);
+        if (d <= MATCH || d > NEAR) continue;
+        if (Math.abs((a.x0 + a.x1) / 2 - (b.x0 + b.x1) / 2) <= MATCH || Math.abs(a.x1 - b.x1) <= MATCH) continue;
+        if (hOverlap(a, b) <= 0) continue;
+        edgePairs.push([blocks[i], blocks[j]]);
+      }
+      for (const group of clusters(blocks, edgePairs)) {
+        const values = byValue(group.map((it) => [it.b.x0, named(it)]));
+        if (values.length < 2) continue;
+        const spread = values[values.length - 1].v - values[0].v;
+        warn.push(`EDGE     #${id}: left edges ${values.map((g) => `${r2(g.v)} (${g.names.join(', ')})`).join(', ')}: ${r2(spread)} apart, line them up (left-aligned=, the column's x, or the frame's margin)`);
+      }
+
+      // LEVEL: frames, panels, tiles and pictures side by side, tops a little apart.
+      const frames = loose.filter((it) => FRAMES.has(it.kind));
+      for (let i = 0; i < frames.length; i++) for (let j = i + 1; j < frames.length; j++) {
+        const a = frames[i], b = frames[j];
+        if (!apart(a.b, b.b) || vOverlap(a.b, b.b) <= 0) continue;
+        const dt = Math.abs(a.b.y0 - b.b.y0);
+        if (dt < 0.02 || dt > NEAR) continue;
+        if (Math.abs((a.b.y0 + a.b.y1) / 2 - (b.b.y0 + b.b.y1) / 2) <= 0.02 || Math.abs(a.b.y1 - b.b.y1) <= 0.02) continue;
+        warn.push(`LEVEL    #${id}: ${named(a)} (${a.kind}) and ${named(b)} (${b.kind}) stand side by side with tops ${r2(a.b.y0)} and ${r2(b.b.y0)}, ${r2(dt)} apart: give them one top (top-aligned=)`);
+      }
+
+      // BASELINE: texts of one row, of one kind (element, heading level, color, list item or not)
+      // and size, on more than one baseline.
+      const sort = (it) => { const d = info.get(it.id); return `${it.kind}|${d?.level ?? 0}|${d?.attrs?.color ?? ''}|${d?.list ? 'item' : ''}`; };
+      const lined = loose.filter((it) => LINED.has(it.kind) && !arranged.has(it.id)).map((it) => ({ it, sort: sort(it), line: baselineOf(s.elements.get(it.id), h) })).filter((x) => x.line);
+      const rowPairs = [];
+      for (let i = 0; i < lined.length; i++) for (let j = i + 1; j < lined.length; j++) {
+        const a = lined[i], b = lined[j];
+        if (a.sort !== b.sort || Math.abs(a.line.size - b.line.size) > 0.1 * Math.max(a.line.size, b.line.size)) continue;
+        if (!apart(a.it.b, b.it.b) || Math.abs(a.it.b.y0 - b.it.b.y0) > NEAR) continue;
+        rowPairs.push([a, b]);
+      }
+      for (const row of clusters(lined, rowPairs)) {
+        const values = byValue(row.map((x) => [x.line.base, named(x.it)]));
+        if (values.length < 2) continue;
+        warn.push(`BASELINE #${id}: a row of ${row[0].it.kind} on ${values.length} baselines, ${values.map((g) => `${r2(g.v)} (${g.names.join(', ')})`).join(', ')}: baseline-aligned= the first`);
+      }
+
+      // MARGIN: past the right margin (a drawing as one block), and the title's offset.
+      const drawn = new Map();
+      for (const it of items) {
+        if (it.kind === 'tile' || !(ever.get(it.id) ?? true)) continue;
+        const key = inside.get(it.id) ?? it.id;
+        const known = drawn.get(key);
+        drawn.set(key, known ? { ...known, b: { x0: Math.min(known.b.x0, it.b.x0), x1: Math.max(known.b.x1, it.b.x1), y0: Math.min(known.b.y0, it.b.y0), y1: Math.max(known.b.y1, it.b.y1) } } : { id: key, kind: inside.has(it.id) ? (info.get(key)?.kind ?? 'drawing') : it.kind, b: it.b });
+      }
+      for (const it of drawn.values()) {
+        // A sheet or a frame around the whole slide (past the margins on all four sides), and a dot
+        // marking a point, stand there on purpose.
+        if (it.b.x0 < margin && it.b.y0 < margin && it.b.x1 > w - margin && it.b.y1 > h - margin) continue;
+        if (it.kind === 'dot') continue;
+        const past = it.b.x1 - (w - margin);
+        if (past > TOL && it.b.x1 <= w + TOL) warn.push(`MARGIN   #${id}: #${it.id} (${it.kind}) ends at ${r2(it.b.x1)}, ${r2(past)} past the right margin ${r2(w - margin)}`);
+      }
+
+      // CRAMPED: little room above a block at the bottom edge, and under a panel.
+      // At the bottom edge: what is placed against it, and what is placed above or against that in
+      // turn (a key line above a footnote); content must keep its distance from the topmost of them.
+      const UPWARD = ['above', 'above-left-of', 'above-right-of', 'bottom-aligned', 'at'];
+      const low = new Set(['BOTTOM', 'BOTTOMLEFT', 'BOTTOMRIGHT']);
+      for (let grew = true; grew;) {
+        grew = false;
+        for (const it of loose) {
+          if (low.has(it.id)) continue;
+          const attrs = info.get(it.id)?.attrs ?? {};
+          const refs = UPWARD.flatMap((key) => [...String(attrs[key] ?? '').matchAll(/#([\w.-]+)/g)].map((m) => m[1].replace(/\.text$/, '')));
+          if (refs.some((ref) => low.has(ref) || low.has(ref.split('.')[0]))) { low.add(it.id); grew = true; }
+        }
+      }
+      const anchored = loose.filter((it) => low.has(it.id));
+      const others = (x) => items.filter((it) => it !== x && !CONNECTIONS.has(it.kind) && !(inside.get(it.id) && inside.get(it.id) === inside.get(x.id)) && (it.kind === 'tile' || (ever.get(it.id) ?? true)));
+      for (const bottom of anchored) {
+        let nearest = null;
+        for (const it of others(bottom)) {
+          if (anchored.includes(it) || it.b.y0 >= bottom.b.y0 || hOverlap(it.b, bottom.b) <= TOL || !shownTogether(it, bottom)) continue;
+          const gap = bottom.b.y0 - it.b.y1;
+          if (gap > -TOL && (!nearest || gap < nearest.gap)) nearest = { it, gap };
+        }
+        if (nearest && nearest.gap < ROOM) warn.push(`CRAMPED  #${id}: ${named(nearest.it)} ends ${r2(nearest.gap)} above ${named(bottom)}, which stands at the bottom edge: leave at least ${ROOM} (cut words or split the slide; never shrink text)`);
+      }
+      for (const panel of loose.filter((it) => it.kind === 'box')) {
+        let nearest = null;
+        for (const it of others(panel)) {
+          if (it.b.y0 < panel.b.y1 - TOL || hOverlap(it.b, panel.b) <= TOL || !shownTogether(it, panel)) continue;
+          const gap = it.b.y0 - panel.b.y1;
+          if (!nearest || gap < nearest.gap) nearest = { it, gap };
+        }
+        if (!nearest || anchored.includes(nearest.it)) continue;
+        const room = FRAMES.has(nearest.it.kind) && nearest.it.kind !== 'table' ? FRAME_ROOM : ROOM;
+        if (nearest.gap < room) warn.push(`CRAMPED  #${id}: ${named(nearest.it)} starts ${r2(nearest.gap)} under the panel ${named(panel)}: leave at least ${room} (place it against the panel with .medskip)`);
+      }
+
+      // OVERLAP: a text touching an icon, a picture, a shape or a panel, not standing inside it.
+      const texts = items.filter((it) => TEXTUAL.has(it.kind));
+      const solids = items.filter((it) => SOLID.has(it.kind));
+      const within = (a, b, by) => a.x0 >= b.x0 - by && a.x1 <= b.x1 + by && a.y0 >= b.y0 - by && a.y1 <= b.y1 + by;
+      for (const t of texts) for (const x of solids) {
+        if (t.id.startsWith(x.id + '.') || x.id.startsWith(t.id + '.')) continue;
+        if (hOverlap(t.b, x.b) <= 0.005 || vOverlap(t.b, x.b) <= 0.005) continue;
+        if (within(t.b, x.b, 0.02)) continue;
+        if (!shownTogether(t, x)) continue;
+        warn.push(`OVERLAP  #${id}: ${named(t)} (${t.kind}) ${fmt(t.b)} touches ${named(x)} (${x.kind}) ${fmt(x.b)}: move one away, or put the text inside`);
+      }
+    }
     const n = clipsOf.get(`markup:${id}`) ?? 0;
     const chainText = chains.length ? `, chain${chains.length > 1 ? 's' : ''} ${chains.map((ch) => ch.map((t) => `#${t.child.spec.id}`).join(' > ')).join('; ')}` : '';
     const viewText = views ? `, ${views.length} views` : '';
     perSlide.push(`${'  '.repeat(depth)}#${id}: ${n} stop(s), ${items.filter((x) => x.kind !== 'tile').length} elements, ${(s.children ?? []).length} children${viewText}${chainText}`);
   }
   const head = `${slides.length} slides, ${z.navigation.clips.length} stops (each entry, click and return to a parent is one).`;
-  return [head, ...perSlide, '', out.length ? `${out.length} problem(s):` : 'No problem found.', ...out].join('\n');
+  // A warning that says the same on several slides (one style behind it) is one line naming them.
+  const same = new Map();
+  for (const line of warn) {
+    const m = /^(\S+)\s+#([^:]+): (.*)$/.exec(line);
+    const key = m ? `${m[1]}|${m[3]}` : line;
+    if (!same.has(key)) same.set(key, { check: m?.[1], text: m?.[3], slides: [], lines: [] });
+    const group = same.get(key);
+    group.slides.push(m?.[2]);
+    group.lines.push(line);
+  }
+  const shown = [...same.values()].flatMap((g) => (g.check && g.slides.length >= 3 ? [`${g.check.padEnd(8)} on ${g.slides.length} slides (${g.slides.map((x) => `#${x}`).join(', ')}): ${g.text}`] : g.lines));
+  const warnings = warn.length ? ['', `${warn.length} warning(s) on alignment and spacing:`, ...shown] : ['', 'No warning on alignment and spacing.'];
+  return [head, ...perSlide, '', out.length ? `${out.length} problem(s):` : 'No problem found.', ...out, ...warnings].join('\n');
 })()

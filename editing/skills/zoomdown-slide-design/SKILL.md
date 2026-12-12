@@ -139,17 +139,45 @@ the traps that cost time. The essentials:
   (split the slide, move a detail into a child, widen a column), never the size.
 - **Spacing**: the flow's own, or `.smallskip`, `.medskip`, `.bigskip`. An explicit `buff=` only
   where a style would make things collide.
-- **Titles**: every slide's title is `# Title {.title}`; a child's title is its own caption,
-  `# Title {.title step=-1}`, which shows on its tile just before the visit and stays as the
-  slide's title. Keep titles to about 28 characters: at the title size a 16-unit slide holds no
-  more on one line. Make them specific ("Echo: one wave", not "Algorithm"); a claim that needs a
-  sentence goes on the slide's first line, under the title.
+- **Titles**: every slide's title is its own caption, `# Title {.title step=-1}`, the root's
+  too: on a child it shows on the tile just before the visit and stays as the slide's title, and
+  on every slide the flow passes over it and starts at the theme's `flow-top`. Keep titles to
+  about 28 characters: at the title size a 16-unit slide holds no more on one line. Make them
+  specific ("Echo: one wave", not "Algorithm"); a claim that needs a sentence goes on the
+  slide's first line, under the title.
 - **Names**: ids only where something refers to them; meaningful ones (`#claim`, `#run`).
   Styles named by meaning (`.request`, `.reply`), classes first in the braces.
 - **Steps**: decks use `steps: sequential`. No `step` means "with the element before", `step=+`
   the next click. An include is visited at the click after the element before it, and what is
   written after an include appears after the visit: write the slide's persistent content (notes,
   footnotes, labels) before its includes.
+
+**Alignment and spacing.** A deck must come out aligned without someone moving things by hand
+afterwards. Near misses (two edges 0.1 apart, two baselines 0.05 apart) look like mistakes, and
+the layout check reports them; get them right while writing:
+
+- **Margins**: the title's offset from the top-left corner is the layout margin (the title
+  style's `buff` equals `layout.margin`), the right margin mirrors the left (nothing but a tile
+  passes it), and the flow starts about 0.6 below the title: `flow-top` = margin + 1.4 × title
+  size / 100 + 0.6, 2.2 for the theme's title of 80 at a margin of 0.5.
+- **One split**: every two-column slide uses the same split, `:::: columns {.split}` with no
+  widths (and `gap=1` on a grid of two columns), so that every right column starts at the same
+  x, the slide's middle plus the margin.
+- **Frames**: a block on a frame (a `.statement` box, a framed listing) is indented by the
+  frame's margin (`.inset`) and narrower by twice it (`width=14.5` on a full slide), so the
+  frame's edge, not its content, lines up with the text around it. What follows is placed
+  against the frame (`below=#frame left-aligned=#frame .medskip`); `references/markup.md`, Relative
+  placement, gives the spacing.
+- **Rows**: in a row of demos or of labeled pictures, each column keeps one left edge and each
+  row's labels share a baseline: `baseline-aligned=` the first label of the row. Blocks lined up
+  across two columns are written after the `::::`, against blocks of either column.
+- **Maps**: a single row of tiles stands centered on the room under the lead line (by its center
+  at a point, `at=center:(8,y)`), not right under it with the bottom half empty; a shorter second
+  row is a `::: stack {direction=right}` placed `below=` the first, which centers it.
+- **The bottom**: a key line or a note at the bottom edge has at least 0.45 of room above it. When
+  the content does not leave that, cut words or split the slide; never shrink text.
+- **Lead lines**: a lead line that wraps with a word or two alone on its second line is
+  shortened until it fits on one line, or rewritten to fill two.
 
 ### 6. Check what the audience sees
 
@@ -167,8 +195,10 @@ Do not hand over a deck you have not looked at. In order:
    **Without a browser tool**, `node scripts/check_deck.mjs deck.zd --shots shots/` does steps 2
    to 4 at once: it serves the deck, opens it in Chrome, Chromium or Edge without a window,
    prints the layout check's report, and saves a picture of every stop in `shots/`, listed in
-   `shots/stops.txt` (the slide, its view, the source line). It needs Node 22 or later and one
-   of those browsers. Look at the pictures as you would at the stops. Where neither a browser
+   `shots/stops.txt` (the slide, its view, the source line). `--sheets sheets/` saves contact
+   sheets instead, the last stop of each slide four to a picture, to look over a whole deck at
+   once; `--slides a,b` keeps the pictures to those slides, for a fast recheck. It needs Node 22
+   or later and one of those browsers. Look at the pictures as you would at the stops. Where neither a browser
    tool nor the script can run, lint the source, and say in the report that the deck was not
    loaded and that its stops were not seen.
 3. **Run the layout check**: evaluate `scripts/layout_check.js` in the page (any browser tool
@@ -178,13 +208,26 @@ Do not hand over a deck you have not looked at. In order:
    screen, tiles too small for their title, text appearing outside the view of its click on a
    slide whose viewport moves, the chains of pages with their problems (content of two pages
    crossing, a block cut by the next view, the camera zooming out between two pages), and the
-   stops and views per slide.
+   stops and views per slide. Then come warnings on alignment and spacing, each with the slide,
+   the elements and the amount: EDGE (left edges within 0.3 that do not match), LEVEL (frames,
+   panels, tiles or pictures side by side whose tops differ a little), BASELINE (texts of one
+   row on several baselines), MARGIN (past the right margin, or a title off the margin), CRAMPED
+   (less than 0.45 above a block at the bottom edge or under a panel) and OVERLAP (a text
+   touching an icon, a picture, a shape or a panel). Fix each one, or say in the report why it
+   stays; a warning on many slides names them all on one line, and usually comes from one style.
+   Parts of drawings, and what a click moves, are left out of these.
 4. **Look at every stop**: step through with `window.zoomdown.player.goTo(i, false)` (the clips
    are `window.zoomdown.navigation.clips`) and screenshot each. Look at each parent at its own
    scale too: every tile must read as a landmark (a title and one recognizable visual), not as a
    blur of small text. Check the neighbors: a child's view must not show half of the next tile,
    unless the two are pages of one chain. On a slide whose viewport moves, look at every view.
 5. Fix, reload, recheck the stops you changed.
+
+**Revising a deck** ("improve the spacing and alignment"): save its geometry first,
+`node scripts/check_deck.mjs deck.zd --geometry before.json --sheets sheets/`, look at the sheets
+and the warnings, fix the source (the theme's numbers, then the slides), and compare:
+`node scripts/compare_geometry.mjs before.json after.json` lists what moved and by how much, so
+nothing moves that should not. In the page, `scripts/geometry.js` gives the same boxes.
 
 The full checklist is at the end of `references/patterns.md`.
 
@@ -257,5 +300,6 @@ unless the user or an existing deck says otherwise.
   lectures do. Read it when a rule seems arguable or a case is not covered.
 - `assets/theme.yaml`, `assets/starter.zd`: the theme and the skeleton of a new deck.
 - `assets/gallery.zd`: every pattern, rendered; open it to see one before using it.
-- `scripts/lint_zd.py`, `scripts/layout_check.js`: the two checks above; `scripts/check_deck.mjs`
+- `scripts/lint_zd.py`, `scripts/layout_check.js`: the two checks above; `scripts/geometry.js` and
+  `scripts/compare_geometry.mjs`: the boxes of a deck, before and after a revision; `scripts/check_deck.mjs`
   runs the second one and takes the pictures of the stops when there is no browser tool.

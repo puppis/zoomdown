@@ -41,7 +41,7 @@ proved: .claim color=good
 :::
 
 ::: slide {#front}
-# Euclid's algorithm {.title}
+# Euclid's algorithm {.title step=-1}
 ...
 :::
 ```
@@ -61,10 +61,11 @@ before it, at its left edge, wherever that block is: under a block placed beside
 flow continues there. So a column needs a position only at its top, and the source written in
 reading order lays itself out.
 
-- The theme's `slide: flow-top=2.7` starts every slide's flow below the title. It matters for
-  children: a `step=-1` title is passed over by the flow, so without `flow-top` the first
-  paragraph would be drawn over it. A slide with no title, or a taller title, sets its own
-  `flow-top=` on its `::: slide` line.
+- The theme's `slide: flow-top=2.2` starts every slide's flow about 0.6 below the title. Every
+  title is a `step=-1` caption, the root's too: the flow passes over it, so the flow starts at
+  `flow-top` on every slide (a title in the flow would push it down by a title's line). For
+  another title size or margin, `flow-top` = margin + 1.4 × title size / 100 + 0.6; a slide with
+  no title sets its own `flow-top=` on its `::: slide` line.
 - Paragraphs wrap at the flow's width (the slide less its margins) or at the `width` of the block
   placed at the top of their column.
 - `buff=` alone sets the space before a block; prefer `.smallskip`, `.medskip`, `.bigskip`.
@@ -100,7 +101,8 @@ Text on the left, three fifths of the width.
 ```
 
 - Columns: `width=` as `2fr` (a share), units, or a percentage; `gap` between them; `align` for
-  their vertical alignment. Each column is a small flow and reaches only what it holds: to line up
+  their vertical alignment. A deck has one split: `:::: columns {.split}` (the theme's `gap=1`,
+  no widths), so every right column starts at the slide's middle plus the margin. Each column is a small flow and reaches only what it holds: to line up
   a block with one in another column (two framed listings side by side), write it after the
   `::::`, `top-aligned=` its neighbour and `left-aligned=` the first block of the column it goes to.
 - Grid: `columns=3` or `columns="3 1fr 1fr"`; `gap`, `column-gap`, `row-gap`; `justify=center`
@@ -135,9 +137,12 @@ $$ a^2 + b^2 = c^2 $$ {#pythagoras}
   `below=#panel buff=0.25` stands where `below=#listing buff=0.5` would, with a 0.25 panel.
 - **A listing on a frame** (`[[box: #code, #code-frame, .statement]]`, written before the
   listing): the frame's edge, not the code, lines up with the text around it. Indent the listing
-  by the frame's margin: after its label `left-aligned=#LAST dx=0.25 buff=0.3`, a style
-  (`inset: left-aligned=#LAST dx=0.25 buff=0.3`); at the margin, `x=` the margin plus 0.25 (in a
-  column, `x` counts from the column's left edge). A listing that opens a column beside another
+  by the frame's margin: after its label `left-aligned=#LAST dx=0.25 buff=0.3`, or the theme's
+  `.inset` (`left-aligned=#LAST dx=0.25`) with a skip; at the margin, `x=` the margin plus 0.25 (in a
+  column, `x` counts from the column's left edge). A block too wide for that also takes `width=`
+  its column's width less twice the margin. The same holds for a `.statement` frame around a
+  paragraph: write the statement as one paragraph, not a `::: group`, so that its frame has the
+  paragraph's lines (see the next item). A listing that opens a column beside another
   also starts `dy=0.25` lower, so that its frame's top is level with the other column's first line.
 - **Space under a frame**: place against the frame, not the listing. Text `below=#code-frame` with
   `.medskip` leaves about what the flow leaves after the listing with `.bigskip` (less the
@@ -329,8 +334,9 @@ tall: use `\tfrac` or a slash. Subscripts of text are `x~i~`, not Unicode.
 
 ## 10. Traps
 
-- A child's `step=-1` title is passed over by the flow: the theme's `slide: flow-top=2.7` keeps
-  the first paragraph clear of it.
+- A `step=-1` title is passed over by the flow: the theme's `slide: flow-top=2.2` keeps the first
+  paragraph clear of it, about 0.6 below. A title without `step=-1` is in the flow, which then
+  starts a title's line lower than on the other slides.
 - Text written after an include appears after the visit.
 - In a chain of pages, a `step=-1` caption on a page, or anything of the parent shown between
   two pages (text written after the chain without `step=+`), makes the camera zoom out between

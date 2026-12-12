@@ -22,11 +22,13 @@ works with Claude and with OpenAI's ChatGPT and Codex.
 | `assets/starter.zd` | the skeleton of a new deck |
 | `assets/gallery.zd` | every pattern rendered: `zoomdown serve assets/gallery.zd` |
 | `scripts/lint_zd.py` | source lint: coordinates on text, sizes on blocks, hex colors, long titles, wordy slides, deep trees, chains of pages |
-| `scripts/layout_check.js` | run in the page of a loaded deck: text leaving its slide, overlaps, unreadable tiles, text outside its view on a long slide, chains of pages, stops |
-| `scripts/check_deck.mjs` | the layout check without a browser tool: loads the deck in Chrome without a window, prints the report and saves a picture of every stop (Node 22 or later) |
+| `scripts/layout_check.js` | run in the page of a loaded deck: text leaving its slide, overlaps, unreadable tiles, text outside its view on a long slide, chains of pages, stops; then warnings on alignment and spacing (EDGE, LEVEL, BASELINE, MARGIN, CRAMPED, OVERLAP) |
+| `scripts/check_deck.mjs` | the layout check without a browser tool: loads the deck in Chrome without a window, prints the report, and saves a picture of every stop (`--shots`), contact sheets of four slides to a picture (`--sheets`), only some slides (`--slides`), or every element's box as JSON (`--geometry`) (Node 22 or later) |
+| `scripts/geometry.js` | run in the page: every element's box per slide, as JSON |
+| `scripts/compare_geometry.mjs` | two geometry files, before and after a revision: what moved, and by how much |
 | `agents/openai.yaml` | the name and description that ChatGPT and Codex show in their lists of skills |
 | `examples/euclid/` | a deck the skill wrote from a one-sentence request, as it wrote it, with what it shows |
-| `evals/` | the request for the Euclid deck as a test, with its grading criteria (Claude Code's `claude plugin eval .` runs it, with and without the skill) |
+| `evals/` | tests with their grading criteria (Claude Code's `claude plugin eval .` runs them, with and without the skill): the request for the Euclid deck, and a revision of a deck with faults of alignment and spacing |
 
 ## Install
 

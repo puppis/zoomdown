@@ -18,11 +18,12 @@ macros:
      of pages has its pages as children. -->
 
 ::: slide {#gallery}
-# Slide patterns {.title}
+# Slide patterns {.title step=-1}
 
 *One relationship between ideas, one layout that shows it.*
 
-::: grid {columns=4 gap=0.5 .medskip}
+<!-- A single row of tiles, centered on the room under the lead line (from 2.6 to the bottom margin, 8.5). -->
+::: grid {columns=4 gap=0.5 at=center:(8,5.2)}
 [[include: #structure preview]]
 [[include: #relations preview]]
 [[include: #change preview]]
@@ -56,13 +57,13 @@ macros:
 ::: slide {#overview-detail}
 # A tile beside its claim {.title step=-1}
 
-:::: columns {gap=0.8}
-::: column {width=3fr}
+:::: columns {.split}
+::: column
 **Theorem.** Every connected graph has a spanning tree. {#claim}
 
 The proof is one zoom away, next to the claim it proves. {.note .medskip}
 :::
-::: column {width=2fr}
+::: column
 [[include: #proof-idea]]
 :::
 ::::
@@ -163,7 +164,7 @@ A thread that reads across: each view shows the last stage beside the next one. 
 ::: slide {#parse-1}
 # Text to value {.title step=-1}
 
-:::: columns {gap=1}
+:::: columns {.split}
 ::: column
 # Text
 
@@ -222,7 +223,7 @@ Each stage reads only the one before. {.note .bigskip step=+}
 ::: slide {#contrast}
 # Two models, side by side {.title step=-1}
 
-:::: columns {gap=1}
+:::: columns {.split}
 ::: column
 [[icon: clock size=1 color=sync]]
 
@@ -298,7 +299,7 @@ does anything
 ::: slide {#definition-example}
 # Definition, example {.title step=-1}
 
-:::: columns {gap=1}
+:::: columns {.split}
 ::: column
 A **spanning tree** of a connected graph $G$ is a tree that contains [every node]{color=term} of $G$ and only edges of $G$.
 :::
@@ -323,15 +324,15 @@ c -- e {color=term stroke-width=5}
 ::: slide {#rules-run}
 # The rules, then a run {.title step=-1}
 
-:::: columns {gap=1}
-::: column {width=2fr}
+:::: columns {.split}
+::: column
 **Echo**
 
 1. The initiator sends to all neighbors.
 2. A first message makes its sender the parent; forward to the others.
 3. When all neighbors answered, reply to the parent.
 :::
-::: column {width=3fr}
+::: column
 ::: graph {#run scale=1.4 labels=true node-radius=0.3}
 i (0,0)
 p (2.5,0)
@@ -489,9 +490,8 @@ Coins 1, 3, 4 and the amount 6: greedy takes [4 + 1 + 1]{color=bad}, but [3 + 3]
 
 A few words to read the box by. {.note}
 
-::: group {#thm .bigskip}
-**Theorem (FLP).** No deterministic algorithm solves consensus in an asynchronous system with one crash.
-:::
+<!-- On a frame: indented by its margin and narrower by twice it, so the frame lines up with the text. -->
+**Theorem (FLP).** No deterministic algorithm solves consensus in an asynchronous system with one crash. {#thm .inset .bigskip width=14.5}
 
 [[box: #thm, .statement]]
 :::

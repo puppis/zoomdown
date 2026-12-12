@@ -12,6 +12,12 @@ check and a look at every stop. Nothing was edited by hand afterwards, except th
 (`../../assets/theme.yaml`, the skill's own) and one line of the plan comment. The test is
 `evals/euclid-long-argument`.
 
+When the skill gained its alignment rules and checks, the deck was brought in line with them: one
+split for its two-column slides (`.split`), the framed lemma and bound written as paragraphs and
+indented by the frame's margin (`.inset`), with what follows placed against the frame, the run's
+two closing notes on one baseline, and a view of its own for the bound on the last slide, which
+was crowded against the closing note.
+
 To see it, from the ZoomDown folder:
 
 ```bash
@@ -42,6 +48,6 @@ or open `slides.zd` in the desktop app (File ▸ Open Deck).
 ## The checks
 
 - `scripts/lint_zd.py`: no warning.
-- `scripts/layout_check.js`: no problem. It counts 5 slides and 27 stops. That is more than one
+- `scripts/layout_check.js`: no problem and no warning on alignment and spacing. It counts 5 slides and 27 stops. That is more than one
   stop per minute, since a full proof costs about one click per sentence; the previewed map saves
   the caption clicks and the returns between parts.

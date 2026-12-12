@@ -10,11 +10,12 @@ extends: theme.yaml
 -->
 
 ::: slide {#front}
-# Deck title {.title}
+# Deck title {.title step=-1}
 
 *One line that says what the audience will take home.*
 
-::: grid {columns=2 gap=0.6 .bigskip}
+<!-- A single row of tiles stands in the middle of the room under the lead line. -->
+::: grid {columns=2 gap=1 at=center:(8,5.4)}
 [[include: #part-one preview]]
 [[include: #part-two preview]]
 :::

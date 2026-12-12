@@ -4,7 +4,15 @@
 // browser tool runs in the page) and, with --shots, saves a picture of every stop, with a list of
 // the stops, for you to look at.
 //
-//   node scripts/check_deck.mjs deck.zd [--shots DIR] [--chrome PATH] [--zoomdown PATH] [--timeout SECONDS]
+//   node scripts/check_deck.mjs deck.zd [--shots DIR] [--sheets DIR] [--slides ID,ID] [--geometry FILE]
+//                                       [--chrome PATH] [--zoomdown PATH] [--timeout SECONDS]
+//
+//   --shots DIR      a picture of every stop, listed in DIR/stops.txt
+//   --sheets DIR     contact sheets: the last stop of each slide, four slides to a picture, listed in
+//                    DIR/sheets.txt, to look over a whole deck at once
+//   --slides ID,ID   only these slides in the pictures (shots and sheets), for a fast recheck
+//   --geometry FILE  every element's box per slide, as JSON (scripts/geometry.js); two of them, from
+//                    before and after a revision, compare with scripts/compare_geometry.mjs
 //
 // Needs Node 22 or later and a Chrome, Chromium or Edge (one of the usual places, the PATH, the
 // browsers that Playwright or Puppeteer downloaded, or --chrome / the CHROME variable). ZoomDown is
@@ -22,15 +30,18 @@ const WIDTH = 1600;
 const HEIGHT = 900;
 
 function usage(status) {
-  console.log('usage: node check_deck.mjs deck.zd [--shots DIR] [--chrome PATH] [--zoomdown PATH] [--timeout SECONDS]');
+  console.log('usage: node check_deck.mjs deck.zd [--shots DIR] [--sheets DIR] [--slides ID,ID] [--geometry FILE] [--chrome PATH] [--zoomdown PATH] [--timeout SECONDS]');
   process.exit(status);
 }
 
-const options = { deck: null, shots: null, chrome: process.env.CHROME ?? null, zoomdown: process.env.ZOOMDOWN ?? null, timeout: 120 };
+const options = { deck: null, shots: null, sheets: null, slides: null, geometry: null, chrome: process.env.CHROME ?? null, zoomdown: process.env.ZOOMDOWN ?? null, timeout: 120 };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i += 1) {
   const arg = argv[i];
   if (arg === '--shots') options.shots = argv[++i];
+  else if (arg === '--sheets') options.sheets = argv[++i];
+  else if (arg === '--slides') options.slides = new Set((argv[++i] ?? '').split(',').map((id) => id.trim().replace(/^#/, '')).filter(Boolean));
+  else if (arg === '--geometry') options.geometry = argv[++i];
   else if (arg === '--chrome') options.chrome = argv[++i];
   else if (arg === '--zoomdown') options.zoomdown = argv[++i];
   else if (arg === '--timeout') options.timeout = Number(argv[++i]);
@@ -262,26 +273,78 @@ async function main() {
   }
   console.log(report);
 
+  if (options.geometry) {
+    const file = resolve(options.geometry);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${await evaluate(readFileSync(join(HERE, 'geometry.js'), 'utf8'))}\n`);
+    console.log(`\nThe boxes of every slide's elements in ${file}.`);
+  }
+
+  // The stops: [kind, slide name, view, source line], in the order the player plays them.
+  const stops = options.shots || options.sheets ? await evaluate(`window.zoomdown.navigation.clips.map((clip) => {
+    const slide = window.zoomdown.navigation.slides.find((s) => s.id === clip.slide);
+    const name = slide ? '#' + slide.key.replace(/^markup:/, '') : 'slide ' + clip.slide;
+    return [clip.kind, name, clip.view ?? 0, clip.source ? clip.source.line : null];
+  })`) : [];
+  const wanted = (name) => !options.slides || options.slides.has(name.replace(/^#/, ''));
+  if (options.slides) {
+    const known = new Set(stops.map((stop) => stop[1].replace(/^#/, '')));
+    const unknown = [...options.slides].filter((id) => !known.has(id));
+    if (unknown.length) console.log(`\nNo stop on ${unknown.map((id) => `#${id}`).join(', ')}: check the slide ids.`);
+  }
+  const shoot = async (index) => {
+    await evaluate(`window.zoomdown.player.goTo(${index}, false).then(() => document.fonts.ready).then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))`);
+    await sleep(150);
+    return (await page('Page.captureScreenshot', { format: 'png' })).data;
+  };
+
   if (options.shots) {
     const folder = resolve(options.shots);
     mkdirSync(folder, { recursive: true });
-    const stops = await evaluate(`window.zoomdown.navigation.clips.map((clip) => {
-      const slide = window.zoomdown.navigation.slides.find((s) => s.id === clip.slide);
-      const name = slide ? '#' + slide.key.replace(/^markup:/, '') : 'slide ' + clip.slide;
-      return [clip.kind, name, clip.view ?? 0, clip.source ? clip.source.line : null];
-    })`);
     const lines = [];
     for (let i = 0; i < stops.length; i += 1) {
-      await evaluate(`window.zoomdown.player.goTo(${i}, false).then(() => document.fonts.ready).then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))`);
-      await sleep(150);
-      const { data } = await page('Page.captureScreenshot', { format: 'png' });
-      const file = `stop-${String(i + 1).padStart(3, '0')}.png`;
-      writeFileSync(join(folder, file), Buffer.from(data, 'base64'));
       const [kind, name, view, line] = stops[i];
+      if (!wanted(name)) continue;
+      const file = `stop-${String(i + 1).padStart(3, '0')}.png`;
+      writeFileSync(join(folder, file), Buffer.from(await shoot(i), 'base64'));
       lines.push(`${file}  ${kind.padEnd(7)} ${name}${view ? `  view ${view + 1}` : ''}${line ? `  line ${line}` : ''}`);
     }
     writeFileSync(join(folder, 'stops.txt'), `${lines.join('\n')}\n`);
-    console.log(`\n${stops.length} pictures of the stops in ${folder} (listed in stops.txt).`);
+    console.log(`\n${lines.length} pictures of the stops in ${folder} (listed in stops.txt).`);
+  }
+
+  if (options.sheets) {
+    // The last stop of each slide, in the order the slides are first visited: the slide with all
+    // its clicks played. Four of them to a picture, two by two, each named in its corner.
+    const folder = resolve(options.sheets);
+    mkdirSync(folder, { recursive: true });
+    const last = new Map();
+    stops.forEach(([, name], index) => { if (wanted(name)) last.set(name, index); });
+    const order = [...new Set(stops.map((stop) => stop[1]))].filter((name) => last.has(name));
+    // All the pictures first: a second tab sends the deck's to the background, where it stops drawing.
+    const pictures = new Map();
+    for (const name of order) pictures.set(name, await shoot(last.get(name)));
+    const { targetId: sheetTarget } = await browser.send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId: sheetSession } = await browser.send('Target.attachToTarget', { targetId: sheetTarget, flatten: true });
+    const sheet = (method, params) => browser.send(method, params, sheetSession);
+    await sheet('Page.enable');
+    await sheet('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
+    const { frameTree } = await sheet('Page.getFrameTree');
+    const lines = [];
+    for (let k = 0; k < order.length; k += 4) {
+      const names = order.slice(k, k + 4);
+      const cells = [];
+      for (const name of names) cells.push({ name, data: pictures.get(name) });
+      const html = `<!doctype html><html><body style="margin:0;background:#888;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;width:${WIDTH}px;height:${HEIGHT}px;box-sizing:border-box;padding:2px">${cells.map((cell) => `<div style="position:relative;overflow:hidden;background:#fff"><img src="data:image/png;base64,${cell.data}" style="width:100%;height:100%;object-fit:contain;display:block"><span style="position:absolute;left:6px;top:4px;font:14px sans-serif;background:rgba(255,255,255,.85);padding:1px 5px;border-radius:3px">${cell.name}</span></div>`).join('')}</body></html>`;
+      await sheet('Page.setDocumentContent', { frameId: frameTree.frame.id, html });
+      await browser.send('Runtime.evaluate', { expression: 'Promise.all([...document.images].map((img) => img.decode()))', awaitPromise: true }, sheetSession);
+      const { data } = await sheet('Page.captureScreenshot', { format: 'png' });
+      const file = `sheet-${String(k / 4 + 1).padStart(2, '0')}.png`;
+      writeFileSync(join(folder, file), Buffer.from(data, 'base64'));
+      lines.push(`${file}  ${names.join('  ')}`);
+    }
+    writeFileSync(join(folder, 'sheets.txt'), `${lines.join('\n')}\n`);
+    console.log(`\n${lines.length} contact sheet(s) of ${order.length} slides in ${folder} (listed in sheets.txt).`);
   }
   if (pageErrors.length) console.log(`\nPage errors:\n${pageErrors.join('\n')}`);
   try { await browser.send('Browser.close'); } catch { /* already closing */ }

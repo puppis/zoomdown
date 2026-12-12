@@ -51,8 +51,8 @@ macros:
 
 $\gcd(a, b)$ is the greatest number that divides both $a$ and $b$. {.note}
 
-:::: columns {gap=1 .bigskip}
-::: column {width=2fr}
+:::: columns {.split .bigskip}
+::: column
 ```python
 def gcd(a, b):
     while b != 0:
@@ -62,7 +62,7 @@ def gcd(a, b):
 
 At the end: $\gcd(a, 0) = a$. {.note .medskip}
 :::
-::: column {width=3fr}
+::: column
 $$ (a,\ b) \;\longrightarrow\; (b,\ \textcolor{rem}{a \bmod b}) $$ {#round}
 
 It is correct if two claims hold: {.bigskip step=+}
@@ -78,13 +78,12 @@ It is correct if two claims hold: {.bigskip step=+}
 ::: slide {#same-gcd}
 # One round keeps the gcd {.title step=-1}
 
-::: group {#lemma}
-**Lemma.** For $b > 0$: $\gcd(a, b) = \gcd(b,\ \textcolor{rem}{a \bmod b})$.
-:::
+<!-- On a frame, indented by its margin; what follows is placed against the frame. -->
+**Lemma.** For $b > 0$: $\gcd(a, b) = \gcd(b,\ \textcolor{rem}{a \bmod b})$. {#lemma .inset}
 
-[[box: #lemma, .statement]]
+[[box: #lemma, #lemma-frame, .statement]]
 
-Divide: $a = q\,b + \textcolor{rem}{r}$ with $0 \le \textcolor{rem}{r} < b$. {#divide .bigskip step=+}
+Divide: $a = q\,b + \textcolor{rem}{r}$ with $0 \le \textcolor{rem}{r} < b$. {#divide below=#lemma-frame left-aligned=#lemma-frame .medskip step=+}
 
 Show more: the same common divisors, $\CD(a, b) = \CD(b, \textcolor{rem}{r})$, so the same greatest. {#goal .medskip step=+}
 
@@ -92,7 +91,7 @@ One fact: $x = \textcolor{div}{d}\,x'$ and $y = \textcolor{div}{d}\,y'$ give $m\
 
 [[move-viewport: below=#lemma buff=0.4 step=+]]
 
-:::: columns {gap=1 .bigskip}
+:::: columns {.split .bigskip}
 ::: column
 **$\CD(a, b) \subseteq \CD(b, r)$** {color=term}
 
@@ -113,8 +112,8 @@ Same common divisors, so the same greatest: $\gcd(a, b) = \gcd(b, \textcolor{rem
 ::: slide {#run}
 # A run on (1071, 462) {.title step=-1}
 
-:::: columns {gap=0.8}
-::: column {width=7.2}
+:::: columns {.split}
+::: column
 Start: $(a, b) = (1071,\ 462)$.
 
 ::: align {gap=0.3 .medskip}
@@ -125,7 +124,7 @@ $147$ && $=$ && $7 \cdot 21$ && $+$ && $\textcolor{rem}{0}$ && $\to\ (21,\ \text
 
 $b = 0$: $\gcd(1071, 462) = \textcolor{div}{21}$. {.bigskip step=+}
 
-Check: $1071 = 51 \cdot 21$, $462 = 22 \cdot 21$. {.note .medskip}
+Check: $1071 = 51 \cdot 21$, $462 = 22 \cdot 21$. {#check .note .medskip}
 :::
 ::: column
 Cut off the largest squares that fit: the [remainder]{color=rem} is the strip left over. {.note step=0}
@@ -152,10 +151,11 @@ Cut off the largest squares that fit: the [remainder]{color=rem} is the strip le
 
 [462]{.small left-of=#whole}
 :::
-
-[Squares of side 21]{color=div} tile it all. {.note .medskip step=+}
 :::
 ::::
+
+<!-- The two columns' last notes on one line: written after the columns, which reach only what they hold. -->
+[Squares of side 21]{color=div} tile it all. {.note step=+ baseline-aligned=#check left-aligned=#pic}
 :::
 
 <!-- ============================ Termination, a long thread ============================ -->
@@ -163,8 +163,8 @@ Cut off the largest squares that fit: the [remainder]{color=rem} is the strip le
 ::: slide {#stops}
 # Why it stops, and when {.title step=-1}
 
-:::: columns {#opening gap=0.8}
-::: column {width=2fr}
+:::: columns {#opening .split}
+::: column
 ```chart {#fall width=4.4 height=1.6 colors="rem" values=true}
 Round, b
 0, 462
@@ -175,7 +175,7 @@ Round, b
 
 [$b$ on the run, round by round]{.caption}
 :::
-::: column {width=3fr}
+::: column
 **It stops.** Each round replaces $b$ by $\textcolor{rem}{a \bmod b} < b$. {#stops-claim}
 
 It decreases and stays $\ge 0$: within $b$ rounds it is $0$. {#finite .medskip step=+}
@@ -190,7 +190,7 @@ $$ (a,\ b) \;\to\; (b,\ \textcolor{rem}{r}) \;\to\; (\textcolor{rem}{r},\ \textc
 
 **Claim.** $\textcolor{rem}{s} < b/2$: two rounds at least halve the second number. {#halve .bigskip}
 
-:::: grid {columns=2 gap=0.8 .medskip}
+:::: grid {#cases columns=2 gap=1 .medskip}
 ::: group {step=+}
 **$\textcolor{rem}{r} \le b/2$** {color=term}
 
@@ -209,13 +209,14 @@ After $2k$ rounds the second number is below $b/2^k$. {#fall-k .bigskip}
 
 If $b$ has $k$ binary digits, $b < 2^k$: below $1$ means $0$, and the loop has stopped. {step=+}
 
-::: group {#bound .bigskip step=+}
-**At most $2k$ rounds** for a $b$ of $k$ binary digits: linear in the length of $b$.
-:::
+<!-- The bound, its check on the run and the closing note get a view of their own. -->
+[[move-viewport: below=#cases buff=0.3 step=+]]
 
-[[box: #bound, .statement]]
+**At most $2k$ rounds** for a $b$ of $k$ binary digits: linear in the length of $b$. {#bound .inset .bigskip}
 
-On the run: $462 < 2^9$, so at most 18 rounds; it took three. {.bigskip}
+[[box: #bound, #bound-frame, .statement]]
+
+On the run: $462 < 2^9$, so at most 18 rounds; it took three. {below=#bound-frame left-aligned=#bound-frame .medskip}
 
 The worst inputs are consecutive Fibonacci numbers (Lamé, 1844). {.caption above-right-of=#BOTTOMLEFT}
 :::

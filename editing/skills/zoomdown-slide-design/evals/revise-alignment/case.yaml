@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: revise-alignment
+expected_outcome: |
+  The revised slides.zd loads in ZoomDown and keeps every slide and what each says. Before
+  editing, the deck was checked (layout_check.js or check_deck.mjs, ideally with --geometry and
+  --sheets); after, the layout check reports none of the faults the input has: titles at 0.5 over
+  text at 0.65 (MARGIN), framed listings sticking out of their column (EDGE), a frame beside a
+  panel a little higher or lower (LEVEL), labels of one row on several baselines (BASELINE), a
+  label past the right margin and touching an icon (MARGIN, OVERLAP), text squeezed under panels
+  and above the key line at the bottom (CRAMPED). The map's row of tiles is centered on the room
+  under its lead line, which no longer leaves one word alone on its second line, and the two
+  two-column slides share one split. No text was shrunk and no coordinates were added to text.
+context:
+  scaffold_script: place-files.sh
