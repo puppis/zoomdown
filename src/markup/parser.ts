@@ -1417,6 +1417,13 @@ export class MarkupParser {
         if (kind === 'group') {
           const identifier = attrs.id ?? `${prefix}element-${items.length - containers + 1}`;
           const nested = this._body(insideFence(lines, index, end), line + 1, `${identifier}.`);
+          // A graph or a timeline of the group is named under the group's id (#group.name on the
+          // slide); inside the group, #name names it, as it names a text of the group.
+          const drawings = new Map<string, string>();
+          for (const item of nested) {
+            if (item instanceof LayoutSpec && (item.kind === 'graph' || item.kind === 'timeline') && item.id.startsWith(`${identifier}.`)) drawings.set(item.id.slice(identifier.length + 1), item.id);
+          }
+          if (drawings.size) for (const item of nested) rewriteReferences(item, (name) => drawings.get(name));
           const coded = nested.find((item): item is CodeSlideSpec => item instanceof CodeSlideSpec);
           if (coded) throw new MarkupError(`[[include: ${coded.className}]] places a slide written in code, which stands at its slide's top level, not in a group`, coded.line);
           items.push(new GroupSpec(identifier, nested, attrs, line));

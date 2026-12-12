@@ -98,6 +98,11 @@ describe('a timeline', () => {
   it('may stand in a group, its parts the group\'s members', () => {
     const group = parse('::: group {#g x=1 y=1 step=2}\n::: timeline {#t processes="p" length=3}\np@1\n:::\n:::').slides[0].items[0] as GroupSpec;
     expect((group.items as ElementSpec[]).map((member) => member.id)).toEqual(['g.t.p', 'g.t.p-name', 'g.t.1', 'g.t']);
+    // Inside its group, a graph or a timeline is named by its own id, as a text of the group is.
+    const boxed = parse('::: group {#p}\n::: graph {#k}\na (0,0)\nb (1,0)\na -- b\n:::\nNo crossing. {#note below=#k}\n[[box: #k #note]]\n:::').slides[0].items[0] as GroupSpec;
+    const members = boxed.items as ElementSpec[];
+    expect(members.find((member) => member.id === 'note')?.attributes.below).toBe('#p.k');
+    expect(members.find((member) => member.kind === 'box')?.attributes.target).toBe('p.k note');
   });
 });
 
