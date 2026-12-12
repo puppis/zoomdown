@@ -133,6 +133,11 @@ export interface StyledLineOptions {
    * it reaches further. `ink` measures it by its ink alone, as a character drawn inside a formula.
    */
   measure?: LineMeasure;
+  /**
+   * Whether the line's box starts at its pen origin even when its ink starts further right: a line
+   * of a listing whose lines all start with spaces, which keep their width.
+   */
+  keepLead?: boolean;
 }
 
 /** What a line of text is measured by, up and down: see StyledLineOptions.measure. */
@@ -248,6 +253,7 @@ export class StyledLine extends Text {
   private _baseColor = '#FFFFFF';
   /** What the line is measured by, up and down (see StyledLineOptions.measure). */
   private _measure: LineMeasure = 'letters';
+  private _keepLead = false;
   /** Logical advance of the pen across the whole line, in world units. */
   advance = 0;
   /** World distance from the plane's left edge to the pen origin. */
@@ -284,6 +290,7 @@ export class StyledLine extends Text {
     this._family = options.fontFamily;
     this._baseColor = options.baseColor;
     this._measure = options.measure ?? 'letters';
+    this._keepLead = options.keepLead ?? false;
     this._canvasDirty = true;
     this._renderToCanvas();
     TEXT_LINES.add(this);
@@ -518,6 +525,7 @@ export class StyledLine extends Text {
       inkLeft = 0;
       inkRight = 0;
     }
+    if (this._keepLead) inkLeft = Math.min(inkLeft, 0);
     const width = Math.max(1, Math.ceil(inkRight - inkLeft + 2 * PADDING_PX));
     // Underlines sit below the ink; keep room for them on the canvas.
     const underlineDepth = runs.some((run) => run.href || run.underline) ? px * 0.1 + Math.max(1, px * 0.05) : 0;
@@ -582,7 +590,7 @@ export class StyledLine extends Text {
   }
 
   override copy(): StyledLine {
-    const clone = new StyledLine({ runs: this.runs.map((run) => ({ ...run })), fontSize: this.getFontSize(), fontFamily: this._family, baseColor: this._baseColor, measure: this._measure });
+    const clone = new StyledLine({ runs: this.runs.map((run) => ({ ...run })), fontSize: this.getFontSize(), fontFamily: this._family, baseColor: this._baseColor, measure: this._measure, keepLead: this._keepLead });
     this._copyBaseAttributesInto(clone, { copyChildren: false });
     if (clone.color !== this.color) clone.setColor(this.color);
     return clone;
