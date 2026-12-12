@@ -9,7 +9,7 @@ It reads the markup only (imports are not followed) and reports, per slide:
   HEX     a hex color inside a slide (colors are named in the front matter)
   TITLE   a .title longer than about 28 characters (it wraps at 80 points)
   WORDS   a slide with a lot of prose (per view, on a slide whose viewport moves)
-  LIST    a list with more than four items
+  LIST    a list with more than four items (four per column in a ::: multicol; a column's list on its own)
   TILE    a child slide without a title, or a tile linked by an arrow
   VERDICT a verdict= line under a tile
   TREE    a tree deeper than three levels below its root, or a parent with many children
@@ -62,13 +62,32 @@ def lint(path):
             if lines[i].strip() in ('---', '...'):
                 start = i + 1
                 break
-    stack = []          # open containers: (colons, kind)
+    stack = []          # open containers: (colons, kind, attributes)
     slide = None        # current slide id
     slides = {}         # id -> {'line', 'title', 'includes', 'words', 'caption'}
     in_fence = False
     in_comment = False
     list_run = 0
     list_start = 0
+
+    def list_limit():
+        # A list poured over the columns of a multicol may be as long as they hold.
+        for _, kind, attrs in reversed(stack):
+            if kind == 'multicol':
+                cols = re.search(r'(?<![\w-])columns=(\d+)', attrs)
+                return LIST_MAX * (int(cols.group(1)) if cols else 2)
+        return LIST_MAX
+
+    def end_list():
+        # A list ends at a line that is not one of its items, and at a container's edge: two
+        # lists in two columns are two lists.
+        nonlocal list_run
+        limit = list_limit()
+        if list_run > limit:
+            advice = 'split it, or give the multicol more columns' if limit > LIST_MAX else 'split it, or use a grid or a multicol'
+            problems.append((list_start, 'LIST', f'{list_run} items in one list: {advice}'))
+        list_run = 0
+
     for n in range(start, len(lines)):
         raw = lines[n]
         line = raw.strip()
@@ -88,8 +107,9 @@ def lint(path):
             continue
         m = OPEN.match(line)
         if m and m.group(2):
+            end_list()
             kind = m.group(2)
-            stack.append((len(m.group(1)), kind))
+            stack.append((len(m.group(1)), kind, m.group(3) or ''))
             if kind == 'slide':
                 sid = SLIDE_ID.search(m.group(3) or '')
                 slide = sid.group(1) if sid else f'line{ln}'
@@ -99,6 +119,7 @@ def lint(path):
                 problems.append((ln, 'SIZE', f'font-size on a ::: {kind}: use the theme\'s sizes'))
             continue
         if CLOSE.match(line):
+            end_list()
             if stack:
                 closed = stack.pop()
                 if closed[1] == 'slide':
@@ -106,7 +127,7 @@ def lint(path):
             continue
         if slide is None:
             continue
-        kinds = [k for _, k in stack]
+        kinds = [k for _, k, _ in stack]
         if 'notes' in kinds:
             continue  # presenter notes are not on the slide
         in_drawing = any(k in DRAWINGS for k in kinds)
@@ -120,13 +141,9 @@ def lint(path):
         elif line == '' or raw.startswith(' '):
             pass
         else:
-            if list_run > LIST_MAX:
-                problems.append((list_start, 'LIST', f'{list_run} items in one list: split it, or use a grid or a multicol'))
-            list_run = 0
+            end_list()
         if line == '' and list_run and n + 1 < len(lines) and not re.match(r'^\s*([-*+]|\d+\.)\s', lines[n + 1]):
-            if list_run > LIST_MAX:
-                problems.append((list_start, 'LIST', f'{list_run} items in one list: split it, or use a grid or a multicol'))
-            list_run = 0
+            end_list()
         for inc in INCLUDE.findall(line):
             info['includes'].append((inc, ln))
         cm = CHAIN.search(line)
@@ -163,8 +180,7 @@ def lint(path):
                 problems.append((ln, 'SIZE', 'font-size on a block: use the theme\'s sizes and change the layout to make room'))
         if not is_directive and line and not h and not line.startswith('|') and not in_labels:
             info['words'] += len(strip_markup(line).split())
-    if list_run > LIST_MAX:
-        problems.append((list_start, 'LIST', f'{list_run} items in one list: split it, or use a grid or a multicol'))
+    end_list()
 
     # Tree checks.
     children = {s: [c for c, _ in v['includes']] for s, v in slides.items()}
