@@ -35,7 +35,7 @@ import {
   polylinePoints, span,
 } from './ast';
 import { MarkupParser } from './parser';
-import { MONOSPACE, PX_PER_WORLD_BASE, StyledLine, baselineY, layoutParagraph, markLines, measureRun, shareColumns, textLines, textResolutionScale, type ColumnMeasure, type MathPiece, type SharedColumns } from './text';
+import { MONOSPACE, PX_PER_WORLD_BASE, StyledLine, baselineY, layoutParagraph, markLines, markSpacingLines, measureRun, shareColumns, spacingLines, textLines, textResolutionScale, type ColumnMeasure, type MathPiece, type SharedColumns } from './text';
 import { UnclosedFormula, codeFormulas, layoutCode } from './code';
 import { DEFAULT_TEXT_FONT } from '../fonts';
 import {
@@ -589,9 +589,11 @@ export function placeRelative(
     }
     // Two texts line up as lines of type: side by side on one baseline; one below the other a
     // line apart, its first line's top `buff` below the other's last line (both measured by
-    // their fonts, not their ink), and the lines' own gap between them.
+    // their fonts, not their ink), and the lines' own gap between them. A box around one text
+    // has that text's lines pushed out by its margin: against it, an element is placed as against
+    // the text with the margin added to `buff`.
     const mine = textLines(obj);
-    const theirs = textLines(reference);
+    const theirs = spacingLines(reference);
     // A tile under or over a text (a row of tiles under the verdicts of the row before) is set by
     // the text's line box, the font's reach times its lines, not by how far its letters reach.
     if (!mine && theirs && direction[0] === 0 && !(item instanceof ElementSpec)) {
@@ -1594,6 +1596,11 @@ export class MarkupRenderer {
         (rough as OutlineMobject).markupOutline = box;
         obj = rough;
       }
+      // Around one text, the text's lines pushed out by the margin, the interline by both margins so
+      // that the lines' own gap stays: a text placed below the box stands as below the text with
+      // `buff` grown by the margin.
+      const lines = targets.length === 1 ? textLines(target) : null;
+      if (lines) markSpacingLines(obj, { ...lines, ascent: lines.ascent + buff, descent: lines.descent + buff, interline: lines.interline + 2 * buff });
     }
     if ('opacity' in attrs) applyOpacity(obj, Number(attrs.opacity));
     return obj;

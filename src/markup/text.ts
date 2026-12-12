@@ -1069,6 +1069,38 @@ export function textLines(obj: Mobject): TextLines | null {
   };
 }
 
+type SpacingMobject = Mobject & { markupSpacingLines?: LinesMobject['markupLines'] };
+
+/**
+ * Give an object that is not text the lines a text would place itself against, measured where it
+ * is now and kept as fractions of its height, like markLines: a box around one text takes that
+ * text's lines, pushed out by its margin. Only the relative placements read them (spacingLines);
+ * alignments, at= and the flow still see an object that is not text.
+ */
+export function markSpacingLines(obj: Mobject, lines: TextLines): void {
+  const height = obj.getHeight();
+  if (!(height > 0)) return;
+  const center = obj.getCenter()[1];
+  (obj as SpacingMobject).markupSpacingLines = {
+    first: (lines.first - center) / height, last: (lines.last - center) / height,
+    ascent: lines.ascent / height, descent: lines.descent / height, interline: lines.interline / height,
+  };
+}
+
+/** The lines another element is spaced against: a text's own, or those markSpacingLines gave; else null. */
+export function spacingLines(obj: Mobject): TextLines | null {
+  const own = textLines(obj);
+  if (own) return own;
+  const marks = (obj as SpacingMobject).markupSpacingLines;
+  if (!marks) return null;
+  const height = obj.getHeight();
+  const center = obj.getCenter()[1];
+  return {
+    first: center + marks.first * height, last: center + marks.last * height,
+    ascent: marks.ascent * height, descent: marks.descent * height, interline: marks.interline * height,
+  };
+}
+
 /** Read a typographic baseline from current measured geometry. */
 export function baselineY(obj: Mobject): number {
   const fraction = (obj as Mobject & { markupBaselineFraction?: number }).markupBaselineFraction ?? 0;

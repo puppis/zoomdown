@@ -6,6 +6,7 @@ import type { ElementSpec, SlideSpec } from '../src/markup/ast';
 import { Presenter, PresenterConfig, type SlideContext } from '../src/runtime';
 import { Slide } from '../src/slides';
 import { element, installFakeCanvas, slide } from './helpers/slides';
+import { textLines } from '../src/markup/text';
 
 beforeAll(installFakeCanvas);
 
@@ -233,5 +234,33 @@ describe('buff with a vertical position', () => {
   it('is refused, naming what sets the height', () => {
     expect(() => new MarkupParser().parse('::: slide {#s}\n[A]{#a}\n\n[B]{#b top-aligned=#a buff=0.2}\n:::')).toThrow(/Line 4: buff= is the space after the block before, but top-aligned= sets the height of this element/);
     expect(() => new MarkupParser().parse('::: slide {#s}\n[A]{#a}\n\n[B]{#b y=3 buff=0.2}\n:::')).toThrow(/but y= sets the height/);
+  });
+});
+
+describe('a box around one text spaces like that text', () => {
+  const LISTING = '```bash {#code x=1 y=1}\ncode line\n```\n\n[[box: #code, #panel, buff=0.25]]';
+
+  it('a text below it stands where it would below the text with buff grown by the margin', async () => {
+    const s = await slide('width=16 height=9', `${LISTING}\n\n[Hm, below the listing]{#a x=1 below=#code buff=0.5}\n\n[Hm, below the panel]{#b x=6 below=#panel buff=0.25}`);
+    expect(element(s, 'b').getTop()[1]).toBeCloseTo(element(s, 'a').getTop()[1], 6);
+    // The line rule, not the drawn edge: farther than the panel's bottom less buff.
+    expect(element(s, 'b').getTop()[1]).toBeLessThan(element(s, 'panel').getBottom()[1] - 0.25 - 0.01);
+  });
+
+  it('a text beside it shares the first baseline of the text inside', async () => {
+    const s = await slide('width=16 height=9', `${LISTING}\n\n[Beside the panel]{#r right-of=#panel buff=0.3}`);
+    expect(textLines(element(s, 'r'))!.first).toBeCloseTo(textLines(element(s, 'code'))!.first, 6);
+    expect(element(s, 'r').getLeft()[0]).toBeCloseTo(element(s, 'panel').getRight()[0] + 0.3, 6);
+  });
+
+  it('a rectangle below it keeps the drawn edge, as below the text with buff grown by the margin', async () => {
+    const s = await slide('width=16 height=9', `${LISTING}\n\n[[rectangle: #under-panel x=1 width=2 height=1 below=#panel buff=0.25]]\n\n[[rectangle: #under-code x=6 width=2 height=1 below=#code buff=0.5]]`);
+    expect(element(s, 'under-panel').getTop()[1]).toBeCloseTo(element(s, 'panel').getBottom()[1] - 0.25, 6);
+    expect(element(s, 'under-panel').getTop()[1]).toBeCloseTo(element(s, 'under-code').getTop()[1], 6);
+  });
+
+  it('a box around two paragraphs keeps its drawn edge', async () => {
+    const s = await slide('width=16 height=9', '[First paragraph]{#p1 x=1 y=1}\n\n[Second paragraph]{#p2 x=1 below=#p1}\n\n[[box: #p1 #p2, #two, buff=0.25]]\n\n[Under both]{#u x=1 below=#two buff=0.25}');
+    expect(element(s, 'u').getTop()[1]).toBeCloseTo(element(s, 'two').getBottom()[1] - 0.25, 6);
   });
 });

@@ -902,6 +902,12 @@ rectangle around their bounds, a blob a smooth outline flowing around them (a gr
 and an icon's label count separately). An enclosure is laid out once, from where its elements are
 placed, shown yet or not; it does not follow `[[animate]]` or `[[move-along]]` of an element.
 
+A box around one text spaces like that text: placed `below`, `above`, `left-of` or `right-of`
+it, an element stands where it would against the text with the box's `buff` added to its own, by
+the rules of [relative placement](#relative-placement) (a text below it a line apart, a text beside
+it on the text's first baseline). A box around several elements, or around something that is not
+text, and a blob or a brace, are met at their drawn edge.
+
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
 | `buff` | units, nonnegative | 0.15 for a box, 0.3 for a blob | the margin around the elements |
@@ -1334,7 +1340,7 @@ coordinate is the flow position, for every element.
 
 | Attribute | Meaning |
 | --- | --- |
-| `below=#id`, `above=#id`, `left-of=#id`, `right-of=#id` | put the element next to `#id` on that side, centered on it across the other axis, at distance `buff` (`layout.gap` by default); one direction at most. Between two texts, side by side they share the first baseline, and one below the other they are a line apart: the gap between their lines (font ascent and descent, not ink) is the line gap plus `buff` |
+| `below=#id`, `above=#id`, `left-of=#id`, `right-of=#id` | put the element next to `#id` on that side, centered on it across the other axis, at distance `buff` (`layout.gap` by default); one direction at most. Between two texts, side by side they share the first baseline, and one below the other they are a line apart: the gap between their lines (font ascent and descent, not ink) is the line gap plus `buff`, so `buff` is the space beyond ordinary line spacing and `buff=0` sets the second text one line below the first. A box around one text spaces like that text, its margin added to `buff` |
 | `above-left-of=#id`, `above-right-of=#id`, `below-left-of=#id`, `below-right-of=#id` | put the element diagonally beyond that corner of `#id`, its opposite corner `buff` away from it along both axes (`above-right-of=#id buff=0` makes the two boxes touch at a corner). A diagonal sets both coordinates, so it takes no alignment nor `x`, `y`; `dx`, `dy` move it. Beside a corner of the slide it keeps `layout.margin` from both sides: `below-right-of=#TOPLEFT` |
 | `left-aligned=#id`, `right-aligned=#id`, `top-aligned=#id`, `bottom-aligned=#id` | align that edge with the edge of `#id` |
 | `baseline-aligned=#id` | align the first baselines; both elements must be text, formulas or listings |
@@ -1345,7 +1351,11 @@ A reference names an element of the same slide and scope that is not an arrow or
 the slide's top level, a slide it includes, by that slide's id (an element of the same id comes
 first). A brace, a box or a blob may be a reference: it is made as soon as what it surrounds is
 placed, so `[[box: #listing, #panel]]` then `[note]{top-aligned=#panel}` lines the note up with the
-panel's edge, its margin included; an element cannot be placed against one that surrounds it.
+panel's edge, its margin included; an element cannot be placed against one that surrounds it. A
+box around a single text (a paragraph, a heading, a listing) takes that text's lines, pushed out by
+its margin: `below=#panel buff=0.25` puts a text where `below=#listing` with `buff` grown by the
+panel's margin would, a text beside the panel shares the listing's first baseline, and a tile
+under it is set by the listing's line box. Alignments still meet the panel's drawn edge.
 `[[include: #b below=#a]]` stacks two includes and `[caption]{#c below=#a}` puts a caption
 under one. One horizontal and one vertical constraint at most, and not together with the
 coordinate of the same axis. References may chain; a cycle is an error.

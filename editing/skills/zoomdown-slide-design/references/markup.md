@@ -127,7 +127,10 @@ $$ a^2 + b^2 = c^2 $$ {#pythagoras}
   a text shares its baseline); diagonals `below-right-of`, `above-left-of`, … past a corner.
 - Alignments: `left-aligned`, `right-aligned`, `top-aligned`, `bottom-aligned`,
   `baseline-aligned`, combined with a direction on the other axis (`below=#a left-aligned=#a`).
-- `buff` is the distance (0.3 in the theme); a negative one overlaps.
+- `buff` is the distance (0.3 in the theme); a negative one overlaps. Between two texts it is
+  space beyond ordinary line spacing: `below=#a buff=0` puts a text one line under `#a`.
+- A box around one text spaces like that text, its margin added to `buff`: a text
+  `below=#panel buff=0.25` stands where `below=#listing buff=0.5` would, with a 0.25 panel.
 - The slide's edges and corners: `#TOP`, `#BOTTOM`, `#LEFTMOST`, `#RIGHTMOST`, `#CENTER`,
   `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT`, `#BOTTOMRIGHT`. Next to an edge an element keeps the
   margin: `above=#BOTTOM` is a footer centered at the bottom, `above-right-of=#BOTTOMLEFT` a
