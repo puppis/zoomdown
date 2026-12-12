@@ -1697,7 +1697,8 @@ alike.
 A deck is its `.zd` file (a deck written before `.zd` may keep its `.md`), and its settings are the YAML front matter at its top: the lines
 between a first line `---` and the next `---` or `...`. They are left blank when the slides are
 parsed, so every line keeps its number. Relative paths in it are relative to the file that names
-them. An unknown setting is an error that lists the allowed ones.
+them; an absolute path (`extends: /talks/course.yaml`) names that file of the disk, for the
+command line and `zoomdown serve` alike. An unknown setting is an error that lists the allowed ones.
 
 ```markdown
 ---

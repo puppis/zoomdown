@@ -334,6 +334,19 @@ function withSettings(options: MarkupDeckOptions, settings: DeckSettings): Marku
 }
 
 /**
+ * A path a deck's settings name (`extends`, `classes`, a folder), against the address of the file
+ * that names it. Relative, it is the file's neighbor. Absolute (`/talks/theme.yaml`,
+ * `C:\\talks\\theme.yaml`) on a page the development server reads from the disk (its addresses
+ * start with /@fs/), it is that file of the disk, as the command line reads it; on another site a
+ * path from the root is the site's.
+ */
+export function settingsPath(base: string, path: string): string {
+  const absolute = /^\//.test(path) || /^[A-Za-z]:[\\/]/.test(path);
+  if (absolute && new URL(base).pathname.startsWith('/@fs/')) return new URL(`/@fs/${path.replace(/\\/g, '/').replace(/^\/+/, '')}`, base).href;
+  return new URL(path, base).href;
+}
+
+/**
  * Build a deck definition from a markup document: read it, take the settings of its front matter
  * and of the files it `extends`, load its slide classes, and apply the theme(s) it names (`name.zd`
  * or `name.md` in the themes folders, in order, under the deck's own styles, layout, presenter settings,
@@ -404,9 +417,14 @@ export async function loadMarkupDeck(options: MarkupDeckOptions): Promise<Resolv
       read: async (target) => {
         const response = await fetch(target);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        // A server answers an address it has no file for with its own page: say so, not that the
+        // page is bad front matter.
+        if (/text\/html/i.test(response.headers.get('content-type') ?? '') && !/\.html?$/i.test(new URL(target).pathname)) {
+          throw new Error('the server answered with a web page, not the file: check its path, relative to the file that names it');
+        }
         return response.text();
       },
-      join: (base, path) => new URL(path, base).href,
+      join: settingsPath,
     });
   } catch (error) {
     throw new MarkupError((error as Error).message);

@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Circle, type Mobject } from 'manim-web';
 import { ElementSpec, setDeckColors } from '../src/markup/ast';
 import { MarkupParser } from '../src/markup/parser';
+import { settingsPath } from '../src/markup/deck';
 import { MarkupRenderer } from '../src/markup/renderer';
 import { MarkupSlide, SlideBuilder } from '../src/markup/slide';
 import { baselineY, textLines } from '../src/markup/text';
@@ -153,5 +154,18 @@ describe('a curve whose handles stand far outside it', () => {
     const label = element(s, 'g1.label') ?? element(s, 'label');
     // Within the slack a handle keeps: the group's center is measured by points, its width by what it draws.
     expect(left(element(s, 'g1'))).toBeLessThanOrEqual(left(label) + 0.003);
+  });
+});
+
+describe('a path the settings name', () => {
+  it('absolute, on a page the development server reads from the disk, is that file of the disk', () => {
+    expect(settingsPath('http://127.0.0.1:5173/@fs/Users/me/deck/slides.zd', '/Users/me/theme/theme.yaml')).toBe('http://127.0.0.1:5173/@fs/Users/me/theme/theme.yaml');
+    expect(settingsPath('http://127.0.0.1:5173/@fs/Volumes/SSD 480GB/deck/slides.zd', '/Volumes/SSD 480GB/theme/theme.yaml')).toBe('http://127.0.0.1:5173/@fs/Volumes/SSD%20480GB/theme/theme.yaml');
+    expect(settingsPath('http://127.0.0.1:5173/@fs/D:/talks/deck/slides.zd', 'D:\\talks\\theme.yaml')).toBe('http://127.0.0.1:5173/@fs/D:/talks/theme.yaml');
+  });
+
+  it('relative, is the neighbor of the file that names it; from the root on a site, the site\'s', () => {
+    expect(settingsPath('http://127.0.0.1:5173/@fs/Users/me/deck/slides.zd', '../theme/theme.yaml')).toBe('http://127.0.0.1:5173/@fs/Users/me/theme/theme.yaml');
+    expect(settingsPath('https://example.org/talk/slides.zd', '/themes/theme.yaml')).toBe('https://example.org/themes/theme.yaml');
   });
 });

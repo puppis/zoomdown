@@ -784,8 +784,8 @@ numbers stay the same. Single quotes keep backslashes as written and keep a `#` 
 starting a YAML comment. `extends: path` builds on the settings of another Markdown file's front
 matter or of a `.yaml` file: `layout`, `presenter`, `macros`, `styles` and `colors` merge entry by
 entry, the file's own entries winning, folder settings add up, and every other setting is replaced.
-Paths are relative to the file that names them; an unknown setting is an error. Without a
-`title`, the title is the name of the folder that holds the Markdown.
+Paths are relative to the file that names them, or absolute paths of the disk; an unknown setting
+is an error. Without a `title`, the title is the name of the folder that holds the Markdown.
 
 A deck is black text on a white canvas unless `background` and `layout.color` say otherwise.
 Prose is set in the bundled Latin Modern Roman and code in Latin Modern Mono (the LaTeX text and
