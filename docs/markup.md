@@ -303,7 +303,8 @@ and printing gives a page per view.
 `::: timeline {processes="p q" length=10}` draws a space-time diagram: a lifeline per process from
 its origin over `width` units, time flowing right or as `direction=left|down|up` says, `spacing`
 apart (one gap or a list), names at their start (`$p$`, or a line
-`p: name`, none with `p:` or the block's `names=false`, `{length=9}` ending that lifeline);
+`p: name`, none with `p:` or the block's `names=false`, `{length=9}` ending that lifeline,
+`{color=RED}` coloring the name);
 `lifeline-tip=true` ends the lifelines in a tip (sized from the whole lifeline, a line's width),
 a timeline or a graph takes classes and the deck's `timeline` or `graph` style, `p@2 .. p@4 {dashed=true}` draws a part of one its
 own way (with a step, it changes the lifeline at its click, where it is written; with sequential steps, one without a step at the click of the line before it); lines `p@1 -> q@3 "m"` draw messages (`--` a line), `q@2 "label"` events (dots; `dot=false`

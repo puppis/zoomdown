@@ -1864,6 +1864,20 @@ export class MarkupRenderer {
       if (outline) (result as OutlineMobject).markupOutline = outline;
     }
     if ('opacity' in attrs) applyOpacity(result, Number(attrs.opacity));
+    // dx and dy move the whole connection, as they move any element, in the units of its scope.
+    const unit = frame.unit ?? 1;
+    const dx = (numberValue(attrs, 'dx', element.line, 0) as number) * unit;
+    const dy = (numberValue(attrs, 'dy', element.line, 0) as number) * unit;
+    if (dx || dy) {
+      result.shift([dx, -dy, 0]);
+      for (const loose of looseOutlines(result)) loose.shift([dx, -dy, 0]);
+      const move = (p: Point2): Point2 => [p[0] + dx, p[1] - dy];
+      BRIDGE_PATHS.set(result, {
+        ...bridgePath, strokes: bridgePath.strokes.map((stroke) => stroke.map(move)),
+        ends: [move(bridgePath.ends[0]), move(bridgePath.ends[1])], shaftEnds: [move(bridgePath.shaftEnds[0]), move(bridgePath.shaftEnds[1])],
+      });
+      return result;
+    }
     BRIDGE_PATHS.set(result, bridgePath);
     return result;
   }

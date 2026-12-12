@@ -871,6 +871,7 @@ labels, `label-pos`, `slanted`, dashes, hand-drawn strokes and `halo-bridge` fol
 | `buff` | units, nonnegative | 0.08 on an arrow, 0 on a line | the space left at both ends, between the connection and what it joins (an element's border, an anchor or a point), measured along its path; on an arrow by default at most a third of its length |
 | `buff-start`, `buff-end` | units | `buff` | the space at one end only, as TikZ's `shorten <` and `shorten >` |
 | `offset` | units | 0 | shifts a straight arrow or line sideways, to the left of its way (negative: to the right), its ends still on the outlines it joins; not with `bend`, `loop` or `via` |
+| `dx`, `dy` | units | 0 | move the whole arrow or line right and down, as they move any element, its ends with it |
 | `label` | inline markup | | text at the middle of the connection |
 | `label-width` | units | the connection's length, 4 at least | the width the label wraps at |
 | `label-side` | `above`, `below` | `above` | the side of the edge the label sits on, in the label's own frame along the edge: it reads from left to right (bottom to top on a vertical edge), and `above` is the side its letters stand on, so the left of a vertical edge |
@@ -1036,7 +1037,7 @@ time (either alone gives both), `right` by default or as `direction` says (`left
 the lifelines `spacing` apart (1, or a list of the gaps between each two), the next below (or right
 of) the one before. Each name stands at the start of its lifeline: `$p$`, or the text of a line
 `p: name`; none with an empty `p:` or the block's `names=false`. `p: name {length=9}` ends that
-lifeline at time 9, `lifeline-tip=true` (or `open`) ends the lifelines in a tip, and
+lifeline at time 9, and `{color=RED}` colors the name, `lifeline-tip=true` (or `open`) ends the lifelines in a tip, and
 `p@2 .. p@4 {dashed=true}` draws a part of a lifeline its own way, the lifeline then in pieces
 (`#id.p`, `#id.p-2`, …, or `#p-2` when no other block has one), with the line's `"label"`. A part
 with a step changes the lifeline at its click, taken where it is written among the lines: until

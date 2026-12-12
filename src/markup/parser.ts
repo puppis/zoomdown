@@ -997,6 +997,7 @@ export class MarkupParser {
     // A process's line, `p: name {length=9}`: the name it shows (none when empty) and where its lifeline ends.
     const names = new Map<string, string | null>();
     const ends = new Map<string, number>();
+    const nameColors = new Map<string, string>();
     body.forEach((text, k) => {
       const named = naming.exec(text);
       if (!named) return;
@@ -1005,8 +1006,10 @@ export class MarkupParser {
       const split = /^(?:(.*?)\s+)?(\{[^{}]*=[^{}]*\})\s*$/.exec(named[2]);
       const written = (split ? split[1] ?? '' : named[2]).trim();
       const own = split ? parseAttributes(split[2], line + 1 + k) : {};
-      for (const key of Object.keys(own)) if (key !== 'length') throw new MarkupError(`A process's line takes its name and length=, not ${shownName(key)}=`, line + 1 + k);
+      for (const key of Object.keys(own)) if (key !== 'length' && key !== 'color') throw new MarkupError(`A process's line takes its name, length= and color=, not ${shownName(key)}=`, line + 1 + k);
       names.set(named[1], written || null);
+      // color= colors the name the line gives.
+      if ('color' in own) nameColors.set(named[1], own.color);
       if ('length' in own) {
         const end = Number(own.length);
         if (!(end > 0)) throw new MarkupError('A lifeline\'s length is a positive time', line + 1 + k);
@@ -1079,7 +1082,8 @@ export class MarkupParser {
       // Its name, unless the block shows none (names=false) or the process's line gives an empty one.
       const named = names.has(process) ? names.get(process) : `$${process}$`;
       if (attrs.names === 'false' || named === null || named === undefined) continue;
-      make(`${base}.${process}-name`, 'text', this.parseInlineSpans(named, line), this._drawn({ at: nameAt(process) }, []), 'process', line);
+      const nameColor = nameColors.get(process);
+      make(`${base}.${process}-name`, 'text', this.parseInlineSpans(named, line), this._drawn({ at: nameAt(process), ...(nameColor ? { color: nameColor } : {}) }, []), 'process', line);
       (items[items.length - 1] as ElementSpec).localName = `${process}-name`;
     }
     body.forEach((text, k) => {
@@ -2174,7 +2178,7 @@ export class ASTTransformer {
     if (item instanceof LayoutSpec) allowed = new Set(LAYOUT_ATTRS[item.kind]);
     else if (item.kind === 'group') allowed = new Set(GROUP_ATTRS);
     else if (CONNECTIONS.has(item.kind)) {
-      allowed = new Set(['id', 'step', 'hide', 'color', 'from', 'to', 'buff', 'buff_start', 'buff_end', 'offset', 'dashed', 'halo_bridge', 'halo_width', 'tip', 'tip_length', 'tip_width', 'bend', 'loop', 'looseness', 'wavy', 'amplitude', 'via', 'label', 'label_buff', 'label_color', 'label_pos', 'label_side', 'label_width', 'slanted', 'font', 'font_size', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);
+      allowed = new Set(['id', 'step', 'hide', 'color', 'from', 'to', 'buff', 'buff_start', 'buff_end', 'offset', 'dx', 'dy', 'dashed', 'halo_bridge', 'halo_width', 'tip', 'tip_length', 'tip_width', 'bend', 'loop', 'looseness', 'wavy', 'amplitude', 'via', 'label', 'label_buff', 'label_color', 'label_pos', 'label_side', 'label_width', 'slanted', 'font', 'font_size', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);
     }
     else if (ATTACHMENTS.has(item.kind)) {
       allowed = new Set(['id', 'target', 'step', 'hide', 'color', 'buff', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);

@@ -98,6 +98,11 @@ describe('a timeline', () => {
   it('may stand in a group, its parts the group\'s members', () => {
     const group = parse('::: group {#g x=1 y=1 step=2}\n::: timeline {#t processes="p" length=3}\np@1\n:::\n:::').slides[0].items[0] as GroupSpec;
     expect((group.items as ElementSpec[]).map((member) => member.id)).toEqual(['g.t.p', 'g.t.p-name', 'g.t.1', 'g.t']);
+    // A process's line colors its name; an arrow or a line takes dx and dy.
+    const named = parse('::: timeline {#t processes="p" length=3}\np: Alice {color=RED}\n:::\n[[line: (0,0) -> (1,0), #l, dx=0.5 dy=0.2]]').slides[0].items as ElementSpec[];
+    expect(named.find((member) => member.id === 't.p-name')?.attributes.color).toBe('RED');
+    expect(named.find((member) => member.id === 'l')?.attributes.dx).toBe('0.5');
+    expect(() => parse('::: timeline {processes="p" length=3}\np: Alice {width=2}\n:::')).toThrow(/takes its name, length= and color=/);
     // Inside its group, a graph or a timeline is named by its own id, as a text of the group is.
     const boxed = parse('::: group {#p}\n::: graph {#k}\na (0,0)\nb (1,0)\na -- b\n:::\nNo crossing. {#note below=#k}\n[[box: #k #note]]\n:::').slides[0].items[0] as GroupSpec;
     const members = boxed.items as ElementSpec[];
