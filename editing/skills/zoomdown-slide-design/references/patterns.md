@@ -115,7 +115,8 @@ For a list whose items each have a detail, place each tile against its item:
 tile, item, tile.
 
 **Pitfalls.** No arrow from the claim to the tile: the zoom shows the link. Text written after
-the include appears only after the visit (sequential steps): write the slide's persistent text
+the include without a step comes with the visit, at the click of the tile's caption (sequential
+steps); give `step=+` to what should come after the visit, and write the slide's persistent text
 first.
 
 ### Peers in order
@@ -286,8 +287,8 @@ Assumes distinct keys; ties change nothing. {.caption above-right-of=#BOTTOMLEFT
 **When.** After a child, the parent should continue the argument (the next step of a proof that
 used the lemma, the next phase).
 
-**Layout.** The parent's next element comes at the click after the visit; the camera zooms back
-out for it. Let the parent's own text carry the synthesis ("Hence …"), never a verdict line
+**Layout.** The parent's next element, with `step=+`, comes at the click after the visit; the
+camera zooms back out for it. Let the parent's own text carry the synthesis ("Hence …"), never a verdict line
 under the tile.
 
 ### A running example

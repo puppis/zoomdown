@@ -149,9 +149,10 @@ the traps that cost time. The essentials:
 - **Names**: ids only where something refers to them; meaningful ones (`#claim`, `#run`).
   Styles named by meaning (`.request`, `.reply`), classes first in the braces.
 - **Steps**: decks use `steps: sequential`. No `step` means "with the element before", `step=+`
-  the next click. An include is visited at the click after the element before it, and what is
-  written after an include appears after the visit: write the slide's persistent content (notes,
-  footnotes, labels) before its includes.
+  the next click. An include is visited at the click after the element before it. What is
+  written after an include without a step comes with its visit, at the click that shows its
+  caption (a label over the tile); what should come after the visit takes `step=+`. Write the
+  slide's persistent content (notes, footnotes) before its includes.
 
 **Alignment and spacing.** A deck must come out aligned without someone moving things by hand
 afterwards. Near misses (two edges 0.1 apart, two baselines 0.05 apart) look like mistakes, and

@@ -1450,7 +1450,8 @@ child slide, faded in at a click of the parent just before the click that visits
 with no `enter=`, see [Before the visit](fragments.html#show-a-child-slide-s-title-before-its-visit).
 `hide=M` makes it disappear at click `M`, which must be later than its appearance. Numbers are local to the slide and need not be
 consecutive: a lone `step=4` is one click. Changes sharing a number play together, then the
-slide pauses; a step that also visits children plays the parent's changes first. Children are
+slide pauses; a step that also visits children plays the parent's changes first, at the click
+that shows the first child's caption when it has one, and the next click zooms in. Children are
 visited at their `step` or, without one, after the last numbered step in source order. Elements
 are drawn in source order, whichever click shows each.
 
@@ -1462,8 +1463,9 @@ With `layout.steps: sequential`, steps follow the source: an element or a direct
 `step` takes the step of the element before it (0 at the top of the slide), `step=+` is the click
 after that one, an explicit `step=N` (`step=0` included) is taken by the elements after it without
 a step, and `hide=+` is the click after the element's own step. A child without `step` is visited
-at the click after the element before it. Captions (`step=-1`) and `focus-only` decorations
-without a step are left out of the count, and a group's members count on from the group's step,
+at the click after the element before it, and what is written after it without a step comes with
+the visit, at the click that shows its caption (`step=+` puts it after the visit). Captions
+(`step=-1`) and `focus-only` decorations without a step are left out of the count, and a group's members count on from the group's step,
 what follows the group going on from the last of theirs. `+` is refused without
 sequential steps. See [Steps that follow the source](fragments.html#number-the-clicks-by-the-order-of-the-text).
 

@@ -1468,6 +1468,16 @@ export class Presenter {
     ctx.autoChild = ctx.slide._children[0] ?? null;
   }
 
+  /**
+   * @internal Whether visiting `child` first shows its early members (step=-1) on the parent
+   * `ctx`, at a stop of the parent: what the parent plays right before the visit shares that stop.
+   */
+  showsEarly(ctx: SlideContext, child: Slide): boolean {
+    if (child instanceof PlaceholderSlide) return false;
+    const childCtx = this.contexts.get(child) as SlideContext;
+    return childCtx.display.earlyOpacity < 1 && childCtx.mobjects.some(isEarly) && this.enabled(ctx.slide) && this.enabled(child);
+  }
+
   private _consumeSkipNext(): boolean {
     const skip = this.skipNextPending;
     this.skipNextPending = false;
@@ -1589,7 +1599,12 @@ export class Presenter {
         if (child !== null) visit = new Visit(child);
       }
       if (visit !== null) {
-        this.boundary(ctx, 'program', { force: false });
+        // What the parent has just played on its way to the visit (the step that visits the child)
+        // shares its click with the child's caption, when the child has one to show first.
+        const open = this.history.openClip;
+        const shared = !this.history.openEmpty && open.kind === 'program' && open.slide === ctx.slide && this.focused === ctx && !this.skipNextPending
+          && this.showsEarly(ctx, visit.child);
+        if (!shared) this.boundary(ctx, 'program', { force: false });
         if (this._consumeSkipNext()) {
           this._skipSubtree(visit.child);
           continue;
@@ -1600,12 +1615,12 @@ export class Presenter {
           continue;
         }
         const childCtx = this.contexts.get(visit.child) as SlideContext;
-        if (childCtx.display.earlyOpacity < 1 && childCtx.mobjects.some(isEarly) && this.enabled(ctx.slide) && this.enabled(visit.child)) {
+        if (this.showsEarly(ctx, visit.child)) {
           // The child's early members (step=-1) appear at a stop of the parent, right before the visit,
           // with the camera on the parent.
           this.comeBack(ctx);
           this.history.mark(ctx.slide, 'program');
-          this.history.openClip.source = visit.child.placement ?? ctx.slide.source;
+          if (!shared) this.history.openClip.source = visit.child.placement ?? ctx.slide.source;
           this.history.record(new RevealOp(ctx, childCtx));
           this.boundary(ctx, 'program');
         }

@@ -216,7 +216,8 @@ the slide wants a layout or a relation.
   click just before the visit, then is the slide's title. With `preview` on the include, the
   child's first view shows on the tile from the start, and the caption costs no click.
 - **Order**: without `step`, a child is visited at the click after the element written before it
-  (sequential steps). Everything written after an include comes after the visit, so put the
+  (sequential steps). What is written after an include without a step comes with its visit, at
+  the click that shows its caption; what should come after the visit takes `step=+`. Put the
   slide's lasting content before its includes, and the includes in visit order.
 - **Returns**: from a child the camera goes straight to the next sibling; it zooms back to the
   parent when the parent plays a step before the next child, and after the last child.
@@ -370,7 +371,8 @@ drops), `[word]{color=term}`, `[word]{underline=true}`.
 - A `step=-1` title is passed over by the flow: the theme's `slide: flow-top=2.2` keeps the first
   paragraph clear of it, about 0.6 below. A title without `step=-1` is in the flow, which then
   starts a title's line lower than on the other slides.
-- Text written after an include appears after the visit.
+- Text written after an include without a step comes with the visit (at the caption's click), not
+  after it: `step=+` puts it after the visit.
 - In a chain of pages, a `step=-1` caption on a page, or anything of the parent shown between
   two pages (text written after the chain without `step=+`), makes the camera zoom out between
   them, which breaks the pan.

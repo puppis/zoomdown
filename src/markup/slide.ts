@@ -1747,7 +1747,7 @@ export class MarkupSlide extends Slide {
    * (looping movies and trembling elements) as a separate looping clip, so
    * that the fades of the stop are not repeated with every cycle.
    */
-  private async _playContinuous(ctx: SlideContext, targets: string[], step: number, reveal: boolean): Promise<void> {
+  private async _playContinuous(ctx: SlideContext, targets: string[], step: number, reveal: boolean, stop = true): Promise<void> {
     const movies = targets.filter((target) => this.movies.has(target)).map((target) => this.movies.get(target) as RasterMovie | VideoPlay);
     const finite = movies.filter((movie) => movie.plays !== 0);
     const looping: Animation[] = [...movies.filter((movie) => movie.plays === 0), ...this._tremblers(ctx, step)];
@@ -1757,6 +1757,12 @@ export class MarkupSlide extends Slide {
       // The reveal (or the entry stop before the slide's program) runs straight into the loop.
       MarkupSlide._autoAdvance(ctx);
       await ctx.play(...looping);
+    }
+    if (!stop && !looping.length) {
+      // No stop of its own: the clip goes on into the next one's (a child's caption), with this step's notes.
+      const clip = ctx.presenter.history.openClip;
+      if (!clip.notes) clip.notes = this.stopNotes(step);
+      return;
     }
     this._stop(ctx, step);
     if (looping.length) ctx.completedStop().loop = true;
@@ -1829,7 +1835,9 @@ export class MarkupSlide extends Slide {
             if (animation) animations.push(change.lag ? new DelayedAnimation(animation, change.lag) : animation);
           }
           if (animations.length) await ctx.play(...animations);
-          await this._playContinuous(ctx, movies, step.number, true);
+          // What the step shows before it visits a child shares a click with the child's caption, if it has one.
+          const first = step.visits.length ? (this.components.get(step.visits[0]) as Slide) : null;
+          await this._playContinuous(ctx, movies, step.number, true, !first || !presenter.showsEarly(ctx, first));
         }
       }
       for (const target of step.visits) {

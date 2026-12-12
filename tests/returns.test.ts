@@ -67,6 +67,24 @@ describe('leaving a child', () => {
     expect(recorded[early + 1]).toBe('b:entry:FocusOp');
   });
 
+  it('shows what comes with a visit at the click of the child\'s caption, not at a click of its own', async () => {
+    const deck = (after: string, caption = true) => new SlideBuilder().build(new MarkupParser().parse(
+      `::: slide {#p}\n[[include: #a]]\n\n${after}\n:::\n::: slide {#a}\n${caption ? '[[dot: #a0 x=1 y=1 step=-1]]\n' : ''}[[dot: #a1 x=0 y=0]]\n:::`,
+      { steps: 'sequential' },
+    ));
+    const recorded = async (after: string, caption = true) => {
+      const presenter = new Presenter({ config: new PresenterConfig({}) });
+      await presenter.play(deck(after, caption));
+      return presenter.history.clips.map((clip) => `${clip.slide?.name}:${clip.kind}:${clip.ops.map((op) => op.constructor.name).join('+')}`);
+    };
+    // Written after the tile without a step, it comes with the visit: with the caption, then the zoom.
+    expect(await recorded('[[dot: #after x=0 y=-2]]')).toEqual(['p:entry:', 'p:program:PlayOp+RevealOp', 'a:entry:FocusOp', 'p:return:FocusOp']);
+    // step=+ puts it after the visit.
+    expect(await recorded('[[dot: #after x=0 y=-2 step=+]]')).toEqual(['p:entry:', 'p:program:RevealOp', 'a:entry:FocusOp', 'p:return:FocusOp', 'p:program:PlayOp']);
+    // A child without a caption: the step's own click, then the zoom.
+    expect(await recorded('[[dot: #after x=0 y=-2]]', false)).toEqual(['p:entry:', 'p:program:PlayOp', 'a:entry:FocusOp', 'p:return:FocusOp']);
+  });
+
   it('comes back as soon as a construct program plays between two children', async () => {
     const build = (between: (ctx: SlideContext) => Promise<unknown>) => {
       const a = new Slide('a');

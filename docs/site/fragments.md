@@ -276,6 +276,10 @@ The first click shows the title in the tile, and the second zooms in, where the 
 appears. The title belongs to the child slide: it keeps its place and its size there, so in the
 tile it is as small as the tile makes the child.
 
+What the parent shows with the visit appears at the same click as the title. With steps that
+follow the source, that is an element written after the include without `step`, such as a label
+over the tile. To show it after the visit instead, give it `step=+`.
+
 ## Show something only when its slide fills the screen
 
 <a class="try" href="tour.html#slide=focus">Open in the tour ↗</a>

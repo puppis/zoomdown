@@ -693,7 +693,8 @@ With `layout.steps: sequential` steps follow the source: an element or a directi
 takes the step of the element before it (0 at the top of the slide), `step=+` is the click after
 that one, an explicit `step=N` is taken by the elements after it without a step, `hide=+` is the
 click after the element's own step, and a child without `step` is visited at the click after the
-element before it. Captions (`step=-1`) and `focus-only` decorations without a step are left out
+element before it; what is written after it without a step comes with the visit, at the click
+that shows its caption (`step=+` puts it after the visit). Captions (`step=-1`) and `focus-only` decorations without a step are left out
 of the count; a group's members count on from the group's step. `+` is refused without sequential
 steps.
 
