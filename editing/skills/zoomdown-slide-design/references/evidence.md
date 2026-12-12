@@ -7,8 +7,8 @@ do not cover can be decided the same way. Numbers in brackets point to the sourc
 
 ## Published advice
 
-**One message, one idea per view.** A talk should leave one take-home message; anything that does
-not serve it goes [1][3]. Write the summary first and build toward it [8]. One idea per slide,
+**One message, one idea per view.** A talk serves one message; anything that does not serve it
+goes [1][3]. Decide that message first and build toward it [8]. One idea per slide,
 about a minute each [1][2][10][12]. A talk is not the paper: it gives intuition and the wish to
 read more; details and backup go elsewhere [3][8], which in ZoomDown is a child off the main
 path.
@@ -118,7 +118,7 @@ From converting lectures to ZoomDown and reviewing the result:
 - One set of text sizes for the whole deck; never shrink text to fit, change the layout.
 - A child's title is its own `step=-1` caption, the same size everywhere; no parent caption
   repeating it.
-- No arrows between tiles; no verdict lines under visited tiles.
+- No arrows between tiles.
 - One table look for every table.
 - Relative placement over coordinates, above all for text.
 - Gaps by three named spacings; options only where they change something.

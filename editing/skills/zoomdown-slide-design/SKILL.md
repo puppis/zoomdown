@@ -62,8 +62,8 @@ Directives the user may give, with the defaults when they do not:
 
 List the units of content: definitions, results, proofs, algorithms, examples, counterexamples,
 models, assumptions. Mark each as **core** (the talk fails without it), **support** (an example,
-a proof step) or **optional** (a side remark, a backup detail). Find the one message the audience
-should take home, and keep every unit that serves it. When converting existing slides, nothing
+a proof step) or **optional** (a side remark, a backup detail). Find the one message of the
+talk, and keep every unit that serves it. When converting existing slides, nothing
 substantive may disappear silently: encode it, nest it, split it or demote it (see
 `references/patterns.md`, *Lossless compression*), and list what you dropped.
 
@@ -86,10 +86,10 @@ For each pair of related units, say how they relate. This vocabulary covers almo
 
 ### 3. Build the tree
 
-- The root is a **map** of the talk: its title, one line saying what the audience will take home,
-  and one tile per part, in visit order (left to right, top to bottom). Three to six parts. Its
-  tiles fill in as the talk goes, so its opening view needs a hook of its own (a question, a
-  picture of the problem, a small drawing), or the talk opens on a title and a blank page.
+- The root is a **map** of the talk: its title, a hook (a question, a picture of the problem, a
+  small drawing) and one tile per part, in visit order (left to right, top to bottom). Three to
+  six parts. The tiles fill in as the talk goes, and the last return lands on the root with every
+  tile filled in: the whole talk at a glance.
 - Each part is again a map or a content slide. Keep depth to **three levels below the root**
   at most; a fourth level is rare and must be a detail on demand (a proof step, a backup).
 - **A tile sits beside what it details**: next to the list item, under the term, on the branch
@@ -191,8 +191,8 @@ Do not hand over a deck you have not looked at. In order:
 
 1. **Lint the source**: `python3 scripts/lint_zd.py deck.zd` flags coordinates on text, sizes on
    blocks, hex colors inside slides, long lists, wordy slides, long titles, deep trees, tiles
-   without titles, arrows between tiles, verdict lines, and pages of a chain whose flow starts
-   where the page before shows or whose caption breaks the pan.
+   without titles, arrows between tiles, and pages of a chain whose flow starts where the page
+   before shows or whose caption breaks the pan.
 2. **Load it**: serve the deck (`zoomdown serve deck.zd --no-open --port 8123`, run in the
    background; `npx --yes zoomdown` when the command is not installed; or the development page
    of a ZoomDown checkout with `?deck=path`). A markup error shows the line; fix it before
@@ -258,8 +258,33 @@ Engagement comes from content, not decoration:
   carry content. Use the hand-drawn style (`sketch=true`) for intuition, as opposed to the formal
   statement.
 - **Ask**: a quiz in a corner tile, a question with its answer at the next click.
-- **Close**: the last view is the root map again. Give it a last click that shows the take-home
-  line or the next step, so the talk does not end on its opening view.
+- **Draw the proofs too**: a proof step that a picture explains gets a small diagram beside it
+  (a bar cut into $q$ copies of $b$ and a remainder, two sets inside each other, the two runs an
+  adversary keeps apart), in the colors of its formulas.
+
+## Composition
+
+The checks find collisions and near misses. What they cannot judge is whether a view looks
+finished: the eye lands at once on one thing, and everything else stays quieter.
+
+- **One focal point per view**: the visual, the statement or the step being explained. It is the
+  largest or the darkest thing in the view; what supports it (notes, labels, assumptions) is
+  `muted` or `small`.
+- **Visuals at full size**: a diagram, a picture or a chart takes all the room it has: the
+  whole column beside text, most of the width when it stands alone. A small drawing among text
+  reads as decoration, and its labels are too small to read.
+- **A balanced last view**: when the last view of a slide fills only its top half, enlarge the
+  visual, set it beside the text instead of under it, or give the room to a picture. Empty space
+  is good around one thing, not as a strip left over at the bottom.
+- **Quiet emphasis**: bold for a run-in head (**Lemma.**, **Case $r \le b/2$.**) or for a word or
+  two, a color for a meaning, one `statement` frame per slide at most. A whole sentence is never
+  both bold and colored.
+- **Drawings of one family**: every drawing of the deck has the same line width, node size,
+  arrowheads and label size, in the deck's colors. Set them once with the styles of their kinds
+  (`node`, `edge`, `arrow`, `line`, `rectangle`) in the front matter, not element by element.
+- **Clean line ends**: a paragraph, a list item or a lead line that leaves a word or two alone on
+  its last line is rephrased or given more width, and a formula stays on the line of the words
+  it belongs to.
 
 ## House style
 
@@ -269,9 +294,12 @@ unless the user or an existing deck says otherwise.
 - **Text sizes**: body 27, headings 40.5, code 20, one `small` 20, titles 80 (the `title` style,
   at the top-left corner). A step never changes the size of a text, and a caption has the same size
   on the tile as in the slide.
+- **Openings**: a content slide opens on its title alone, its first block at the first click
+  (`step=+`), so that the speaker introduces the topic before anything else is on screen. A map
+  opens with its tiles.
 - **Tiles**: no arrows or lines between tiles, nor from text to a tile: the zoom already shows
-  the connection. No verdict lines under visited tiles (`verdict=`). No caption on the parent
-  that repeats the child's title: the child's `step=-1` title is the caption.
+  the connection. No caption on the parent that repeats the child's title: the child's `step=-1`
+  title is the caption.
 - **Tables**: one look for the whole deck (the theme's `table` style: grey cells, white row gaps,
   black column rules, italic header cells written `| *Name* |`). A table drawn from rectangles is
   a mistake; so is an icon drawn from ellipses: use `[[icon: …]]` or an artwork.

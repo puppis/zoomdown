@@ -12,10 +12,12 @@ macros:
 <!-- Plan: a 10-minute part of a first-year lecture. One message: one rule,
      (a, b) -> (b, a mod b), keeps the gcd and halves b every two rounds.
      euclid        root, the map at once (preview: the four parts are the plan, no caption
-                   clicks); hook: "what is gcd(1071, 462)?", answered in the run; take-home last.
+                   clicks), one row centered under the hook: "what is gcd(1071, 462)?",
+                   answered in the run. Each part opens on its title alone.
        algorithm   rules: the loop in code beside one round as a formula, and the two claims
                    it needs (same gcd, b shrinks), each answered by a later part.
-       same-gcd    theorem and proof as a long thread (2 views): lemma, division, the goal
+       same-gcd    theorem and proof as a long thread (2 views): lemma, division (with a bar:
+                   two copies of b and the remainder, as the run's rectangle draws it), the goal
                    CD(a,b) = CD(b,r), the fact used; the view moves down; both inclusions
                    side by side (parallel columns); conclusion.
        run         rules and a run, steps on a fixed drawing: one division per click, aligned
@@ -23,9 +25,9 @@ macros:
        stops       a long thread (3 views): it stops (b decreases, chart of the run); two
                    rounds halve b (two cases); hence at most 2k rounds for k binary digits.
      Colors: rem (teal) the remainder, div (purple) a common divisor and the gcd, term (blue)
-     the heads of inclusions and cases, and the take-home line.
-     27 stops for 10 minutes: one per sentence of the proofs; the map is previewed to save the
-     four caption clicks and the returns between parts.
+     the heads of inclusions and cases.
+     30 stops for 10 minutes: one per sentence of the proofs, and one bare-title opening per part;
+     the map is previewed to save the four caption clicks and the returns between parts.
      #stops holds about 130 words over three views, some 45 per view, as on the other slides. -->
 
 
@@ -34,14 +36,14 @@ macros:
 
 **What is $\gcd(1071, 462)$?** Listing divisors takes long; three divisions are enough. {#hook}
 
-::: grid {columns=4 gap=0.5 .medskip}
+<!-- One row of four (two of them tall: the long threads), centered on the room under the hook
+     (from 2.6 to the bottom margin, 8.5). -->
+::: grid {columns=4 gap=0.5 at=center:(8,5.55)}
 [[include: #algorithm preview]]
 [[include: #same-gcd preview]]
 [[include: #run preview]]
 [[include: #stops preview]]
 :::
-
-**One rule, $(a, b) \to (b,\ a \bmod b)$: the gcd stays, and $b$ halves every two rounds.** {.bigskip color=term step=+}
 :::
 
 <!-- ============================ The algorithm ============================ -->
@@ -49,7 +51,7 @@ macros:
 ::: slide {#algorithm}
 # One rule, repeated {.title step=-1}
 
-$\gcd(a, b)$ is the greatest number that divides both $a$ and $b$. {.note}
+$\gcd(a, b)$ is the greatest number that divides both $a$ and $b$. {.note step=+}
 
 :::: columns {.split .bigskip}
 ::: column
@@ -68,7 +70,7 @@ $$ (a,\ b) \;\longrightarrow\; (b,\ \textcolor{rem}{a \bmod b}) $$ {#round}
 It is correct if two claims hold: {.bigskip step=+}
 
 1. a round does not change the gcd; {#keeps}
-2. the second number shrinks, so the loop ends. {#ends step=+}
+2. $b$ shrinks, so the loop ends. {#ends step=+}
 :::
 ::::
 :::
@@ -79,11 +81,23 @@ It is correct if two claims hold: {.bigskip step=+}
 # One round keeps the gcd {.title step=-1}
 
 <!-- On a frame, indented by its margin; what follows is placed against the frame. -->
-**Lemma.** For $b > 0$: $\gcd(a, b) = \gcd(b,\ \textcolor{rem}{a \bmod b})$. {#lemma .inset}
+**Lemma.** For $b > 0$: $\gcd(a, b) = \gcd(b,\ \textcolor{rem}{a \bmod b})$. {#lemma .inset step=+}
 
 [[box: #lemma, #lemma-frame, .statement]]
 
 Divide: $a = q\,b + \textcolor{rem}{r}$ with $0 \le \textcolor{rem}{r} < b$. {#divide below=#lemma-frame left-aligned=#lemma-frame .medskip step=+}
+
+<!-- The division as a bar, drawn as the run's rectangle is: q = 2 copies of b, then the remainder.
+     Placed by its right end, against the right margin, so the flow passes over it; it starts at
+     the split, 8.5. -->
+::: group {#bar left-of=#RIGHTMOST top-aligned=#divide}
+[[rectangle: #b1 x=0 y=0 width=3 height=0.45 fill-color=pale fill-opacity=1]]
+[$b$]{.on}
+[[rectangle: #b2 x=3 y=0 width=3 height=0.45 fill-color=pale fill-opacity=1]]
+[$b$]{.on}
+[[rectangle: #r x=6 y=0 width=1 height=0.45 color=rem fill-color=rem fill-opacity=0.15]]
+[$\textcolor{rem}{r}$]{.on}
+:::
 
 Show more: the same common divisors, $\CD(a, b) = \CD(b, \textcolor{rem}{r})$, so the same greatest. {#goal .medskip step=+}
 
@@ -114,7 +128,7 @@ Same common divisors, so the same greatest: $\gcd(a, b) = \gcd(b, \textcolor{rem
 
 :::: columns {.split}
 ::: column
-Start: $(a, b) = (1071,\ 462)$.
+Start: $(a, b) = (1071,\ 462)$. {step=+}
 
 ::: align {gap=0.3 .medskip}
 $1071$ && $=$ && $2 \cdot 462$ && $+$ && $\textcolor{rem}{147}$ && $\to\ (462,\ \textcolor{rem}{147})$ {step=+}
@@ -127,7 +141,7 @@ $b = 0$: $\gcd(1071, 462) = \textcolor{div}{21}$. {.bigskip step=+}
 Check: $1071 = 51 \cdot 21$, $462 = 22 \cdot 21$. {#check .note .medskip}
 :::
 ::: column
-Cut off the largest squares that fit: the [remainder]{color=rem} is the strip left over. {.note step=0}
+Cut off the largest squares that fit: the [remainder]{color=rem} is the strip left over. {.note step=1}
 
 <!-- The picture's frame: 1071 x 462 at 0.0055 units per unit of length. -->
 ::: group {#pic .medskip}
@@ -165,7 +179,7 @@ Cut off the largest squares that fit: the [remainder]{color=rem} is the strip le
 
 :::: columns {#opening .split}
 ::: column
-```chart {#fall width=4.4 height=1.6 colors="rem" values=true}
+```chart {#fall width=4.4 height=1.6 colors="rem" values=true step=+}
 Round, b
 0, 462
 1, 147

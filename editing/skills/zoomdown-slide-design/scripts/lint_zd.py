@@ -11,7 +11,6 @@ It reads the markup only (imports are not followed) and reports, per slide:
   WORDS   a slide with a lot of prose (per view, on a slide whose viewport moves)
   LIST    a list with more than four items (four per column in a ::: multicol; a column's list on its own)
   TILE    a child slide without a title, or a tile linked by an arrow
-  VERDICT a verdict= line under a tile
   TREE    a tree deeper than three levels below its root, or a parent with many children
   CHAIN   a page that continues another (at=top-left:#page.left or .top) whose flow starts at
           its edge, where the page before shows, or whose caption makes the camera zoom out
@@ -155,8 +154,6 @@ def lint(path):
             info.setdefault('arrows', []).append((am.group(1), am.group(2), ln))
         if line.startswith('[[move-viewport:'):
             info['views'] = info.get('views', 1) + 1
-        if 'verdict=' in line:
-            problems.append((ln, 'VERDICT', 'a verdict line under a tile: let the parent\'s own text carry the synthesis'))
         if HEXCOLOR.search(line):
             problems.append((ln, 'HEX', 'a hex color inside a slide: name it under colors: in the front matter'))
         is_directive = line.startswith('[[')

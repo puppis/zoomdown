@@ -28,8 +28,8 @@ gallery to see one. Snippets assume the theme (`assets/theme.yaml`): its colors 
 
 **When.** The root of every deck, and the parent of every section with several parts.
 
-**Layout.** Title, one line saying what the audience will take home, then one tile per part in
-visit order: a row for two or three parts, a grid for four to six. Every tile must read from the
+**Layout.** Title, a hook when the tiles start empty, then one tile per part in visit order: a
+row for two or three parts, a grid for four to six. Every tile must read from the
 parent as a landmark: the child's title (80 on the child shows at about a third of that on a
 tile a third as wide) and one recognizable visual (a diagram, an icon, a table). A tile that
 shows only small text is a blur.
@@ -72,17 +72,12 @@ A front page can also be a **concept map**: the title's key word splitting into 
 kinds, with the tiles under each branch (see *Categories*), or a hub: the central concept with
 its components around it, each a tile.
 
-The talk ends where it began, on the root: give the root a last element after its includes (the
-take-home line, the next step) with `step=+`, so it shows at the click after the last visit and
-the final view is a conclusion, not the opening slide again:
-
-```markdown
-**Name the relationship first; the layout follows from it.** {.bigskip color=term step=+}
-```
+The talk ends where it began: the last return lands on the root, every tile now filled in with
+the last view of its slide, the whole talk at a glance.
 
 **Pitfalls.** More than six tiles on one map: group them into sections. Tiles of different
 sizes for peers: the larger looks more important. A map whose tiles are all text: give each
-child one visual in its first view. A lead line that wraps with a word or two alone on its
+child one visual, which its tile keeps once visited. A lead line that wraps with a word or two alone on its
 second line: shorten it to one line, or rewrite it to fill two.
 
 ### A detail beside its anchor
@@ -151,7 +146,7 @@ into one view, it would be unreadable. The author's lectures use it often for lo
 **Layout.** One slide whose content goes on past its bottom edge, and `[[move-viewport]]` at
 the clicks where the audience has read to the bottom, as a page is scrolled: each view keeps the
 end of what came before above what is new. On the parent the slide is one tall tile, the whole
-thread as a page, and the camera's return to the parent is a recap.
+thread as a page, which the camera's return to the parent shows whole.
 
 - Move by what the audience has just read: `below=#x` (#x has just left the view) or
   `top-aligned=#y` (#y comes to the top). Give the move `step=+`; what follows it without a step
@@ -288,8 +283,8 @@ Assumes distinct keys; ties change nothing. {.caption above-right-of=#BOTTOMLEFT
 used the lemma, the next phase).
 
 **Layout.** The parent's next element, with `step=+`, comes at the click after the visit; the
-camera zooms back out for it. Let the parent's own text carry the synthesis ("Hence …"), never a verdict line
-under the tile.
+camera zooms back out for it. The parent's own text takes the argument on from the child
+("Hence …").
 
 ### A running example
 
@@ -463,7 +458,8 @@ fill-opacity=1 color=term`) and the graph names it (`::: graph {node=tree-node}`
 **Layout.** The statement in the `statement` box on the parent; the proof's skeleton as a few
 lines revealed one per click ("Induction on $n$", "Base", "Step"); each step that needs detail
 has its tile beside it, visited at its click. The proof's structure is the slide; the details
-are one zoom away, as in a hierarchical proof. Name results ("Lemma (merge)"), do not number
+are one zoom away, as in a hierarchical proof. A step that a picture explains gets a small
+diagram beside it, in the colors of its formulas. Name results ("Lemma (merge)"), do not number
 them.
 
 ```markdown
@@ -740,8 +736,8 @@ row may have its own `step`.
 
 ### Numbers in a table
 
-**When.** A comparison of several items on several criteria; a summary at the end of a section.
-Show the ideas the numbers support, not every number.
+**When.** A comparison of several items on several criteria. Show the ideas the numbers
+support, not every number.
 
 ```markdown
 ::: element {.medskip}
@@ -819,11 +815,11 @@ Refactoring triggers:
 - **Gratuitous zoom**: a child for one sentence, a tree deeper than three levels, camera moves
   that mean nothing, tilted tiles or text.
 - **Unreadable maps**: tiles showing only small text; tiles of the same rank in different sizes.
-- **Empty views**: a child that opens on a bare title and nothing else for a click; a view
-  without landmarks.
+- **Views without a landmark**: a view of a long thread showing only the tail of a paragraph; a
+  map whose tiles start empty, with no hook beside them.
 - **Clipped or crowded edges**: text leaving its slide (it shows in the parent's view), a
   neighbor tile peeking into a child's view, a title wider than its tile.
-- **Arrows between tiles, verdict lines under them, parent captions repeating a child's title.**
+- **Arrows between tiles, parent captions repeating a child's title.**
 - **Decorative pictures, memes and icons** that carry no content.
 - **Reveals used for suspense** or to hide an overfull slide.
 - **Color as the only cue**, red against green, more than four hues, a color whose meaning drifts.
@@ -859,7 +855,9 @@ Before handing over a deck:
 - [ ] The root is a map; every parent shows where each child belongs; depth at most three.
 - [ ] Every tile reads as a landmark from its parent (title and one visual).
 - [ ] Every slide has one job, a short specific title (about 28 characters at most), at most
-      three or four items visible at once.
+      three or four items visible at once; content slides open on their title alone.
+- [ ] Every view has one focal point; visuals take the room they have; no last view fills only
+      the top half of its slide; no word or two alone on the last line of a paragraph.
 - [ ] Every relationship has its layout (columns for contrast, grid for cases and kinds, tile
       beside its anchor for detail, a moving viewport for a thread longer than a view).
 - [ ] Colors: defined once by meaning, at most three or four concept hues, never the only cue.

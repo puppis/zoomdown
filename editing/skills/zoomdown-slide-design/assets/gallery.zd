@@ -29,8 +29,6 @@ macros:
 [[include: #change preview]]
 [[include: #emphasis preview]]
 :::
-
-**Name the relationship first; the layout follows from it.** {.bigskip color=term step=+}
 :::
 
 <!-- ============================ Maps and zooms ============================ -->
@@ -154,11 +152,11 @@ The same trick sums any arithmetic sequence. {.note above-right-of=#BOTTOMLEFT s
 ::: slide {#pages-across}
 # Pages side by side {.title step=-1}
 
-[[include: #parse-1 width=5]]
+A thread that reads across: each view shows the last stage beside the next one. {.note}
+
+[[include: #parse-1 width=5 .bigskip]]
 [[include: #parse-2 at=top-left:#parse-1.top width=5]]
 [[include: #parse-3 at=top-left:#parse-2.top width=5 force-return]]
-
-A thread that reads across: each view shows the last stage beside the next one. {.note .bigskip step=+}
 :::
 
 ::: slide {#parse-1}
