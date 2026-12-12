@@ -190,3 +190,48 @@ describe('a position in a column', () => {
     expect(element(s, 'b').getLeft()[0]).toBeCloseTo(element(s, 'c').getLeft()[0], 6);
   });
 });
+
+describe('a position against a brace, a box or a blob', () => {
+  const box = (source: string) => slide('width=16 height=9', source);
+
+  it('lines up with the box itself, its margin included, though the box is written after', async () => {
+    const s = await box('[Above]{#b above=#panel left-aligned=#panel}\n\n```python {#listing x=4 y=4}\nprint(1)\n```\n\n[[box: #listing, #panel]]\n\n[Beside]{#c right-of=#panel top-aligned=#panel}');
+    const [panel, listing] = [element(s, 'panel'), element(s, 'listing')];
+    expect(panel.getTop()[1]).toBeGreaterThan(listing.getTop()[1] + 0.1);
+    expect(element(s, 'c').getTop()[1]).toBeCloseTo(panel.getTop()[1], 6);
+    expect(element(s, 'c').getLeft()[0]).toBeGreaterThan(panel.getRight()[0]);
+    expect(element(s, 'b').getBottom()[1]).toBeGreaterThan(panel.getTop()[1]);
+    expect(element(s, 'b').getLeft()[0]).toBeCloseTo(panel.getLeft()[0], 6);
+  });
+
+  it('with at=, and against a brace, whose label it clears', async () => {
+    const s = await box('[One]{#one x=3 y=3}\n\n[[brace: #one, #br, side=bottom label="a label"]]\n\n[Under]{#u below=#br left-aligned=#br}\n\n[[box: #one, #frame]]\n\n[Corner]{#k at=top-left:#frame.top-right}');
+    expect(element(s, 'u').getTop()[1]).toBeLessThan(element(s, 'br').getBottom()[1]);
+    expect(element(s, 'k').getLeft()[0]).toBeCloseTo(element(s, 'frame').getRight()[0], 6);
+    expect(element(s, 'k').getTop()[1]).toBeCloseTo(element(s, 'frame').getTop()[1], 6);
+  });
+
+  it('written after the columns, against a box around what a column holds', async () => {
+    const s = await box(':::: columns\n::: column\n```python {#listing}\nprint(1)\n```\n:::\n::: column\n[Top of the right column]{#c}\n:::\n::::\n\n[[box: #listing, #panel]]\n\n[[rectangle: #frame width=3 height=1 top-aligned=#panel left-aligned=#c]]');
+    expect(element(s, 'frame').getTop()[1]).toBeCloseTo(element(s, 'panel').getTop()[1], 6);
+  });
+
+  it('that surrounds the element itself is refused with its line', () => {
+    expect(() => new MarkupParser().parse('::: slide {#s}\n[A]{#a below=#panel}\n\n[[box: #a, #panel]]\n:::')).not.toThrow();
+    let thrown: unknown = null;
+    return box('[A]{#a below=#panel}\n\n[[box: #a, #panel]]').catch((error) => { thrown = error; }).then(() => {
+      expect((thrown as Error).message).toMatch(/Line 2: #a is placed against #panel, which surrounds it/);
+    });
+  });
+
+  it('arrows and lines stay out of reach', () => {
+    expect(() => new MarkupParser().parse('::: slide {#s}\n[A]{#a}\n\n[B]{#b x=4}\n\n[[arrow: #a -> #b, #ar]]\n\n[C]{#c below=#ar}\n:::')).toThrow(/cannot target an arrow or a line/);
+  });
+});
+
+describe('buff with a vertical position', () => {
+  it('is refused, naming what sets the height', () => {
+    expect(() => new MarkupParser().parse('::: slide {#s}\n[A]{#a}\n\n[B]{#b top-aligned=#a buff=0.2}\n:::')).toThrow(/Line 4: buff= is the space after the block before, but top-aligned= sets the height of this element/);
+    expect(() => new MarkupParser().parse('::: slide {#s}\n[A]{#a}\n\n[B]{#b y=3 buff=0.2}\n:::')).toThrow(/but y= sets the height/);
+  });
+});

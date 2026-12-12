@@ -781,6 +781,48 @@ export class MarkupSlide extends Slide {
     }
     // What is outside the scope, placed already, its elements may reference too.
     const reach = new Reach(scope.local, (id) => (inside.has(id) ? this.elements.get(id) : scope.outer?.get(id)));
+    // The braces, boxes and blobs of this scope, which are made from what they surround once that is
+    // placed: an element placed against one waits for what it surrounds, and the attachment is made
+    // just before that element, as it is made at the end otherwise.
+    const attachments = new Map<string, ElementSpec>();
+    for (const item of items) if (item instanceof ElementSpec && ATTACHMENTS.has(item.kind)) attachments.set(item.id, item);
+    // The pairs of elements that arrows and lines join, which blobs follow.
+    const edges: [string, string][] = [];
+    for (const item of items) {
+      if (!(item instanceof ElementSpec && CONNECTIONS.has(item.kind))) continue;
+      const [from, to] = ['from', 'to'].map((key) => connectionEnd(item.attributes[key], item.line));
+      if (!Array.isArray(from) && !Array.isArray(to)) edges.push([from.id, to.id]);
+    }
+    const nodesOf = (id: string, seen = new Set<string>()): FlowNode[] => {
+      const node = named.get(id) ?? inside.get(id);
+      if (node) return [node];
+      const attachment = attachments.get(id);
+      if (!attachment || seen.has(id)) return [];
+      seen.add(id);
+      return attachmentTargets(attachment).flatMap((target) => nodesOf(target, seen));
+    };
+    const madeAttachments = new Set<string>();
+    const makeAttachment = async (id: string): Promise<void> => {
+      const item = attachments.get(id);
+      if (!item || madeAttachments.has(id)) return;
+      madeAttachments.add(id);
+      // A box around a box: the inner one first.
+      for (const target of attachmentTargets(item)) await makeAttachment(target);
+      const obj = await located(item.line, () => this.renderer.attachment(item, reach, edges));
+      if (item.attributes.href) LINKED_OBJECTS.set(obj, item.attributes.href);
+      SOURCE_OBJECTS.set(obj, this.locate(item.line));
+      this.elements.set(item.id, obj);
+      scope.local.set(item.id, obj);
+    };
+    // An element placed against an attachment that surrounds it would wait for itself.
+    for (const node of nodes) {
+      for (const id of [...positionTargets(node.item), ...(node.outward ?? [])]) {
+        if (attachments.has(id) && nodesOf(id).includes(node)) {
+          const name = node.item instanceof IncludeSpec ? `the tile of #${node.item.target}` : node.item instanceof ElementSpec ? `#${node.item.id}` : 'this element';
+          throw new MarkupError(`${name} is placed against #${id}, which surrounds it and is made from where it stands: place it against something else`, node.item.line);
+        }
+      }
+    }
     const placed = new Set<FlowNode>();
     // On a slide whose viewport moves, the slide's own names (#TOP, #BOTTOMRIGHT, #VIEWPORT, …) are
     // those of the view of each element's step, a tile's at its visit: an element placed against
@@ -797,7 +839,7 @@ export class MarkupSlide extends Slide {
     }
     const stepOf = (node: FlowNode) => (node.item instanceof ElementSpec ? Math.max(0, elementStep(node.item.attributes, node.item.line)) : visits.get(childKey(node.index, node.item)) ?? 0);
     const viewNeeds = (node: FlowNode) => (views && namesViewport(node.item) ? views.needs(stepOf(node)) : []);
-    const references = (node: FlowNode) => [...positionTargets(node.item), ...(node.outward ?? []), ...viewNeeds(node)].map((id) => named.get(id) ?? inside.get(id)).filter((target): target is FlowNode => target !== undefined && target !== node);
+    const references = (node: FlowNode) => [...positionTargets(node.item), ...(node.outward ?? []), ...viewNeeds(node)].flatMap((id) => nodesOf(id)).filter((target) => target !== node);
     // Whether `from` is placed, through references and the flow, from `to`.
     const reaches = (from: FlowNode, to: FlowNode): boolean => {
       const seen = new Set<FlowNode>();
@@ -872,6 +914,7 @@ export class MarkupSlide extends Slide {
       placed.add(node);
       const { item, indent } = node;
       const attrs = item.attributes;
+      for (const id of [...positionTargets(item), ...(node.outward ?? [])]) await makeAttachment(id);
       if (node.outward && item instanceof GroupSpec) {
         // What its members reference is placed: it is made with its origin at its point, its
         // members placed on the canvas from there (its offset in that point already).
@@ -971,22 +1014,7 @@ export class MarkupSlide extends Slide {
       };
       if (item instanceof ElementSpec) turn(item, obj);
     }
-    // The pairs of elements that arrows and lines join, which blobs follow.
-    const edges: [string, string][] = [];
-    for (const item of items) {
-      if (!(item instanceof ElementSpec && CONNECTIONS.has(item.kind))) continue;
-      const [from, to] = ['from', 'to'].map((key) => connectionEnd(item.attributes[key], item.line));
-      if (!Array.isArray(from) && !Array.isArray(to)) edges.push([from.id, to.id]);
-    }
-    for (const item of items) {
-      if (item instanceof ElementSpec && ATTACHMENTS.has(item.kind)) {
-        const obj = await located(item.line, () => this.renderer.attachment(item, reach, edges));
-        if (item.attributes.href) LINKED_OBJECTS.set(obj, item.attributes.href);
-        SOURCE_OBJECTS.set(obj, this.locate(item.line));
-        this.elements.set(item.id, obj);
-        scope.local.set(item.id, obj);
-      }
-    }
+    for (const id of attachments.keys()) await makeAttachment(id);
     const drawn: [ElementSpec, Mobject][] = [];
     for (const item of items) {
       if (item instanceof ElementSpec && CONNECTIONS.has(item.kind)) {

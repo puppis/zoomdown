@@ -328,7 +328,11 @@ tall: use `\tfrac` or a slash. Subscripts of text are `x~i~`, not Unicode.
   Write the column that does not change first, or give its first element `step=0`.
 - A brace, box or blob is drawn around where its targets stand, even before they appear: give it
   the step of its targets.
-- Connections and attachments cannot be references for placement.
+- Arrows and lines cannot be references for placement. A brace, box or blob can: place a note
+  against a panel (`[[box: #listing, #panel]]`, then `{top-aligned=#panel}`), not against what the
+  panel surrounds shifted by its margin.
+- `buff=` is the gap of a direction or of the flow: with `top-aligned=`, `y=` or `at=` and no
+  direction it is refused; use `dy=` to move the element.
 - IDs are unique within a slide, including inside groups; parts of graphs and timelines are local
   to their block.
 - The layout check reports a transform's two ends as overlapping only if they are shown together.

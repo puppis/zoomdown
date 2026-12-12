@@ -2743,7 +2743,9 @@ export class ASTTransformer {
     // includes, in the group the include stands in.
     const lookup = (id: string): ElementSpec | IncludeSpec | CodeSlideSpec | undefined => elements.get(id) ?? includes.get(id);
     const scopeOfTarget = (target: ElementSpec | IncludeSpec | CodeSlideSpec) => (target instanceof IncludeSpec ? includeScope.get(target.target) ?? '' : target instanceof CodeSlideSpec ? includeScope.get(target.tileName ?? '') ?? '' : scopeOf.get(target.id));
-    const decoration = (target: ElementSpec | IncludeSpec | CodeSlideSpec) => target instanceof ElementSpec && (CONNECTIONS.has(target.kind) || ATTACHMENTS.has(target.kind));
+    // Arrows and lines are drawn after everything they join: nothing is placed against one. A brace,
+    // a box or a blob is made once what it surrounds is placed, before what is placed against it.
+    const decoration = (target: ElementSpec | IncludeSpec | CodeSlideSpec) => target instanceof ElementSpec && CONNECTIONS.has(target.kind);
     const keys = Object.keys(attrs);
     // The edges, corners and center of the slide, or in a group those of the group's frame: its
     // width, and its height, which a group gives for its bottom, its sides and its center.
@@ -2772,7 +2774,7 @@ export class ASTTransformer {
       } else if ('id' in at.target) {
         const target = lookup(at.target.id);
         if (!target) throw new MarkupError(`Unknown at= reference #${at.target.id}`, item.line);
-        if (decoration(target)) throw new MarkupError('at= cannot reference an arrow, line, brace, box or blob', item.line);
+        if (decoration(target)) throw new MarkupError('at= cannot reference an arrow or a line', item.line);
         const refused = outside(scopeOf, elements, scopeOfTarget(target) as string, scope);
         if (refused) throw new MarkupError(`#${at.target.id} ${refused}`, item.line);
         crossColumn(item, target, `#${at.target.id}`, elements, scopeOf);
@@ -2802,6 +2804,10 @@ export class ASTTransformer {
       }
     }
     if ('buff' in attrs && !keys.some((key) => key in NEIGHBORS) && !ASTTransformer._flowsDown(item)) {
+      const vertical = Object.keys(attrs).find((key) => key === 'y' || key === 'at' || VERTICAL_POSITION.has(key));
+      if (vertical) {
+        throw new MarkupError(`buff= is the space after the block before, but ${shownName(vertical)}= sets the height of this element, so buff= has nothing to set: drop it (dy= moves the element down from where ${shownName(vertical)}= puts it)`, item.line);
+      }
       throw new MarkupError('buff requires a relative direction, or an element that flows down after the block before it (no y nor vertical alignment)', item.line);
     }
     for (const key of keys.filter((key) => POSITION_REFERENCES.has(key))) {
@@ -2816,7 +2822,7 @@ export class ASTTransformer {
       }
       const target = lookup(textReference(reference.slice(1)).id);
       if (!target) throw new MarkupError(`Unknown positioning reference ${reference}`, item.line);
-      if (decoration(target)) throw new MarkupError('Positioning references cannot target an arrow, line, brace, box or blob', item.line);
+      if (decoration(target)) throw new MarkupError('Positioning references cannot target an arrow or a line', item.line);
       const refused = outside(scopeOf, elements, scopeOfTarget(target) as string, scope);
       if (refused) throw new MarkupError(`${reference} ${refused}`, item.line);
       crossColumn(item, target, reference, elements, scopeOf);

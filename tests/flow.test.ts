@@ -312,10 +312,10 @@ describe('a buff of its own on a block that flows', () => {
     const parse = (body: string) => new MarkupParser().parse(`::: slide {#s}\n${body}\n:::`);
     expect(() => parse('Text {buff=0.3}')).not.toThrow();
     expect(() => parse('Text {x=1 buff=0.3}')).not.toThrow();
-    expect(() => parse('Text {y=1 buff=0.3}')).toThrow(/buff requires a relative direction, or an element that flows down/);
-    expect(() => parse('Text {#a x=0 y=0}\n\nMore {baseline-aligned=#a buff=0.3}')).toThrow(/buff requires/);
+    expect(() => parse('Text {y=1 buff=0.3}')).toThrow(/buff= is the space after the block before, but y= sets the height of this element/);
+    expect(() => parse('Text {#a x=0 y=0}\n\nMore {baseline-aligned=#a buff=0.3}')).toThrow(/but baseline-aligned= sets the height/);
     // A shape with an x alone flows down, as a text does; with a y it does not.
     expect(() => parse('[[rectangle: x=1 width=1 height=1 buff=0.3]]')).not.toThrow();
-    expect(() => parse('[[rectangle: y=1 width=1 height=1 buff=0.3]]')).toThrow(/buff requires/);
+    expect(() => parse('[[rectangle: y=1 width=1 height=1 buff=0.3]]')).toThrow(/but y= sets the height/);
   });
 });
