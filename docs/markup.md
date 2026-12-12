@@ -542,8 +542,9 @@ to 1) makes any element translucent.
 ```
 
 `at=[anchor:]#id[.text][.anchor]` or `at=[anchor:](x,y)` puts one anchor of the element (the prefix, or
-`anchor=`, or, on a literal point, its center, or on an element its default) on an anchor of another
-element (`center` when omitted) or on a literal point: `at=(3,-2)` centers the element there. It replaces `x`, `y` and the relative constraints below, combines with `dx`/`dy`, leaves
+`anchor=`, or, on a literal point, its top-left corner, an arc's center, or on an element its default) on
+an anchor of another element (`center` when omitted) or on a literal point: `at=(3,-2)` puts the
+element's top-left corner there, `at=center:(3,-2)` its center. It replaces `x`, `y` and the relative constraints below, combines with `dx`/`dy`, leaves
 the flow, and follows the same reference rules (same slide, its own group or a group inside it, no
 arrows or lines).
 
