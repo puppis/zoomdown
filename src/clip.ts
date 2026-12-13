@@ -168,7 +168,8 @@ export function strokePlacement(subpath: Subpath, halfWidth: number, regions: re
  * The outline of a stroke `halfWidth` to each side of a subpath, as simple polygons to fill: an
  * open one with its caps (`butt`, `round` or `square`), a closed one as two halves meeting end to
  * end, so that no polygon has a hole. Corners take a miter, cut back where it would reach beyond
- * four half-widths.
+ * four half-widths. Every polygon turns counterclockwise, as the polygon operations give theirs, so
+ * that outlines filled together as one shape add up where they overlap instead of cancelling out.
  */
 export function strokeOutline(subpath: Subpath, halfWidth: number, cap: 'butt' | 'round' | 'square' = 'butt'): Vec[][] {
   const points: Vec[] = [];
@@ -186,9 +187,14 @@ export function strokeOutline(subpath: Subpath, halfWidth: number, cap: 'butt' |
     const turn = [...ring.slice(quarter), ...ring.slice(0, quarter)];
     const a = [...turn.slice(0, half + 1)];
     const b = [...turn.slice(half), turn[0]];
-    return [outlineOf(a, halfWidth, 'butt'), outlineOf(b, halfWidth, 'butt')];
+    return [counterclockwise(outlineOf(a, halfWidth, 'butt')), counterclockwise(outlineOf(b, halfWidth, 'butt'))];
   }
-  return [outlineOf(points, halfWidth, cap)];
+  return [counterclockwise(outlineOf(points, halfWidth, cap))];
+}
+
+/** A ring turning counterclockwise: as it is, or reversed. */
+function counterclockwise(ring: Vec[]): Vec[] {
+  return signedArea(ring) < 0 ? [...ring].reverse() : ring;
 }
 
 /** The outline of an open polyline's stroke: one side along it, the end cap, the other side back, the start cap. */

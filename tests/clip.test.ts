@@ -33,6 +33,15 @@ describe('regions', () => {
     expect(strokePlacement(line(5, 6), 0.1, [region])).toBe('outside');
   });
 
+  it('wind every outline counterclockwise, as cut pieces are, so that outlines filled together add up', () => {
+    const outline = (from: [number, number], to: [number, number]) => strokeOutline([from, from, to, to], 0.1)[0];
+    expect(area(outline([0, 0], [3, 3]))).toBeGreaterThan(0);
+    expect(area(outline([3, 3], [0, 0]))).toBeGreaterThan(0);
+    const box = makeRegion([{ subpaths: [square(1, 1, 5, 5)], rule: 'nonzero' }])!;
+    const cut = intersectPolygons([outline([0, 0], [3, 3])], [box], true);
+    expect(area(flatten(cut[0], 1))).toBeGreaterThan(0);
+  });
+
   it('cut the outline of a stroke, a closed one in two halves with no hole', () => {
     const ring: Subpath = new Circle({ radius: 1 }).getPoints().map(([x, y]) => [x, y] as const);
     const halves = strokeOutline(ring, 0.1);
