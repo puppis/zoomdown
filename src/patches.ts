@@ -9,7 +9,7 @@
  * `matrixWorld`. Those measurements neutralize the display groups first.
  */
 import * as THREE from 'three';
-import { Mobject, VMobject } from 'manim-web';
+import { Arrow, DoubleArrow, Mobject, VMobject } from 'manim-web';
 
 /** Marker stored in `userData` of every display group created by this library. */
 export const DISPLAY_GROUP_FLAG = 'zoomdownDisplay';
@@ -80,6 +80,26 @@ export function installPatches(): void {
     if (size.width > 0 || size.height > 0) return size;
     return pointExtent(this) ?? size;
   };
+  // An arrow keeps its ends apart from its points, and the engine's arrows bake only their own
+  // transform: in a group that moves or scales, the group's transform reached their points, then
+  // the arrow was made again from its old ends. They take the transform given, as a group's
+  // members do, and their ends go with it.
+  for (const kind of [Arrow, DoubleArrow]) {
+    const arrow = kind.prototype as unknown as ArrowEnds & { normalizeTransform(matrix?: THREE.Matrix4): unknown };
+    const base = (Object.getPrototypeOf(arrow) as { normalizeTransform(this: unknown, matrix?: THREE.Matrix4): unknown }).normalizeTransform;
+    arrow.normalizeTransform = function (this: ArrowEnds, matrix?: THREE.Matrix4) {
+      const transform = matrix ?? this._ownMatrix();
+      const moved = (point: number[]): number[] => {
+        const v = new THREE.Vector3(point[0], point[1], point[2] ?? 0).applyMatrix4(transform);
+        return [v.x, v.y, v.z];
+      };
+      const [start, end] = [moved(this._start), moved(this._end)];
+      base.call(this, transform);
+      this._start = start;
+      this._end = end;
+      return this;
+    };
+  }
   // A line thinner than a pixel on screen is drawn a pixel wide and as much fainter, as a browser
   // draws a hairline: thinner, it would cover the centers of a few pixels only, a dotted line. The
   // strokes are measured again whenever the camera zooms, so a line grows back as it gets wider.
@@ -104,6 +124,13 @@ export function installPatches(): void {
       material.linewidth = 1;
     };
   }
+}
+
+/** What the arrow patch reads of an engine arrow: its ends, in its own coordinates. */
+interface ArrowEnds {
+  _start: number[];
+  _end: number[];
+  _ownMatrix(): THREE.Matrix4;
 }
 
 /** What the hairline patch reads of a stroked shape. */
