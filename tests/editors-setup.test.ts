@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { EMACS_BEGIN, editors, setupEditors } from '../editing/editors.mjs';
-import { builderArguments } from '../scripts/build-app.mjs';
+import { builderArguments, clearEarlierBuilds } from '../scripts/build-app.mjs';
 import { dependenciesStale } from '../scripts/setup.mjs';
 
 const editing = resolve(__dirname, '..', 'editing');
@@ -176,6 +176,25 @@ describe('building the desktop app', () => {
     expect(builderArguments('darwin', 'x64')).toEqual(['--mac', 'dmg:x64', '--publish', 'never']);
     expect(builderArguments('linux', 'x64')).toEqual(['--linux', 'AppImage', 'deb', '--x64', '--publish', 'never']);
     expect(builderArguments('win32', 'x64')).toEqual(['--win', 'nsis', 'portable', '--x64', '--publish', 'never']);
+  });
+
+  it('leaves in release/ the latest build only, and whatever else is there', () => {
+    const release = mkdtempSync(join(tmpdir(), 'zd-release-'));
+    const old = new Date('2026-01-01T00:00:00Z');
+    const earlier = ['ZoomDown-0.9.11.dmg', 'ZoomDown-0.9.11.dmg.blockmap', 'ZoomDown-0.9.12-arm64.dmg', 'zoomdown_0.9.12_amd64.deb', 'ZoomDown.Setup.0.9.12.exe', 'builder-debug.yml', 'latest-mac.yml', 'my-notes.txt'];
+    for (const name of earlier) writeFileSync(join(release, name), 'x');
+    mkdirSync(join(release, 'mac'));
+    writeFileSync(join(release, 'mac', 'old'), 'x');
+    for (const name of [...earlier, 'mac/old', 'mac']) utimesSync(join(release, name), old, old);
+    // This build: a disk image, and the unpacked app of the other processor.
+    const since = Date.now() - 1000;
+    writeFileSync(join(release, 'ZoomDown-0.9.21-arm64.dmg'), 'x');
+    mkdirSync(join(release, 'mac-arm64'));
+    writeFileSync(join(release, 'latest-mac.yml'), 'x');
+    const { removed } = clearEarlierBuilds(release, since);
+    expect(removed.sort()).toEqual(['ZoomDown-0.9.11.dmg', 'ZoomDown-0.9.11.dmg.blockmap', 'ZoomDown-0.9.12-arm64.dmg', 'ZoomDown.Setup.0.9.12.exe', 'builder-debug.yml', 'mac', 'zoomdown_0.9.12_amd64.deb']);
+    expect(readdirSync(release).sort()).toEqual(['ZoomDown-0.9.21-arm64.dmg', 'latest-mac.yml', 'mac-arm64', 'my-notes.txt']);
+    rmSync(release, { recursive: true, force: true });
   });
 });
 

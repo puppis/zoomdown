@@ -152,7 +152,7 @@ ChatGPT app, the setup says so, with the new zip to upload there.
 a `.deb` package on Linux, an installer and a program that runs without installing on Windows. It
 builds them for the processor of your computer only, and is useful to try a change before it is
 released. The build takes a few minutes and puts the files in the folder `release/`, listing them
-at the end. Install them as in [Install the desktop app](#install-the-desktop-app).
+at the end; what earlier builds left there goes, so the folder holds the latest build only. Install them as in [Install the desktop app](#install-the-desktop-app).
 
 ## Open a PDF
 
