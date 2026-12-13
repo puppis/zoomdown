@@ -460,6 +460,8 @@ export class MarkupSlide extends Slide {
   private _shown = new Map<string, boolean>();
   /** The lines a graph or a timeline made, each with its container's box and unit: they are drawn in its frame. */
   private readonly _framed = new Map<ElementSpec, { box: Mobject; unit: number }>();
+  /** The boxes of the layout containers and drawing blocks, by id, for what refers to one from outside its group. */
+  private readonly _boxes = new Map<string, Mobject>();
   /** The size of the slide's first view, which a moving viewport keeps: the canvas may grow past it. */
   readonly viewSize: readonly [number, number];
   /** The `[[move-viewport: …]]` of the slide, in the order of their steps. */
@@ -799,6 +801,7 @@ export class MarkupSlide extends Slide {
         obj = arranged.box;
         followers.set(obj, { at: obj.getCenter() as [number, number, number], objects: arranged.objects });
         scope.local.set(item.id, obj);
+        this._boxes.set(item.id, obj);
         elements.set(item.id, item);
         explicit = item.position !== null;
         position = item.position;
@@ -886,7 +889,7 @@ export class MarkupSlide extends Slide {
       else if (node.item instanceof LayoutSpec) collect(node.item.contents(), node);
     }
     // What is outside the scope, placed already, its elements may reference too.
-    const reach = new Reach(scope.local, (id) => (inside.has(id) ? this.elements.get(id) : scope.outer?.get(id)));
+    const reach = new Reach(scope.local, (id) => (inside.has(id) ? this.elements.get(id) ?? this._boxes.get(id) : scope.outer?.get(id)));
     // The braces, boxes and blobs of this scope, which are made from what they surround once that is
     // placed: an element placed against one waits for what it surrounds, and the attachment is made
     // just before that element, as it is made at the end otherwise.

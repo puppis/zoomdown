@@ -1361,7 +1361,11 @@ export class MarkupRenderer {
         const stops = attrs.fill_gradient.trim().split(/\s+/).map(gradientColor);
         shape.setFill(stops[0].color, Number(attrs.fill_opacity ?? 1));
         setGradientFill(shape, stops, (attrs.gradient_direction as GradientDirection | undefined) ?? 'right');
-      } else shape.setFill(fillColor, fillOpacity);
+      } else {
+        // A shape with neither stroke nor fill, which stands for a place or a size, takes a fill no
+        // one sees: the engine measures what it draws, and would leave it out of its group's box.
+        shape.setFill(fillColor, strokeWidth <= 0 && fillOpacity <= 0 ? UNSEEN_FILL : fillOpacity);
+      }
       const sketchy = sketchOptions(element, { color, strokeWidth, fillColor, fillOpacity }, element.kind === 'dot' ? 'solid' : undefined);
       if (sketchy) obj = sketchShape(element, shape, sketchy, frame);
       if (element.kind === 'circle' || element.kind === 'dot' || element.kind === 'ellipse') (obj as RoundMobject).markupRound = true;
@@ -1882,6 +1886,9 @@ export class MarkupRenderer {
     return result;
   }
 }
+
+/** The fill opacity of a shape that draws nothing: something the engine draws, and measures, that no one sees. */
+const UNSEEN_FILL = 1e-6;
 
 /** How far a wavy connection reaches from its line unless `amplitude` says otherwise: a wave read as such, close to its line. */
 export const WAVE_AMPLITUDE = 0.1;

@@ -29,6 +29,8 @@ type Env = { line?: number };
 const BULLETS = ['•', '–', '◦'];
 
 /** A line that opens a bullet or numbered list item. */
+/** A line that is an image alone, with its attributes if any: `![A](a.png){width=1}`. */
+const LONE_IMAGE = /^\s*!\[[^\]]*\]\([^)]*\)\s*(\{[^{}]*\})?\s*$/;
 const LIST_START = /^\s*(?:[-*+]|\d+[.)])\s+\S/;
 
 function bracketEnd(source: string, start = 0): number | null {
@@ -838,7 +840,9 @@ export class MarkupParser {
     const lines = items.filter((item): item is ElementSpec | IncludeSpec | CodeSlideSpec => (item instanceof ElementSpec && item.verdictOf === null) || item instanceof IncludeSpec || item instanceof CodeSlideSpec);
     if ('step' in block) {
       if (block.step === '+' && this._steps !== 'sequential') throw new MarkupError(RELATIVE_STEP, line);
-      const takers = this._steps === 'sequential' ? lines.slice(0, 1) : lines;
+      // With sequential steps the lines after the first follow it; a caption (step=-1) is left out
+      // of the count, so every line of a block shown as one takes it.
+      const takers = this._steps === 'sequential' && block.step !== '-1' ? lines.slice(0, 1) : lines;
       for (const item of takers) if (!('step' in item.attributes)) item.attributes.step = block.step;
     }
     if ('hide' in block) {
@@ -1132,6 +1136,8 @@ export class MarkupParser {
     const placement: Attributes = {};
     for (const [key, value] of Object.entries(attrs)) if (kept.has(key)) placement[key] = value;
     const spec = new LayoutSpec(id, kind, placement, line);
+    // Named under its group's id (#p.g), it is still #g on the slide while no other element is.
+    if ('id' in attrs && id !== attrs.id && id.endsWith(`.${attrs.id}`)) spec.localName = attrs.id;
     spec.members = items;
     for (const item of items) LAYOUT_HOLDER.set(item, spec);
     return spec;
@@ -1598,6 +1604,17 @@ export class MarkupParser {
           result.push(new ElementSpec(identifier, 'chart', [], attrs, token.content.replace(/\s+$/, ''), tokenLine, 0, listItem()));
         } else result.push(new ElementSpec(identifier, 'code', [], attrs, token.content.replace(/\s+$/, ''), tokenLine, 0, listItem()));
       } else if (token.type === 'inline') {
+        // Images on lines of their own, one after the other with no blank line between them, are one
+        // image each, as the lines of a timeline or a graph are.
+        const lines = token.content.split('\n');
+        if (lines.length > 1 && lines.every((text) => LONE_IMAGE.test(text))) {
+          lines.forEach((text, k) => {
+            const [content, attrs] = MarkupParser._blockAttributes(text, tokenLine + k);
+            const source = /\]\(\s*<?([^)\s>]*)>?(?:\s+"[^"]*")?\s*\)/.exec(content)?.[1] ?? '';
+            result.push(new ElementSpec(attrs.id ?? `${prefix}element-${offset + result.length + 1}`, 'image', [], attrs, source, tokenLine + k, 0, listItem()));
+          });
+          continue;
+        }
         const [content, attrs] = MarkupParser._blockAttributes(token.content, tokenLine);
         const identifier = attrs.id ?? `${prefix}element-${offset + result.length + 1}`;
         // Display math that continues a list item, a paragraph of its own indented under it.
@@ -2005,9 +2022,12 @@ export class ASTTransformer {
     const next = this._sequenced(item, previous);
     // The plain stretch under a part of a lifeline goes when the part comes; under a part shown
     // from the start (with sequential steps, one without a step before any click) it never shows.
+    // A part that comes with the stretch itself (the whole timeline at one click) leaves it unseen too.
     const before = item instanceof ElementSpec ? LIFELINE_BEFORE.get(item) : undefined;
     if (before && item instanceof ElementSpec) {
-      if (item.attributes.step !== undefined && item.attributes.step !== '0') before.attributes.hide = item.attributes.step;
+      const step = item.attributes.step;
+      const shown = Number(before.attributes.step ?? '0');
+      if (step !== undefined && step !== '0' && Number(step) > shown) before.attributes.hide = step;
       else before.attributes.opacity = '0';
     }
     return next;

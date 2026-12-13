@@ -98,6 +98,14 @@ describe('a timeline', () => {
   it('may stand in a group, its parts the group\'s members', () => {
     const group = parse('::: group {#g x=1 y=1 step=2}\n::: timeline {#t processes="p" length=3}\np@1\n:::\n:::').slides[0].items[0] as GroupSpec;
     expect((group.items as ElementSpec[]).map((member) => member.id)).toEqual(['g.t.p', 'g.t.p-name', 'g.t.1', 'g.t']);
+    // A timeline shown at one click, or as a caption, takes its dashed part along, the plain
+    // stretch under the part never seen.
+    for (const step of ['+', '-1']) {
+      const shown = items(`::: timeline {#w processes="p q" length=6 step=${step}}\np@1 -> q@2 "m"\nq@2.5 .. q@3.6 {dashed=true}\n:::`, { steps: 'sequential' });
+      const at = step === '+' ? '1' : '-1';
+      expect(new Set(shown.map((member) => member.attributes.step))).toEqual(new Set([at]));
+      expect(byId(shown, 'w.q-2-before').attributes.opacity).toBe('0');
+    }
     // A process's line colors its name; an arrow or a line takes dx and dy.
     const named = parse('::: timeline {#t processes="p" length=3}\np: Alice {color=RED}\n:::\n[[line: (0,0) -> (1,0), #l, dx=0.5 dy=0.2]]').slides[0].items as ElementSpec[];
     expect(named.find((member) => member.id === 't.p-name')?.attributes.color).toBe('RED');
