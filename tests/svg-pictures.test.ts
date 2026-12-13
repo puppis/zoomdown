@@ -30,6 +30,12 @@ describe('pictures an SVG places', () => {
     const [crossing] = pictures(`<g clip-path="url(#c)"><image x="-50" y="0" width="300" height="200" xlink:href="${DOT}"/></g><clipPath id="c"><rect width="10" height="10"/></clipPath>`);
     expect(crossing.drawn?.viewBox).toEqual([-50, 0, 300, 200]);
     expect(crossing.drawn?.body).toMatch(/<clipPath[^>]*id="c"/);
+    // A shape under a mask that holds a picture (a PDF's stencil mask) is drawn by the browser, over
+    // the box of the mask's picture; a mask of shapes alone is applied as shapes.
+    const [stencil] = pictures(`<defs><mask id="p"><image x="6" y="1" width="8" height="8" xlink:href="${DOT}"/></mask></defs><rect width="10" height="10" transform="matrix(10,0,0,10,0,0)" fill="#00f" mask="url(#p)"/>`);
+    expect(stencil.drawn?.viewBox).toEqual([60, 10, 80, 80]);
+    expect(stencil.drawn?.body).toMatch(/<rect[^>]*mask="url\(#p\)"/);
+    expect(pictures(`<defs><mask id="s"><rect width="5" height="5" fill="white"/></mask></defs><rect width="10" height="10" mask="url(#s)"/>`)).toEqual([]);
     // Without a mask or a clip path, a picture is loaded as a raster.
     expect(pictures(`<image x="0" y="0" width="20" height="10" xlink:href="${DOT}"/>`)[0].drawn).toBeUndefined();
   });

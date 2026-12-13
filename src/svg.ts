@@ -328,6 +328,12 @@ function svgImporter(svgText: string, options: SvgImportOptions, framed = false)
     if (skip.has(tag) || depth > 64) return;
     const matrix = multiply(parentMatrix, parseTransform(element.getAttribute('transform')));
     const style = styleOf(element, parentStyle, defaultColor);
+    // Under a mask that holds a picture (a PDF's stencil mask, say), the browser draws the element:
+    // a picture's light cannot be read here as shapes.
+    if (sink.image && emit === draw) {
+      const corners = maskPictureCorners(element, matrix);
+      if (corners && emitDrawn(element, corners)) return;
+    }
     // A clip path or a mask of this element, in its own user space, applies to it and all it holds.
     const own = [...clips];
     for (const kind of ['clip-path', 'mask'] as const) {
@@ -349,7 +355,7 @@ function svgImporter(svgText: string, options: SvgImportOptions, framed = false)
         const attr = (name: string, fallback = '0') => parseFloat(element.getAttribute(name) || fallback) || 0;
         const fit = tag === 'image' ? aspectOf(element) : { stretch: false, x: 0.5, y: 0.5, slice: false };
         // Under a mask or a clip path, or cut to its box (slice), the browser draws it, as it would.
-        if ((own.length || masked(element) || fit.slice) && emitDrawn(element, attr('x'), attr('y'), attr('width'), attr('height'), matrix)) return;
+        if ((own.length || masked(element) || fit.slice) && emitDrawn(element, cornersOf(attr('x'), attr('y'), attr('width'), attr('height'), matrix))) return;
         emitImage(picture, attr('x'), attr('y'), attr('width'), attr('height'), matrix, style, fit);
         return;
       }
@@ -376,6 +382,34 @@ function svgImporter(svgText: string, options: SvgImportOptions, framed = false)
     }
     return null;
   };
+  /** The corners of the box `x`, `y`, `w` × `h` under `matrix`, in the document's units; none for an empty box. */
+  const cornersOf = (x: number, y: number, w: number, h: number, matrix: Matrix): Vec[] => {
+    if (!(w > 0 && h > 0)) return [];
+    return [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([u, v]) => [matrix[0] * u + matrix[2] * v + matrix[4], matrix[1] * u + matrix[3] * v + matrix[5]]);
+  };
+  /**
+   * The corners of the pictures in the mask of an element (under `matrix`, its user space), in the
+   * document's units, which bound what the mask lets through; null when its mask holds no picture.
+   * A mask measured by the element's box shows anywhere in the frame.
+   */
+  const maskPictureCorners = (element: Element, matrix: Matrix): Vec[] | null => {
+    const id = declaredStyle(element, 'mask')?.match(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/)?.[1];
+    const source = id ? document.getElementById(id) : null;
+    if (!source || source.tagName.toLowerCase() !== 'mask') return null;
+    const pictures = Array.from(source.querySelectorAll('image'));
+    if (!pictures.length) return null;
+    if ((source.getAttribute('maskContentUnits') ?? 'userSpaceOnUse') !== 'userSpaceOnUse') return cornersOf(box.x, box.y, box.width, box.height, IDENTITY);
+    return pictures.flatMap((picture) => {
+      const to = transformBetween(source, picture);
+      const attr = (name: string) => parseFloat(picture.getAttribute(name) || '0') || 0;
+      const [x, y, w, h] = [attr('x'), attr('y'), attr('width'), attr('height')];
+      if (!(w > 0 && h > 0)) return [];
+      return [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([u, v]) => {
+        const [mx, my] = to(u, v);
+        return [matrix[0] * mx + matrix[2] * my + matrix[4], matrix[1] * mx + matrix[3] * my + matrix[5]] as Vec;
+      });
+    });
+  };
   /** Whether a mask or a clip path applies to an element, its own or one of the elements that hold it. */
   const masked = (element: Element): boolean => {
     for (let node: Element | null = element; node && node !== root; node = node.parentElement) {
@@ -387,12 +421,12 @@ function svgImporter(svgText: string, options: SvgImportOptions, framed = false)
     return false;
   };
   /**
-   * Report an element that draws a picture (`x`, `y`, `w` × `h` under `matrix`) as the browser draws
-   * it, with the masks and clip paths over it: the document cut down to the element, the elements
-   * that hold it and its definitions, shown over the picture's box (within the frame). False when
-   * the element is not drawn where it stands (inside a definition, reached by a `<use>`).
+   * Report an element as the browser draws it, with the masks and clip paths over it: the document
+   * cut down to the element, the elements that hold it and its definitions, shown over the box of
+   * `corners` (points in the document's units, within the frame). False when the element is not
+   * drawn where it stands (inside a definition, reached by a `<use>`).
    */
-  const emitDrawn = (element: Element, x: number, y: number, w: number, h: number, matrix: Matrix): boolean => {
+  const emitDrawn = (element: Element, corners: Vec[]): boolean => {
     const holders: Element[] = [];
     let node: Element | null = element.parentElement;
     for (; node && node !== root; node = node.parentElement) {
@@ -400,12 +434,12 @@ function svgImporter(svgText: string, options: SvgImportOptions, framed = false)
       holders.push(node);
     }
     if (node !== root) return false;
-    if (!(w > 0 && h > 0)) return true;
-    const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([u, v]) => [matrix[0] * u + matrix[2] * v + matrix[4], matrix[1] * u + matrix[3] * v + matrix[5]]);
+    if (!corners.length) return true;
     let minX = Math.min(...corners.map((c) => c[0]));
     let maxX = Math.max(...corners.map((c) => c[0]));
     let minY = Math.min(...corners.map((c) => c[1]));
     let maxY = Math.max(...corners.map((c) => c[1]));
+    if (!(maxX > minX && maxY > minY)) return true;
     if (frame) {
       [minX, maxX, minY, maxY] = [Math.max(minX, box.x), Math.min(maxX, box.x + box.width), Math.max(minY, box.y), Math.min(maxY, box.y + box.height)];
       if (!(maxX > minX && maxY > minY)) return true;
