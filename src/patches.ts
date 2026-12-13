@@ -9,7 +9,7 @@
  * `matrixWorld`. Those measurements neutralize the display groups first.
  */
 import * as THREE from 'three';
-import { Mobject } from 'manim-web';
+import { Mobject, VMobject } from 'manim-web';
 
 /** Marker stored in `userData` of every display group created by this library. */
 export const DISPLAY_GROUP_FLAG = 'zoomdownDisplay';
@@ -80,4 +80,35 @@ export function installPatches(): void {
     if (size.width > 0 || size.height > 0) return size;
     return pointExtent(this) ?? size;
   };
+  // A line thinner than a pixel on screen is drawn a pixel wide and as much fainter, as a browser
+  // draws a hairline: thinner, it would cover the centers of a few pixels only, a dotted line. The
+  // strokes are measured again whenever the camera zooms, so a line grows back as it gets wider.
+  const stroked = VMobject.prototype as unknown as {
+    _applyStrokeMaterialVisual?: (this: HairlineStroke, material: { linewidth: number }) => void;
+  };
+  const applyStroke = stroked._applyStrokeMaterialVisual;
+  if (applyStroke) {
+    stroked._applyStrokeMaterialVisual = function (this: HairlineStroke, material: { linewidth: number }) {
+      const width = this._computeLinewidth(this.strokeWidth);
+      if (!(width > 0 && width < 1)) {
+        applyStroke.call(this, material);
+        return;
+      }
+      const opacity = this._opacity;
+      this._opacity = opacity * width;
+      try {
+        applyStroke.call(this, material);
+      } finally {
+        this._opacity = opacity;
+      }
+      material.linewidth = 1;
+    };
+  }
+}
+
+/** What the hairline patch reads of a stroked shape. */
+interface HairlineStroke {
+  strokeWidth: number;
+  _opacity: number;
+  _computeLinewidth(width: number): number;
 }
