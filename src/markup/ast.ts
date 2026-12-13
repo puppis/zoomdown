@@ -257,10 +257,16 @@ export const INCLUDE_ROW = new WeakMap<IncludeSpec, IncludeSpec>();
 
 /** A pipe table: rows of cells (the first row is the header), each cell a list of inline spans. */
 export class TableSpec extends ElementSpec {
+  /** The attributes cells give themselves (`| 2 {fill-color=pale} |`), row by row: a fill and a text color; null for the others. */
+  cells: Array<Array<Attributes | null>> = [];
+
   constructor(id: string, readonly rows: InlineSpan[][][], readonly aligns: CellAlignment[], attributes: Attributes = {}, line = 1, list: ListItem | null = null) {
     super(id, 'table', [], attributes, '', line, 0, list);
   }
 }
+
+/** What a cell of a table may give itself, after its text: `| 2 {fill-color=pale} |`. */
+export const CELL_ATTRS = new Set(['fill_color', 'fill_opacity', 'color']);
 
 /** Elements laid out in their own coordinates and handled as one element by the slide. */
 export class GroupSpec extends ElementSpec {
@@ -613,11 +619,13 @@ export const TABLE_RULE_NAMES = new Set<string>(TABLE_RULES);
 /** Attributes of tables beyond the common element attributes. */
 export const TABLE_ATTRS = new Set(['header', 'header_font_size', 'col_font_size', 'padding', 'padding_x', 'padding_y', 'col_width', 'rules', 'valign', 'border_color', 'stroke_width', 'row_rule_color', 'row_rule_width', 'col_rule_color', 'col_rule_width', 'header_col_rules', 'header_col_rule_color', 'header_col_rule_width', 'fill_color', 'fill_opacity', 'header_color', 'header_opacity', 'stripe_opacity']);
 /** Attributes of chart fences beyond the common element attributes. */
-export const CHART_ATTRS = new Set(['type', 'src', 'header', 'colors', 'axis_color', 'border_color', 'stroke_width', 'fill_opacity', 'grid', 'legend', 'values', 'min', 'max']);
+export const CHART_ATTRS = new Set(['type', 'src', 'header', 'colors', 'axis_color', 'border_color', 'stroke_width', 'fill_opacity', 'grid', 'legend', 'values', 'min', 'max', 'scale', 'x_title', 'y_title']);
 /** File extensions rendered as videos by the image syntax. */
 export const VIDEO_EXTENSIONS = /\.(mp4|m4v|webm|ogv|ogg|mov)(?:[?#].*)?$/i;
 export const BRACE_SIDES: Record<string, [number, number, number]> = { left: [-1, 0, 0], right: [1, 0, 0], top: [0, 1, 0], bottom: [0, -1, 0] };
 export const STROKE_ATTRS = new Set(['stroke_width']);
+/** How a stroke is broken: into dashes or dots, of a length and with gaps of their own. */
+export const DASH_ATTRS = new Set(['dashed', 'dotted', 'dash_length', 'dash_gap']);
 export const FILL_ATTRS = new Set(['fill_color', 'fill_opacity']);
 /** Hand-drawn rendering of shapes, connections and attachments: `sketch=true` and its tuning knobs. */
 export const SKETCH_ATTRS = new Set(['sketch', 'roughness', 'bowing', 'fill_style', 'hachure_angle', 'hachure_gap', 'fill_weight', 'seed']);

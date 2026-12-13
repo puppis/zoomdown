@@ -642,6 +642,8 @@ export interface ParagraphOptions {
   columns?: SharedColumns;
   /** Measure the text as such a row, and lay nothing out. */
   measureColumns?: (measure: ColumnMeasure) => void;
+  /** How its lines stand against its widest one: from the left (the default), centered, or flush right. */
+  align?: 'left' | 'center' | 'right';
 }
 
 /** The columns the rows of a `::: align` block share. */
@@ -1186,6 +1188,16 @@ export async function layoutParagraph(spans: InlineSpan[], options: ParagraphOpt
     const left = preserveIndent ? commonLeft : starts[number] ?? group.getLeft()[0];
     group.shift([indents[number] - left, -number * spacing, 0]);
   });
+  // text-align: each line against the widest, centered in it or flush with its right end.
+  if ((options.align === 'center' || options.align === 'right') && present.length > 1) {
+    const lefts = present.map((group) => group.getLeft()[0]);
+    const rights = present.map((group) => group.getRight()[0]);
+    const [blockLeft, blockRight] = [Math.min(...lefts), Math.max(...rights)];
+    present.forEach((group, k) => {
+      const room = blockRight - blockLeft - (rights[k] - lefts[k]);
+      group.shift([blockLeft + (options.align === 'center' ? room / 2 : room) - lefts[k], 0, 0]);
+    });
+  }
   const block = new Group(...present) as Group & { markupBaselineFraction: number };
   const height = block.getHeight();
   block.markupBaselineFraction = height > 0 ? -block.getCenter()[1] / height : 0;

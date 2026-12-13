@@ -44,7 +44,7 @@ describe('the label of an arrow or a line', () => {
     const parse = (body: string) => new MarkupParser().parse(`::: slide {#s}\n[[rectangle: #a x=-3 y=0 width=1 height=1]]\n\n[[rectangle: #b x=3 y=2 width=1 height=1]]\n\n${body}\n:::`);
     expect(() => parse('[[arrow: #a -> #b, #e, label="x", slanted=true, label-side=below]]')).not.toThrow();
     expect(() => parse('[[arrow: #a -> #b, #e, slanted=true]]')).toThrow(/requires a label/);
-    expect(() => parse('[[line: #a -> #b, #e, label="x", label-side=left]]')).toThrow(/above or below/);
+    expect(() => parse('[[line: #a -> #b, #e, label="x", label-side=left]]')).toThrow(/above, below or on/);
     expect(() => parse('[[arrow: #a -> #b, #e, label="x", slanted=yes]]')).toThrow(/true or false/);
   });
 

@@ -1163,7 +1163,10 @@ export class MarkupSlide extends Slide {
     }
     // Those made on demand only (a column's boxes, which the slide makes once the columns stand)
     // wait for an element placed against them.
-    for (const [id, item] of attachments) if (!scope.onDemand?.has(item)) await makeAttachment(id);
+    // A brace along a line or an arrow waits for the connections, which are drawn after the rest.
+    const connected = new Set(items.filter((item): item is ElementSpec => item instanceof ElementSpec && CONNECTIONS.has(item.kind)).map((item) => item.id));
+    const alongConnection = (item: ElementSpec) => attachmentTargets(item).some((target) => connected.has(target));
+    for (const [id, item] of attachments) if (!scope.onDemand?.has(item) && !alongConnection(item)) await makeAttachment(id);
     const drawn: [ElementSpec, Mobject][] = [];
     for (const item of items) {
       if (item instanceof ElementSpec && CONNECTIONS.has(item.kind)) {
@@ -1185,6 +1188,7 @@ export class MarkupSlide extends Slide {
       this.elements.set(item.id, obj);
       scope.local.set(item.id, obj);
     }
+    for (const [id, item] of attachments) if (!scope.onDemand?.has(item) && alongConnection(item)) await makeAttachment(id);
   }
 
   /**

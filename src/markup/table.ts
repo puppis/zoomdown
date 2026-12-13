@@ -78,6 +78,8 @@ export interface TableOptions {
   maxWidth?: number;
   /** Hand-drawn rules and backgrounds. */
   sketch?: SketchOptions | null;
+  /** The fills cells give themselves, row by row, over the table's and the row's backgrounds. */
+  cellFills?: ReadonlyArray<ReadonlyArray<{ color: string; opacity: number } | null>>;
 }
 
 /** Lays out one cell's spans within `maxWidth` logical units. */
@@ -202,6 +204,9 @@ export async function buildTable(rows: InlineSpan[][][], options: TableOptions, 
   if (stripeOpacity > 0) {
     for (let i = header ? 2 : 1; i < rows.length; i += 2) members.push(rectangle(0, ys[i], width, rowHeights[i], borderColor, stripeOpacity, sketchy));
   }
+  options.cellFills?.forEach((fills, i) => fills.forEach((fill, j) => {
+    if (fill && fill.opacity > 0 && i < rows.length && j < columns) members.push(rectangle(xs[j], ys[i], columnWidths[j], rowHeights[i], fill.color, fill.opacity, sketchy));
+  }));
   const horizontal = rules === 'all' || rules === 'rows';
   const vertical = rules === 'all' || rules === 'cols';
   // Rows and columns may have rules of their own color and width; a rule of width 0 is not drawn.

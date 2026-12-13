@@ -35,7 +35,7 @@ directive, the attributes after its first part may also be separated by commas:
 | `::: columns {gap, align} ::: column {width} … ::: … :::` | columns side by side, each a flow of its own, `width` in units, `%` or `fr` |
 | `::: multicol {columns, gap, height, balance} … :::` | one flow cut into balanced columns |
 | `::: timeline {processes, length, width, spacing, a position} … :::` | a space-time diagram: `p@1 -> q@3 "m"`, `q@2 "e"`, `p: name`, and elements naming points `p@t` ([Space-time diagrams](graphs.html#space-time-diagrams-with-timelines)) |
-| `::: graph {a position, scale, labels} … :::` | nodes `A (x,y) [shape] ["label"]` and edges `A -> B "3"`, in the graph's frame ([Graphs](graphs.html#draw-a-graph-nodes-and-edges), [the frame of a diagram](graphs.html#where-a-graph-stands-on-the-slide)) |
+| `::: graph {a position, scale, labels} … :::` | nodes `A (x,y) [shape] ["label"]` and edges `A -> B "3"` (`--` a line, `<->` both ways), in the graph's frame ([Graphs](graphs.html#draw-a-graph-nodes-and-edges), [the frame of a diagram](graphs.html#where-a-graph-stands-on-the-slide)) |
 | `<!-- … -->` | discarded |
 
 Attributes are space- or comma-separated `key=value` pairs; quoted values may contain spaces and
@@ -63,13 +63,15 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | --- | --- | --- |
 | `font-size`, `color`, `opacity` | elements | typography and translucency; on a group, `font-size`, `font`, `color` and `line-height` pass to the members |
 | `line-height` | text, groups | the distance between baselines, in ems |
+| `text-align` | text | `left`, `center` or `right`: the lines against the widest |
 | `font`, and `font-size` on labels | text, connection and brace labels | font family (`Zeyada`, the bundled handwriting face, or any loaded font) |
 | `lang` | listings | language name (normally from the fence info) |
 | `math` | listings | `true` typesets the listing's `$…$` as formulas and its `~…~`, `^…^` as subscripts and superscripts, `false` keeps them code; by default the language profile's `math` |
 | `play`, `muted` | animated images, videos | `once`, `loop`; sound for videos |
 | `title`, `poster` | iframes | label and preview image |
 | `rules`, `valign`, `header`, `header-font-size`, `col-font-size`, `padding`, `padding-x`, `padding-y`, `col-width`, `border-color`, `row-rule-color`, `row-rule-width`, `col-rule-color`, `col-rule-width`, `header-col-rules`, `header-col-rule-color`, `header-col-rule-width`, `header-color`, `header-opacity`, `stripe-opacity` | tables | rules (all, or rows and columns apart, and whether the vertical rules cross the header row), header row, text sizes of the header and of each column, cell padding, column widths and shading |
-| `type`, `src`, `colors`, `axis-color`, `border-color`, `grid`, `legend`, `values`, `min`, `max`, `header` | charts | chart kind (built in, or a module of the deck's `charts/` folder), data file, palette, axes, gridlines, legend, value labels and axis bounds |
+| `type`, `src`, `colors`, `axis-color`, `border-color`, `grid`, `legend`, `values`, `min`, `max`, `scale`, `x-title`, `y-title`, `header` | charts | chart kind (built in, or a module of the deck's `charts/` folder), data file, palette, axes, gridlines, legend, value labels, axis bounds, a linear or logarithmic value axis and the axes' titles |
+| `{fill-color fill-opacity color}` at the end of a cell | table cells | the cell's own fill and text color |
 | `href` | every element, group, connection and attachment | URL opened by a click on the element (a drag still draws); `#slide=id` and `#step=N` move within the deck instead of opening a page |
 | `hover` | every element, group, connection and attachment but live pages, and words (`[term]{hover=…}`) | a popup while the pointer rests on it: `#id`, an element or group of the slide shown only so, or a text in the `hover` and `hover-box` styles; placed below it, or against `#HOVERED` |
 
@@ -87,9 +89,10 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `icon` | `[[icon: name #id size label label-color label-side fill-color fill-opacity stroke-width …]]` (names under [Names](#names)) |
 | `artwork` | `[[artwork: name #id size label …]]`: `name.svg` or `name.js`/`.ts` from the deck's artworks folders, with any attributes the module reads ([Icons and artwork](icons.html#symbols-of-your-own)) |
 | any other name | `[[name: #id placement …]]`: a directive of the deck's own, drawn by `directives/name.ts` with the attributes it reads ([Reusing markup and extending a deck](extending.html#small-programs-directives-effects-camera-transitions-chart-types)) |
-| `arrow`, `line` | `[[arrow: #a -> #b, #id, buff, buff-start, buff-end, offset, label="…", label-color, label-pos=0…1, label-buff, label-side=above\|below, label-width, slanted=true, dashed=true, halo-bridge=true\|color, halo-width, tip=triangle\|open\|none, tip-length, tip-width, bend=degrees, loop=above\|below\|left\|right, looseness, wavy=waves, amplitude, via="+(x,y) …", color, stroke-width, step, hide]]` with `#id`, `#id.anchor` or `(x,y)` endpoints |
-| `brace` | `[[brace: #target …, #id, side, buff, label, label-color, font-size, font]]` (one target or several) |
-| `box`, `blob` | `[[box: #a #b …, #id, buff, corner-radius, fill-color, fill-opacity]]`, `[[blob: #a #b …, #id, buff, smoothness, fill-color, fill-opacity]]` |
+| `arrow`, `line` | `[[arrow: #a -> #b, #id, buff, buff-start, buff-end, offset, label="…", label-color, label-pos=0…1, label-buff, label-side=above\|below\|on, label-width, slanted=true, dashed=true, dotted=true, dash-length, dash-gap, halo-bridge=true\|color, halo-width, tip=triangle\|open\|none, tip-start, tip-length, tip-width, dx, dy, bend=degrees, loop=above\|below\|left\|right, looseness, wavy=waves, amplitude, via="+(x,y) …", color, stroke-width, step, hide]]` with `#id`, `#id.anchor` or `(x,y)` endpoints, `<->` for a tip at each end |
+| `brace` | `[[brace: #target …, #id, side, buff, label, label-color, font-size, font]]` (one target or several, a line or an arrow too) |
+| `box`, `blob` | `[[box: #a #b …, #id, buff, corner-radius, fill-color, fill-opacity, dashed, dotted]]`, `[[blob: #a #b …, #id, buff, smoothness, fill-color, fill-opacity, dashed, dotted]]` |
+| any shape but a dot | `dashed=true` or `dotted=true`, `dash-length`, `dash-gap`: the outline broken, the fill whole |
 
 | Attribute | On | Meaning |
 | --- | --- | --- |

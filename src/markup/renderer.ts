@@ -10,7 +10,7 @@ import {
 import { loadSvgMobject } from '../svg';
 import { dashPattern, dashSegments, sketch, sketchSeed, type FillStyle, type OutlineMobject, type ShaftMobject, type SketchOptions } from '../sketch';
 import { BRIDGE_PATHS, strokePolylines, type BridgePath, type Point2 } from '../bridges';
-import { Spline, bendCubic, curveMobject, drawPath, lineCubic, loopCubic, throughPoints, viaPoints, waveCubics, type TipKind, type Vec } from '../curves';
+import { Spline, bendCubic, curveMobject, dashPieces, drawPath, lineCubic, loopCubic, throughPoints, viaPoints, waveCubics, type TipKind, type Vec } from '../curves';
 import { artworkFromModule, makeIcon, type ArtworkModule, type ArtworkOptions, type IconName } from '../icons';
 import { ICON_KINDS, type StepMode } from './ast';
 import { effectFromModule, type EffectModule, type EffectOptions } from '../animations';
@@ -32,7 +32,7 @@ import { IframeHost } from './iframe';
 import {
   ALIGNMENTS, BRACE_SIDES, CONNECTIONS, GROUP_ANCHORS, NEIGHBORS, POSITION_REFERENCES, SHAPES, TEXT_ANCHORS, TEXT_LIKE, VIDEO_EXTENSIONS,
   ElementSpec, CodeSlideSpec, GroupSpec, IncludeSpec, InlineSpan, LayoutSpec, MarkupError, TableSpec, holdsFrame, type AtExpression, attachmentReferences, attachmentTargets, connectionEnd, endpoint, gradientColor, numberValue, parseAt, parseColor, SLIDE_CORNERS, textReference,
-  polylinePoints, span,
+  polylinePoints, span, type Attributes,
 } from './ast';
 import { MarkupParser } from './parser';
 import { MONOSPACE, PX_PER_WORLD_BASE, StyledLine, baselineY, layoutParagraph, markLines, markSpacingLines, measureRun, shareColumns, spacingLines, textLines, textResolutionScale, type ColumnMeasure, type MathPiece, type SharedColumns } from './text';
@@ -1368,6 +1368,11 @@ export class MarkupRenderer {
       }
       const sketchy = sketchOptions(element, { color, strokeWidth, fillColor, fillOpacity }, element.kind === 'dot' ? 'solid' : undefined);
       if (sketchy) obj = sketchShape(element, shape, sketchy, frame);
+      else {
+        // A dashed or dotted outline: the shape keeps its fill, and its outline is drawn in pieces.
+        const dash = strokeWidth > 0 ? strokeDashes(attrs, strokeWidth) : undefined;
+        if (dash) obj = dashedOutline(shape, dash, color, strokeWidth, attrs.fill_gradient ? null : [fillColor, fillOpacity]);
+      }
       if (element.kind === 'circle' || element.kind === 'dot' || element.kind === 'ellipse') (obj as RoundMobject).markupRound = true;
       if (element.kind === 'arc') {
         // An arc is placed, and met, by the center of its circle, which is not its box's.
@@ -1436,6 +1441,10 @@ export class MarkupRenderer {
         stripeOpacity: optional('stripe_opacity'),
         maxWidth: width,
         sketch: sketchOptions(element, { color: borderColor, strokeWidth: optional('stroke_width') ?? 1.5, fillColor: borderColor, fillOpacity: 0 }, 'solid'),
+        // A cell's own fill: its color, at its opacity (fully, unless it says otherwise).
+        ...(table.cells.length ? {
+          cellFills: table.cells.map((row) => row.map((own) => (own?.fill_color ? { color: parseColor(own.fill_color), opacity: Number(own.fill_opacity ?? 1) } : null))),
+        } : {}),
       }, (spans, fontSize, maxWidth) => this.text(spans, fontSize, maxWidth, color, attrs.font));
     } else if (element.kind === 'chart') {
       let data;
@@ -1485,6 +1494,9 @@ export class MarkupRenderer {
           values: flag('values'),
           min: optional('min'),
           max: optional('max'),
+          ...(attrs.scale ? { scale: attrs.scale as 'linear' | 'log' } : {}),
+          ...(attrs.x_title ? { xTitle: attrs.x_title } : {}),
+          ...(attrs.y_title ? { yTitle: attrs.y_title } : {}),
           sketch: sketchy,
         }, (text, fontSize, labelColor) => this.text([span(text)], fontSize, 20, labelColor, attrs.font));
       } catch (error) {
@@ -1504,7 +1516,7 @@ export class MarkupRenderer {
       const rowColumns = options.columns && 'width' in attrs ? { ...options.columns, wrapLast: true } : options.columns;
       obj = element.list?.marker
         ? await this.listItem(element.spans, element.list.marker, size, width, color, attrs.font, lineHeight, rowColumns)
-        : await this.text(element.spans, size, width, color, attrs.font, lineHeight, rowColumns);
+        : await this.text(element.spans, size, width, color, attrs.font, lineHeight, rowColumns, attrs.text_align as 'left' | 'center' | 'right' | undefined);
     } else if (element.kind === 'code') {
       const lang = attrs.lang ?? '';
       const theme = await this.prepareCode(lang);
@@ -1566,7 +1578,9 @@ export class MarkupRenderer {
       blob.setFill(fillColor, fillOpacity);
       obj = blob;
       const sketchy = sketchOptions(element, { color, strokeWidth, fillColor, fillOpacity });
+      const dash = strokeDashes(attrs, strokeWidth);
       if (sketchy) obj = sketch.of(blob, sketchy);
+      else if (dash) obj = dashedOutline(blob, dash, color, strokeWidth, [fillColor, fillOpacity]);
     } else if (element.kind === 'brace') {
       const side = attrs.side ?? 'bottom';
       const direction = BRACE_SIDES[side];
@@ -1611,12 +1625,13 @@ export class MarkupRenderer {
       box.setFill(fillColor, fillOpacity);
       obj = box;
       const sketchy = sketchOptions(element, { color, strokeWidth, fillColor, fillOpacity });
+      const dash = strokeDashes(attrs, strokeWidth);
       if (sketchy) {
         const rough = sketch.rectangle(box.getWidth(), box.getHeight(), sketchy, cornerRadius);
         rough.moveTo(box.getCenter());
         (rough as OutlineMobject).markupOutline = box;
         obj = rough;
-      }
+      } else if (dash) obj = dashedOutline(box, dash, color, strokeWidth, [fillColor, fillOpacity]);
       // Around one text, the text's lines pushed out by the margin, the interline by both margins so
       // that the lines' own gap stays: a text placed below the box stands as below the text with
       // `buff` grown by the margin.
@@ -1660,7 +1675,7 @@ export class MarkupRenderer {
    * Lay out styled prose with inline math within `maxWidth` logical units; `columns` are those a row
    * of a `::: align` block shares, or what takes its measures, which lays nothing out.
    */
-  async text(spans: InlineSpan[], fontSize: number, maxWidth: number, defaultColor: string, font?: string, lineHeight?: number | null, columns?: SharedColumns | ((measure: ColumnMeasure) => void)): Promise<Mobject> {
+  async text(spans: InlineSpan[], fontSize: number, maxWidth: number, defaultColor: string, font?: string, lineHeight?: number | null, columns?: SharedColumns | ((measure: ColumnMeasure) => void), align?: 'left' | 'center' | 'right'): Promise<Mobject> {
     // No text at all is nothing; spaces alone that the source wrote (`&nbsp;`) are a blank line.
     if (!spans.some((s) => s.content.trim()) && !spans.some((s) => s.content.length)) return new Group();
     await this.layoutFonts();
@@ -1669,7 +1684,7 @@ export class MarkupRenderer {
     const resolved = spans.map((s) => (s.color ? { ...s, color: parseColor(s.color) } : s));
     return layoutParagraph(
       resolved,
-      { fontSize, maxWidth, defaultColor, fontFamily: this.layout.fontFamilyFor(font), lineGap: this.layout.lineGap, lineHeight: lineHeight ?? this.layout.lineHeight, ...(typeof columns === 'function' ? { measureColumns: columns } : columns ? { columns } : {}) },
+      { fontSize, maxWidth, defaultColor, fontFamily: this.layout.fontFamilyFor(font), lineGap: this.layout.lineGap, lineHeight: lineHeight ?? this.layout.lineHeight, ...(typeof columns === 'function' ? { measureColumns: columns } : columns ? { columns } : {}), ...(align ? { align } : {}) },
       (latex, color) => this.mathPiece(latex, color, fontSize, this.layout.fontFamilyFor(font)),
     );
   }
@@ -1764,9 +1779,11 @@ export class MarkupRenderer {
     const isArrow = element.kind === 'arrow';
     const strokeWidth = element.kind === 'line' || (element.lifeline ?? null) !== null || 'stroke_width' in attrs ? Number(attrs.stroke_width ?? 2) : undefined;
     const width = strokeWidth ?? (isArrow ? 4 : 2);
-    const dash = attrs.dashed === 'true' ? dashPattern(width) : undefined;
+    const dash = strokeDashes(attrs, width);
     const sketchy = sketchOptions(element, { color, strokeWidth: width, fillColor: color, fillOpacity: 0, ...(dash ? { dash } : {}) });
     const tip: TipKind = isArrow ? (attrs.tip as TipKind | undefined) ?? 'triangle' : 'none';
+    // An arrow both ways (a <-> b) has a tip at its start too.
+    const tipStart: TipKind = isArrow ? (attrs.tip_start as TipKind | undefined) ?? 'none' : 'none';
     const explicit = (key: string) => (key in attrs ? Number(attrs[key]) : undefined);
     const curved = ['bend', 'loop', 'via'].some((key) => key in attrs);
     // A straight path, or a wave along one, runs between the points where the line between the
@@ -1802,7 +1819,7 @@ export class MarkupRenderer {
         const wave = waveCubics([start3[0], start3[1]], last, Number(attrs.wavy), numberValue(attrs, 'amplitude', element.line, WAVE_AMPLITUDE) as number);
         path = new Spline(reach > 0 ? [...wave, lineCubic(last, [end3[0], end3[1]])] : wave);
         tipDirection = [unit[0], unit[1]];
-      } else if (isArrow && tip !== 'triangle') path = new Spline([lineCubic([start3[0], start3[1]], [end3[0], end3[1]])]);
+      } else if (isArrow && (tip !== 'triangle' || tipStart !== 'none')) path = new Spline([lineCubic([start3[0], start3[1]], [end3[0], end3[1]])]);
     } else {
       // A curve: the space at each end is measured along it.
       const curve = curvePath(element, source, target, [a[0], a[1]], [b[0], b[1]], !!anchorOf(start), !!anchorOf(end), frame);
@@ -1816,7 +1833,7 @@ export class MarkupRenderer {
     let shaftEnd: Point2;
     if (path) {
       // Any other tip or way: the stroke along the path, and the tip on its last stretch.
-      const drawn = drawPath(path, { color, width, ...(dash ? { dash } : {}), sketch: sketchy, tip, tipLength, tipWidth, ...(tipDirection ? { tipDirection } : {}) });
+      const drawn = drawPath(path, { color, width, ...(dash ? { dash } : {}), sketch: sketchy, tip, tipStart, tipLength, tipWidth, ...(tipDirection ? { tipDirection } : {}) });
       connection = drawn.mobject;
       (connection as OutlineMobject).markupOutline = curveMobject([path.cubics]);
       const shaft = sketchy ? (connection as ShaftMobject).markupShaft : undefined;
@@ -1857,13 +1874,26 @@ export class MarkupRenderer {
       const labelGap = numberValue(attrs, 'label_buff', element.line, 0.1) as number;
       const slanted = attrs.slanted === 'true';
       const side = attrs.label_side === 'below' ? 'below' : 'above';
-      if (curved || (path !== null && path.cubics.length > 1)) {
+      if (attrs.label_side === 'on') {
+        // On the line, which it breaks: the label over a patch of the slide's background, at its point
+        // and turned with it when slanted.
+        let point: Vec;
+        let direction: Vec;
+        if (path !== null) {
+          const s = along * path.length;
+          [point, direction] = [path.pointAt(s), path.directionAt(s)];
+        } else {
+          point = [start3[0] + (end3[0] - start3[0]) * along, start3[1] + (end3[1] - start3[1]) * along];
+          direction = [end3[0] - start3[0], end3[1] - start3[1]];
+        }
+        result = new Group(connection, ...onLine(text, point, direction, slanted, labelGap, this.background));
+      } else if (curved || (path !== null && path.cubics.length > 1)) {
         // Along a curve, the label sits beside its point at `along` of its length, by its direction there.
         const s = along * (path as Spline).length;
         const [p, d] = [(path as Spline).pointAt(s), (path as Spline).directionAt(s)];
         placeLabel(text, connection, [p[0] - d[0], p[1] - d[1], 0], [p[0] + d[0], p[1] + d[1], 0], slanted, side, 0.5, labelGap, false);
       } else placeLabel(text, connection, start3, end3, slanted, side, along, labelGap);
-      result = new Group(connection, text);
+      if (attrs.label_side !== 'on') result = new Group(connection, text);
       const outline = (connection as OutlineMobject).markupOutline;
       if (outline) (result as OutlineMobject).markupOutline = outline;
     }
@@ -1885,6 +1915,50 @@ export class MarkupRenderer {
     BRIDGE_PATHS.set(result, bridgePath);
     return result;
   }
+}
+
+/**
+ * The dash and gap lengths, in logical units, of a stroke `width` engine units wide that
+ * `dashed=true` or `dotted=true` breaks, `dash-length` and `dash-gap` setting them; undefined for a
+ * solid stroke. A dot is a dash short against its width, which its round ends make round.
+ */
+export function strokeDashes(attrs: Attributes, width: number): [number, number] | undefined {
+  const dotted = attrs.dotted === 'true';
+  if (!dotted && attrs.dashed !== 'true') return undefined;
+  const thickness = width / 100;
+  const [dash, gap] = dotted ? [Math.max(thickness * 0.2, 1e-4), Math.max(0.05, thickness * 2.5)] : dashPattern(width);
+  return [attrs.dash_length !== undefined ? Number(attrs.dash_length) : dash, attrs.dash_gap !== undefined ? Number(attrs.dash_gap) : gap];
+}
+
+/**
+ * A shape whose outline is drawn in dashes: the shape, filled as it is but with no stroke, under
+ * the pieces of its outline. `fill` is its fill color and opacity, null when a gradient fills it.
+ */
+function dashedOutline(shape: VMobject, dash: readonly [number, number], color: string, strokeWidth: number, fill: [string, number] | null): Mobject {
+  const points = shape.getPoints().map(([x, y]) => [x, y] as Vec);
+  // Each of its outlines (a blob may have several) dashed on its own.
+  const lengths = shape.getSubpathLengths() ?? [points.length];
+  const pieces: ReturnType<typeof dashPieces> = [];
+  let start = 0;
+  for (const length of lengths) {
+    const run = points.slice(start, start + length);
+    start += length;
+    const cubics: [Vec, Vec, Vec, Vec][] = [];
+    for (let i = 0; i + 3 < run.length; i += 3) cubics.push([run[i], run[i + 1], run[i + 2], run[i + 3]]);
+    if (!cubics.length) continue;
+    const path = new Spline(cubics);
+    if (path.length > 1e-9) pieces.push(...dashPieces(path, path.length, dash[0], dash[1]));
+  }
+  if (!pieces.length) return shape;
+  const outline = curveMobject(pieces);
+  outline.setStyle({ strokeColor: color, strokeWidth, strokeOpacity: 1 });
+  outline.setFill(color, 0);
+  // Setting the stroke through setStyle resets the fill: the fill again after it.
+  const fillColor = fill ? fill[0] : shape.fillColor;
+  const fillOpacity = fill ? fill[1] : shape.fillOpacity;
+  shape.setStyle({ strokeColor: color, strokeWidth: 0 });
+  shape.setFill(fillColor, fillOpacity > 0 ? fillOpacity : UNSEEN_FILL);
+  return new Group(shape, outline);
 }
 
 /** The fill opacity of a shape that draws nothing: something the engine draws, and measures, that no one sees. */
@@ -2081,6 +2155,27 @@ function dashedConnection(start: [number, number, number], end: [number, number,
  * other edge it sits beside that point, clear of the line: upright by default, or turned along
  * the edge with `slanted`.
  */
+/**
+ * A label on its line at `point`: centered there, turned along `direction` when `slanted` (read
+ * from left to right), over a patch of `background` `gap` wider than its lines on every side, which
+ * breaks the line under it. The patch and the label, to draw over the line.
+ */
+export function onLine(text: Mobject, point: Vec, direction: Vec, slanted: boolean, gap: number, background: string): [Mobject, Mobject] {
+  const box = lineBox(text);
+  text.shift([point[0] - box.x, point[1] - box.y, 0]);
+  const patch = new Rectangle({ width: box.width + 2 * gap, height: box.height + 2 * gap });
+  patch.setStyle({ strokeColor: background, strokeWidth: 0 });
+  patch.setFill(background, 1);
+  patch.moveTo([point[0], point[1], 0]);
+  if (slanted) {
+    let angle = Math.atan2(direction[1], direction[0]);
+    if (angle > Math.PI / 2 + 1e-9) angle -= Math.PI;
+    else if (angle <= -Math.PI / 2 + 1e-9) angle += Math.PI;
+    for (const part of [patch, text]) part.rotate(angle, { aboutPoint: [point[0], point[1], 0] });
+  }
+  return [patch, text];
+}
+
 export function placeLabel(text: Mobject, connection: Mobject, start: [number, number, number], end: [number, number, number], slanted: boolean, side: 'above' | 'below' = 'above', along = 0.5, gap = 0.1, clearBox = true): void {
   let angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
   // Read from left to right: an edge pointing leftwards is turned around.

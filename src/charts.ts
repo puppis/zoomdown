@@ -59,6 +59,11 @@ export interface ChartOptions {
   /** Fixed value-axis bounds. */
   min?: number;
   max?: number;
+  /** The value axis: linear, or logarithmic (ticks at the powers of ten; values must be positive). */
+  scale?: 'linear' | 'log';
+  /** Titles of the category axis, under its labels, and of the value axis, turned along it. */
+  xTitle?: string;
+  yTitle?: string;
   /** Hand-drawn rendering of bars, lines, slices and axes. */
   sketch?: SketchOptions | null;
 }
@@ -128,9 +133,11 @@ export function chartDataFromJson(json: unknown, header?: boolean): ChartData {
   };
 }
 
-interface Resolved extends Required<Omit<ChartOptions, 'min' | 'max' | 'axisColor' | 'borderColor' | 'sketch' | 'legend'>> {
+interface Resolved extends Required<Omit<ChartOptions, 'min' | 'max' | 'axisColor' | 'borderColor' | 'sketch' | 'legend' | 'xTitle' | 'yTitle'>> {
   min: number | undefined;
   max: number | undefined;
+  xTitle: string | undefined;
+  yTitle: string | undefined;
   axisColor: string;
   borderColor: string | undefined;
   legend: boolean;
@@ -157,8 +164,16 @@ function resolve(options: ChartOptions, data: ChartData): Resolved {
     values: options.values ?? false,
     min: options.min,
     max: options.max,
+    scale: options.scale ?? 'linear',
+    xTitle: options.xTitle,
+    yTitle: options.yTitle,
     sketch: options.sketch ?? null,
   };
+  if (resolved.scale !== 'linear' && resolved.scale !== 'log') throw new Error('Chart scale must be linear or log');
+  if (resolved.scale === 'log' && resolved.type !== 'pie') {
+    if (data.series.some((s) => s.values.some((value) => !(value > 0)))) throw new Error('A logarithmic axis needs values above zero');
+    if ((resolved.min !== undefined && !(resolved.min > 0)) || (resolved.max !== undefined && !(resolved.max > 0))) throw new Error('A logarithmic axis needs min and max above zero');
+  }
   for (const key of ['width', 'height', 'fontSize'] as const) {
     if (!Number.isFinite(resolved[key]) || resolved[key] <= 0) throw new Error(`Chart ${key} must be positive`);
   }
@@ -235,21 +250,50 @@ function put(label: Mobject, point: [number, number], align: 'center' | 'right' 
 
 async function axes(group: Group, data: ChartData, o: Resolved, label: LabelFactory): Promise<(value: number) => number> {
   const all = data.series.flatMap((s) => s.values);
-  const { lo, hi, step } = valueAxis(all, o.min, o.max);
-  const y = (value: number) => ((value - lo) / (hi - lo)) * o.height;
+  let y: (value: number) => number;
+  let ticks: number[];
+  let baseline: number;
+  if (o.scale === 'log') {
+    // Powers of ten from below the least value to above the greatest, each a tick.
+    const lo = o.min ?? 10 ** Math.floor(Math.log10(Math.min(...all)) + 1e-9);
+    const hi = Math.max(o.max ?? 10 ** Math.ceil(Math.log10(Math.max(...all)) - 1e-9), lo * 10);
+    y = (value: number) => ((Math.log10(value) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo))) * o.height;
+    ticks = [];
+    for (let power = Math.ceil(Math.log10(lo) - 1e-9); power <= Math.floor(Math.log10(hi) + 1e-9); power++) ticks.push(10 ** power);
+    baseline = 0;
+  } else {
+    const { lo, hi, step } = valueAxis(all, o.min, o.max);
+    y = (value: number) => ((value - lo) / (hi - lo)) * o.height;
+    ticks = [];
+    for (let value = lo; value <= hi + step * 1e-6; value += step) ticks.push(value);
+    baseline = y(Math.min(Math.max(0, lo), hi));
+  }
   const tickSize = o.fontSize * 0.8;
-  for (let value = lo; value <= hi + step * 1e-6; value += step) {
+  let tickWidth = 0;
+  for (const value of ticks) {
     const level = y(value);
     if (o.grid && level > 1e-6 && level < o.height - 1e-6) group.add(strokeLine([0, level], [o.width, level], o.axisColor, 1, o, 0.25));
     group.add(strokeLine([-0.08, level], [0, level], o.axisColor, o.strokeWidth, o));
-    group.add(put(await label(formatNumber(value), tickSize, o.color), [-0.16, level], 'right'));
+    const text = put(await label(formatNumber(value), tickSize, o.color), [-0.16, level], 'right');
+    tickWidth = Math.max(tickWidth, text.getWidth());
+    group.add(text);
   }
-  const baseline = y(Math.min(Math.max(0, lo), hi));
   group.add(strokeLine([0, 0], [0, o.height], o.axisColor, o.strokeWidth, o));
   group.add(strokeLine([0, baseline], [o.width, baseline], o.axisColor, o.strokeWidth, o));
   const slot = o.width / data.categories.length;
+  let categoryHeight = 0;
   for (const [i, category] of data.categories.entries()) {
-    if (category) group.add(put(await label(category, tickSize, o.color), [slot * (i + 0.5), -0.14], 'top'));
+    if (!category) continue;
+    const text = put(await label(category, tickSize, o.color), [slot * (i + 0.5), -0.14], 'top');
+    categoryHeight = Math.max(categoryHeight, text.getHeight());
+    group.add(text);
+  }
+  // The axes' titles: under the categories, and left of the ticks' labels, turned to read upward.
+  if (o.xTitle) group.add(put(await label(o.xTitle, o.fontSize, o.color), [o.width / 2, -0.14 - categoryHeight - 0.2], 'top'));
+  if (o.yTitle) {
+    const title = await label(o.yTitle, o.fontSize, o.color);
+    title.rotate(Math.PI / 2);
+    group.add(put(title, [-0.16 - tickWidth - 0.2, o.height / 2], 'right'));
   }
   return y;
 }
@@ -273,7 +317,8 @@ async function bars(group: Group, data: ChartData, o: Resolved, label: LabelFact
   const slot = o.width / data.categories.length;
   const groupWidth = slot * 0.72;
   const barWidth = groupWidth / data.series.length;
-  const base = y(Math.max(0, Math.min(...data.series.flatMap((s) => s.values), 0)));
+  // Bars stand on the axis: at zero, or at the axis's foot on a logarithmic one.
+  const base = o.scale === 'log' ? 0 : y(Math.max(0, Math.min(...data.series.flatMap((s) => s.values), 0)));
   for (const [j, series] of data.series.entries()) {
     const color = o.colors[j % o.colors.length];
     for (const [i, value] of series.values.entries()) {

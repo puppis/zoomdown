@@ -12,7 +12,7 @@ import {
   ALIGNMENTS, ANIMATE_PROPS, ATTACHMENTS, BASELINE_ANCHORS, BRACE_SIDES, CONNECTIONS, CONTAINER, DIRECTIVE, EFFECT_NAMES, ELEMENT_ATTRS,
   CUSTOM_DIRECTIVE, LIBRARY_NAME,
   ENTER_STYLES, EXIT_STYLES, FILL_ATTRS, GEOMETRY, GROUP_ANCHORS, GROUP_ATTRS, HORIZONTAL_POSITION, ICON_KINDS, IDENTIFIER,
-  LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
+  CELL_ATTRS, DASH_ATTRS, LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
   ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, INCLUDE_ROW, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LIFELINE_BEFORE, ALIGN_BLOCK, LAYOUT_KINDS, FRAME_PLACEMENT, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
@@ -1167,7 +1167,7 @@ export class MarkupParser {
     // A node, named or not (a lattice point needs no name), and an edge whose ends may name anchors.
     const node = /^\s*(?:([A-Za-z_][\w-]*)\s*)?\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)(.*)$/;
     const end = `([A-Za-z_][\\w-]*)(?:\\.(${[...GROUP_ANCHORS].sort((a, b) => b.length - a.length).join('|')}))?`;
-    const edge = new RegExp(`^\\s*${end}\\s*(->|--)\\s*${end}(?![\\w.(])(.*)$`);
+    const edge = new RegExp(`^\\s*${end}\\s*(<->|->|--)\\s*${end}(?![\\w.(])(.*)$`);
     const items: SlideItem[] = [];
     const make = (id: string, kind: string, own: Attributes, role: string, at: number) => {
       items.push(this._part(id, kind, [], own, role, attrs, at, base));
@@ -1215,7 +1215,9 @@ export class MarkupParser {
         const tail = MarkupParser._tail(joined[6], at);
         const own: Attributes = { ...tail.attrs, from: `#${joined[1]}${joined[2] ? `.${joined[2]}` : ''}`, to: `#${joined[4]}${joined[5] ? `.${joined[5]}` : ''}` };
         if (tail.label !== null) own.label = tail.label;
-        make(`${base}.${k + 1}`, joined[3] === '->' ? 'arrow' : 'line', this._drawn(own, tail.words), 'edge', at);
+        // a <-> b: an arrow with a tip at each end, the start's as the end's unless it says otherwise.
+        if (joined[3] === '<->' && !('tip_start' in own)) own.tip_start = own.tip ?? 'triangle';
+        make(`${base}.${k + 1}`, joined[3] === '--' ? 'line' : 'arrow', this._drawn(own, tail.words), 'edge', at);
         return;
       }
       this._drawnLine(text, at, `${base}.${k + 1}`, items);
@@ -1344,12 +1346,23 @@ export class MarkupParser {
           items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length - containers + 1}`, kind, [], attrs, '', line));
         } else {
           const end = '(?:#[\\w.-]+|\\([^()]+\\))';
-          const match = new RegExp(`^(${end})\\s*->\\s*(${end})(.*)$`, 's').exec(value);
+          // Its #id may come before its ends too: [[line: #l (1,1) -> (1,4)]].
+          const named = new RegExp(`^#([\\w.-]+)\\s+(?=${end}\\s*(?:<->|->))`).exec(value);
+          const match = new RegExp(`^(${end})\\s*(<->|->)\\s*(${end})(.*)$`, 's').exec(named ? value.slice(named[0].length) : value);
           if (!match) throw new MarkupError('Expected #source -> #target or (x,y) -> (x,y)', line);
-          const attrs = parseAttributes(match[3].replace(/^[ ,]+/, ''), line, { commas: true });
+          const attrs = parseAttributes(match[4].replace(/^[ ,]+/, ''), line, { commas: true });
+          if (named) {
+            if ('id' in attrs) throw new MarkupError(`The ${kind} is named twice: #${named[1]} and #${attrs.id}`, line);
+            attrs.id = named[1];
+          }
           if ('from' in attrs || 'to' in attrs) throw new MarkupError(`Specify ${kind} endpoints before the attributes`, line);
           attrs.from = match[1];
-          attrs.to = match[2];
+          attrs.to = match[3];
+          if (match[2] === '<->') {
+            // An arrow both ways: a tip at each end, the start's as the end's unless it says otherwise.
+            if (kind !== 'arrow') throw new MarkupError('A line has no tips: [[arrow: #a <-> #b]] draws one with a tip at each end', line);
+            attrs.tip_start ??= attrs.tip ?? 'triangle';
+          }
           items.push(new ElementSpec(attrs.id ?? `${prefix}element-${items.length - containers + 1}`, kind, [], attrs, '', line));
         }
         index += 1;
@@ -1456,7 +1469,7 @@ export class MarkupParser {
         const merged = { ...element.attributes, ...attrs };
         const identifier = merged.id ?? `${prefix}element-${items.length - containers + 1}`;
         items.push(element instanceof TableSpec
-          ? new TableSpec(identifier, element.rows, element.aligns, merged, line)
+          ? Object.assign(new TableSpec(identifier, element.rows, element.aligns, merged, line), { cells: element.cells })
           : new ElementSpec(identifier, element.kind, element.spans, merged, element.source, line, element.level, element.list));
         index = end + 1;
         continue;
@@ -1554,13 +1567,20 @@ export class MarkupParser {
         // A pipe table: header row first, alignments from the delimiter row.
         const rows: InlineSpan[][][] = [];
         const aligns: CellAlignment[] = [];
+        const cells: Array<Array<Attributes | null>> = [];
         let row: InlineSpan[][] | null = null;
+        let rowCells: Array<Attributes | null> = [];
         let cellLine = tokenLine;
         while (index + 1 < tokens.length && tokens[index + 1].type !== 'table_close') {
           index += 1;
           const inner = tokens[index];
-          if (inner.type === 'tr_open') row = [];
-          else if (inner.type === 'tr_close' && row) rows.push(row);
+          if (inner.type === 'tr_open') {
+            row = [];
+            rowCells = [];
+          } else if (inner.type === 'tr_close' && row) {
+            rows.push(row);
+            cells.push(rowCells);
+          }
           else if (inner.type === 'th_open' || inner.type === 'td_open') {
             cellLine = line + (inner.map ? inner.map[0] : 0);
             if (inner.type === 'th_open') {
@@ -1568,16 +1588,31 @@ export class MarkupParser {
               aligns.push(style.includes('center') ? 'center' : style.includes('right') ? 'right' : 'left');
             }
           } else if (inner.type === 'inline' && row) {
-            const children = this.markdown.parseInline(inner.content, { line: cellLine })[0]?.children ?? [];
+            // Braces at the end of a cell, not right after a ], are the cell's: its fill and its text color.
+            let content = inner.content;
+            let own: Attributes | null = null;
+            const tail = /(^|[^\]])\s*(\{[^{}]*=[^{}]*\})\s*$/.exec(content);
+            if (tail) {
+              own = parseAttributes(tail[2], cellLine);
+              const unknown = Object.keys(own).filter((key) => !CELL_ATTRS.has(key));
+              if (unknown.length) throw new MarkupError(`A cell takes fill-color, fill-opacity and color, not ${unknown.map(shownName).join(', ')}`, cellLine);
+              content = content.slice(0, tail.index + tail[1].length).trimEnd();
+            }
+            const children = this.markdown.parseInline(content, { line: cellLine })[0]?.children ?? [];
             try {
-              row.push(spans(children).filter((s) => s.content !== ''));
+              const pieces = spans(children).filter((s) => s.content !== '');
+              if (own?.color) for (const piece of pieces) piece.color ??= own.color;
+              row.push(pieces);
             } catch (error) {
               throw new MarkupError(String((error as Error).message).replace(/^Line \d+: /, ''), cellLine);
             }
+            rowCells.push(own);
           }
         }
         index += 1;
-        result.push(new TableSpec(`${prefix}element-${offset + result.length + 1}`, rows, aligns, {}, tokenLine, listItem()));
+        const table = new TableSpec(`${prefix}element-${offset + result.length + 1}`, rows, aligns, {}, tokenLine, listItem());
+        if (cells.some((cellsOfRow) => cellsOfRow.some((own) => own !== null))) table.cells = cells;
+        result.push(table);
         continue;
       }
       if (token.type === 'heading_open') level = Number(token.tag.slice(1));
@@ -1897,8 +1932,11 @@ export class ASTTransformer {
           for (const id of targets) {
             const target = elements.get(id);
             if (!target) throw new MarkupError(`Unknown ${item.kind} target #${id} in ${slide.id}`, item.line);
-            if (CONNECTIONS.has(target.kind) || ATTACHMENTS.has(target.kind)) {
-              throw new MarkupError(`A ${item.kind} must attach to text, image, math, code, a shape, an icon or a group`, item.line);
+            // A brace may run along a line or an arrow too (an interval on a timeline, say).
+            if ((CONNECTIONS.has(target.kind) && item.kind !== 'brace') || ATTACHMENTS.has(target.kind)) {
+              throw new MarkupError(item.kind === 'brace'
+                ? 'A brace must attach to text, image, math, code, a shape, an icon, a group, a line or an arrow'
+                : `A ${item.kind} must attach to text, image, math, code, a shape, an icon or a group`, item.line);
             }
             scopeCheck(scope, target, `The ${item.kind} target`, item.line);
           }
@@ -2198,13 +2236,13 @@ export class ASTTransformer {
     if (item instanceof LayoutSpec) allowed = new Set(LAYOUT_ATTRS[item.kind]);
     else if (item.kind === 'group') allowed = new Set(GROUP_ATTRS);
     else if (CONNECTIONS.has(item.kind)) {
-      allowed = new Set(['id', 'step', 'hide', 'color', 'from', 'to', 'buff', 'buff_start', 'buff_end', 'offset', 'dx', 'dy', 'dashed', 'halo_bridge', 'halo_width', 'tip', 'tip_length', 'tip_width', 'bend', 'loop', 'looseness', 'wavy', 'amplitude', 'via', 'label', 'label_buff', 'label_color', 'label_pos', 'label_side', 'label_width', 'slanted', 'font', 'font_size', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);
+      allowed = new Set(['id', 'step', 'hide', 'color', 'from', 'to', 'buff', 'buff_start', 'buff_end', 'offset', 'dx', 'dy', ...DASH_ATTRS, 'halo_bridge', 'halo_width', 'tip', 'tip_start', 'tip_length', 'tip_width', 'bend', 'loop', 'looseness', 'wavy', 'amplitude', 'via', 'label', 'label_buff', 'label_color', 'label_pos', 'label_side', 'label_width', 'slanted', 'font', 'font_size', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);
     }
     else if (ATTACHMENTS.has(item.kind)) {
       allowed = new Set(['id', 'target', 'step', 'hide', 'color', 'buff', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);
       if (item.kind === 'brace') for (const key of ['side', 'label', 'label_buff', 'label_color', 'label_font_size', 'font_size', 'font']) allowed.add(key);
-      else if (item.kind === 'blob') for (const key of ['smoothness', ...FILL_ATTRS]) allowed.add(key);
-      else for (const key of ['corner_radius', ...FILL_ATTRS]) allowed.add(key);
+      else if (item.kind === 'blob') for (const key of ['smoothness', ...FILL_ATTRS, ...DASH_ATTRS]) allowed.add(key);
+      else for (const key of ['corner_radius', ...FILL_ATTRS, ...DASH_ATTRS]) allowed.add(key);
     } else if (item.kind === 'table') {
       allowed = new Set([...ELEMENT_ATTRS].filter((key) => key !== 'height'));
       for (const key of [...TABLE_ATTRS, ...SKETCH_ATTRS]) allowed.add(key);
@@ -2220,6 +2258,7 @@ export class ASTTransformer {
     } else if (SHAPES.has(item.kind)) {
       allowed = new Set([...ELEMENT_ATTRS].filter((key) => !['width', 'height'].includes(key)));
       for (const key of [...STROKE_ATTRS, ...SKETCH_ATTRS, ...SHAPE_LABEL_ATTRS]) allowed.add(key);
+      if (item.kind !== 'dot') for (const key of DASH_ATTRS) allowed.add(key);
       if (item.kind === 'polyline') allowed.add('points');
       else {
         for (const key of [...FILL_ATTRS, 'fill_gradient', 'gradient_direction']) allowed.add(key);
@@ -2235,7 +2274,10 @@ export class ASTTransformer {
     } else {
       allowed = new Set(ELEMENT_ATTRS);
       if (item.kind !== 'text') allowed.delete('font');
-      else allowed.add('line_height');
+      else {
+        allowed.add('line_height');
+        allowed.add('text_align');
+      }
       if (item.kind === 'image') {
         allowed.add('play');
         if (VIDEO_EXTENSIONS.test(item.source)) allowed.add('muted');
@@ -2265,8 +2307,14 @@ export class ASTTransformer {
     if ((CONNECTIONS.has(item.kind) || ATTACHMENTS.has(item.kind)) && Number(item.attributes.buff ?? 0) < 0) {
       throw new MarkupError(`buff must be nonnegative on ${CONNECTIONS.has(item.kind) ? 'an arrow or a line' : 'a brace, a box or a blob'}`, item.line);
     }
+    if ('text_align' in item.attributes && !['left', 'center', 'right'].includes(item.attributes.text_align)) throw new MarkupError('text-align must be left, center or right', item.line);
+    // A stroke in dashes or in dots: one of them, and lengths that are positive.
+    for (const key of ['dashed', 'dotted']) if (key in item.attributes && !['true', 'false'].includes(item.attributes[key])) throw new MarkupError(`${key} must be true or false`, item.line);
+    if (item.attributes.dashed === 'true' && item.attributes.dotted === 'true') throw new MarkupError('A stroke is dashed or dotted, not both', item.line);
+    for (const key of ['dash_length', 'dash_gap']) {
+      if (key in item.attributes && !(Number(item.attributes[key]) > 0)) throw new MarkupError(`${shownName(key)} must be a positive length`, item.line);
+    }
     if (CONNECTIONS.has(item.kind)) {
-      if ('dashed' in item.attributes && !['true', 'false'].includes(item.attributes.dashed)) throw new MarkupError('dashed must be true or false', item.line);
       if ('offset' in item.attributes) {
         if (!Number.isFinite(Number(item.attributes.offset))) throw new MarkupError('offset must be a number', item.line);
         if (['bend', 'loop', 'via'].some((key) => key in item.attributes) && !styledKeys(item).has('offset')) throw new MarkupError('offset shifts a straight arrow or line: not with bend, loop or via', item.line);
@@ -2279,7 +2327,7 @@ export class ASTTransformer {
       for (const key of ['tip', 'tip_length', 'tip_width']) {
         if (key in item.attributes && item.kind !== 'arrow' && !styledHere.has(key)) throw new MarkupError(`${key} applies to arrows only`, item.line);
       }
-      if ('tip' in item.attributes && !(TIP_KINDS as readonly string[]).includes(item.attributes.tip)) throw new MarkupError('tip must be triangle, open or none', item.line);
+      for (const key of ['tip', 'tip_start']) if (key in item.attributes && !(TIP_KINDS as readonly string[]).includes(item.attributes[key])) throw new MarkupError(`${shownName(key)} must be triangle, open or none`, item.line);
       // The way a connection goes: straight, or one of a bend, a loop, a wave and a curve through points.
       const ways = ['bend', 'loop', 'wavy', 'via'].filter((key) => key in item.attributes);
       if (ways.length > 1) throw new MarkupError(`${ways.join(' and ')} cannot be combined: a connection bends, loops, waves or passes through points`, item.line);
@@ -2297,7 +2345,7 @@ export class ASTTransformer {
       if ('looseness' in item.attributes && !styledHere.has('looseness') && !('bend' in item.attributes) && !('loop' in item.attributes)) throw new MarkupError('looseness requires bend or loop', item.line);
       if ('amplitude' in item.attributes && !styledHere.has('amplitude') && !('wavy' in item.attributes)) throw new MarkupError('amplitude requires wavy', item.line);
       // A connection's label: on which side of the edge, in the label's own frame along it, and whether it turns along the edge.
-      if ('label_side' in item.attributes && !['above', 'below'].includes(item.attributes.label_side)) throw new MarkupError('An arrow\'s or a line\'s label_side must be above or below', item.line);
+      if ('label_side' in item.attributes && !['above', 'below', 'on'].includes(item.attributes.label_side)) throw new MarkupError('An arrow\'s or a line\'s label_side must be above, below or on', item.line);
       if ('slanted' in item.attributes && !['true', 'false'].includes(item.attributes.slanted)) throw new MarkupError('slanted must be true or false', item.line);
       if ('label_pos' in item.attributes) {
         const along = Number(item.attributes.label_pos);
@@ -2902,6 +2950,11 @@ export class ASTTransformer {
       'padding_x', 'padding_y', 'header_opacity', 'stripe_opacity', 'min', 'max', 'row_rule_width', 'col_rule_width', 'header_col_rule_width', 'label_buff', 'sublabel_buff', 'sublabel_font_size', 'halo_width',
       'tip_length', 'tip_width', 'sublabel_width', 'bend', 'looseness', 'wavy', 'amplitude', 'buff_start', 'buff_end', 'flow_top', 'flow_left', 'label_width', 'line_height', 'header_font_size']) {
       if (!(key in attrs)) continue;
+      // A chart's scale is its value axis's, linear or log, not a factor.
+      if (key === 'scale' && allowed.has('x_title')) {
+        if (!['linear', 'log'].includes(attrs.scale)) throw new MarkupError("A chart's scale is linear or log", line);
+        continue;
+      }
       const number = numberValue(attrs, key, line) as number;
       // A placement's buff may be negative: it then overlaps what it is placed against.
       if (['buff_start', 'buff_end', 'corner_radius', 'stroke_width', 'lag', 'roughness', 'bowing', 'fill_weight', 'seed', 'tremble_amplitude', 'padding_x', 'padding_y', 'row_rule_width', 'col_rule_width', 'header_col_rule_width', 'label_buff', 'sublabel_buff', 'halo_width', 'flow_top', 'flow_left'].includes(key) && number < 0) {

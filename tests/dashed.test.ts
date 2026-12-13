@@ -73,6 +73,8 @@ describe('dashed arrows and lines', () => {
     expect(() => parse('[[arrow: #a -> #b, #e, dashed=true]]')).not.toThrow();
     expect(() => parse('[[line: #a -> #b, #e, dashed=false, sketch=true]]')).not.toThrow();
     expect(() => parse('[[arrow: #a -> #b, #e, dashed=yes]]')).toThrow(/dashed must be true or false/);
-    expect(() => parse('[[circle: #c radius=1 dashed=true]]')).toThrow(/dashed/);
+    // Shapes take dashes too; a dot does not.
+    expect(() => parse('[[circle: #c radius=1 dashed=true]]')).not.toThrow();
+    expect(() => parse('[[dot: #d dashed=true]]')).toThrow(/dashed/);
   });
 });

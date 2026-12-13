@@ -262,6 +262,23 @@ export class Spline {
     return (lo + hi) / 2;
   }
 
+  /** How far along the path lies the first point `chord` from its start in a straight line; its length if none is that far. */
+  forwardFromStart(chord: number): number {
+    const start = this.start;
+    for (let k = 1; k < this.marks.length; k++) {
+      if (distance(this.marks[k].point, start) >= chord) {
+        let [lo, hi] = [this.marks[k - 1].s, this.marks[k].s];
+        for (let i = 0; i < BISECTIONS; i++) {
+          const mid = (lo + hi) / 2;
+          if (distance(this.pointAt(mid), start) >= chord) hi = mid;
+          else lo = mid;
+        }
+        return hi;
+      }
+    }
+    return this.length;
+  }
+
   /** How far along the path lies the last point `chord` from its end in a straight line; 0 if none is that far. */
   backFromEnd(chord: number): number {
     const end = this.end;
@@ -413,6 +430,8 @@ export interface PathStyle {
   /** Hand-drawn strokes, with these options. */
   sketch?: SketchOptions | null;
   tip: TipKind;
+  /** A tip at the start too, pointing back along the path (an arrow both ways); none by default. */
+  tipStart?: TipKind;
   /** The tip's length along the path and how far it spreads on each side of it. */
   tipLength: number;
   tipWidth: number;
@@ -448,24 +467,49 @@ export function drawPath(path: Spline, style: PathStyle): DrawnPath {
     corners = style.tip === 'open' ? [left, end, right] : [end, left, right];
   }
   const strokeLength = style.tip === 'triangle' ? tipBase : path.length;
-  const pieces = style.dash ? dashPieces(path, strokeLength, style.dash[0], style.dash[1]) : [path.slice(0, strokeLength)];
+  // A tip at the start, pointing back along the chord from the curve at its base to the start.
+  const tipStart = style.tipStart ?? 'none';
+  let startCorners: Vec[] = [];
+  let startBase = 0;
+  if (tipStart !== 'none') {
+    startBase = path.forwardFromStart(style.tipLength);
+    const begin = path.start;
+    const base = path.pointAt(startBase);
+    const chord = distance(base, begin);
+    const u: Vec = chord > 1e-9 ? [(begin[0] - base[0]) / chord, (begin[1] - base[1]) / chord] : [-path.directionAt(0)[0], -path.directionAt(0)[1]];
+    const back: Vec = [begin[0] - u[0] * style.tipLength, begin[1] - u[1] * style.tipLength];
+    const n: Vec = [-u[1] * style.tipWidth, u[0] * style.tipWidth];
+    const [left, right]: Vec[] = [[back[0] + n[0], back[1] + n[1]], [back[0] - n[0], back[1] - n[1]]];
+    startCorners = tipStart === 'open' ? [left, begin, right] : [begin, left, right];
+  }
+  const strokeStart = tipStart === 'triangle' ? Math.min(startBase, strokeLength) : 0;
+  const shaft = strokeStart > 0 ? path.part(strokeStart, strokeLength) : null;
+  const pieces = style.dash
+    ? dashPieces(shaft ?? path, shaft ? shaft.length : strokeLength, style.dash[0], style.dash[1])
+    : [path.slice(strokeStart, strokeLength)];
+  const tipMobject = (kind: TipKind, points: readonly Vec[]): Mobject | null => {
+    if (kind === 'triangle') return new Polygon({ vertices: points.map(([x, y]) => [x, y, 0]), color: style.color, fillOpacity: 1, strokeWidth: 0 });
+    if (kind !== 'open') return null;
+    const tip = new VMobject();
+    tip.setPointsAsCorners(points.map(([x, y]) => [x, y, 0]));
+    tip.setStyle({ strokeColor: style.color, strokeWidth: style.width, strokeOpacity: 1 });
+    tip.setFill(style.color, 0);
+    return tip;
+  };
   if (style.sketch) {
     const tip = style.tip === 'none' ? undefined : { open: style.tip === 'open', corners: corners.map(([x, y]) => [x, y, 0]) };
     const drawn = sketch.curve(pieces.map(enginePoints), { ...style.sketch, dash: undefined }, tip);
-    return { mobject: drawn, tipBase };
+    // The hand-drawn curve takes one tip; the start's is drawn plain beside it.
+    const first = tipMobject(tipStart, startCorners);
+    return { mobject: first ? new VGroup(drawn as VMobject, first as VMobject) : drawn, tipBase };
   }
   const stroke = curveMobject(pieces);
   stroke.setStyle({ strokeColor: style.color, strokeWidth: style.width, strokeOpacity: 1 });
   stroke.setFill(style.color, 0);
   const parts: Mobject[] = [stroke];
-  if (style.tip === 'triangle') {
-    parts.push(new Polygon({ vertices: corners.map(([x, y]) => [x, y, 0]), color: style.color, fillOpacity: 1, strokeWidth: 0 }));
-  } else if (style.tip === 'open') {
-    const tip = new VMobject();
-    tip.setPointsAsCorners(corners.map(([x, y]) => [x, y, 0]));
-    tip.setStyle({ strokeColor: style.color, strokeWidth: style.width, strokeOpacity: 1 });
-    tip.setFill(style.color, 0);
-    parts.push(tip);
+  for (const [kind, points] of [[style.tip, corners], [tipStart, startCorners]] as const) {
+    const tip = tipMobject(kind, points);
+    if (tip) parts.push(tip);
   }
   const group = new VGroup(...parts) as ShaftMobject;
   group.markupShaft = [stroke];

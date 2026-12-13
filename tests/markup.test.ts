@@ -173,7 +173,9 @@ describe('phase 1 markup features', () => {
     expect(brace.attributes).toEqual({ target: 'e', id: 'b', side: 'bottom', label: 'an *ellipse*' });
     expect(() => parse('[[arc: #arc radius=1]]')).toThrow(/arc requires/);
     expect(() => parse('[[polygon: #t points="(0,0) (1,1)"]]')).toThrow(/three/);
-    expect(() => parse('[[arrow: (0,0) -> (1,1), #ar]]\n[[brace: #ar, #b]]')).toThrow(/must attach/);
+    // A brace may run along an arrow; a box may not surround one.
+    expect(() => parse('[[arrow: (0,0) -> (1,1), #ar]]\n[[brace: #ar, #b]]')).not.toThrow();
+    expect(() => parse('[[arrow: (0,0) -> (1,1), #ar]]\n[[box: #ar, #b]]')).toThrow(/must attach/);
     expect(() => parse('[[brace: #nope, #b]]')).toThrow(/Unknown brace target/);
     expect(() => parse('[[dot: #p]]\n[[brace: #p, #b, side=diagonal]]')).toThrow(/Brace side/);
   });

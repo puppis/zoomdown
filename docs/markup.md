@@ -286,7 +286,8 @@ polygons at least three `points` (closed, fillable); arcs `radius`, `angle` and 
 `start-angle` (radians; `x`, `y` are the center of its circle, which its anchor `center` and `at=`
 name too, while its other anchors are on the arc's box); polylines at least two distinct `points`. All accept
 `color` (the layout color by default), `stroke-width` (default 2), `fill-color` and `fill-opacity`
-(0 by default; polylines have no fill), `opacity`, the positioning attributes below, `step`,
+(0 by default; polylines have no fill), `opacity`, `dashed`/`dotted` (`dash-length`,
+`dash-gap`: the outline broken, as boxes and blobs take it too), the positioning attributes below, `step`,
 `hide` and `focus-only`. Point-defined shapes without positioning keep their coordinates. Shapes
 serve as anchors and connection endpoints. A shape's `label` goes in its middle (or beside it,
 `label-side=above|below|left|right`) and its `sublabel` beside it (`sublabel-side`, below by
@@ -362,14 +363,17 @@ placed above the connection, wrapping at `label-width`, by default as long as th
 arrow, 0 on a line) is the space left at both ends, `buff-start` and `buff-end` at one, measured
 along the path whatever the end joins. An arrow's `tip` is
 `triangle` (filled, the default), `open` (two strokes meeting at the point, which the shaft
-reaches) or `none`; `tip-length` and `tip-width` (half its width) set its size, uncapped. A
+reaches) or `none`; `tip-length` and `tip-width` (half its width) set its size, uncapped;
+`tip-start` puts one at the start too, as `#a <-> #b` does (a graph's `a <-> b`). `dashed=true`
+or `dotted=true` breaks the stroke (`dash-length`, `dash-gap`); `label-side=on` centers the label
+on the line, over a patch of the background that breaks it; `dx`, `dy` move it whole. A
 connection curves with one of `bend` (degrees, as TikZ's `bend left`; `looseness`), `loop`
 (`above`, `below`, `left`, `right` or degrees, from an element back to itself; `looseness`),
 `wavy` (a number of waves; `amplitude`, 0.1) and `via` (points `+(x,y)` from the start,
 `++(x,y)` from the point before, `(x,y)` on the slide); a curve stops at each element's border
 along its own way, its tip follows its last stretch, and labels, dashes and `halo-bridge` follow
-it. Connections are created after all other elements, cannot anchor other elements, and are not
-hidden implicitly when an endpoint disappears.
+it. Connections are created after all other elements, cannot anchor other elements (a brace may
+run along one), and are not hidden implicitly when an endpoint disappears.
 
 ### Icons
 
@@ -453,12 +457,13 @@ included, through the header row, where they start under it otherwise) with `hea
 natural one), `font-size`, `header-font-size` (the header row's), `col-font-size` (the body
 cells' size per column, one for every column or one each, `auto` keeping `font-size`, as
 `col-font-size="18 14 14"`), `font`, `color`, `opacity`, `width` (columns shrink and wrap beyond it)
-and `sketch=true`. Every row is at least as tall as the font's letters, ascenders and descenders
+and `sketch=true`. A cell may end with its own `{fill-color=… fill-opacity=… color=…}`. Every row is at least as tall as the font's letters, ascenders and descenders
 included (a TeX strut), plus the vertical padding; a taller formula makes its row taller. A fence with language `chart` holds rows
 separated by commas, semicolons or tabs (the first row names the series unless it is plain
 numbers; `header=` overrides) and takes `type` (`bar`, `line`, `pie`), `width`/`height` of the
 plot (6 × 3.5), `colors`, `fill-opacity` (0.85), `border-color`, `stroke-width`, `axis-color`,
-`grid`, `legend`, `values`, `min`/`max`, `font-size`, `font`, `color`, `opacity` and `sketch=true`.
+`grid`, `legend`, `values`, `min`/`max`, `scale` (`linear`, or `log` with ticks at the powers of
+ten), `x-title`/`y-title`, `font-size`, `font`, `color`, `opacity` and `sketch=true`.
 Both are centered on `x`, `y` (or placed by `anchor=` and the relative constraints), fade with
 `step`/`hide`, and carry the style roles `table` and `chart`.
 

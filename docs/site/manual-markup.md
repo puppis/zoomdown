@@ -482,6 +482,7 @@ Text elements take the common attributes:
 | `font` | family | `layout.font` | the typeface (text only; code and formulas have their own) |
 | `font-size` | points | by level | the size |
 | `line-height` | ems | `layout.line-height`, else the font's own | the distance between the baselines of two lines; see [Line height](#line-height) |
+| `text-align` | `left`, `center`, `right` | `left` | how the lines of a text stand against its widest one: from its left end, centered, or flush with its right end |
 | `opacity` | 0 to 1 | 1 | uniform opacity |
 | `step`, `hide`, `enter`, `exit`, `run-time`, `lag` | | | visibility and its timing, see [Steps and motion](#steps-and-motion) |
 | `focus-only` | flag | false | a decoration shown only while the slide is focused |
@@ -702,8 +703,10 @@ least as tall as the letters of the table's font, a capital or an ascender above
 a descender below, as TeX's strut makes them, so that rows of plain text in one size are equal,
 empty ones included; a formula reaching beyond the letters makes its row taller. The vertical
 padding comes on top. A column takes its widest cell, at least a line height, unless `col-width`
-fixes it. Tables take the common attributes except `height` and `font`, the
-hand-drawn attributes, and:
+fixes it. Braces at the end of a cell, not right after a `]`, are the cell's own: `fill-color`
+and `fill-opacity` (1 by default) shade it over the table's and the row's backgrounds, and `color`
+colors its text (`| 2201 {fill-color=pale} |`). Tables take the common attributes except
+`height` and `font`, the hand-drawn attributes, and:
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -771,6 +774,8 @@ Charts take the common attributes, the hand-drawn attributes, and:
 | `legend` | `true`, `false` | true with several series | a legend above the plot |
 | `values` | `true`, `false` | false (pies always) | value labels on bars and points, percentages on slices |
 | `min`, `max` | numbers | from the data, zero included | fixed bounds of the value axis; `max` must exceed `min` |
+| `scale` | `linear`, `log` | `linear` | the value axis: logarithmic, with its ticks at the powers of ten, needs values (and `min`, `max`) above zero; bars then stand on its foot |
+| `x-title`, `y-title` | text | none | titles of the axes: under the category labels, and left of the value labels, turned to read upward |
 
 A chart needs rows, from the fence or from `src=`, not both. Negative values extend below the
 baseline. An empty cell or a short row is an error (`value N is not a number`). Quotes are not
@@ -811,7 +816,9 @@ labels below, and:
 
 Common to all: `color` (the stroke, `layout.color` by default), `stroke-width` (2, in engine
 units: one hundredth of a logical unit), `fill-color` (the stroke color by default),
-`fill-opacity` (0 unless noted), `opacity`. `x`, `y` place the top-left corner of the shape's box, as for
+`fill-opacity` (0 unless noted), `opacity`, and but for a dot `dashed`, `dotted`, `dash-length` and
+`dash-gap`, which break the outline as they break a connection's stroke (the fill stays whole). A shape with
+neither stroke nor fill still counts in its group's box. `x`, `y` place the top-left corner of the shape's box, as for
 any element (an arc's are the center of its circle), or the point `anchor` names; `at=center:(x,y)`
 places it by its center;
 polygons, polylines and arcs stay at their own coordinates unless positioned.
@@ -850,8 +857,10 @@ crosses its border (the outline of a circle, a dot or an ellipse, the bounding b
 else), an element at one of its anchors `#id.anchor` (the anchors of [`at=`](#at), such as
 `#a.top-right`), or a point `(x,y)`; a line ends right there, an arrow a little short of it, and
 `buff`, `buff-start` and `buff-end` set that space. The
-endpoints come first, then `#id` and the attributes, comma-separated. Connections are laid out after the elements they join and cannot
-be the reference of a position or the target of another connection or attachment.
+endpoints come first, then `#id` and the attributes, comma-separated (the `#id` may also come
+before the endpoints: `[[line: #l (1,1) -> (1,4)]]`); `<->` between them draws an
+arrow with a tip at each end. Connections are laid out after the elements they join and cannot
+be the reference of a position or the target of another connection, box or blob; a brace may run along one.
 
 A connection is straight unless it takes one of `bend`, `loop`, `wavy` and `via`. A curve stops
 at each element's border along its own way, and an arrow's tip points along its last stretch;
@@ -874,7 +883,7 @@ labels, `label-pos`, `slanted`, dashes, hand-drawn strokes and `halo-bridge` fol
 | `dx`, `dy` | units | 0 | move the whole arrow or line right and down, as they move any element, its ends with it |
 | `label` | inline markup | | text at the middle of the connection |
 | `label-width` | units | the connection's length, 4 at least | the width the label wraps at |
-| `label-side` | `above`, `below` | `above` | the side of the edge the label sits on, in the label's own frame along the edge: it reads from left to right (bottom to top on a vertical edge), and `above` is the side its letters stand on, so the left of a vertical edge |
+| `label-side` | `above`, `below`, `on` | `above` | the side of the edge the label sits on, in the label's own frame along the edge: it reads from left to right (bottom to top on a vertical edge), and `above` is the side its letters stand on, so the left of a vertical edge; `on` centers it on the line, which it breaks (a patch of the slide's background, `label-buff` wider than its lines, lies under it), turned with the line when `slanted` |
 | `slanted` | `true`, `false` | `false` | turn the label along the edge; otherwise it stays upright, beside the middle of the edge and clear of the line |
 | `font`, `font-size` | | the text face, `layout.font-size` | the label's face and size |
 | `color` | color | the text color | stroke and label |
@@ -883,9 +892,12 @@ labels, `label-pos`, `slanted`, dashes, hand-drawn strokes and `halo-bridge` fol
 | `label-buff` | units | 0.1 | the distance between the edge and the label's lines; labels are measured by their font, so labels with and without descenders share a baseline |
 | `stroke-width` | engine units | 4 on an arrow, 2 on a line | |
 | `dashed` | `true`, `false` | `false` | draw the line, or the arrow's shaft, in dashes that begin and end it; they grow longer with `stroke-width`, the tip stays solid, and a hand-drawn connection gets hand-drawn dashes |
+| `dotted` | `true`, `false` | `false` | draw it in round dots as wide as the stroke; not with `dashed` |
+| `dash-length`, `dash-gap` | units, positive | from `stroke-width` | the length of the dashes (or dots) and of the gaps between them, stretched a little so that the stroke begins and ends with one |
 | `halo-bridge` | `true`, `false`, a color | `false` | pass over the arrows and lines written before it that it crosses, as elements draw in source order: each is broken beside it by a patch in the deck's background (`true`) or in the color named; paths that join the same element, end close together (`layout.halo-bridge-tolerance`), meet in a T or cross at a narrow angle are left alone. Crossings so near an end that the gap would reach it are left alone. A hand-drawn path is bridged where its strokes cross, an arrow along its shaft and never its tip, and a bridge shows, hides and fades with its path |
 | `halo-width` | engine units | `stroke-width` + 12 | the width of the halo around the line, the gap it leaves in the paths it crosses; requires `halo-bridge` |
 | `tip` | `triangle`, `open`, `none` | `triangle` | an arrow's tip: a filled triangle over the end of the shaft; two strokes in the arrow's color and width meeting at its point, which the shaft reaches; or none. Arrows only |
+| `tip-start` | `triangle`, `open`, `none` | `none`; `tip` with `<->` | a tip at the start too, pointing back: an arrow both ways, written `[[arrow: #a <-> #b]]` (a graph's edge `a <-> b`). Arrows only |
 | `tip-length`, `tip-width` | units, positive | for the stroke width, at most a quarter of the arrow | the tip's length along the arrow, and how far it spreads on each side of the line (half its width); a size given is kept however short the arrow, the other following in the tip's proportions (a third for a triangle, 0.7 for an open tip). Arrows only |
 | `bend` | degrees (unlike `angle` and `start-angle`, in radians) | | an arc leaving at that angle to the line between the ends and arriving at the mirrored one, as TikZ's `bend left` (negative bends right) |
 | `loop` | `above`, `below`, `left`, `right`, degrees | | a loop from an element back to itself (`from` and `to` the same element), on the side named or toward that angle (0 right, 90 above), leaving 35 degrees to one side of its direction and returning 35 degrees to the other |
@@ -904,7 +916,8 @@ labels, `label-pos`, `slanted`, dashes, hand-drawn strokes and `halo-bridge` fol
 ```
 
 A brace hugs one element, or several, on one side: under several it spans their joint bounding
-box. The targets come first, then `#id` and the attributes.
+box. It may run along a line or an arrow too (`[[brace: #span, side=right, label="CS"]]` beside a
+vertical line). The targets come first, then `#id` and the attributes.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -943,6 +956,7 @@ text, and a blob or a brace, are met at their drawn edge.
 | `corner-radius` | units | 0 | box only |
 | `smoothness` | 0 to 1 | 0.5 | blob only: the radius of the disc that rounds the outline's hollows, up to twice `buff` |
 | `fill-color`, `fill-opacity` | | the stroke color, 0 | |
+| `dashed`, `dotted`, `dash-length`, `dash-gap` | | | the outline in dashes or dots, as for connections |
 | `color`, `stroke-width`, `opacity`, `step`, `hide`, `run-time`, `lag`, `href`, `hover` | | | as for connections |
 | the hand-drawn attributes, `tremble` | | | |
 
@@ -1060,9 +1074,10 @@ Its lines draw:
   radius is 0.3, a square 0.6 and an ellipse 0.8 by 0.5 unless styled. It is labeled by `"…"`, or
   by its name with `labels=true`, or drawn by any directive after the point,
   `A (0,0) [[icon: server]]`. A node line may have no name: `(3,1)`.
-- **edges** `A -> B`, an arrow (`--` a line). Two arrows, one each way, bend apart, 20 degrees each
-  to its own right, when they are on screen together and neither curves or shifts by itself. An
-  edge may join anchors: `p.right -> t.left`.
+- **edges** `A -> B`, an arrow (`--` a line, `<->` an arrow with a tip at each end). Two arrows,
+  one each way, bend apart, 20 degrees each to its own right, when they are on screen together and
+  neither curves or shifts by itself. An edge may join anchors: `p.right -> t.left`. A weight that
+  breaks its edge is a label on it: `A -- B "5" {label-side=on}`.
 - any element.
 
 A line of either block ends with an optional `"label"`, bare style names and `{attributes}`.
