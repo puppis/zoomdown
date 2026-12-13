@@ -281,7 +281,7 @@ async function main() {
   }
 
   // The stops: [kind, slide name, view, source line], in the order the player plays them.
-  const stops = options.shots || options.sheets ? await evaluate(`window.zoomdown.navigation.clips.map((clip) => {
+  const stops = options.shots || options.sheets || options.slides ? await evaluate(`window.zoomdown.navigation.clips.map((clip) => {
     const slide = window.zoomdown.navigation.slides.find((s) => s.id === clip.slide);
     const name = slide ? '#' + slide.key.replace(/^markup:/, '') : 'slide ' + clip.slide;
     return [clip.kind, name, clip.view ?? 0, clip.source ? clip.source.line : null];
@@ -291,6 +291,7 @@ async function main() {
     const known = new Set(stops.map((stop) => stop[1].replace(/^#/, '')));
     const unknown = [...options.slides].filter((id) => !known.has(id));
     if (unknown.length) console.log(`\nNo stop on ${unknown.map((id) => `#${id}`).join(', ')}: check the slide ids.`);
+    if (!options.shots && !options.sheets) console.log('\n--slides chooses the slides of the pictures: add --shots DIR or --sheets DIR to take them.');
   }
   const shoot = async (index) => {
     await evaluate(`window.zoomdown.player.goTo(${index}, false).then(() => document.fonts.ready).then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))`);
