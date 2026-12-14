@@ -25,6 +25,8 @@ import { compareVersions, downloadTour, tourDeck, tourInfo, TOUR_FOLDER, TOUR_SI
 import { Updater, LATEST_RELEASE, probeInstall } from './update.mjs';
 import { pickSource } from './picker.mjs';
 import { appContext, applySetup, keepSetUp, readRecord, setupDue, setupRows, writeRecord } from './setup.mjs';
+import { chosenEditor, editorChoices, pathFolders, runningEditors, runningPrograms } from './editor.mjs';
+import { execFile } from 'node:child_process';
 import { showSetup } from './setup-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -218,6 +220,83 @@ async function resumePendingRenders(deckPath) {
 }
 
 
+/**
+ * The editor in which the player's E key and ⇧⌘ + click open a source line (editor.mjs): the one
+ * named by --editor or ZOOMDOWN_EDITOR, else the one picked in File ▸ Open Source Lines In, else
+ * (Automatic) the one open at that moment, else the first found, those with ZoomDown's keys
+ * first. They are looked for once, at the start, with the PATH of a login shell, which an app
+ * started from the desktop does not get.
+ */
+const givenEditor = options.editor;
+const EDITOR_RECORD = () => join(app.getPath('userData'), 'editor.json');
+const NO_EDITOR = 'No editor to open the source in: choose one in the menu, File ▸ Open Source Lines In';
+let editorList = null;
+let editorSearch = null;
+
+/** The PATH of a login shell (macOS and Linux), or the app's own when the shell does not answer. */
+function shellPath() {
+  const own = pathFolders(process.env);
+  if (process.platform === 'win32') return Promise.resolve(own);
+  return new Promise((done) => {
+    execFile(process.env.SHELL || '/bin/sh', ['-lc', 'printf %s "$PATH"'], { timeout: 4000, encoding: 'utf8' }, (error, stdout) => {
+      const found = !error && stdout.trim() ? stdout.trim().split(':').filter(Boolean) : [];
+      done([...new Set([...found, ...own])]);
+    });
+  });
+}
+
+function findEditors() {
+  editorSearch ??= shellPath().then((path) => {
+    try {
+      editorList = editorChoices({ platform: process.platform, home: homedir(), env: process.env, path });
+    } catch (error) {
+      console.error('Editors:', error);
+      editorList = [];
+    }
+    buildMenu();
+  });
+  return editorSearch;
+}
+
+function savedEditor() {
+  return readRecord(EDITOR_RECORD())?.editor ?? null;
+}
+
+/** The editor in effect now: the user's pick, or the automatic choice among those running. */
+function currentEditor() {
+  if (!editorList) return null;
+  const saved = savedEditor();
+  return chosenEditor(editorList, saved, saved ? new Set() : runningEditors(runningPrograms()));
+}
+
+/** The editor spec the preview server opens source lines with, asked at each opening. */
+function sourceEditor() {
+  return givenEditor || (currentEditor()?.spec ?? null);
+}
+
+function editorMenu() {
+  if (givenEditor) return [{ label: `Named when ZoomDown started: ${givenEditor}`, enabled: false }];
+  if (!editorList) return [{ label: 'Looking for editors…', enabled: false }];
+  const saved = savedEditor();
+  const pick = (key) => {
+    try {
+      writeRecord(EDITOR_RECORD(), { editor: key });
+    } catch (error) {
+      console.error('Editor choice:', error);
+    }
+    buildMenu();
+  };
+  if (!editorList.length) return [{ label: 'No editor found', enabled: false }];
+  const known = editorList.some((choice) => choice.key === saved);
+  // One group of radio items: a separator would start another, which Linux checks by itself.
+  return [
+    // The editor open when E is pressed, so that the one you write in answers.
+    { label: 'Automatic (the editor that is open)', type: 'radio', checked: !known && saved !== 'none', click: () => pick(null) },
+    ...editorList.map((choice) => ({ label: choice.name, type: 'radio', checked: saved === choice.key, click: () => pick(choice.key) })),
+    { label: 'None', type: 'radio', checked: saved === 'none', click: () => pick('none') },
+  ];
+}
+
 /** The decks opened lately, and the folder of the last one, where the next Open dialog starts. */
 const recentFile = () => join(app.getPath('userData'), 'recent.json');
 function readStore() {
@@ -278,6 +357,8 @@ async function openDeck(deckPath) {
       port: options.port ?? DESKTOP_PORT,
       strictPort: options.port !== null,
       cacheDir: join(app.getPath('userData'), 'vite-cache'),
+      editor: sourceEditor,
+      noEditor: NO_EDITOR,
       openRenderPage,
     });
   } catch (error) {
@@ -393,6 +474,9 @@ async function offerSetup({ automatic }) {
     openDialogs -= 1;
     freeChanged();
   }
+  // An editor given ZoomDown's keys now comes first among the editors for source lines.
+  editorSearch = null;
+  void findEditors();
   // Put off (Not Now) or done, the question waits for the next version; what was chosen is offered then.
   writeRecord(SETUP_RECORD(), { version: VERSION, chosen: chosen ?? record?.chosen ?? rows.filter((row) => row.on).map((row) => row.id), answered: Boolean(chosen) || Boolean(record?.answered) });
 }
@@ -613,6 +697,7 @@ function buildMenu() {
         { type: 'separator' },
         { label: 'Reload Deck', accelerator: 'CmdOrCtrl+Shift+R', click: () => win?.webContents.reload() },
         { label: 'Reveal Deck Folder', enabled: Boolean(current), click: () => { if (current) shell.showItemInFolder(current); } },
+        { label: 'Open Source Lines In', submenu: editorMenu() },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
@@ -731,6 +816,7 @@ if (!lock) {
     }
     allowMedia();
     buildMenu();
+    void findEditors();
     const deck = pendingFile ?? options.positional[0];
     if (deck) await openDeck(deck);
     if (!current) await start();

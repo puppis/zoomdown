@@ -25,6 +25,8 @@ export class ReloadWatch {
 }
 /** Whether a preview ignores a change to a file in a watched folder: packages, Git files, exports, by its path below the root that holds it. */
 export function ignoredByPreview(file: string, roots: string[]): boolean;
+/** Where Vite keeps its dependency cache: null for the package's own folder where it may be written, else a folder of the user's cache. */
+export function viteCacheDir(root?: string, platform?: string, env?: Record<string, string | undefined>, home?: string): string | null;
 export function startPreview(options: Record<string, unknown>): Promise<{ server: unknown; url: string; port: number; deckPath: string; kind: string; watchRoots: string[] }>;
 /** Build a deck into a static folder, or with `oneFile` into one `offline.html`; resolves with the page written and the files of the deck's folder left out. Throws on errors. */
 export function buildDeck(options: Record<string, unknown>): Promise<{ target: string; leftOut: string[] }>;

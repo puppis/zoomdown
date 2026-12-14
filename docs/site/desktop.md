@@ -59,6 +59,13 @@ which opens the deck's folder in the Finder or the file manager. Talks that you 
 Recording a talk, in the section Presenting) are saved in a folder `recordings/` inside it. Links to web pages
 open in your usual browser.
 
+The app and your editor also follow each other. In the editor, the key that shows the line under
+the cursor (⌘⌥J in Sublime Text and VS Code once set up, see below) moves the app to the step of
+that line. In the app, **E** opens the line of the current step in your editor, and **⇧⌘ + click**
+(Shift + Ctrl + click on Windows and Linux) the line of the word, formula or picture clicked. The
+app finds your editor by itself: the one that is open at that moment, among those on the
+computer. To always use the same one, or none, choose it in **File ▸ Open Source Lines In**.
+
 ## Set up the command, editors and AI assistants
 
 Once the first deck is open, the app asks what else to set up on this computer:

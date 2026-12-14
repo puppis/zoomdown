@@ -274,6 +274,14 @@ For this the preview must know your editor: `zoomdown serve … --editor NAME`, 
 preview, and the server prints what it will run. Without an editor, the player says so in its
 header when you press E.
 
+The desktop app, which nothing passes an editor to when it is started from the Dock, the Finder or
+a desktop menu, looks for one itself. It knows Sublime Text, VS Code (and VS Code Insiders,
+VSCodium, Cursor), Emacs (through `emacsclient`, so Emacs must run a server), MacVim or gvim, and
+the JetBrains IDEs, and finds their programs where they are installed or on the `PATH` of your
+login shell. Each time E is pressed it takes the one that is open, those that the setup gave
+ZoomDown's keys first. **File ▸ Open Source Lines In** shows what it found and keeps another
+choice: one editor, or None. `--editor` and `ZOOMDOWN_EDITOR` still win over both.
+
 ## zoomdown migrate: updating a deck written for an earlier release
 
 A deck written in an earlier spelling of the markup is refused, each former spelling with a

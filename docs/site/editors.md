@@ -31,7 +31,8 @@ files of the copy, and they start the preview with the copy's `zoomdown` command
 
 - **The way back.** In the preview, the **E** key opens the line of the current step in your
   editor, and **⇧⌘ + click** on a word, a formula or a picture (Shift + Ctrl + click on Windows and
-  Linux) opens the line that wrote it.
+  Linux) opens the line that wrote it. Both directions work in the desktop app too, which finds
+  your editor by itself (File ▸ Open Source Lines In chooses another).
 
 The setups never save the file for you: the preview shows what you saved, when you save it. The
 keys work on `.zd` files only, so your other Markdown files keep the editor's usual keys.

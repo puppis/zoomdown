@@ -265,9 +265,11 @@ export function documentPath(file, root) {
 /**
  * Serve the synchronization endpoints and register the preview. `roots` are the folders whose
  * files this server shows (the deck folder and the watched paths); `editor` is the `--editor`
- * value, null when inverse search is off.
+ * value, null when inverse search is off, or a function that gives it each time (the desktop
+ * app's choice, which its menu changes); `noEditor` is what the player says when there is none.
  */
-export function editorSync({ editor = null, roots = [], deck = null } = {}) {
+export function editorSync({ editor: given = null, roots = [], deck = null, noEditor = null } = {}) {
+  const current = () => (typeof given === 'function' ? given() : given) ?? null;
   return {
     name: 'zoomdown-editor-sync',
     configureServer(server) {
@@ -277,7 +279,7 @@ export function editorSync({ editor = null, roots = [], deck = null } = {}) {
       const register = () => {
         const address = server.httpServer?.address();
         if (!address || typeof address !== 'object') return;
-        const remove = registerPreview({ port: address.port, roots: roots.length ? roots : [server.config.root], deck, editor });
+        const remove = registerPreview({ port: address.port, roots: roots.length ? roots : [server.config.root], deck, editor: current() });
         server.httpServer?.once('close', remove);
       };
       if (server.httpServer?.listening) register();
@@ -287,7 +289,7 @@ export function editorSync({ editor = null, roots = [], deck = null } = {}) {
         const url = new URL(request.url ?? '/', 'http://localhost');
         try {
           if (url.pathname === '/' || url.pathname === '') {
-            reply(response, 200, { editor, jump: pending && Date.now() - pending.at < 5000 ? pending : null, root });
+            reply(response, 200, { editor: current(), jump: pending && Date.now() - pending.at < 5000 ? pending : null, root });
             return;
           }
           const body = request.method === 'POST' ? JSON.parse((await readBody(request)) || '{}') : Object.fromEntries(url.searchParams);
@@ -311,7 +313,11 @@ export function editorSync({ editor = null, roots = [], deck = null } = {}) {
               return;
             }
             try {
-              const command = await openInEditor(editor, file, line);
+              if (!current() && noEditor) {
+                reply(response, 200, { ok: false, error: noEditor });
+                return;
+              }
+              const command = await openInEditor(current(), file, line);
               console.log(`[zoomdown] Opened ${file}:${line} with ${command[0]}`);
               reply(response, 200, { ok: true, command });
             } catch (error) {

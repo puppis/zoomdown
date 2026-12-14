@@ -12,12 +12,12 @@
  * exporting a deck definition (optionally `--scene Name` for a named export).
  */
 import { promises as fs } from 'node:fs';
-import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs';
+import { accessSync, closeSync, constants as fsConstants, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve, relative, basename, extname, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { exec } from 'node:child_process';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { allowedHosts, lanAddresses, padRelay } from './relay.mjs';
 import { localActions } from './guard.mjs';
 import { EDITOR_PRESETS, editorSync, fsAddress, previewsFor, requestJump } from './sync.mjs';
@@ -362,6 +362,33 @@ function openBrowser(url) {
   });
 }
 
+/** Whether `path`, or the nearest folder above it that exists, may be written. */
+function writable(path) {
+  let folder = path;
+  while (!existsSync(folder) && dirname(folder) !== folder) folder = dirname(folder);
+  try {
+    accessSync(folder, fsConstants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Where Vite keeps its dependency cache: the package's own `node_modules/.vite` in a copy that
+ * may be written (a checkout, an npm install), else the user's cache folder. The command of an
+ * installed app runs from files that belong to root (the Linux package) or cannot be written at
+ * all (an AppImage), and the preview would stay blank.
+ */
+export function viteCacheDir(root = packageRoot, platform = process.platform, env = process.env, home = homedir()) {
+  if (writable(join(root, 'node_modules', '.vite'))) return null;
+  const base =
+    platform === 'win32' ? env.LOCALAPPDATA || tmpdir()
+    : platform === 'darwin' ? join(home, 'Library', 'Caches')
+    : env.XDG_CACHE_HOME || join(home, '.cache');
+  return join(base, 'zoomdown', 'vite');
+}
+
 /**
  * Start the preview server for a deck and resolve with it, its URL and the deck it serves;
  * errors are thrown, not printed. `options` are those of `parseArgs`, plus `cacheDir` for
@@ -411,13 +438,14 @@ export async function startPreview(options) {
     },
   };
   const { createServer } = await import('vite');
+  const cacheDir = options.cacheDir ?? viteCacheDir();
   const server = await createServer({
     configFile: false,
     root: packageRoot,
-    ...(options.cacheDir ? { cacheDir: options.cacheDir } : {}),
+    ...(cacheDir ? { cacheDir } : {}),
     resolve: { alias: optionalStubs },
     optimizeDeps: { entries: ['index.html'] },
-    plugins: [localActions(), resolveDeps, dropEngineMuxers, reloadPlugin, padRelay(), editorSync({ editor: options.editor, roots: watchRoots, deck: deckPath }), recordingStore({ roots: watchRoots }), boardStore({ roots: watchRoots }), renderStore({ roots: watchRoots, openPage: options.openRenderPage ?? null }), exportStore({ roots: watchRoots, build: buildDeck })],
+    plugins: [localActions(), resolveDeps, dropEngineMuxers, reloadPlugin, padRelay(), editorSync({ editor: options.editor, roots: watchRoots, deck: deckPath, noEditor: options.noEditor ?? null }), recordingStore({ roots: watchRoots }), boardStore({ roots: watchRoots }), renderStore({ roots: watchRoots, openPage: options.openRenderPage ?? null }), exportStore({ roots: watchRoots, build: buildDeck })],
     // Bind the IPv4 loopback explicitly: "localhost" may resolve to ::1 only, which would leave
     // the printed 127.0.0.1 address refusing connections. Without --port, a busy 8000 falls
     // through to the next free port instead of failing, so a second preview can always start.
@@ -459,7 +487,8 @@ async function serve(options) {
     else console.log('No network address found; a tablet cannot reach this preview');
   }
   if (options.port !== null && options.port !== 0 && port !== options.port) console.log(`(port ${options.port} was busy)`);
-  if (options.editor) console.log(`Inverse search: E, or Shift+Cmd+click (Shift+Ctrl+click on Windows and Linux) unless the player's Pointer settings say otherwise, opens the source with "${options.editor}"`);
+  const editor = typeof options.editor === 'function' ? options.editor() : options.editor;
+  if (editor) console.log(`Inverse search: E, or Shift+Cmd+click (Shift+Ctrl+click on Windows and Linux) unless the player's Pointer settings say otherwise, opens the source with "${editor}"`);
   else console.log('Inverse search is off (pass --editor emacs|sublime|code|vim|jetbrains or a command with {file} and {line})');
   console.log(`Forward search: zoomdown jump <file> <line> moves this preview to the stop of a line`);
   const extra = options.watch.length ? `, and ${options.watch.map((path) => relative(process.cwd(), path) || '.').join(', ')}` : '';
