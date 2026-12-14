@@ -332,14 +332,16 @@ also when it stands in a column or a grid cell.
 
 **Shapes.** `[[rectangle: …]]`, `circle`, `ellipse`, `dot`, `polygon`, `arc`, `polyline`, with
 `label=` inside or `label-side=` beside, `sublabel=`, `fill-color`, `fill-opacity`,
-`corner-radius`, `sketch=true` (hand-drawn: say "intuition", not "formal"). Shapes have no
-`dashed`: a dashed outline is a dashed line or arrow.
+`corner-radius`, `sketch=true` (hand-drawn: say "intuition", not "formal"), `dashed=true` or
+`dotted=true` (not on a dot).
 
 **Arrows and lines** between elements: `[[arrow: #a -> #b, label="…", step=+]]`; ends may name
-anchors (`#a.right -> #b.left`); curves `bend=`, `loop=above`, `via=`; `dashed=true` (also on a
-timeline's stretch). Never between tiles.
+anchors (`#a.right -> #b.left`); `<->` puts a tip at both ends; curves `bend=`, `loop=above`,
+`via=`; `dashed=true` or `dotted=true` (also on a timeline's stretch); `label-side=on` writes the
+label on the line, which breaks under it (an edge's weight). Never between tiles.
 
-**Attachments**: `[[brace: #x, label="…"]]` (`side=`), `[[box: #a #b, .statement]]`,
+**Attachments**: `[[brace: #x, label="…"]]` (`side=`; along a line or an arrow too),
+`[[box: #a #b, .statement]]` (`dashed=true` for a tentative frame),
 `[[blob: #g.a #g.b, color=term fill-opacity=0.08]]` (follows the lines between its members).
 They surround their targets' places, shown or not; an element may be placed against one (see
 Relative placement).

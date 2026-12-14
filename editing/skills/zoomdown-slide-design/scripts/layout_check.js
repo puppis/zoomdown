@@ -26,8 +26,8 @@
 //     line, a note), or less than 0.4 (what .medskip leaves) between a panel ([[box]]) and what
 //     follows under it (0.35 between two frames, which the markup notes space by 0.4);
 //   - OVERLAP (a warning here): a text crossing or touching an icon, an artwork, a picture, a
-//     shape or a panel without standing inside it; circles, ellipses and dots by their round
-//     outline, the rest by their box.
+//     shape or a panel without standing inside it; circles, ellipses, polygons, polylines and arcs
+//     by the outline they draw, the rest by their box.
 // It only reads the laid-out slides; it changes nothing. Boxes are in slide units, from the
 // slide's top-left corner, y downward, as the markup writes them.
 (() => {
@@ -113,7 +113,7 @@
   const FRAMES = new Set(['box', 'rectangle', 'tile', 'image', 'iframe', 'video', 'table', 'chart', 'custom']);
   const LINED = new Set(['text', 'math', 'code']);
   // Dots are left out: one marks a point, often a text's own anchor.
-  const SOLID = new Set(['icon', 'custom', 'image', 'iframe', 'video', 'rectangle', 'circle', 'ellipse', 'polygon', 'box']);
+  const SOLID = new Set(['icon', 'custom', 'image', 'iframe', 'video', 'rectangle', 'circle', 'ellipse', 'polygon', 'polyline', 'arc', 'box']);
   const CONNECTIONS = new Set(['arrow', 'line']);
   const MATCH = 0.03; // edges this close match
   const NEAR = 0.3; // edges this close should match
@@ -121,7 +121,51 @@
   const PANEL_ROOM = 0.4; // under a panel, what .medskip leaves against it
   const FRAME_ROOM = 0.35; // between two frames
   const ROUNDING = 0.005; // gaps this much short of a least space are that space, measured
-  const ROUND = new Set(['circle', 'ellipse', 'dot']); // shapes measured as round, not by their box
+  // Shapes measured by the outline they draw, not by their box: a text beside a ring, a slope or a
+  // cup stays clear of it, and one inside their box may still cross them.
+  const OUTLINED = new Set(['circle', 'ellipse', 'polygon', 'polyline', 'arc']);
+  const OUTLINE_SAMPLES = 8; // points per curve of an outline
+  // The outline of `o` as polylines in slide units (from the top-left corner, y downward): each
+  // curve of each path it is drawn with (a dashed or hand-drawn outline is several), sampled.
+  const outlineOf = (o, w, h) => {
+    const lines = [];
+    for (const part of o.getFamily?.() ?? [o]) {
+      if (typeof part.getPoints !== 'function') continue;
+      const points = part.getPoints();
+      if (!points || points.length < 4) continue;
+      const lengths = part.getEffectiveSubpathLengths?.() ?? part.getSubpathLengths?.() ?? [points.length];
+      let first = 0;
+      for (const length of lengths) {
+        const path = points.slice(first, first + length);
+        first += length;
+        if (path.length < 4) continue;
+        const line = [[path[0][0] + w / 2, h / 2 - path[0][1]]];
+        for (let i = 0; i + 3 < path.length; i += 3) {
+          const [p0, p1, p2, p3] = path.slice(i, i + 4);
+          for (let k = 1; k <= OUTLINE_SAMPLES; k++) {
+            const t = k / OUTLINE_SAMPLES, m = 1 - t;
+            const a = m * m * m, b = 3 * m * m * t, c = 3 * m * t * t, d = t * t * t;
+            line.push([a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0] + w / 2, h / 2 - (a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1])]);
+          }
+        }
+        lines.push(line);
+      }
+    }
+    return lines;
+  };
+  // Whether the segment p-q passes through the box r (Liang and Barsky's clipping).
+  const segmentMeets = (p, q, r) => {
+    let t0 = 0, t1 = 1;
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    for (const [num, den] of [[p[0] - r.x0, -dx], [r.x1 - p[0], dx], [p[1] - r.y0, -dy], [r.y1 - p[1], dy]]) {
+      if (den === 0) { if (num < 0) return false; continue; }
+      const t = num / den;
+      if (den < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+      else { if (t < t0) return false; if (t < t1) t1 = t; }
+    }
+    return t0 <= t1;
+  };
+  const outlineMeets = (lines, r) => lines.some((line) => line.some((p, i) => i > 0 && segmentMeets(line[i - 1], p, r)));
   // A text's first baseline and the height of its line box, in slide units from the top.
   const baselineOf = (o, h) => {
     const m = o.markupLines;
@@ -153,12 +197,38 @@
 
   // Which elements are on screen at each step of a slide: an element first shown by a step is
   // hidden before it; one first hidden by a step is on screen from the start. A member of a group
-  // or a layout (its id prefixed by theirs, `quote.element-1`) is on screen only while they are.
-  const holders = (id) => { const parts = String(id).split('.'); return parts.slice(1).map((_, i) => parts.slice(0, i + 1).join('.')); };
+  // or a layout is on screen only while they are: its id is prefixed by theirs (`quote.element-1`)
+  // unless it has one of its own, and then the parsed slide says what holds it.
+  const containers = new WeakMap();
+  const containersOf = (slide) => {
+    if (containers.has(slide)) return containers.get(slide);
+    const held = new Map();
+    const seen = new Set();
+    const visit = (item, above) => {
+      if (!item || typeof item !== 'object' || seen.has(item)) return;
+      seen.add(item);
+      const named = typeof item.id === 'string';
+      if (named && above.length) held.set(item.id, above);
+      const inner = named ? [...above, item.id] : above;
+      for (const key of ['items', 'members', 'children', 'elements', 'lines', 'columns', 'rows']) {
+        const v = item[key];
+        if (Array.isArray(v)) v.forEach((x) => visit(x, inner));
+        else if (v instanceof Map) [...v.values()].forEach((x) => visit(x, inner));
+      }
+    };
+    (slide.spec?.items ?? []).forEach((item) => visit(item, []));
+    containers.set(slide, held);
+    return held;
+  };
+  const holders = (slide, id) => {
+    const parts = String(id).split('.');
+    const prefixes = parts.slice(1).map((_, i) => parts.slice(0, i + 1).join('.'));
+    return [...new Set([...prefixes, ...(containersOf(slide).get(id) ?? [])])];
+  };
   const visibility = (slide, wanted) => {
-    const ids = [...new Set(wanted.flatMap((id) => [id, ...holders(id)]))];
+    const ids = [...new Set(wanted.flatMap((id) => [id, ...holders(slide, id)]))];
     const own = ownVisibility(slide, ids);
-    return own.map((m) => new Map(wanted.map((id) => [id, (m.get(id) ?? true) && holders(id).every((h) => m.get(h) ?? true)])));
+    return own.map((m) => new Map(wanted.map((id) => [id, (m.get(id) ?? true) && holders(slide, id).every((h) => m.get(h) ?? true)])));
   };
   const ownVisibility = (slide, ids) => {
     const steps = slide.animationSteps ?? [];
@@ -338,12 +408,13 @@
       const [vw, vh] = s.viewSize;
       const appear = new Map();
       for (const st of s.animationSteps ?? []) for (const ch of st.changes ?? []) if (ch.action === 'show' && !appear.has(ch.target)) appear.set(ch.target, st.number);
-      // A member of a group appears with its group unless it has a step of its own: the group's
-      // id is the member's up to its last dot.
+      // A member of a group appears with its group unless it has a step of its own, and the
+      // innermost holder with a step decides.
       const appearing = (id) => {
-        for (let name = id; name; name = name.includes('.') ? name.slice(0, name.lastIndexOf('.')) : '') {
-          if (appear.has(name)) return appear.get(name);
-        }
+        if (appear.has(id)) return appear.get(id);
+        const above = holders(s, id).sort((a, b) => b.length - a.length);
+        const own = (containersOf(s).get(id) ?? []).slice().reverse();
+        for (const name of [...own, ...above]) if (appear.has(name)) return appear.get(name);
         return 0;
       };
       for (const it of items.filter((x) => TEXTUAL.has(x.kind))) {
@@ -520,17 +591,18 @@
       const texts = items.filter((it) => TEXTUAL.has(it.kind));
       const solids = items.filter((it) => SOLID.has(it.kind));
       const within = (a, b, by) => a.x0 >= b.x0 - by && a.x1 <= b.x1 + by && a.y0 >= b.y0 - by && a.y1 <= b.y1 + by;
+      const outlines = new Map();
       for (const t of texts) for (const x of solids) {
         if (t.id.startsWith(x.id + '.') || x.id.startsWith(t.id + '.')) continue;
         if (hOverlap(t.b, x.b) <= 0.005 || vOverlap(t.b, x.b) <= 0.005) continue;
-        if (within(t.b, x.b, 0.02)) continue;
-        // A circle, an ellipse or a dot is round: a text in a corner of its box stays clear of it.
-        if (ROUND.has(x.kind)) {
-          const [cx, cy, rx, ry] = [(x.b.x0 + x.b.x1) / 2, (x.b.y0 + x.b.y1) / 2, (x.b.x1 - x.b.x0) / 2, (x.b.y1 - x.b.y0) / 2];
-          const px = Math.min(Math.max(cx, t.b.x0), t.b.x1);
-          const py = Math.min(Math.max(cy, t.b.y0), t.b.y1);
-          if (rx > 0 && ry > 0 && ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 >= 0.98) continue;
-        }
+        if (OUTLINED.has(x.kind)) {
+          // A text meets a round or a slanted shape where it crosses its outline: one inside it (a
+          // label in a node) or in a corner of its box stays clear of it.
+          if (!outlines.has(x.id)) outlines.set(x.id, outlineOf(s.elements.get(x.id), w, h));
+          const lines = outlines.get(x.id);
+          const inner = { x0: t.b.x0 + 0.02, x1: t.b.x1 - 0.02, y0: t.b.y0 + 0.02, y1: t.b.y1 - 0.02 };
+          if (lines.length ? !outlineMeets(lines, inner) : within(t.b, x.b, 0.02)) continue;
+        } else if (within(t.b, x.b, 0.02)) continue;
         if (!shownTogether(t, x)) continue;
         warn.push(`OVERLAP  #${id}: ${named(t)} (${t.kind}) ${fmt(t.b)} touches ${named(x)} (${x.kind}) ${fmt(x.b)}: move one away, or put the text inside`);
       }
