@@ -1065,7 +1065,8 @@ Its lines draw:
 - **messages** `p@1 -> q@3`, an arrow (`--` a line), where `p@t` is the point of `p` at time `t`,
   or, where an event stands, that event (`p@t.top` one of its anchors): messages then end at its
   border;
-- **events** `q@2`, a dot with the line's label as its sublabel; an event with `dot=false` (or the
+- **events** `q@2`, a dot with the line's label as its sublabel; `shape=square` draws a square of
+  the dot's area (a dot written anywhere takes it too); an event with `dot=false` (or the
   block's `event-dot=false`) is its label alone, which `sublabel-width` wraps;
 - any element.
 

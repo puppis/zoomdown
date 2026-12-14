@@ -2325,7 +2325,8 @@ export class ASTTransformer {
       else {
         for (const key of [...FILL_ATTRS, 'fill_gradient', 'gradient_direction']) allowed.add(key);
         if (item.kind === 'polygon') allowed.add('points');
-        else if (item.kind === 'circle' || item.kind === 'dot') allowed.add('radius');
+        else if (item.kind === 'circle') allowed.add('radius');
+        else if (item.kind === 'dot') for (const key of ['radius', 'shape']) allowed.add(key);
         else if (item.kind === 'arc') for (const key of ['radius', 'start_angle', 'angle']) allowed.add(key);
         else if (item.kind === 'ellipse') for (const key of ['width', 'height']) allowed.add(key);
         else for (const key of ['width', 'height', 'corner_radius']) allowed.add(key);

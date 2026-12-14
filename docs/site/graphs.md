@@ -153,7 +153,27 @@ d@6 "next project"
 :::
 ```
 
-The message ends on the border of the event's dot, as an arrow ends on a circle.
+The message ends on the border of the event's dot, as an arrow ends on a circle. An event of
+another kind may look different: `shape=square` draws its dot as a square of the same area, which
+a message meets on its side. A style gives every event of that kind the look:
+
+```zoomdown caption="A basic message m between round events, and a control message (red, dashed) between square events."
+::: styles
+control: shape=square color=RED
+control-message: dashed=true color=RED
+:::
+
+::: slide {#square-events width=16 height=3}
+::: timeline {processes="p q" length=10}
+p@1 -> q@3 "m"
+p@1
+q@3
+p@5 control
+p@5 -> q@7 control-message
+q@7 control
+:::
+:::
+```
 
 ### Length, spacing and direction
 

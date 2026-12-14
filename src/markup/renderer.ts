@@ -252,6 +252,13 @@ function arcCenter(element: ElementSpec, frame: Frame): [number, number, number]
   return onCanvas(frame, [Number(element.attributes.x ?? 0), Number(element.attributes.y ?? 0)]);
 }
 
+/** A dot's shape: round, or square (shape=square), as a control event of a space-time diagram. */
+function dotShape(element: ElementSpec): 'round' | 'square' {
+  const shape = element.attributes.shape ?? 'round';
+  if (shape !== 'round' && shape !== 'square') throw new MarkupError(`A dot's shape is round or square, not ${shape}`, element.line);
+  return shape;
+}
+
 /** The hand-drawn counterpart of a crisp shape, remembering the exact geometry for paths. */
 function sketchShape(element: ElementSpec, crisp: VMobject, options: SketchOptions, frame: Frame): Mobject {
   const attrs = element.attributes;
@@ -263,9 +270,11 @@ function sketchShape(element: ElementSpec, crisp: VMobject, options: SketchOptio
     case 'circle':
       rough = sketch.circle(Number(attrs.radius), options);
       break;
-    case 'dot':
-      rough = sketch.circle(Number(attrs.radius ?? 0.08), options);
+    case 'dot': {
+      const radius = Number(attrs.radius ?? 0.08);
+      rough = dotShape(element) === 'square' ? sketch.rectangle(radius * Math.sqrt(Math.PI), radius * Math.sqrt(Math.PI), options, 0) : sketch.circle(radius, options);
       break;
+    }
     case 'ellipse':
       rough = sketch.ellipse(Number(attrs.width), Number(attrs.height), options);
       break;
@@ -1340,7 +1349,9 @@ export class MarkupRenderer {
       } else if (element.kind === 'circle') {
         obj = new Circle({ radius: Number(attrs.radius) });
       } else if (element.kind === 'dot') {
-        obj = new Dot({ radius: Number(attrs.radius ?? 0.08) });
+        // shape=square draws a square of the dot's area, as a control event of a space-time diagram is drawn.
+        const radius = Number(attrs.radius ?? 0.08);
+        obj = dotShape(element) === 'square' ? new Rectangle({ width: radius * Math.sqrt(Math.PI), height: radius * Math.sqrt(Math.PI) }) : new Dot({ radius });
       } else if (element.kind === 'ellipse') {
         obj = new Ellipse({ width: Number(attrs.width), height: Number(attrs.height) });
       } else if (element.kind === 'polygon') {
@@ -1376,7 +1387,7 @@ export class MarkupRenderer {
         const dash = strokeWidth > 0 ? strokeDashes(attrs, strokeWidth) : undefined;
         if (dash) obj = dashedOutline(shape, dash, color, strokeWidth, attrs.fill_gradient ? null : [fillColor, fillOpacity]);
       }
-      if (element.kind === 'circle' || element.kind === 'dot' || element.kind === 'ellipse') (obj as RoundMobject).markupRound = true;
+      if (element.kind === 'circle' || (element.kind === 'dot' && dotShape(element) === 'round') || element.kind === 'ellipse') (obj as RoundMobject).markupRound = true;
       if (element.kind === 'arc') {
         // An arc is placed, and met, by the center of its circle, which is not its box's.
         const box = obj.getCenter();

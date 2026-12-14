@@ -86,6 +86,18 @@ describe('a timeline', () => {
     expect(element(built, 't.p-name').getRight()[0]).toBeCloseTo(-4.2, 6);
   });
 
+  it('draws an event as a square of the dot\'s area with shape=square, a message meeting its side', async () => {
+    const timeline = '::: timeline {#t processes="p q" x=4 y=3.5 length=8 spacing=2}\np@6 -> q@6 {#m buff=0}\nq@6 control {#e radius=0.1}\np@2 {#r radius=0.1}\n:::';
+    const deck = await built(`::: styles\ncontrol: shape=square\n:::\n::: slide {#s}\n${timeline}\n:::`);
+    const square = element(deck, 't.e') as Mobject;
+    expect(square.getWidth()).toBeCloseTo(0.1 * Math.sqrt(Math.PI), 4);
+    expect(square.getHeight()).toBeCloseTo(0.1 * Math.sqrt(Math.PI), 4);
+    expect(element(deck, 't.r').getWidth()).toBeCloseTo(0.2, 4);
+    // The message ends on the square's top side, not on a circle round it.
+    expect((element(deck, 't.m') as Mobject).getBottom()[1]).toBeCloseTo(square.getTop()[1], 2);
+    await expect(built('::: slide {#s}\n::: timeline {processes="p" length=3}\np@1 {shape=star}\n:::\n:::')).rejects.toThrow(/round or square, not star/);
+  });
+
   it('is checked', () => {
     expect(() => parse('::: timeline {length=3}\n:::')).toThrow(/needs its processes/);
     expect(() => parse('::: timeline {processes="p p" length=3}\n:::')).toThrow(/named twice/);
