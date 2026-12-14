@@ -354,15 +354,17 @@ and off. The first step asks the browser for the camera chosen in the settings (
 the deck has the focus the corner picture sits in its corner of the deck, exactly where playback
 and the rendered video put it. When you leave the deck for another application, another
 workspace, another tab or a live page, it becomes a small floating window, the size the settings
-give it, which stays in view over every application; put it where it hides nothing that matters.
-Coming back to the deck closes the window and brings the corner picture back. **In the desktop
-app** the window opens every time you leave, on every workspace, where you last put it (at first
-in the bottom right corner); drag it by its picture, and the × that shows under the mouse turns
-the camera off. **In a browser** it is a picture-in-picture window, which a page may open only at
-certain moments: after a click into a live page of the deck, or, in Chrome, when you switch to
-another tab; switching to another application may therefore leave the camera without a window.
-The browser places it, usually at the bottom right, remembers where you drag it, and keeps a
-close button of its own on it, which turns the camera off. The picture is mirrored like a mirror,
+give it, which stays in view over every application. Coming back to the deck closes the window
+and brings the corner picture back. **In the desktop app** the window opens every time you leave,
+whether or not a talk is being recorded, on every workspace, at the usual corner of the deck's
+screen: the corner and size the settings give the picture. Clicks pass through it to the program
+underneath, and while the mouse is over it the picture steps aside, as it does on the slides, so
+that what it covers shows; other programs that film the screen see it as you do. **In a browser**
+it is a picture-in-picture window, which a page may open only at certain moments: after a click
+into a live page of the deck, or, in Chrome, when you switch to another tab; switching to another
+application may therefore leave the camera without a window. The browser places it, usually at
+the bottom right, remembers where you drag it, and keeps a close button of its own on it, which
+turns the camera off. The picture is mirrored like a mirror,
 so that you can see yourself; the size and the mirroring are settings, and the corner setting
 places the picture in playback and in videos. Full frame closes the floating window and pauses
 the filming of the screen while it lasts.
@@ -471,9 +473,9 @@ floating window it sits in its corner. To know where the window is, the deck nee
 the screens: the desktop app has them; a browser on a computer with more than one screen asks
 once, as the first recording starts, to let the deck "manage windows on all your displays" (the
 Record dialog says so beforehand), and without that answer the place is estimated, possibly off
-by the height of a menu bar. In the desktop app the floating window is also left out
-of the filmed screen where the system allows it (macOS and Windows). With the camera full frame
-the screen is not filmed, and the filming takes up again when the camera leaves full frame.
+by the height of a menu bar. While the picture steps aside under the mouse, the video leaves the
+camera out too, so that it shows what the picture covered. With the camera full frame the screen
+is not filmed, and the filming takes up again when the camera leaves full frame.
 
 **In the desktop app**, filming the screen uses the system's own picker on macOS 15 and later;
 elsewhere the app films the screen its window is on, whole. The computer's sound comes with it,

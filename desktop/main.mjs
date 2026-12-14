@@ -298,13 +298,16 @@ async function openDeck(deckPath) {
 const CAMERA_WINDOW = 'zoomdown-camera';
 
 /**
- * The camera's floating window, which the deck opens while it is left with the camera on: no
- * frame (the deck's page lets it be dragged by its picture and gives it a close button), shown
- * without taking the focus from the application the presenter went to.
+ * The camera's floating window, which the deck opens while it is left with the camera on, at the
+ * usual corner of its screen: no frame, see-through around the picture's rounded corners and
+ * while the picture steps aside under the pointer, never taking the focus from the application
+ * the presenter went to.
  */
 const CAMERA_WINDOW_OPTIONS = {
   show: false,
   frame: false,
+  transparent: true,
+  focusable: false,
   // On macOS a panel floats above full-screen applications too, and stays on every workspace.
   ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
   alwaysOnTop: true,
@@ -314,19 +317,21 @@ const CAMERA_WINDOW_OPTIONS = {
   fullscreenable: false,
   skipTaskbar: true,
   hasShadow: false,
-  backgroundColor: '#000000',
+  backgroundColor: '#00000000',
   title: 'Camera',
 };
 
 /**
- * Keep the camera's window above every application and on every workspace, and leave it out of
- * screen captures where the system allows it (macOS, Windows): a recording draws the camera at
- * the window's place from its own lane, so a filmed screen never needs to show it.
+ * Keep the camera's window above every application and on every workspace, where screen captures
+ * see it (a talk recorded by another program shows the camera; ZoomDown's own recordings draw it
+ * over the window's image from the camera's lane). Clicks pass through it to what is underneath,
+ * while the pointer's moves still reach its page (macOS, Windows), which hides the picture while
+ * the pointer is over it.
  */
 function cameraWindow(child) {
   child.setAlwaysOnTop(true, 'floating');
   if (process.platform !== 'win32') child.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
-  child.setContentProtection(true);
+  if (process.platform !== 'linux') child.setIgnoreMouseEvents(true, { forward: true });
   child.showInactive();
 }
 

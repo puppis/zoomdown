@@ -170,9 +170,10 @@ export function ffmpegArguments(plan, frames, parts, output, clips = []) {
     }
     const { inside: full, outside: corner } = splitInterval(from, to, plan.full);
     // While a screen is filmed with the camera floating, the camera goes at its window's place, not in its corner.
-    const placed = (plan.places ?? []).map(({ box, intervals }) => ({ box, intervals: splitInterval(from, to, intervals).inside })).filter(({ intervals }) => intervals.length);
+    // Set aside meanwhile (the pointer over the picture, in the deck or over its floating window), it is left out.
+    const placed = (plan.places ?? []).map(({ box, intervals }) => ({ box, intervals: subtract(splitInterval(from, to, intervals).inside, plan.cornerHidden ?? []) })).filter(({ intervals }) => intervals.length);
     // The corner picture set aside by the pointer, so that what it covered showed, stays off the frame then.
-    const pip = subtract(subtract(corner, plan.cornerHidden ?? []), placed.flatMap(({ intervals }) => intervals));
+    const pip = subtract(subtract(corner, plan.cornerHidden ?? []), (plan.places ?? []).flatMap(({ intervals }) => intervals));
     const uses = [
       ...(pip.length ? [(source) => overlayPip(filters, current, source, pip)] : []),
       ...(full.length ? [(source) => overlayFull(filters, current, source, full)] : []),

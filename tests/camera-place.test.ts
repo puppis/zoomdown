@@ -89,6 +89,15 @@ describe('the video of a talk with the camera floating over a filmed screen', ()
     expect(graph.indexOf('force_original_aspect_ratio=decrease')).toBeLessThan(graph.indexOf('overlay=1440:810'));
   });
 
+  it('leaves the camera out while the pointer is over its floating window, and never puts it in its corner meanwhile', () => {
+    const hovered = { ...timeline, events: [...timeline.events, { t: 2500, type: 'corner' as const, hidden: true }, { t: 3000, type: 'corner' as const, hidden: false }].sort((a, b) => a.t - b.t) };
+    const plan = renderPlan(hovered, 16 / 9, 1920, 30);
+    const args = ffmpegArguments(plan, '/w/frames.txt', plan.media.map((part) => ({ ...part, path: `/w/${part.file}`, audio: false })), '/w/v.mp4');
+    const graph = args[args.indexOf('-filter_complex') + 1];
+    expect(graph).toContain("overlay=1440:810:eof_action=repeat:enable='between(t,2.000,2.500)+between(t,3.000,4.000)+between(t,6.000,8.000)'");
+    expect(graph).toContain("overlay=main_w-overlay_w-29:main_h-overlay_h-29:eof_action=repeat:enable='between(t,0.000,2.000)+between(t,8.000,10.000)'");
+  });
+
   it('has no place in a talk recorded before places were noted', () => {
     const old = { ...timeline, events: [timeline.events[0], { t: 2000, type: 'camera-in-screen' as const, on: true }, { t: 8000, type: 'camera-in-screen' as const, on: false }] };
     const plan = renderPlan(old, 16 / 9, 1920, 30);

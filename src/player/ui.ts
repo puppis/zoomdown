@@ -126,9 +126,6 @@ interface ScreenDetailsLike {
 /** Whether the deck runs in the desktop app, which opens the camera's floating window itself, whenever the deck is left. */
 const IN_DESKTOP_APP = typeof navigator !== 'undefined' && /\bElectron\//.test(navigator.userAgent);
 
-/** Where the app's floating camera window was last put, kept between sessions. */
-const CAMERA_WINDOW_KEY = 'zoomdown.camera-window';
-
 /** A floating window's box on the screens, in the coordinates of `window.screenX`. */
 function windowBox(own: Window): Box {
   return { x: own.screenX, y: own.screenY, width: own.outerWidth || own.innerWidth, height: own.outerHeight || own.innerHeight };
@@ -309,6 +306,10 @@ export class PlayerUI {
   private _screenDetails: ScreenDetailsLike | null = null;
   /** Whether the pointer is over the camera's corner picture, which then steps aside so that what it covers shows (the setting allows it). */
   private _cornerHovered = false;
+  /** Whether the pointer is over the desktop app's floating camera window, which then hides so that what it covers shows (the same setting). */
+  private _floatHovered = false;
+  /** Whether the recording was last told that the camera's picture is set aside (see `_noteCornerHidden`). */
+  private _cornerNoted = false;
   /** The camera's place over the filmed screen as last noted in the recording (see `_noteCameraPlace`), as a key; null for its corner. */
   private _cameraPlaceKey: string | null = null;
   /** During a playback of a recording made before 0.9.24: the recorded screen shows the camera's floating window at this moment. */
@@ -1240,7 +1241,24 @@ export class PlayerUI {
   private _setCornerHovered(on: boolean): void {
     if (on === this._cornerHovered) return;
     this._cornerHovered = on;
-    if (!this._playback) this._note({ type: 'corner', hidden: on });
+    this._noteCornerHidden();
+  }
+
+  /** The pointer over the desktop app's floating camera window, or off it: the window hides meanwhile, and a recording keeps that too. */
+  private _setFloatHovered(on: boolean): void {
+    if (on === this._floatHovered) return;
+    this._floatHovered = on;
+    const doc = this._pipWindow && !this._pipWindow.closed ? this._pipWindow.document : null;
+    doc?.body.classList.toggle('aside', on);
+    this._noteCornerHidden();
+  }
+
+  /** Tell the recording whether the camera's picture is set aside now, in the deck's corner or in its floating window, so that the video leaves it out then. */
+  private _noteCornerHidden(): void {
+    const hidden = this._cornerHovered || this._floatHovered;
+    if (hidden === this._cornerNoted) return;
+    this._cornerNoted = hidden;
+    if (!this._playback) this._note({ type: 'corner', hidden });
   }
 
   /**
@@ -1398,36 +1416,40 @@ export class PlayerUI {
   }
 
   /**
-   * Open the camera's floating window, the size the settings give the corner picture, with the
-   * camera filling it, mirrored as the presenter sees it: it stays in view over every application.
-   * In a browser it is a document picture-in-picture window, which the browser places and keeps a
-   * close button on; in the desktop app it is the app's own window, on every workspace, which opens
-   * where it was last put (at first in the bottom right corner of the deck's screen) and is moved
-   * by dragging, with a close button of its own. Closing it turns the camera off. Resolves with
-   * whether it opened; where the browser has no such windows, or allows none now, it does not.
+   * Open the camera's floating window, with the camera filling it, mirrored as the presenter sees
+   * it: it stays in view over every application. In a browser it is a document picture-in-picture
+   * window, the size the settings give the corner picture, which the browser places and keeps a
+   * close button on; closing it turns the camera off. In the desktop app it is the app's own
+   * window, on every workspace, at the usual corner of the deck's screen (the corner and size the
+   * settings give the picture): the pointer passes through it to what is underneath, and it hides
+   * while the pointer is over it, where the setting asks so (see `_openAppCameraWindow`). Resolves
+   * with whether it opened; where the browser has no such windows, or allows none now, it does not.
    */
   private async _openCameraWindow(): Promise<boolean> {
     const stream = this._cameraStream;
     if (!stream || this._pipWindow) return Boolean(this._pipWindow);
-    const documentPip = (window as PipWindow).documentPictureInPicture;
+    // The app's page has the browser's kind too, but it opens only after a click, which leaving the deck is not.
+    const documentPip = IN_DESKTOP_APP ? undefined : (window as PipWindow).documentPictureInPicture;
     if (!documentPip && !IN_DESKTOP_APP) return false;
-    const width = Math.round(this.stageHost.clientWidth * this._settings.recording.size) || 320;
-    const height = Math.round((width * 9) / 16);
     const focused = document.hasFocus();
-    // The app may wait for the screens, to put its window back where it was, on whichever screen; a browser's window
-    // must open at once, while the page may still open one.
-    if (documentPip) void this._loadScreenDetails();
-    else await this._loadScreenDetails();
+    void this._loadScreenDetails();
     try {
-      const pip = documentPip ? await documentPip.requestWindow({ width, height, disallowReturnToOpener: true }) : this._openAppCameraWindow(width, height);
+      let pip: Window | null;
+      if (documentPip) {
+        const width = Math.round(this.stageHost.clientWidth * this._settings.recording.size) || 320;
+        pip = await documentPip.requestWindow({ width, height: Math.round((width * 9) / 16), disallowReturnToOpener: true });
+      } else {
+        pip = this._openAppCameraWindow();
+      }
       if (!pip) return false;
       this._pipWindow = pip;
       const doc = pip.document;
       doc.title = 'Camera';
       const style = doc.createElement('style');
-      style.textContent = 'html,body{margin:0;height:100%;background:#000;overflow:hidden}video{display:block;width:100%;height:100%;object-fit:cover}video.mirror{transform:scaleX(-1)}'
-        // The app's window has no frame: it is dragged by its picture, and shows its close button under the pointer.
-        + (documentPip ? '' : 'body{-webkit-app-region:drag;cursor:move}button{-webkit-app-region:no-drag;position:absolute;top:6px;right:6px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font:18px/24px system-ui,sans-serif;cursor:pointer;opacity:0;transition:opacity .15s}body:hover button{opacity:1}');
+      style.textContent = documentPip
+        ? 'html,body{margin:0;height:100%;background:#000;overflow:hidden}video{display:block;width:100%;height:100%;object-fit:cover}video.mirror{transform:scaleX(-1)}'
+        // The app's window is see-through: the picture's rounded corners, and nothing at all while it steps aside.
+        : 'html,body{margin:0;height:100%;background:transparent;overflow:hidden}video{display:block;width:100%;height:100%;object-fit:cover;background:#000;border-radius:6px;transition:opacity .15s ease}video.mirror{transform:scaleX(-1)}body.aside video{opacity:0}';
       doc.head.append(style);
       const video = doc.createElement('video');
       video.muted = true;
@@ -1437,19 +1459,18 @@ export class PlayerUI {
       video.srcObject = stream;
       doc.body.append(video);
       if (!documentPip) {
-        const close = doc.createElement('button');
-        close.textContent = '×';
-        close.title = 'Turn the camera off';
-        close.setAttribute('aria-label', 'Turn the camera off');
-        close.addEventListener('click', () => pip.close());
-        doc.body.append(close);
+        // The pointer reaches the window though it passes through (desktop/main.mjs): over it, the picture steps aside.
+        doc.documentElement.addEventListener('mouseenter', () => {
+          if (this._settings.recording.hideCameraOnHover) this._setFloatHovered(true);
+        });
+        doc.documentElement.addEventListener('mouseleave', () => this._setFloatHovered(false));
       }
       void video.play().catch(() => undefined);
       // The new window took the focus: the page gets it back (a live page of the deck, say), so that the keys keep working there.
       if (focused) window.focus();
       // Closed with its button: the camera goes off with its window.
       pip.addEventListener('pagehide', () => this._cameraWindowClosed(pip));
-      this._watchCameraWindow(pip, !documentPip);
+      this._watchCameraWindow(pip);
       this._layoutCamera();
       return true;
     } catch {
@@ -1458,36 +1479,30 @@ export class PlayerUI {
   }
 
   /**
-   * The desktop app's floating camera window: a window the app gives no frame, keeps above every
-   * application on every workspace and leaves out of screen captures where the system allows
-   * (desktop/main.mjs), opened where it was last put when that is still on a screen.
+   * The desktop app's floating camera window, at the usual corner of the deck's screen: the corner
+   * the settings choose, with the margin the deck gives the picture, and the picture's share of the
+   * screen's width, out of the menu bar and the Dock. The app keeps it above every application on
+   * every workspace and lets the pointer pass through it (desktop/main.mjs).
    */
-  private _openAppCameraWindow(width: number, height: number): Window | null {
+  private _openAppCameraWindow(): Window | null {
     type Legacy = Screen & { availLeft?: number; availTop?: number };
     const own = window.screen as Legacy;
-    let left = (own.availLeft ?? 0) + own.availWidth - width - 24;
-    let top = (own.availTop ?? 0) + own.availHeight - height - 24;
-    try {
-      const saved = JSON.parse(localStorage.getItem(CAMERA_WINDOW_KEY) ?? 'null') as { x: number; y: number } | null;
-      const screens = this._screenDetails?.screens ?? [{ left: own.availLeft ?? 0, top: own.availTop ?? 0, width: own.availWidth, height: own.availHeight }];
-      const cx = (saved?.x ?? NaN) + width / 2;
-      const cy = (saved?.y ?? NaN) + height / 2;
-      if (saved && screens.some((s) => cx >= s.left && cx <= s.left + s.width && cy >= s.top && cy <= s.top + s.height)) {
-        left = saved.x;
-        top = saved.y;
-      }
-    } catch {
-      /* no place kept */
-    }
+    const { corner, size } = this._settings.recording;
+    const width = Math.max(160, Math.round(own.width * size));
+    const height = Math.round((width * 9) / 16);
+    const marginX = Math.round(own.availWidth * 0.015);
+    const marginY = Math.round(own.availHeight * 0.015);
+    const left = (own.availLeft ?? 0) + (corner.endsWith('right') ? own.availWidth - width - marginX : marginX);
+    const top = (own.availTop ?? 0) + (corner.startsWith('bottom') ? own.availHeight - height - marginY : marginY);
     return window.open('about:blank', 'zoomdown-camera', `popup,width=${width},height=${height},left=${Math.round(left)},top=${Math.round(top)}`);
   }
 
   /**
-   * While the floating window is open: notice when it comes to rest after a move, to note its new
-   * place in the recording (and, for the app's window, keep it for the next time), and notice when
-   * it closed without saying so.
+   * While the floating window is open: notice when it comes to rest after a move (the browser's
+   * window is dragged), to note its new place in the recording, and notice when it closed without
+   * saying so.
    */
-  private _watchCameraWindow(pip: Window, keepPlace: boolean): void {
+  private _watchCameraWindow(pip: Window): void {
     this._stopWatchingCameraWindow();
     let seen: string | null = null;
     let resting = true;
@@ -1509,13 +1524,6 @@ export class PlayerUI {
       }
       if (resting) return;
       resting = true;
-      if (keepPlace) {
-        try {
-          localStorage.setItem(CAMERA_WINDOW_KEY, JSON.stringify({ x: box.x, y: box.y }));
-        } catch {
-          /* the place is a convenience */
-        }
-      }
       this._noteCameraPlace();
     }, 400);
   }
@@ -1530,6 +1538,7 @@ export class PlayerUI {
     if (this._pipWindow !== pip) return;
     this._pipWindow = null;
     this._stopWatchingCameraWindow();
+    this._setFloatHovered(false);
     if (this._cameraMode === 'corner') void this.toggleCamera('off');
     else this._layoutCamera();
   }
@@ -1537,6 +1546,7 @@ export class PlayerUI {
   private _exitPip(): void {
     const pip = this._pipWindow;
     this._stopWatchingCameraWindow();
+    this._setFloatHovered(false);
     if (pip) {
       this._pipWindow = null;
       pip.close();
@@ -2001,7 +2011,8 @@ export class PlayerUI {
     this._pointerMarked = false;
     const ink = { slide: this._slideInk.strokes, board: this._boardInk.strokes };
     for (const event of initialEvents(stopRef(this._navigation, this._player.index), this._boardOn, this._boardTarget, this._cameraFull, this._player.speed, this._stageAspect(), ink)) recorder.mark(event);
-    if (this._cornerHovered) recorder.mark({ type: 'corner', hidden: true });
+    this._cornerNoted = this._cornerHovered || this._floatHovered;
+    if (this._cornerNoted) recorder.mark({ type: 'corner', hidden: true });
     // A new recording starts with the camera in its corner: its place is noted when it has one.
     this._cameraPlaceKey = null;
     this._noteCameraPlace();
@@ -3735,6 +3746,11 @@ export class PlayerUI {
       this._settings.recording.corner = this._cornerSelect.value as Corner;
       saveSettings(this._settings);
       this._layoutCamera();
+      // The app's floating window sits in that corner of the screen: it opens again there.
+      if (this._pipWindow && IN_DESKTOP_APP) {
+        this._exitPip();
+        void this._openCameraWindow();
+      }
     });
     this._pipSizeSelect = el('select', { 'aria-label': 'Size of the camera picture' });
     for (const [size, label] of PIP_SIZES) this._pipSizeSelect.append(el('option', { value: String(size), text: label }));
