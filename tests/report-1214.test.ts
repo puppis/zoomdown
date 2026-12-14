@@ -135,7 +135,7 @@ describe('an align block with an id', () => {
     const step = new ASTTransformer().plan(s).find((entry) => entry.number === 1);
     expect(step?.changes.map((change) => change.action)).toEqual(['hide', 'hide']);
     expect(() => body(`${rows}\n\n[[animate: #rows, dx=1, step=1]]`)).toThrow(/#rows is a ::: align block/);
-    expect(() => body(`${rows}\n\n[Other]{#rows}`)).toThrow(/duplicate element ID "rows"/);
+    expect(() => body(`${rows}\n\n[Other]{#rows}`)).toThrow(/Two elements of s have the ID #rows: an align block and the element of line/);
   });
 
   it('stands where its rows stand', async () => {

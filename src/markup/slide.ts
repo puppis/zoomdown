@@ -596,7 +596,8 @@ export class MarkupSlide extends Slide {
     const views = this._moves.length ? new ViewportPlan(this._moves, this.width, this.height, frame) : undefined;
     await this._layout(
       this.spec.items,
-      { left: frame.x + this.flowLeft, top: frame.y - this.flowTop, width: available, local: new Map(), frame, views },
+      // The flow ends a margin above the bottom edge: a row of PDFs that fills the width is no taller.
+      { left: frame.x + this.flowLeft, top: frame.y - this.flowTop, width: available, local: new Map(), frame, views, bottom: frame.y - this.height + layout.margin },
       (index, item) => (this.components.get(childKey(index, item)) as Slide).viewport as Mobject,
     );
     if (views) this._extend(views.finish());
@@ -725,7 +726,7 @@ export class MarkupSlide extends Slide {
    */
   private async _layout(
     items: SlideItem[],
-    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean; frame?: Frame; frameSize?: [number, number]; outer?: ReadonlyMap<string, Mobject>; views?: ViewportPlan; onDemand?: ReadonlySet<SlideItem> },
+    scope: { left: number; top: number; width: number; local: Map<string, Mobject>; edges?: boolean; frame?: Frame; frameSize?: [number, number]; outer?: ReadonlyMap<string, Mobject>; views?: ViewportPlan; onDemand?: ReadonlySet<SlideItem>; bottom?: number },
     viewportOf: ((index: number, item: IncludeSpec | CodeSlideSpec) => Mobject) | null,
   ): Promise<void> {
     const layout = this.renderer.layout;
@@ -754,7 +755,7 @@ export class MarkupSlide extends Slide {
       const edges = scope.frameSize ? frameEdges(frame, scope.frameSize[0], scope.frameSize[1]) : viewportOf ? slideEdges(this.width, this.height) : null;
       if (edges) for (const [name, line] of edges) scope.local.set(name, line);
     }
-    if (viewportOf) this._shareRows(items, scope.width, viewportOf);
+    const documentRows = viewportOf ? this._shareRows(items, scope.width, viewportOf) : new Map<IncludeSpec, IncludeSpec[]>();
     // What a layout container holds it places itself, when the layout reaches it.
     const held = new Set<SlideItem>();
     for (const item of items) if (item instanceof LayoutSpec) for (const member of item.contents()) held.add(member);
@@ -1146,6 +1147,22 @@ export class MarkupSlide extends Slide {
           }
         }
       }
+      // A row of PDFs that fills the width is made smaller, its members alike, to end where the flow
+      // does, above the slide's bottom margin; the next ones go right of the first, as before.
+      const documentRow = item instanceof IncludeSpec ? documentRows.get(item) : undefined;
+      if (documentRow && node.flowY && !node.explicit && !node.outward && scope.bottom !== undefined) {
+        const room = obj.getTop()[1] - scope.bottom;
+        const height = Math.max(...documentRow.map((member) => viewportOf?.(items.indexOf(member), member).getHeight() ?? 0));
+        if (room > 0.5 && height > room + 1e-9) {
+          for (const member of documentRow) {
+            const view = viewportOf?.(items.indexOf(member), member) as unknown as Rectangle;
+            const [w, h] = [view.getWidth(), view.getHeight()];
+            view.setWidth((w * room) / height);
+            view.setHeight((h * room) / height);
+          }
+          flowPlacement();
+        }
+      }
       // A text with an x alone, written right after a block placed by a point (or a column this rule
       // started) and standing right of it, starts a column beside it: its top at that block's top.
       const head = node.besideOf;
@@ -1255,8 +1272,13 @@ export class MarkupSlide extends Slide {
    * The includes of a row (written one after another) that give no size share the flow's width,
    * `width`: what the others and the spaces between them leave, in equal parts, none wider than an
    * include alone (6, or the slide's width less its margins). Resized, not scaled, as in a cell.
+   *
+   * A row of PDFs (`[[pdf: file]]`), a single one included, fills the flow's width instead, with no
+   * bound of its own: the flow makes it smaller only to fit in the height left below it. Those rows
+   * are returned, by their first include, with their members.
    */
-  private _shareRows(items: SlideItem[], width: number, viewportOf: (index: number, item: IncludeSpec | CodeSlideSpec) => Mobject): void {
+  private _shareRows(items: SlideItem[], width: number, viewportOf: (index: number, item: IncludeSpec | CodeSlideSpec) => Mobject): Map<IncludeSpec, IncludeSpec[]> {
+    const documents = new Map<IncludeSpec, IncludeSpec[]>();
     const layout = this.renderer.layout;
     const rows: IncludeSpec[][] = [];
     const rowOf = new Map<IncludeSpec, IncludeSpec[]>();
@@ -1272,10 +1294,12 @@ export class MarkupSlide extends Slide {
     const viewport = (item: IncludeSpec) => viewportOf(items.indexOf(item), item) as unknown as Rectangle;
     for (const row of rows) {
       const free = row.filter((item) => !('width' in item.attributes) && !('height' in item.attributes));
-      if (row.length < 2 || !free.length) continue;
+      const pdfs = free.length === row.length && row.every((item) => 'src' in item.attributes);
+      if ((row.length < 2 && !pdfs) || !free.length) continue;
+      if (pdfs) documents.set(row[0], row);
       const taken = row.reduce((sum, item) => sum + (free.includes(item) ? 0 : viewport(item).getWidth()), 0);
       const spaces = row.slice(1).reduce((sum, item) => sum + Number(item.attributes.buff ?? layout.gap), 0);
-      const part = Math.max(0.5, Math.min(alone, (width - taken - spaces) / free.length));
+      const part = Math.max(0.5, Math.min(pdfs ? Infinity : alone, (width - taken - spaces) / free.length));
       for (const item of free) {
         const view = viewport(item);
         const [w, h] = [view.getWidth(), view.getHeight()];
@@ -1285,6 +1309,7 @@ export class MarkupSlide extends Slide {
         }
       }
     }
+    return documents;
   }
 
   /**
@@ -2043,8 +2068,14 @@ export class SlideBuilder {
           : new MarkupSlide(slide, { renderer, locate }),
       ]),
     );
-    // A document's own pages, and a slide not defined yet, are not designed here.
-    for (const slide of document.slides) if (slide.placeholder) (this.slides.get(slide.id) as Slide).debug = false;
+    // A document's own pages, and a slide not defined yet, are not designed here; a document is
+    // named by its ID in links (`href=#slide=id`), its own root having no markup.
+    for (const slide of document.slides) {
+      if (!slide.placeholder) continue;
+      const placed = this.slides.get(slide.id) as Slide;
+      placed.debug = false;
+      if (options.documents?.has(slide.id)) placed.linkId = slide.id;
+    }
     const definitions = new Map(document.slides.map((slide) => [slide.id, slide]));
     const order = [...document.roots];
     for (let i = 0; i < order.length; i++) {

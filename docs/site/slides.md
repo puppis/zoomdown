@@ -33,9 +33,10 @@ opens it at that slide.
 `_` and periods. No two slides of a deck share a name.
 
 - `#plan`, `#part-2`, `#step_3` and `#v1.2` are names.
-- `#2nd-part` is not: it starts with a digit.
+- `#2nd-part` is not: it starts with a digit. The preview says so and suggests names to write
+  instead, `#_2nd-part` here.
 - Two slides written `::: slide {#plan}` are an error. The preview names the line of the second
-  one: `Invalid or duplicate slide ID "plan"`.
+  one: `Two slides have the ID #plan: this one and the one of line 4`.
 
 Text between `<!--` and `-->` is a comment: it is not shown. At the top of the file, a block
 between two `---` lines may hold settings for the whole deck, such as its title. A deck needs no

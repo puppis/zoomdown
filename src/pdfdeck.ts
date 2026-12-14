@@ -7,7 +7,7 @@
  * resolution. pdf.js loads on the first PDF opened, never before.
  */
 import { Mobject } from 'manim-web';
-import { DensityImage } from './density';
+import { DensityImage, PictureStack } from './density';
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
 import { defineDeck, type ResolvedDeck, type ViewportSize } from './deck';
 import type { PresenterConfig, PresenterConfigOptions, SlideContext } from './runtime';
@@ -40,6 +40,8 @@ export interface PageImageOptions {
   /** World size of the page; one dimension keeps the page's proportions. */
   width?: number;
   height?: number;
+  /** The stack of pages it shows in, and its place there: it is drawn only when the stage asks. */
+  stack?: { stack: PictureStack; index: number };
 }
 
 /**
@@ -88,15 +90,19 @@ export class PageImage extends DensityImage {
   }
 }
 
-/** One page of a PDF as a slide: a canvas of the page's proportions, filled by its picture. */
+/**
+ * One page of a PDF as a slide: a canvas of the page's proportions, filled by its picture. The
+ * pages of a document placed in a slide share a `stack`, as they show one over another.
+ */
 export class PdfPage extends Slide {
-  constructor(readonly page: PDFPageProxy, readonly number: number, name: string, width = 16) {
+  constructor(readonly page: PDFPageProxy, readonly number: number, name: string, width = 16, readonly stack: PictureStack | null = null) {
     const [w, h] = pageSize(page);
     super(name, { width, height: (width * h) / w });
   }
 
   override build(ctx: SlideContext): void {
-    ctx.add(new PageImage(this.page, { width: this.width, height: this.height }) as unknown as Mobject);
+    const stack = this.stack ? { stack: this.stack, index: this.number - 1 } : undefined;
+    ctx.add(new PageImage(this.page, { width: this.width, height: this.height, stack }) as unknown as Mobject);
   }
 }
 
@@ -189,9 +195,11 @@ export async function pdfPages(source: PdfSource, options: { name?: string; spac
   const data = source.data instanceof Uint8Array ? source.data : source.data ? new Uint8Array(source.data) : undefined;
   const document = await getDocument(url !== undefined ? { url } : { data }).promise;
   const names = await pageNames(document);
+  // Stacked pages draw only when seen: a long document costs the pages shown, not all of them.
+  const stack = options.stack ? new PictureStack() : null;
   const pages: Slide[] = [];
   for (let number = 1; number <= document.numPages; number++) {
-    pages.push(new PdfPage(await document.getPage(number), number, names.get(number) ?? `Page ${number}`));
+    pages.push(new PdfPage(await document.getPage(number), number, names.get(number) ?? `Page ${number}`, 16, stack));
   }
   return pageSequence(pages, { name: options.name ?? 'Document', spacing: options.spacing, stack: options.stack });
 }

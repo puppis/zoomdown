@@ -57,14 +57,22 @@ export interface RunningDeck {
 /** The stages shown on this page: each one redraws when a video or an image decodes. */
 const stages = new Set<Stage>();
 
-/** The clip a `#step=N` or `#slide=id` hash points at (a markup slide by ID, or any slide by name), or null. */
+/** The slide a link names: a markup slide by its ID, a PDF placed in a slide by its ID (its first page), or any slide by its name. */
+function slideNamed(navigation: NavigationData, wanted: string): NavigationData['slides'][number] | undefined {
+  const byKey = navigation.slides.find((candidate) => candidate.key === `markup:${wanted}`);
+  if (byKey) return byKey;
+  const target = navigation.targets?.[wanted];
+  if (target !== undefined) return navigation.slides.find((candidate) => candidate.id === target);
+  return navigation.slides.find((candidate) => candidate.name === wanted);
+}
+
+/** The clip a `#step=N` or `#slide=id` hash points at (see `slideNamed`), or null. */
 function clipForHash(hash: string, navigation: NavigationData, player: Player): number | null {
   const step = hash.match(/^#step=(\d+)$/);
   if (step) return Number(step[1]) - 1;
   const slideLink = hash.match(/^#slide=(.+)$/);
   if (!slideLink) return null;
-  const wanted = decodeURIComponent(slideLink[1]);
-  const slide = navigation.slides.find((candidate) => candidate.key === `markup:${wanted}`) ?? navigation.slides.find((candidate) => candidate.name === wanted);
+  const slide = slideNamed(navigation, decodeURIComponent(slideLink[1]));
   const first = slide ? player.firstEntry(slide.id) : -1;
   return first >= 0 ? first : null;
 }
@@ -489,7 +497,7 @@ export async function mountDeck(host: HTMLElement, source: DeckSource, options: 
   const slides = navigation.slides.map((slide) => ({ name: slide.name, key: slide.key, depth: depthOf(slide.id), first: player.firstEntry(slide.id) }));
   const indexOf = (target: number | string): number | null => {
     if (typeof target === 'number') return Number.isInteger(target) && target >= 0 && target < navigation.clips.length ? target : null;
-    const slide = navigation.slides.find((candidate) => candidate.key === `markup:${target}`) ?? navigation.slides.find((candidate) => candidate.name === target);
+    const slide = slideNamed(navigation, target);
     const first = slide ? player.firstEntry(slide.id) : -1;
     return first >= 0 ? first : null;
   };

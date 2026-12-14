@@ -9,7 +9,7 @@ import { TextBatcher } from './textbatch';
 import type { Presenter } from '../runtime';
 import type { Vec3 } from '../geometry';
 import { TEXT_LINES, textBasePxPerWorld, type StyledLine } from '../markup/text';
-import { PAGE_IMAGES, pagePixels } from '../density';
+import { PAGE_IMAGES, pagePixels, type DensityImage, type PictureStack } from '../density';
 import { DISPLAY_SLIDE_KEY } from '../patches';
 import type { Slide } from '../slides';
 import type { CameraState } from '../runtime';
@@ -428,16 +428,32 @@ export class Stage {
    * Ask the pages of a PDF on this stage for pictures at the screen's density while they are
    * in view, the nearest first, and for the small base picture once they are out of view. The
    * pages draw in the background and the stage redraws as each arrives.
+   *
+   * The pages of a document placed in a slide stand one over another (a `PictureStack`): only the
+   * top one shown is seen, and it is asked for as any page; the one under it and the next two not
+   * shown yet, which the click back and the next clicks show at the same place, are drawn ahead
+   * while it is in view. The others draw nothing and give their pictures back, so a document of
+   * hundreds of pages costs its few pages in sight, and the documents of a slide appear together.
    */
   private _refreshPages(view: { width: number; height: number }, center: Vec3, pxPerWorld: number): void {
     if (!PAGE_IMAGES.size) return;
     const root = this.scene.threeScene;
     const marginX = view.width * 0.25;
     const marginY = view.height * 0.25;
+    interface Seen { page: DensityImage; shown: boolean; outside: boolean; distance: number; pixels: number; box: [number, number, number, number] }
+    const stacks = new Map<PictureStack, Seen[]>();
+    const ask = (seen: Seen) => {
+      if (seen.outside) seen.page.request(seen.page.basePixels, 1 + seen.distance, false);
+      else seen.page.request(seen.pixels, 0, true);
+    };
     for (const page of PAGE_IMAGES) {
       const object = page.getThreeObject();
+      let shown = object.visible;
       let ancestor = object.parent;
-      while (ancestor && ancestor !== root) ancestor = ancestor.parent;
+      while (ancestor && ancestor !== root) {
+        if (!ancestor.visible) shown = false;
+        ancestor = ancestor.parent;
+      }
       if (ancestor !== root) continue;
       const m = object.matrixWorld.elements;
       const scale = Math.hypot(m[0], m[1], m[2]);
@@ -448,8 +464,46 @@ export class Stage {
       const outside = x + halfWidth < center[0] - view.width / 2 - marginX || x - halfWidth > center[0] + view.width / 2 + marginX
         || y + halfHeight < center[1] - view.height / 2 - marginY || y - halfHeight > center[1] + view.height / 2 + marginY;
       const distance = Math.hypot(x - center[0], y - center[1]);
-      if (outside) page.request(page.basePixels, 1 + distance, false);
-      else page.request(pagePixels(2 * Math.max(halfWidth, halfHeight), pxPerWorld, page.basePixels), 0, true);
+      const seen: Seen = { page, shown, outside, distance, pixels: pagePixels(2 * Math.max(halfWidth, halfHeight), pxPerWorld, page.basePixels), box: [x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight] };
+      if (!page.stack) {
+        ask(seen);
+        continue;
+      }
+      let members = stacks.get(page.stack);
+      if (!members) stacks.set(page.stack, (members = []));
+      members.push(seen);
+    }
+    const covers = (above: Seen['box'], below: Seen['box']) => above[0] <= below[0] + 1e-6 && above[1] <= below[1] + 1e-6 && above[2] >= below[2] - 1e-6 && above[3] >= below[3] - 1e-6;
+    for (const members of stacks.values()) {
+      members.sort((a, b) => a.page.stackIndex - b.page.stackIndex);
+      // The top page shown, or the first while none is: what the document shows next.
+      let top = -1;
+      for (let i = members.length - 1; i >= 0 && top < 0; i--) if (members[i].shown) top = i;
+      const front = top < 0 ? 0 : top;
+      const inSight = !members[front].outside;
+      // A first page not shown yet (a document without a preview) is drawn ahead while in sight.
+      if (top >= 0) ask(members[front]);
+      else if (inSight) members[front].page.request(members[front].pixels, 0.5, false, true);
+      else members[front].page.release();
+      // The pages shown under the top one are seen where no page above covers them.
+      const above: Array<Seen['box']> = [members[front].box];
+      for (let i = front - 1; i >= 0; i--) {
+        const seen = members[i];
+        if (!seen.shown) {
+          seen.page.release();
+          continue;
+        }
+        const covered = above.some((box) => covers(box, seen.box));
+        if (i === front - 1 && inSight) seen.page.request(seen.pixels, 0.5, false, true);
+        else if (covered) seen.page.release();
+        else ask(seen);
+        if (!covered) above.push(seen.box);
+      }
+      for (let i = front + 1; i < members.length; i++) {
+        const seen = members[i];
+        if (i <= front + 2 && inSight) seen.page.request(seen.pixels, 0.5, false, true);
+        else seen.page.release();
+      }
     }
   }
 

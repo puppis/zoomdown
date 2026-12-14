@@ -68,7 +68,11 @@ and open `course.zd` as you would open a PDF. What the file says:
 - Each `[[pdf: …]]` line puts one PDF inside that slide. The file's name is relative to the
   folder of `course.zd`. The word after `#` is the chapter's ID, which tells the chapters apart,
   as the ID of a slide does.
-- PDFs written one after another stand side by side, sharing the width of the slide.
+- PDFs written one after another stand side by side, sharing the width of the slide; a PDF
+  alone takes the whole width. Either way they are made smaller when needed to fit in the slide
+  below its heading.
+- A link to a chapter is written with its ID: `[Chapter 2](#slide=chapter-2)` goes to its first
+  page.
 - `preview` shows each chapter's first page from the start. Remove it, and a chapter appears only
   when the presentation first zooms into it.
 

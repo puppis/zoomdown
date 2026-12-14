@@ -228,7 +228,7 @@ describe('a graph', () => {
   it('is checked', () => {
     expect(() => parse('::: graph {labels=yes}\n:::')).toThrow(/labels must be true or false/);
     expect(() => parse('::: graph\nA (0,0)\nA -> Z\n:::')).toThrow(/Unknown arrow endpoint #Z/);
-    expect(() => parse('::: graph\nA (0,0)\nA (1,1)\n:::')).toThrow(/duplicate element ID "graph-\d+\.A"/);
+    expect(() => parse('::: graph\nA (0,0)\nA (1,1)\n:::')).toThrow(/Two elements of s have the ID #graph-\d+\.A: this one and the one of line 3/);
   });
 });
 

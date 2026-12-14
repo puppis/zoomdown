@@ -25,6 +25,17 @@ export const PAGE_IMAGES = new Set<DensityImage>();
 
 let onUpdate: (() => void) | null = null;
 
+/**
+ * Pictures shown one over another at one place, the later over the earlier: the pages of a
+ * document placed in a slide, each appearing over the previous as the camera cuts to it. Only the
+ * top one shown is seen, so only it and the ones the next click or the click back shows are drawn
+ * (see `Stage`); the others draw nothing until their turn comes, and give their pictures back.
+ */
+export class PictureStack {
+  /** The members by their place in the stack, the first at the bottom. */
+  readonly members: DensityImage[] = [];
+}
+
 /** How a picture is sized: its world size (one dimension keeps its proportions) and its look before it is drawn. */
 export interface DensityImageOptions {
   width?: number;
@@ -33,6 +44,8 @@ export interface DensityImageOptions {
   base?: number;
   /** The color shown until the first picture arrives; transparent when null. */
   blank?: string | null;
+  /** The stack the picture belongs to, and its place in it (0 at the bottom): it is drawn only when asked. */
+  stack?: { stack: PictureStack; index: number };
 }
 
 /**
@@ -55,9 +68,9 @@ export abstract class DensityImage extends Mobject {
   private static _waiters: Array<() => void> = [];
   static readonly CONCURRENCY = 2;
 
-  /** Resolve once every picture in view shows the density asked of it. */
+  /** Resolve once every picture in view, and every one drawn ahead for the next click, shows the density asked of it. */
   static async settle(): Promise<void> {
-    while ([...PAGE_IMAGES].some((image) => image._inView && image._shown !== image._wanted)) {
+    while ([...PAGE_IMAGES].some((image) => (image._inView || image._ahead) && image._shown !== image._wanted)) {
       await new Promise<void>((resolve) => DensityImage._waiters.push(resolve));
     }
   }
@@ -74,13 +87,14 @@ export abstract class DensityImage extends Mobject {
       for (const image of DensityImage._queue) if (!next || image._priority < next._priority) next = image;
       const image = next as DensityImage;
       DensityImage._queue.delete(image);
-      if (image._shown === image._wanted || image._rendering) continue;
+      if (image._shown === image._wanted || image._wanted === 0 || image._rendering) continue;
       DensityImage._running += 1;
       image._rendering = image._render(image._wanted).finally(() => {
         image._rendering = null;
         DensityImage._running -= 1;
-        // The wish may have changed while it drew.
-        if (image._shown !== image._wanted && PAGE_IMAGES.has(image)) DensityImage._queue.add(image);
+        // The wish may have changed while it drew: another density, or none (the picture given back).
+        if (image._wanted === 0) image._blank();
+        else if (image._shown !== image._wanted && PAGE_IMAGES.has(image)) DensityImage._queue.add(image);
         DensityImage._notify();
         DensityImage._pump();
       });
@@ -101,7 +115,13 @@ export abstract class DensityImage extends Mobject {
   private _wanted: number;
   private _priority = Infinity;
   private _inView = false;
+  /** Drawn ahead for the next click or the click back: a capture waits for it too. */
+  private _ahead = false;
   private _rendering: Promise<void> | null = null;
+  private readonly _blankColor: string | null;
+  /** The stack the picture belongs to, and its place in it; null for a picture on its own. */
+  readonly stack: PictureStack | null;
+  readonly stackIndex: number;
 
   constructor(natural: [number, number], options: DensityImageOptions = {}) {
     super();
@@ -120,22 +140,35 @@ export abstract class DensityImage extends Mobject {
       this._worldWidth = options.width ?? 16;
       this._worldHeight = this._worldWidth / aspect;
     }
-    this._canvas = document.createElement('canvas');
-    this._canvas.width = 2;
-    this._canvas.height = 2;
-    const blank = options.blank === undefined ? '#FFFFFF' : options.blank;
-    const context = this._canvas.getContext('2d');
-    if (context && blank) {
-      context.fillStyle = blank;
-      context.fillRect(0, 0, 2, 2);
-    }
+    this._blankColor = options.blank === undefined ? '#FFFFFF' : options.blank;
+    this._canvas = this._blankCanvas();
+    this.stack = options.stack?.stack ?? null;
+    this.stackIndex = options.stack?.index ?? 0;
+    if (this.stack) this.stack.members[this.stackIndex] = this;
     this.fillOpacity = 1;
   }
 
-  /** Join the pictures of the stage and ask for the small picture; the subclass can draw by now. */
+  /** The picture shown before any is drawn: two pixels of the blank color, or clear. */
+  private _blankCanvas(): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2;
+    canvas.height = 2;
+    const context = canvas.getContext('2d');
+    if (context && this._blankColor) {
+      context.fillStyle = this._blankColor;
+      context.fillRect(0, 0, 2, 2);
+    }
+    return canvas;
+  }
+
+  /**
+   * Join the pictures of the stage; the subclass can draw by now. A picture on its own asks for the
+   * small picture at once; one in a stack waits to be asked, as most of a stack is never seen.
+   */
   protected _start(): void {
     PAGE_IMAGES.add(this);
-    this.request(this.basePixels, Infinity, false);
+    if (this.stack) this._wanted = 0;
+    else this.request(this.basePixels, Infinity, false);
   }
 
   /**
@@ -159,18 +192,49 @@ export abstract class DensityImage extends Mobject {
 
   /**
    * Ask for a picture `pixels` wide along the long side; `priority` orders the pictures waiting
-   * (lower first) and `inView` marks the pictures a capture must wait for.
+   * (lower first), `inView` marks the pictures a capture must wait for and `ahead` those drawn
+   * for the next click or the click back, which it waits for too.
    */
-  request(pixels: number, priority: number, inView: boolean): void {
+  request(pixels: number, priority: number, inView: boolean, ahead = false): void {
     this._wanted = Math.round(pixels);
     this._priority = priority;
     this._inView = inView;
+    this._ahead = ahead;
     if (this._shown === this._wanted) {
       DensityImage._queue.delete(this);
       return;
     }
     DensityImage._queue.add(this);
     DensityImage._pump();
+  }
+
+  /**
+   * Ask for no picture: one waiting is not drawn, one drawing is called off, and the one shown is
+   * given back, the plane showing its blank color until another is asked for. For a picture no one
+   * sees, as a page of a stack under another or not shown yet.
+   */
+  release(): void {
+    this._wanted = 0;
+    this._priority = Infinity;
+    this._inView = false;
+    this._ahead = false;
+    DensityImage._queue.delete(this);
+    if (this._rendering) this._cancel();
+    else this._blank();
+  }
+
+  /** Show the blank color again, freeing the picture shown. */
+  private _blank(): void {
+    if (this._shown === 0) return;
+    this._shown = 0;
+    this._canvas = this._blankCanvas();
+    if (this._mesh) {
+      this._texture?.dispose();
+      this._texture = DensityImage._texture(this._canvas);
+      this._mesh.material.map = this._texture;
+      this._mesh.material.needsUpdate = true;
+    }
+    this._markDirty();
   }
 
   private async _render(pixels: number): Promise<void> {
@@ -183,7 +247,7 @@ export abstract class DensityImage extends Mobject {
       this._shown = pixels;
       return;
     }
-    if (!canvas || !PAGE_IMAGES.has(this)) return;
+    if (!canvas || !PAGE_IMAGES.has(this) || this._wanted === 0) return;
     this._canvas = canvas;
     this._shown = pixels;
     if (this._mesh) {
@@ -268,6 +332,7 @@ export abstract class DensityImage extends Mobject {
 
   override dispose(): void {
     PAGE_IMAGES.delete(this);
+    if (this.stack && this.stack.members[this.stackIndex] === this) delete this.stack.members[this.stackIndex];
     DensityImage._queue.delete(this);
     this._cancel();
     super.dispose();

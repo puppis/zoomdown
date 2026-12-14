@@ -1739,6 +1739,19 @@ export class Presenter {
         ...(clip.view ? { view: clip.view } : {}),
       })),
       startSlide: this.startSlide ? (this._ids.get(this.startSlide) as number) : null,
+      ...(() => {
+        // A hidden slide named by a link (a PDF placed in a slide) goes to its first slide shown.
+        const targets: Record<string, number> = {};
+        for (const slide of walk(this.root as Slide)) {
+          if (slide.linkId === null || !slide.hidden) continue;
+          for (const inner of walk(slide)) {
+            if (inner.hidden || !this.enabled(inner)) continue;
+            targets[slide.linkId] = this._ids.get(inner) as number;
+            break;
+          }
+        }
+        return Object.keys(targets).length ? { targets } : {};
+      })(),
     };
   }
 
@@ -1869,4 +1882,9 @@ export interface NavigationData {
   slides: NavigationSlide[];
   clips: NavigationClip[];
   startSlide: number | null;
+  /**
+   * The slides a link may name by an ID they do not list as a key: a document placed with
+   * `[[pdf: file #id]]`, by its ID, stands for its first page shown (its slide's `id`).
+   */
+  targets?: Record<string, number>;
 }

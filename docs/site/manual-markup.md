@@ -170,7 +170,9 @@ listings. Formulas take the size of the text they sit in.
 `href=` on an element, a group, a connection or an attachment makes it clickable; an inline link
 `[text](target)` does the same for part of a paragraph. A target is `https://…` or `http://…`,
 `mailto:…`, `#…` (a stop of this deck, as the player writes it in the address bar: `#slide=id`,
-`#step=N`), `/…` or a relative path. Anything else is rejected.
+`#step=N`), `/…` or a relative path. Anything else is rejected. `#slide=id` names a slide, or a
+PDF placed with [`[[pdf]]`](#pdf), whose first page it goes to; a bare `#id` naming one of them
+is refused, with the form to write.
 
 A link responds only on the slide the camera is on, not in a tile.
 
@@ -297,6 +299,14 @@ document; the other attributes are those of an include, `preview=true` showing t
 before the visit. The camera zooms into the first page, cuts from each page to the next, and
 zooms back out after the last, the slide then showing the last page; the outline lists the
 pages, by the document's bookmarks when it has them. The exports copy or embed the file.
+
+- Without `width` or `height`, a PDF is as wide as the flow, the PDFs of a row sharing it, and
+  made smaller when needed to end a margin above the slide's bottom edge
+  ([Default widths](#default-widths)).
+- A link names it by its ID, as it names a slide: `href=#slide=pages` goes to its first page.
+- Only the pages in sight are drawn: the top page of each document, and the page under it and
+  the next two, which the click back and the next clicks show at once. A document of hundreds of
+  pages costs no more than one of three.
 
 ### Flags of slides and children
 
@@ -1223,7 +1233,9 @@ An element without a `width` takes the width it is given: the flow's (the canvas
 from `flow-left` to the right margin), a group's, a column's or a cell's. A text wraps at it,
 pictures and tables take it, and a formula or a listing keeps its own width, shrunk to it when wider.
 Others have a size of their own: a chart is 6 × 3.5, a shape or an icon takes its own defaults,
-and an include is 6 wide, or as wide as the parent less its margins when that is narrower.
+and an include is 6 wide, or as wide as the parent less its margins when that is narrower. A
+[`[[pdf]]`](#pdf) without a size is as wide as the flow, or smaller so as to end a margin above
+the slide's bottom edge.
 Heights are never shared: a picture or an include keeps its proportions, a row of a grid is as
 tall as its tallest cell.
 
@@ -1245,6 +1257,10 @@ off, and the others share what remains in equal parts:
   flow's width with the others, none wider than 6, so a row of two keeps tiles 6 wide on a
   16-wide slide and a row of three makes each about 4.7. A tile after one with a size takes that
   size, as [`[[include]]`](#include) says.
+- **A row of PDFs**, `[[pdf]]` lines one after another, a single one included, all without a
+  size: they share the whole flow's width, with no bound of 6. When the row would reach below a
+  margin above the slide's bottom edge, its PDFs are made smaller alike, keeping their
+  proportions, so that it ends there.
 
 ### ::: grid
 

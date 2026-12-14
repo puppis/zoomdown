@@ -11,7 +11,7 @@ import {
   type NotesSpec,
   ALIGNMENTS, ANIMATE_PROPS, ATTACHMENTS, BASELINE_ANCHORS, BRACE_SIDES, CONNECTIONS, CONTAINER, DIRECTIVE, EFFECT_NAMES, ELEMENT_ATTRS,
   CUSTOM_DIRECTIVE, LIBRARY_NAME,
-  ENTER_STYLES, EXIT_STYLES, FILL_ATTRS, GEOMETRY, GROUP_ANCHORS, GROUP_ATTRS, HORIZONTAL_POSITION, ICON_KINDS, IDENTIFIER,
+  ENTER_STYLES, EXIT_STYLES, FILL_ATTRS, GEOMETRY, GROUP_ANCHORS, GROUP_ATTRS, HORIZONTAL_POSITION, ICON_KINDS, IDENTIFIER, idProblem,
   CELL_ATTRS, DASH_ATTRS, LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
@@ -710,7 +710,7 @@ export class MarkupParser {
     delete attrs.class;
     const id = attrs.id;
     delete attrs.id;
-    if (id !== undefined && !IDENTIFIER.test(id)) throw new MarkupError(`Invalid element ID ${JSON.stringify(id)}`, line);
+    if (id !== undefined && idProblem(id)) throw new MarkupError(`#${id} cannot be an ID: ${idProblem(id)}`, line);
     for (const key of Object.keys(attrs)) {
       if (!['gap', 'buff', 'step', 'hide'].includes(key) && !TEXT.includes(key) && !POSITION.includes(key)) {
         throw new MarkupError(`An align block takes an id, gap, buff, step, hide, a position and the attributes of its rows' text, not ${shownName(key)}=`, line);
@@ -883,7 +883,7 @@ export class MarkupParser {
       throw new MarkupError(`A ${what} takes a position (x, y, at=, below=…), ${allowed.join(', ')}, the classes of its ${roles.join(', ')} parts and their attributes (${roles[0]}_…), not ${shownName(key)}=`, line);
     }
     if (attrs.hide === '+') throw new MarkupError(`hide=+ counts from an element's own step: give the ${what} hide=N`, line);
-    if ('id' in attrs && !IDENTIFIER.test(attrs.id)) throw new MarkupError(`Invalid ${what} ID ${JSON.stringify(attrs.id)}`, line);
+    if ('id' in attrs && idProblem(attrs.id)) throw new MarkupError(`#${attrs.id} cannot be the ID of a ${what}: ${idProblem(attrs.id)}`, line);
   }
 
   /**
@@ -1837,7 +1837,10 @@ export class ASTTransformer {
     const slides = new Map<string, SlideSpec>();
     const parents = new Map<string, string>();
     for (const slide of document.slides) {
-      if (!IDENTIFIER.test(slide.id) || slides.has(slide.id)) throw new MarkupError(`Invalid or duplicate slide ID ${JSON.stringify(slide.id)}`, slide.line);
+      const problem = idProblem(slide.id);
+      if (problem) throw new MarkupError(`#${slide.id} cannot be the ID of a slide: ${problem}`, slide.line);
+      const twin = slides.get(slide.id);
+      if (twin) throw new MarkupError(`Two slides have the ID #${slide.id}: this one and the one of line ${twin.line}`, slide.line);
       if (slide.id === 'LAST') throw new MarkupError(RESERVED_LAST, slide.line);
       if (SLIDE_EDGES.has(slide.id)) throw new MarkupError(reservedEdge(slide.id), slide.line);
       slides.set(slide.id, slide);
@@ -1911,9 +1914,10 @@ export class ASTTransformer {
             }
             const prior = previous;
             previous = this._sequence(item, previous);
-            if (!IDENTIFIER.test(item.id) || elements.has(item.id)) {
-              throw new MarkupError(`Invalid or duplicate element ID ${JSON.stringify(item.id)} in ${slide.id}`, item.line);
-            }
+            const problem = idProblem(item.id);
+            if (problem) throw new MarkupError(`#${item.id} cannot be an ID: ${problem}`, item.line);
+            const twin = elements.get(item.id);
+            if (twin) throw new MarkupError(`Two elements of ${slide.id} have the ID #${item.id}: this one and the one of line ${twin.line}`, item.line);
             const takes = ASTTransformer.allowedAttributes(item);
             const handed = { ...inherited, ...(fromLayouts.get(item) ?? {}) };
             for (const [key, value] of Object.entries(handed)) {
@@ -1976,7 +1980,9 @@ export class ASTTransformer {
       // where their rows are (their first row, to check where a reference to one may stand).
       const named = new Map(elements);
       for (const [id, rows] of alignBlocks(slide.items)) {
-        if (elements.has(id) || id === 'LAST' || SLIDE_EDGES.has(id)) throw new MarkupError(`Invalid or duplicate element ID ${JSON.stringify(id)} in ${slide.id}`, ALIGN_BLOCK.get(rows[0])?.line ?? slide.line);
+        if (id === 'LAST') throw new MarkupError(RESERVED_LAST, ALIGN_BLOCK.get(rows[0])?.line ?? slide.line);
+        if (SLIDE_EDGES.has(id)) throw new MarkupError(reservedEdge(id), ALIGN_BLOCK.get(rows[0])?.line ?? slide.line);
+        if (elements.has(id)) throw new MarkupError(`Two elements of ${slide.id} have the ID #${id}: an align block and the element of line ${(elements.get(id) as ElementSpec).line}`, ALIGN_BLOCK.get(rows[0])?.line ?? slide.line);
         named.set(id, rows[0]);
       }
       const scopeCheck = (ownerScope: string, target: ElementSpec, what: string, line: number): void => {
@@ -2107,6 +2113,7 @@ export class ASTTransformer {
       }
     }
     if ([...starts.values()].filter(Boolean).length + importedStarts > 1) throw new MarkupError('start-here may be true on at most one slide');
+    ASTTransformer._checkSlideLinks(document.slides, slides);
     return new MarkupDocument([...slides.values()], root, document.basePath, {}, roots);
   }
 
@@ -2614,7 +2621,8 @@ export class ASTTransformer {
           if (!('id' in item.attributes)) continue;
           const name = item.attributes.id;
           delete item.attributes.id;
-          if (!IDENTIFIER.test(name) || tiles.has(name) || coded.has(name)) throw new MarkupError(`Invalid or duplicate tile name ${JSON.stringify(name)} in ${slide.id}`, item.line);
+          if (idProblem(name)) throw new MarkupError(`#${name} cannot name a tile: ${idProblem(name)}`, item.line);
+          if (tiles.has(name) || coded.has(name)) throw new MarkupError(`Two tiles of ${slide.id} are named #${name}`, item.line);
           // A child written in code has no id: its tile is referenced by its name alone.
           if (item instanceof CodeSlideSpec) {
             item.tileName = name;
@@ -2793,7 +2801,7 @@ export class ASTTransformer {
       return;
     }
     if (!slides.has(item.target)) {
-      if (!IDENTIFIER.test(item.target)) throw new MarkupError(`Invalid slide reference #${item.target}`, item.line);
+      if (idProblem(item.target)) throw new MarkupError(`#${item.target} cannot be the ID of a ${'src' in item.attributes ? 'PDF' : 'slide'}: ${idProblem(item.target)}`, item.line);
       // A PDF child stands for its document: a placeholder that carries the file, filled when the deck loads.
       slides.set(item.target, new SlideSpec(item.target, [], { id: item.target, ...('src' in item.attributes ? { src: item.attributes.src } : {}) }, item.line, true));
     } else if ('src' in item.attributes) {
@@ -3134,9 +3142,9 @@ export class ASTTransformer {
     }
     for (const key of keys.filter((key) => POSITION_REFERENCES.has(key))) {
       const reference = attrs[key];
-      if (!reference.startsWith('#') || !IDENTIFIER.test(reference.slice(1))) {
-        throw new MarkupError(`${key} requires a slide-local #element ID`, item.line);
-      }
+      if (!reference.startsWith('#')) throw new MarkupError(`${key} requires a slide-local #element ID`, item.line);
+      const problem = idProblem(reference.slice(1));
+      if (problem) throw new MarkupError(`${shownName(key)}= names ${reference}, which cannot be an ID: ${problem}`, item.line);
       if (SLIDE_EDGES.has(reference.slice(1))) {
         edge(reference);
         if (key === 'baseline-aligned') throw new MarkupError(`baseline-aligned must reference text, math or code, not the slide's ${slidePart(reference.slice(1))}`, item.line);
@@ -3181,6 +3189,31 @@ export class ASTTransformer {
       if (item instanceof GroupSpec) items.push(...drain(item));
     }
     slide.items.splice(0, slide.items.length, ...items);
+  }
+
+  /**
+   * A link to a slide or a PDF of the deck is written `#slide=id`, as the player writes the stop in
+   * the address bar: a bare `#id` naming one would lead nowhere, so it is refused, naming the form
+   * to write.
+   */
+  static _checkSlideLinks(all: readonly SlideSpec[], slides: ReadonlyMap<string, SlideSpec>): void {
+    const check = (href: string | null | undefined, line: number): void => {
+      const bare = href ? /^#([^=&]+)$/.exec(href) : null;
+      if (!bare || !slides.has(bare[1])) return;
+      const what = slides.get(bare[1])?.placeholder && slides.get(bare[1])?.attributes.src ? 'the PDF' : 'the slide';
+      throw new MarkupError(`A link to ${what} #${bare[1]} is written #slide=${bare[1]}, as the player writes it in the address bar: ${href} leads nowhere`, line);
+    };
+    const visit = (items: readonly SlideItem[]): void => {
+      for (const item of items) {
+        if (item instanceof IncludeSpec) check(item.attributes.href, item.line);
+        if (!(item instanceof ElementSpec)) continue;
+        check(item.attributes.href, item.line);
+        for (const span of item.spans) check(span.href, item.line);
+        if (item instanceof TableSpec) for (const row of item.rows) for (const cell of row) for (const span of cell) check(span.href, item.line);
+        if (item instanceof GroupSpec) visit(item.items);
+      }
+    };
+    for (const slide of all) visit(slide.items);
   }
 
   /**

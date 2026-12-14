@@ -193,6 +193,11 @@ export class Slide {
   source: SourceLocation | null = null;
   /** Where the parent places the slide (its `[[include: …]]` line), when written in Markdown. */
   placement: SourceLocation | null = null;
+  /**
+   * The ID a deck gave a slide that has no markup of its own, a document placed with
+   * `[[pdf: file #id]]`: a link to `#slide=id` goes to its first stop.
+   */
+  linkId: string | null = null;
   parent: Slide | null = null;
   nextSibling: Slide | null = null;
   /** Invisible engine rectangle placing this slide in its parent's canvas. */

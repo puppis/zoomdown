@@ -64,7 +64,7 @@ describe('the tile of an include', () => {
 
   it('is named once, by a name no element or other include of the slide has', () => {
     expect(() => parse('[[include: #c, #tile]]\n\n[[rectangle: #tile width=1 height=1]]')).toThrow(/#tile names both an element and the tile of #c/);
-    expect(() => new MarkupParser().parse('::: slide {#s}\n[[include: #c, #t]]\n[[include: #d, #t]]\n:::\n::: slide {#c}\n:::\n::: slide {#d}\n:::')).toThrow(/duplicate tile name "t"/);
+    expect(() => new MarkupParser().parse('::: slide {#s}\n[[include: #c, #t]]\n[[include: #d, #t]]\n:::\n::: slide {#c}\n:::\n::: slide {#d}\n:::')).toThrow(/Two tiles of s are named #t/);
     expect(() => new MarkupParser().parse('::: slide {#s}\n[[include: #c, #d]]\n[[include: #d]]\n:::\n::: slide {#c}\n:::\n::: slide {#d}\n:::')).toThrow(/names the tile of #c and the included slide #d/);
     // A child written in code names its tile too (tests/groups-layouts-slides.test.ts places against it).
     expect(() => parse('[[include: Orbit, #tile]]')).not.toThrow();

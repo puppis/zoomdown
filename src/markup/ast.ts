@@ -494,6 +494,34 @@ export function hyphenatedNames(message: string): string {
 }
 
 export const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
+
+/**
+ * Why `id` cannot be an ID, and what to write instead (`1step`: "an ID starts with a letter or an
+ * underscore, not a digit; write #step1 or #_1step"); null when it can. An ID starts with a letter
+ * or an underscore and goes on with letters, digits, `_`, `-` and `.`.
+ */
+export function idProblem(id: string): string | null {
+  if (IDENTIFIER.test(id)) return null;
+  if (!id) return 'an ID cannot be empty';
+  // The characters an ID cannot hold become hyphens.
+  const cleaned = id.replace(/[^A-Za-z0-9_.-]+/g, '-').replace(/^-+|-+$/g, '');
+  const ideas: string[] = [];
+  if (/^[A-Za-z_]/.test(cleaned)) ideas.push(cleaned);
+  else if (cleaned) {
+    // Leading digits move to the end of a word (`1step` → `step1`, `2-phase` → `phase-2`), or an underscore goes first.
+    const lead = /^[0-9.-]+/.exec(cleaned)?.[0] ?? '';
+    const rest = cleaned.slice(lead.length);
+    const digits = lead.replace(/[.-]+$/, '').replace(/^[.-]+/, '');
+    // Not an ordinal (`2nd-part`), whose digits belong with their letters.
+    if (rest.length >= 3 && digits && !/^(st|nd|rd|th)(?![A-Za-z])/.test(rest)) ideas.push(`${rest}${lead.length > digits.length && /[.-]$/.test(lead) ? lead[lead.length - 1] : ''}${digits}`);
+    ideas.push(`_${cleaned.replace(/^[.-]+/, '')}`);
+  }
+  const first = id[0];
+  const why = /[^A-Za-z0-9_.-]/.test(id)
+    ? `an ID holds only letters, digits, _, - and ., not ${JSON.stringify((/[^A-Za-z0-9_.-]/.exec(id) as RegExpExecArray)[0])}`
+    : `an ID starts with a letter or an underscore, not ${/\d/.test(first) ? 'a digit' : first === '-' ? 'a hyphen' : 'a dot'}`;
+  return ideas.length ? `${why}; write ${ideas.map((idea) => `#${idea}`).join(' or ')}` : why;
+}
 /** A container's fence: three colons or more, then what the container is (nothing on a closing fence). */
 export const CONTAINER = /^\s*:{3,}\s*(.*?)\s*$/;
 
@@ -762,7 +790,8 @@ export function parseAt(value: string, line: number): AtExpression {
     id = id.slice(0, dot);
   }
   const reference = textReference(id);
-  if (!IDENTIFIER.test(reference.id)) throw new MarkupError(`Invalid at= reference #${id}`, line);
+  const problem = idProblem(reference.id);
+  if (problem) throw new MarkupError(`at= names #${reference.id}, which cannot be an ID: ${problem}`, line);
   return { anchor, target: { id: reference.id, anchor: targetAnchor, text: reference.text } };
 }
 

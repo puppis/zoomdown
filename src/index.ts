@@ -77,7 +77,7 @@ export { useComponent, componentParameters, COMPONENT_DIRECTIVE } from './markup
 export { pdfDeck, pdfPages, pdfUrl, loadPdfJs, PdfPage, PageImage, PAGE_IMAGES, pagePixels, pageNames, pageSize, BASE_PAGE_PIXELS, MAX_PAGE_PIXELS } from './pdfdeck';
 export type { PdfDeckOptions, PdfSource, PageImageOptions } from './pdfdeck';
 export { slajdomatDeck, slajdomatManifestUrl, isSlajdomatManifest, placeholderBox, SlajdomatSlide, SvgPicture } from './slajdomat';
-export { DensityImage } from './density';
+export { DensityImage, PictureStack } from './density';
 export type { DensityImageOptions } from './density';
 export type { SlajdomatDeckOptions, SlajdomatEvent, SlajdomatManifest } from './slajdomat';
 export { expandImports, importPath, describeOrigin, IMPORT_DIRECTIVE } from './markup/imports';

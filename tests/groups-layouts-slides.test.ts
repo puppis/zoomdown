@@ -154,7 +154,7 @@ describe('the tile of a slide written in TypeScript', () => {
   it('is named once, by a name no element or other tile of the slide has', () => {
     const parse = (body: string) => new MarkupParser().parse(`::: slide {#s}\n${body}\n:::\n\n::: slide {#c}\n:::`);
     expect(() => parse('[[include: Orbit, #t]]\n\n[[rectangle: #t width=1 height=1]]')).toThrow(/#t names both an element and the tile of Orbit/);
-    expect(() => parse('[[include: Orbit, #t]]\n\n[[include: #c, #t]]')).toThrow(/duplicate tile name "t"/);
+    expect(() => parse('[[include: Orbit, #t]]\n\n[[include: #c, #t]]')).toThrow(/Two tiles of s are named #t/);
     expect(() => parse('[[include: Orbit, #c]]\n\n[[include: #c]]')).toThrow(/names the tile of Orbit and the included slide #c/);
   });
 });
