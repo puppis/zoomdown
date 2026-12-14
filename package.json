@@ -1,5 +1,6 @@
 {
   "name": "zoomdown",
+  "desktopName": "zoomdown.desktop",
   "version": "0.9.26",
   "description": "Zooming presentations written in Markdown and played entirely in the browser: a tree of slides visited in pre-order with a zooming camera.",
   "keywords": [
@@ -208,7 +209,8 @@
         "deb"
       ],
       "category": "Office",
-      "maintainer": "Gabriele Puppis"
+      "maintainer": "Gabriele Puppis",
+      "syncDesktopName": true
     },
     "publish": {
       "provider": "github",

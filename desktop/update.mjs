@@ -29,7 +29,7 @@
  */
 import { createHash } from 'node:crypto';
 import { execFile, spawn as spawnProcess } from 'node:child_process';
-import { accessSync, constants, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { accessSync, appendFileSync, constants, createWriteStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { chmod, copyFile, mkdir, readdir, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { basename, dirname, join, posix, win32 } from 'node:path';
@@ -273,7 +273,11 @@ const megabytes = (bytes) => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
  *   for a 'prompt' offered by itself, a deck is shown, not full screen, with no other dialog
  *   open; to 'quit' and install, no other dialog is open), progress(fraction, -1 to clear),
  *   quit(), relaunch(options), spawn,
- *   onChange() (the state changed: the menu shows it).
+ *   onChange() (the state changed: the menu shows it),
+ *   log (a file where each check and what came of it is written, or null).
+ *
+ * One update runs at a time, from the check to the install: a check while one runs joins it,
+ * so that two dialogs never offer the same update and two downloads never write the same file.
  */
 export class Updater {
   constructor(options) {
@@ -287,6 +291,12 @@ export class Updater {
     this._later = new Set();
     this._file = null;
     this._controller = null;
+    /** The update under way, from its check to its last dialog, while one runs. */
+    this._flow = null;
+    /** Shows at once an offer waiting for the app to be free, while one waits (see `_free`). */
+    this._hurry = null;
+    /** Whether a check from the menu joined the update under way, which then tells every outcome. */
+    this._asked = false;
   }
 
   /** The label of the menu item for updates. */
@@ -321,8 +331,28 @@ export class Updater {
    * update offered, downloading or ready), skipped, or put off with Later since the app started;
    * from the menu, every outcome is told.
    */
-  async check({ manual = false } = {}) {
-    if (this.state === 'ready') return manual ? this._offerInstall({ manual: true }) : undefined;
+  check({ manual = false } = {}) {
+    if (this._flow) {
+      // Asked for from the menu while an offer waits for the app to be free: the offer shows now.
+      if (manual) {
+        this._asked = true;
+        this._hurry?.();
+      }
+      this._log(`${manual ? 'menu' : 'own'} check: joins the update under way (${this.state}${this.update ? `, ${this.update.version}` : ''})`);
+      return this._flow;
+    }
+    this._flow = this._check({ manual }).finally(() => {
+      this._flow = null;
+      this._asked = false;
+    });
+    return this._flow;
+  }
+
+  async _check({ manual }) {
+    if (this.state === 'ready') {
+      if (!manual) return undefined;
+      return this._offerInstall({ manual: true });
+    }
     if (this.state !== 'idle' || (!manual && this.update)) return undefined;
     // What the last update left beside the app: the version it replaced.
     const { install } = this.options;
@@ -337,17 +367,21 @@ export class Updater {
       update = findUpdate(await response.json(), this.options);
     } catch (error) {
       this._set('idle');
-      if (manual) await this._tell('warning', 'Updates could not be checked', `${error.message ?? error}. Check the network, or look at the releases page.`);
+      this._log(`${manual ? 'menu' : 'own'} check failed: ${error.message ?? error}`);
+      if (manual || this._asked) await this._tell('warning', 'Updates could not be checked', `${error.message ?? error}. Check the network, or look at the releases page.`);
       else console.error('Checking for updates:', error);
       return undefined;
     }
     this._set('idle');
     await this._tidy(update);
     if (!update) {
-      if (manual) await this._tell('info', `${PRODUCT} is up to date`, `Version ${this.options.version} is the latest.`);
+      this._log(`${manual ? 'menu' : 'own'} check: ${this.options.version} is the latest`);
+      if (manual || this._asked) await this._tell('info', `${PRODUCT} is up to date`, `Version ${this.options.version} is the latest.`);
       return undefined;
     }
-    if (!manual && (this._skipped() === update.version || this._later.has(update.version))) return undefined;
+    const skipped = this._skipped() === update.version ? 'skipped' : this._later.has(update.version) ? 'put off with Later' : null;
+    this._log(`${manual ? 'menu' : 'own'} check: ${update.version} is out${update.asset ? ` (${update.asset.name})` : ', with nothing this copy installs'}${skipped ? `, ${skipped}` : ''}`);
+    if (!manual && skipped) return undefined;
     this.update = update;
     if (update.asset && (await isDownloaded(update.asset, this._paths().file, this._paths().mark))) {
       // Downloaded at an earlier start and left for later.
@@ -370,7 +404,7 @@ export class Updater {
   async _offerDownload({ manual }) {
     const { version, install } = this.options;
     const update = this.update;
-    if (!manual) await this.options.whenFree('prompt');
+    if (!manual) await this._free();
     if (!update.asset) {
       const response = await this._ask({
         type: 'info',
@@ -410,6 +444,7 @@ export class Updater {
         defaultId: 0,
         cancelId: 2,
       });
+      this._log(`offer of ${update.version}: ${['download', 'release notes', 'later', 'skip'][response] ?? response}`);
       if (response === 1) {
         void this.options.shell.openExternal(update.page);
         continue;
@@ -449,11 +484,13 @@ export class Updater {
       this._controller = null;
       this.update = null;
       this._set('idle');
+      this._log(`download failed: ${error.message ?? error}`);
       if (error?.name !== 'AbortError') {
         await this._tell('warning', 'The update could not be downloaded', `${error.message ?? error}. Try again later with Check for Updates.`);
       }
       return undefined;
     }
+    this._log(`downloaded ${update.asset.name}`);
     this._controller = null;
     this.options.progress(-1);
     return this._prepare({ manual: false });
@@ -487,7 +524,7 @@ export class Updater {
   async _offerInstall({ manual }) {
     const { install } = this.options;
     const update = this.update;
-    if (!manual) await this.options.whenFree('prompt');
+    if (!manual) await this._free();
     const recording = ' Stop a recording first, if one is under way.';
     if (install.self) {
       const detail = {
@@ -504,6 +541,7 @@ export class Updater {
         defaultId: 0,
         cancelId: 1,
       });
+      this._log(`ready to install ${update.version}: ${response === 0 ? 'install' : 'later'}`);
       if (response === 0) await this._install();
       return undefined;
     }
@@ -659,6 +697,34 @@ export class Updater {
     }
     const keep = new Set(update?.asset ? [update.asset.name, `${update.asset.name}.checked`, `staged-${update.version}`] : []);
     await Promise.all(entries.filter((entry) => !keep.has(entry)).map((entry) => rm(join(folder, entry), { recursive: true, force: true }).catch(() => undefined)));
+  }
+
+  /**
+   * Wait until the app is free for an offer of its own (see whenFree), or until Check for Updates
+   * asks for it, which shows it at once. What it waits for goes in the log, once.
+   */
+  _free() {
+    this._log('offer waits until the app is free (a deck shown, not full screen, no dialog, no recording)');
+    return new Promise((resolve) => {
+      this._hurry = resolve;
+      Promise.resolve(this.options.whenFree('prompt')).then(resolve, resolve);
+    }).finally(() => {
+      this._hurry = null;
+      this._log('offer shown');
+    });
+  }
+
+  /** Note a step of the updates in the log file, keeping its last 500 lines or so. */
+  _log(line) {
+    const file = this.options.log;
+    if (!file) return;
+    try {
+      mkdirSync(dirname(file), { recursive: true });
+      if (existsSync(file) && statSync(file).size > 100_000) writeFileSync(file, readFileSync(file, 'utf8').split('\n').slice(-500).join('\n'));
+      appendFileSync(file, `${new Date().toISOString()} ${this.options.version} ${line}\n`);
+    } catch {
+      /* the log is a convenience */
+    }
   }
 
   /** The version the user chose to skip, kept in the store file. */

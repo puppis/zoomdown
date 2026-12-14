@@ -119,10 +119,11 @@ const VERSION = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8
 /** How often the running app looks for a newer release, after the look at startup. */
 const UPDATE_INTERVAL = 60 * 60 * 1000;
 
-/** Whether the deck's page is recording a talk: an update's prompt waits until it stops. */
+/** Whether the deck's page is recording a talk: an update's prompt waits until it stops. A page that does not answer within two seconds is taken as not recording. */
 async function deckRecording() {
   try {
-    return Boolean(await win?.webContents.executeJavaScript('Boolean(window.zoomdown?.ui?.recording)', false));
+    const asked = win?.webContents.executeJavaScript('Boolean(window.zoomdown?.ui?.recording)', false) ?? Promise.resolve(false);
+    return Boolean(await Promise.race([asked, new Promise((resolve) => setTimeout(() => resolve(false), 2000))]));
   } catch {
     return false;
   }
@@ -147,6 +148,7 @@ const updater = updateFeed && !smokeShot
     folder: join(app.getPath('userData'), 'updates'),
     downloads: app.getPath('downloads'),
     store: join(app.getPath('userData'), 'update.json'),
+    log: join(app.getPath('userData'), 'update.log'),
     fetch: (url, init) => net.fetch(url, init),
     dialog,
     shell,
@@ -344,6 +346,8 @@ function createWindow() {
     minHeight: 400,
     title: 'ZoomDown',
     backgroundColor: '#ffffff',
+    // Linux takes a window's icon from the window (an AppImage has no installed launcher to take it from).
+    ...(process.platform === 'linux' ? { icon: join(here, 'resources', 'icon.png') } : {}),
     webPreferences: { contextIsolation: true, sandbox: true },
   });
   win.on('closed', () => {

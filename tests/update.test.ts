@@ -304,10 +304,33 @@ describe('the update cycle', () => {
     });
     const first = waiting.updater.check();
     for (let i = 0; i < 20 && !waiting.updater.update; i++) await new Promise((resolve) => setTimeout(resolve, 10));
-    await waiting.updater.check();
+    // The next check joins the update under way: no second look at GitHub, no second dialog.
+    const second = waiting.updater.check();
     expect(waiting.asked.length).toBe(1);
     free();
-    await first;
+    await Promise.all([first, second]);
+    expect(waiting.prompts).toEqual(['ZoomDown 0.7.1 is available']);
+  });
+
+  it('shows at once, from the menu, an offer waiting for the app to be free, and never two dialogs or two downloads', async () => {
+    const { updater, prompts, asked, timeline } = cycle([0, 1]);
+    let waits = 0;
+    (updater as unknown as { options: { whenFree: (purpose: string) => Promise<void> } }).options.whenFree = (purpose) => new Promise<void>((resolve) => {
+      timeline.push(`waiting to ${purpose}`);
+      // The first offer finds the app busy (a talk shown full screen, say); it is free again by the time the download is done.
+      if (++waits > 1) resolve();
+    });
+    const own = updater.check();
+    for (let i = 0; i < 50 && !timeline.includes('waiting to prompt'); i++) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(prompts).toEqual([]);
+    // Check for Updates from the menu: the waiting offer shows now, as the only one; Download, then Later to install.
+    const menu = updater.check({ manual: true });
+    await Promise.all([own, menu]);
+    expect(prompts).toEqual(['ZoomDown 0.7.1 is available', 'ZoomDown 0.7.1 is ready to install']);
+    // One look at GitHub and one download, whatever the number of checks.
+    expect(asked.filter((url) => url === FEED)).toHaveLength(1);
+    expect(asked.filter((url) => url === 'https://example.org/new')).toHaveLength(1);
+    expect(updater.state).toBe('ready');
   });
 
   it('removes, on a macOS app\'s next start, the version the update replaced', async () => {
