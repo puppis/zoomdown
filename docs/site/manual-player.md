@@ -127,7 +127,7 @@ With the default gestures:
   Pen section of the settings. A stylus always draws, whatever the drawing switch says.
 - Hold **Shift** for a red laser dot that follows the pointer, or a spotlight: the `L` key (or the
   Pointer setting) switches between the two. Shift + scroll resizes either; **Shift + drag** draws a
-  mark, red with the laser and yellow with the spotlight. The marks stay while Shift is held, however many you draw, and fade out together three
+  mark, red with the laser (half as wide as its dot) and yellow with the spotlight. The marks stay while Shift is held, however many you draw, and fade out together three
   seconds after it is released; holding Shift again before then keeps them, with the new ones.
   The Pointer section of the settings sets that time (from one to ten seconds), or keeps the marks
   as pen strokes are kept. A mark that has faded is gone for good: undo does not bring it back.

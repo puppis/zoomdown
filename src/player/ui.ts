@@ -4630,7 +4630,8 @@ export class PlayerUI {
     this._finishStroke();
     const surface = this._activeSurface();
     const { scale } = this._highlightGeometry();
-    const highlighterWidth = this._settings.pointerMode === 'laser' ? this._radius / 3 : 2 * this._radius;
+    // A laser's marks are half as wide as its dot (a third of the radius, player.css), so that they follow its size and leave what they underline readable.
+    const highlighterWidth = this._settings.pointerMode === 'laser' ? this._radius / 3 / 2 : 2 * this._radius;
     const stroke: InkStroke = {
       id: newStrokeId(this._pad?.id ?? 'local'),
       tool,
