@@ -222,6 +222,7 @@ may hold `::: group`, `::: element` and `::: notes` blocks.
 | `transition` | `zoom`, `cut`, a name | unset | how the camera arrives at this slide; a name is a module of the deck's `transitions/` folder |
 | `preview` | flag | false | show the content before the first visit instead of fading it in on entry |
 | `debug` | flag | false | draw the slide for its design: a frame around its canvas and faint dots at its coordinates, never in an export; see [debug](#debug) |
+| `letterbox` | `true`, `false` | the presenter's `letterbox` | while the camera rests on the slide, cover what lies around its frame in the color behind the slides |
 | `class` (`.name`) | style names | | give the slide what the `slide` style may: `width`, `height`, `flow-top`, `flow-left`, `transition`, `preview`, `debug`; over the `slide` style and under the slide's own attributes, a size taken whole from the last that gives one; a style's other attributes, which elements take, are passed over |
 
 Rules: a slide identifier is unique; every slide is included by at most one other; the slides
@@ -594,6 +595,7 @@ A row whose first cell is empty starts with its `&&`, indented or not. In a `:::
 | `buff` | units | the flow's | the space before each row after the first, unless it writes its own |
 | `color`, `font-size`, `font`, `line-height`, `opacity`, `width`, `href`, `hover`, `enter`, `exit`, `run-time`, `lag` | as for text | | for each row that writes none |
 | `x`, `y`, `at`, `dx`, `dy`, `anchor`, the relative references | as for elements | | the first row's, under which the others flow; an `x` alone is every row's. A reference or `at=` places the block as a whole, its rows together (`above-right-of=#BOTTOMLEFT` puts its last row above the bottom margin), as it places a block of one text |
+| `id` | an identifier | | names the rows together: an element placed against it stands against all of them (`below=#rows`), a box or an arrow reaches all of them, and `[[show]]` and `[[hide]]` of it show or hide each row; its rows move one by one |
 | `class` | names | | fills in what the block does not write, of the above |
 
 Rows too wide for the flow shrink all alike, so that they stay aligned. A row with a `width` of its
@@ -631,7 +633,7 @@ blocks. It must not be empty. It takes the text attributes except `font`. Its co
 or the text color; `\color` and similar commands inside the formula are honored. The macros of
 the front matter apply.
 
-Formulas are typeset by MathJax with its `ams`, `newcommand` and `configmacros` packages; `\textcolor` and `\color` take the `dvipsnames` names, CSS names and the deck's colors; `\boldsymbol` and `\bm` give bold italic unless the deck defines them; a `\newcommand` inside a formula holds in that formula only; a macro's argument is a `{group}`, a command or a single character.
+Formulas are typeset by MathJax with its `ams`, `newcommand` and `configmacros` packages; `\textcolor` and `\color` take the `dvipsnames` names, CSS names and the deck's colors, as do `\colorbox{color}{text}` and `\fcolorbox{frame}{background}{text}`, whose argument is set as text, as in LaTeX; `\boldsymbol` and `\bm` give bold italic unless the deck defines them; a `\newcommand` inside a formula holds in that formula only; a macro's argument is a `{group}`, a command or a single character.
 
 ### Images and video
 
@@ -775,7 +777,7 @@ Charts take the common attributes, the hand-drawn attributes, and:
 | `values` | `true`, `false` | false (pies always) | value labels on bars and points, percentages on slices |
 | `min`, `max` | numbers | from the data, zero included | fixed bounds of the value axis; `max` must exceed `min` |
 | `scale` | `linear`, `log` | `linear` | the value axis: logarithmic, with its ticks at the powers of ten, needs values (and `min`, `max`) above zero; bars then stand on its foot |
-| `x-title`, `y-title` | text | none | titles of the axes: under the category labels, and left of the value labels, turned to read upward |
+| `x-title`, `y-title` | text | none | titles of the axes: under the category labels, and left of the value labels, turned to read upward; written as prose is, with math (`x-title="$n$ agents"`) and emphasis |
 
 A chart needs rows, from the fence or from `src=`, not both. Negative values extend below the
 baseline. An empty cell or a short row is an error (`value N is not a number`). Quotes are not
@@ -1081,6 +1083,9 @@ Its lines draw:
 - any element.
 
 A line of either block ends with an optional `"label"`, bare style names and `{attributes}`.
+A container (`::: stack`, `::: group`, …) or a listing written in a block takes its lines to its
+closing fence, and is drawn as in the slide: a label made of pieces may stand against an event,
+`::: stack {direction=right at=left:q@2.right}`, `p@t` naming points in its lines too.
 
 **Placing a block.** Both blocks are containers: what their lines make stands in their frame,
 whose origin is the start of a timeline's first lifeline and a graph's `(0,0)`, every point a line
@@ -1190,8 +1195,8 @@ and `below=#grid` places something under it; it is not drawn, so it takes no `[[
 `[[hide]]` or `[[animate]]` of its own. What it holds takes no position (`x`, `y`, `at`, `anchor`,
 a relative placement): the layout gives it one. `dx` and `dy` still move a member, and a
 member's references stay inside the container. What a `::: column` holds may be placed against what
-the same column holds only: each column is laid out on its own, before the columns stand side by
-side. To line up something with what another column holds, write it after the `::: columns`, where
+the same column holds only, not against the slide's edges (`#RIGHTMOST`, …): each column is laid
+out on its own, before the columns stand side by side. To line up something with what another column holds, write it after the `::: columns`, where
 it may reference what every column holds (`top-aligned=#a left-aligned=#first`). A layout without an id is named by its kind and
 line (`grid-12`), its members without one `grid-12.element-1`.
 
@@ -1523,6 +1528,11 @@ Visibility directives repeat changes as often as needed. They take `step` (at le
 Showing an element already visible, hiding one already hidden, or changing one twice in the
 same step is an error. Group members are shown and hidden through their group.
 
+An included child's tile is shown from the start: `[[hide: #child step=4]]` fades out what the
+child draws there (and its grandchildren), and `[[show: #child]]` brings it back. The tile keeps
+its place; it cannot be visited while hidden. An `::: align` block with an id is shown and
+hidden as a whole: `[[hide: #rows step=2]]` hides each of its rows.
+
 ### Enter and exit styles
 
 | Attribute | Values | Default | Meaning |
@@ -1572,13 +1582,17 @@ property is required.
 | `at` | as under [at=](#at) | move an anchor onto a point or another element; not together with `x`, `y` |
 | `dx`, `dy` | units | move by this much, on top of `x`, `y` or `at` |
 | `anchor` | an anchor | which point `x`, `y` and `at` move; a child viewport takes a box anchor, not a baseline or `origin` |
-| `angle` | radians | rotate by this much about the center |
-| `scale` | positive | scale about the center |
+| `angle` | radians | rotate by this much about the center, or about the anchor that `anchor=` names or that `x`, `y` or `at` move, which stays on its point |
+| `scale` | positive | scale likewise: `[[animate: #box, scale=0.5, at=top-right:(15,2)]]` shrinks the box into that corner |
 | `opacity` | 0 to 1 | the final opacity |
 | `color` | color | the final color |
 | `run-time`, `lag`, `rate` | | timing, see below |
 
 A child's tile is empty until its first visit unless its include says `preview`, so a tile moved before its visit needs `preview` for the move to be seen.
+
+An element shown or hidden with a fade at a step may move at that step too: `[[animate]]` then
+plays with the fade, a card that slides in as it appears (`opacity=` excepted, which the fade
+sets). One shown with another `enter=` style moves at the next step.
 
 Connections and attachments are laid out once, from where their targets are placed, shown yet or
 not; they do not follow `[[animate]]` or `[[move-along]]` of a target.
@@ -1825,6 +1839,7 @@ matter in the same way.
 | `show-slide-grid` | false | draw a coordinate grid, with numbers, on the focused slide, exports included; the [`debug`](#debug) flag draws lighter dots, and never in an export |
 | `reverse-playback` | true | play a stop's animations backwards on the left key |
 | `reveal-on-entry` | true | children fade in when first entered; `false` shows every slide's content from the start |
+| `letterbox` | false | while the camera rests on a slide, cover what lies around its frame (on a screen of another shape than the slide, the edges of the slides beside it) in the color behind the slides; the moves between slides still show it. A slide's own `letterbox=` overrides it |
 | `render-canvas`, `still-time` | | accepted for older configurations; without effect |
 
 ### Library folders
@@ -1873,8 +1888,8 @@ file or component) it comes from. Besides the constraints listed above, the pars
   member at any depth, as [::: group](#group) says); a
   connection used as a reference, endpoint or target, or an attachment used as an endpoint or
   target (a position may name one); conflicting or cyclic positions;
-- an element shown when visible, hidden when hidden, changed twice in one step, animated
-  while hidden, transformed when not visible (or into one not hidden); `hide` not later than
+- an element shown when visible, hidden when hidden, changed twice in one step (a fade and a
+  move are one change), animated while hidden, a tile visited while hidden, transformed when not visible (or into one not hidden); `hide` not later than
   `step`; a step of zero on a directive or a child visit, except `[[next: step=0]]`, which
   starts the first step as the slide appears ([[[next]]](#next-and-skip-next));
 - `tremble` on an element without vector geometry, or starting after its `hide`;

@@ -225,7 +225,9 @@ the slide wants a layout or a relation.
   are written bare, on the include.
 - **The child's view**: the camera shows the child's whole box. A child smaller than the
   viewport is shown centered in a 16 × 9 window, so its neighbors on the parent show around it:
-  keep siblings apart enough, or make children full-size.
+  keep siblings apart enough, or make children full-size. When a row of tiles cannot spare the
+  gaps (a 4 × 3 deck in a wide window), the presenter's `letterbox: true` covers what lies around
+  the slide the camera rests on; the moves still show it.
 - `focus-only` elements of a child appear only while it fills the screen, never on the tile:
   a background, a long note.
 - **A long slide**: a child whose viewport moves (`[[move-viewport]]`, section 7) is one tall
@@ -268,7 +270,8 @@ without a step appears inside the new view. `#TOP`, `#BOTTOMLEFT` and the slide'
 then name the view of each element's click, and `#VIEWPORT` the view itself.
 
 - `[[show: #x step=+]]`, `[[hide: #x step=+]]` for repeated changes; showing a shown element is
-  an error.
+  an error. They take a tile too (`[[hide: #child step=+]]` after its visit takes a close-up out
+  of the picture, its place kept) and an `::: align {#rows}` block, all its rows at once.
 - Elements are drawn in source order: a background box is written before the text it sits under.
 - A step never moves or resizes the rest: what appears already had its place.
 - `[[next: step=N]]` goes on without a click after step N; use it rarely (a sequence the
@@ -276,7 +279,10 @@ then name the view of each element's click, and `#VIEWPORT` the view itself.
 - Attachments (braces, boxes, blobs) and connections take their own `step`; they do not follow
   their targets'.
 - Animations: `[[animate: #x, step=+, color=term]]` (also `x`, `y`, `at=`, `dx`, `scale`,
-  `opacity`), `[[effect: circumscribe #x, step=+]]` (`indicate`, `flash`, `wiggle`, …),
+  `opacity`; `scale` and `angle` keep in place the anchor that `anchor=` or `at=` names, so
+  `scale=0.5 at=top-right:#frame.top-right` shrinks into that corner; an element that fades in
+  at a click may also slide in at it: its `step=` and an `[[animate]]` with `dx=` at that step),
+  `[[effect: circumscribe #x, step=+]]` (`indicate`, `flash`, `wiggle`, …),
   `[[transform: #a -> #b]]` with `step=` on `#b`, `[[move-along: #token, path=#ring, step=+]]`,
   `enter=write|grow|create|draw` and `exit=shrink|uncreate` on elements. Animate only to show
   change; never animate the camera for effect.

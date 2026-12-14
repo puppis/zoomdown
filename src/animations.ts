@@ -37,10 +37,15 @@ function timing(options: AnimationTiming): AnimationTiming {
 export interface PropertyTargets {
   /** Translation applied over the animation. */
   shift?: [number, number];
-  /** Rotation about the center, in radians, applied over the animation. */
+  /** Rotation about `about`, in radians, applied over the animation. */
   rotate?: number;
-  /** Scale factor about the center, applied over the animation. */
+  /** Scale factor about `about`, applied over the animation. */
   scale?: number;
+  /**
+   * The point the rotation and the scale keep in place, where it stands at the start; it moves
+   * with the shift. The element's center (as it is at each frame) when unset.
+   */
+  about?: [number, number];
   /** Final uniform opacity. */
   opacity?: number;
   /** Final color of every leaf. */
@@ -61,15 +66,22 @@ function lerpColor(from: string, to: string, alpha: number): string {
 
 interface OpacityState { opacity: number; fill: number }
 
+/**
+ * What an element looked like at full opacity, its parts' stroke and fill opacities, before an
+ * `opacity=` of its own lowered them: at opacity 0 nothing of it is left to scale up again, so an
+ * animation to a higher opacity reaches this state times the target.
+ */
+export const FULL_OPACITY = new WeakMap<Mobject, Array<[Mobject, OpacityState]>>();
+
 /** Interpolate position, rotation, scale, opacity and color from the state at `begin()`. */
 export class PropertyAnimation extends Animation {
   /** The shift applied so far, in the slide's units: each step adds the difference, never measuring where the element is. */
   private _shifted: [number, number] = [0, 0];
   private _rotated = 0;
   private _scaled = 1;
-  private _opacities = new Map<Mobject, OpacityState>();
+  /** Each part's opacities at the start, and where they end. */
+  private _opacities = new Map<Mobject, { start: OpacityState; end: OpacityState }>();
   private _colors = new Map<Mobject, string>();
-  private _rootOpacity = 1;
 
   constructor(mobject: Mobject, readonly targets: PropertyTargets, options: AnimationTiming = {}) {
     super(mobject, { rateFunc: smooth, ...timing(options) });
@@ -82,9 +94,26 @@ export class PropertyAnimation extends Animation {
     this._scaled = 1;
     this._opacities.clear();
     this._colors.clear();
-    this._rootOpacity = this.mobject.opacity > 0 ? this.mobject.opacity : 1;
+    // At the target, each part keeps its share of the element's opacity: what it looked like at full
+    // opacity, before an opacity of its own lowered it (at 0, nothing else is left), or what it has.
+    // The element's own record, or that of the one element a turn wraps.
+    const root = this.mobject.opacity;
+    let own: Mobject = this.mobject;
+    let record = FULL_OPACITY.get(own);
+    while (!record && own.children.length === 1) {
+      own = own.children[0] as Mobject;
+      record = FULL_OPACITY.get(own);
+    }
+    const full = new Map(record ?? []);
+    const target = this.targets.opacity;
     for (const member of this.mobject.getFamily()) {
-      this._opacities.set(member, { opacity: member.opacity, fill: member.fillOpacity });
+      const start = { opacity: member.opacity, fill: member.fillOpacity };
+      const base = full?.get(member);
+      const end = target === undefined ? start
+        : base ? { opacity: base.opacity * target, fill: base.fill * target }
+        : root > 0 ? { opacity: start.opacity * (target / root), fill: start.fill * (target / root) }
+        : { opacity: target, fill: start.fill };
+      this._opacities.set(member, { start, end });
       // Halo bridges keep the background's color whatever color their path takes.
       if (member.children.length === 0 && !FIXED_COLORS.has(member)) this._colors.set(member, member.color);
     }
@@ -98,21 +127,21 @@ export class PropertyAnimation extends Animation {
       mobject.shift([want[0] - this._shifted[0], want[1] - this._shifted[1], 0]);
       this._shifted = want;
     }
+    const about: [number, number, number] | undefined = t.about ? [t.about[0] + this._shifted[0], t.about[1] + this._shifted[1], 0] : undefined;
     if (t.rotate) {
       const want = t.rotate * alpha;
-      mobject.rotate(want - this._rotated);
+      mobject.rotate(want - this._rotated, about ? { aboutPoint: about } : undefined);
       this._rotated = want;
     }
     if (t.scale !== undefined && t.scale !== 1) {
       const want = 1 + (t.scale - 1) * alpha;
-      mobject.scale(want / this._scaled);
+      mobject.scale(want / this._scaled, about ? { aboutPoint: about } : undefined);
       this._scaled = want;
     }
     if (t.opacity !== undefined) {
-      const factor = 1 + (t.opacity / this._rootOpacity - 1) * alpha;
-      for (const [member, start] of this._opacities) {
-        member.opacity = start.opacity * factor;
-        if (member instanceof VMobject) member.setFillOpacity(start.fill * factor);
+      for (const [member, { start, end }] of this._opacities) {
+        member.opacity = start.opacity + (end.opacity - start.opacity) * alpha;
+        if (member instanceof VMobject) member.setFillOpacity(start.fill + (end.fill - start.fill) * alpha);
       }
     }
     if (t.color) {
@@ -354,6 +383,44 @@ export class OpacityFade extends Animation {
     if (!this.entering) this.interpolate(0);
   }
 }
+
+/**
+ * A tile shown or hidden at a click: what the child draws there, and the tile's frame if it has
+ * one, fade in or out; the tile stays where it is, holding the child's place.
+ */
+export class TileFade extends Animation {
+  private _from = 1;
+  private _frame = 0;
+
+  /** `framed`: the tile draws a frame of its own, which fades with it. */
+  constructor(readonly tile: Mobject & { tileOpacity: number }, readonly entering: boolean, readonly framed: boolean, options: AnimationTiming = {}) {
+    super(tile, timing(options));
+  }
+
+  override begin(): void {
+    super.begin();
+    this._from = this.tile.tileOpacity;
+    // The frame's own opacity, which a hidden tile keeps for its next showing.
+    if (this.framed) {
+      this._frame = TILE_FRAMES.get(this.tile) ?? this.tile.opacity;
+      TILE_FRAMES.set(this.tile, this._frame);
+    }
+  }
+
+  interpolate(alpha: number): void {
+    const share = this._from + ((this.entering ? 1 : 0) - this._from) * alpha;
+    this.tile.tileOpacity = share;
+    if (this.framed) this.tile.opacity = this._frame * share;
+  }
+
+  override finish(): void {
+    this.interpolate(1);
+    super.finish();
+  }
+}
+
+/** The opacity of a drawn tile frame while its tile is hidden, given back when it shows again. */
+const TILE_FRAMES = new WeakMap<Mobject, number>();
 
 /**
  * The opacities each part of a group member has of its own, while the member is hidden in its

@@ -69,6 +69,9 @@ $$ \textcolor{BrickRed}{a}^2 + {\color{RoyalBlue} b^2} = c^2 $$ {font-size=56}
 Inside a formula, the color names are those of LaTeX's `dvipsnames` (`BrickRed`, `RoyalBlue`,
 `OliveGreen`, …) and the color names of web pages.
 
+`\colorbox{yellow}{5}` puts a part on a colored background, and `\fcolorbox{red}{yellow}{5}`
+frames it too; `\fbox{5}` only frames it. As in LaTeX, what they hold is set as text.
+
 ## The size of a formula
 
 A formula has the size of the text it sits in: `$x$` in a paragraph of 28 points is as large as

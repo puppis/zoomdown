@@ -13,7 +13,7 @@ import { BRIDGE_PATHS, strokePolylines, type BridgePath, type Point2 } from '../
 import { Spline, bendCubic, curveMobject, dashPieces, drawPath, lineCubic, loopCubic, throughPoints, viaPoints, waveCubics, type TipKind, type Vec } from '../curves';
 import { artworkFromModule, makeIcon, type ArtworkModule, type ArtworkOptions, type IconName } from '../icons';
 import { ICON_KINDS, type StepMode } from './ast';
-import { effectFromModule, type EffectModule, type EffectOptions } from '../animations';
+import { FULL_OPACITY, effectFromModule, type EffectModule, type EffectOptions } from '../animations';
 import { chartFromModule, chartDataFromJson, CHART_TYPES, type ChartModule } from '../charts';
 import { directiveFromModule, type DirectiveModule, type DirectiveOptions } from '../directives';
 import { knownLanguage, languageMath, registerLanguage, type Language } from './tokens';
@@ -39,7 +39,7 @@ import { MONOSPACE, PX_PER_WORLD_BASE, StyledLine, baselineY, layoutParagraph, m
 import { UnclosedFormula, codeFormulas, layoutCode } from './code';
 import { DEFAULT_TEXT_FONT } from '../fonts';
 import {
-  LatexError, applyLatexColors, compileMacros, edgeSpaces, emptyEdgeGroups, expandMacros, latexErrorOf, plainMacros, preprocessLatex, ruleGlyphs, type Macro, type MacroDefinition, type RuledGlyph,
+  LatexError, applyLatexBoxes, applyLatexColors, compileMacros, edgeSpaces, emptyEdgeGroups, expandMacros, latexErrorOf, plainMacros, preprocessLatex, ruleGlyphs, type Macro, type MacroDefinition, type RuledGlyph,
 } from './latex';
 
 /** Formula pixel size per prose point, so that `font-size` means the same for both. */
@@ -470,6 +470,8 @@ export function positionAnchor(item: ElementSpec | IncludeSpec | CodeSlideSpec, 
 
 /** Set a uniform opacity on a whole object: texture and stroke opacity plus scaled fills. */
 export function applyOpacity(obj: Mobject, opacity: number): void {
+  // What it looks like at full opacity, which an animation from opacity 0 goes back to.
+  if (!FULL_OPACITY.has(obj)) FULL_OPACITY.set(obj, obj.getFamily().map((member) => [member, { opacity: member.opacity, fill: member.fillOpacity }]));
   obj.opacity = opacity;
   for (const member of obj.getFamily()) {
     if (member instanceof VMobject) member.setFillOpacity(member.fillOpacity * opacity);
@@ -1236,6 +1238,7 @@ export class MarkupRenderer {
       if (rendered) (tex as TypesetMobject).markupTypesetWidth = rendered.width;
     }
     applyLatexColors(tex);
+    applyLatexBoxes(tex, ((fontSize * 4) / 3) / PX_PER_WORLD_BASE);
     return tex;
   }
 
@@ -1498,7 +1501,7 @@ export class MarkupRenderer {
           ...(attrs.x_title ? { xTitle: attrs.x_title } : {}),
           ...(attrs.y_title ? { yTitle: attrs.y_title } : {}),
           sketch: sketchy,
-        }, (text, fontSize, labelColor) => this.text([span(text)], fontSize, 20, labelColor, attrs.font));
+        }, (text, fontSize, labelColor, markup = false) => this.text(markup ? this._parser.parseInlineSpans(text, element.line) : [span(text)], fontSize, 20, labelColor, attrs.font));
       } catch (error) {
         if (error instanceof MarkupError) throw error;
         throw new MarkupError(`Chart: ${(error as Error).message}`, element.line);

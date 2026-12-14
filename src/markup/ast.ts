@@ -134,8 +134,29 @@ export interface ListItem {
 
 /** A `::: align` block: the texts with `&&` columns in it, its rows, share them. */
 export class AlignSpec {
+  /**
+   * The block's id, which names its rows together: what is placed against it stands against all
+   * of them, and a show or a hide of it shows or hides each. Null without one.
+   */
+  id: string | null = null;
+
   /** `gap`: the space between two columns, an em of the largest row's text when null. */
   constructor(readonly gap: number | null, readonly line = 1) {}
+}
+
+/** The ids of the `::: align` blocks among `items` and in their groups, with the elements each holds. */
+export function alignBlocks(items: Iterable<SlideItem>): Map<string, ElementSpec[]> {
+  const blocks = new Map<string, ElementSpec[]>();
+  const visit = (list: Iterable<SlideItem>) => {
+    for (const item of list) {
+      if (!(item instanceof ElementSpec)) continue;
+      const id = ALIGN_BLOCK.get(item)?.id;
+      if (id) blocks.set(id, [...(blocks.get(id) ?? []), item]);
+      if (item instanceof GroupSpec) visit(item.items);
+    }
+  };
+  visit(items);
+  return blocks;
 }
 
 /**

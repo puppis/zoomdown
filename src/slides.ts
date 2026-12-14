@@ -83,6 +83,8 @@ export interface SlideOptions {
   preview?: boolean;
   /** Draw the slide for its design, with a frame and faint dots at its coordinates; unset, as its parent. Never in an export. */
   debug?: boolean | null;
+  /** Cover what lies around its frame while the camera rests on it (see the presenter's `letterbox`); unset, as the presenter says. */
+  letterbox?: boolean | null;
   /** Lightweight topology callback receiving this slide. */
   declare?: (slide: Slide) => void;
 }
@@ -178,6 +180,8 @@ export class Slide {
   preview: boolean;
   /** Drawn for its design, with a frame and faint dots at its coordinates; null follows the parent. */
   debug: boolean | null;
+  /** Covered around its frame while the camera rests on it; null follows the presenter's `letterbox`. */
+  letterbox: boolean | null;
   /**
    * Whether the coordinates its author writes start at its top-left corner with y downward, as a
    * deck's do; a slide written in code takes manim-web's, from its center with y upward.
@@ -217,6 +221,7 @@ export class Slide {
     this.transition = checkTransition(options.transition);
     this.preview = Boolean(options.preview);
     this.debug = options.debug ?? null;
+    this.letterbox = options.letterbox ?? null;
     this._declareCallback = options.declare ?? null;
     this._buildCallback = options.build ?? null;
     this._programCallback = options.program ?? null;
@@ -289,7 +294,7 @@ export class Slide {
     if (height == null) height = positive(width, 'width') * child.height / child.width;
     const angle = Number(options.angle ?? 0);
     if (!Number.isFinite(angle)) throw new Error('angle must be finite');
-    const viewport = new Rectangle({
+    const viewport = new TileRectangle({
       width: positive(width, 'width'),
       height: positive(height, 'height'),
       color: options.strokeColor ?? '#FFFFFF',
@@ -415,6 +420,30 @@ export function startingSlide(root: Slide): Slide | null {
  * over what the parent's children show, so that a child with an opaque page does not hide its frame.
  */
 export const SHOWN_FRAMES = new WeakSet<Rectangle>();
+
+/**
+ * A tile: the rectangle of the parent where a child is drawn, and how much of the child shows
+ * there, 1 unless the parent hides the tile at a click (0 once hidden, between the two while it
+ * fades). A stop records it with the rectangle, so that going back shows the tile again.
+ */
+export class TileRectangle extends Rectangle {
+  tileOpacity = 1;
+
+  captureExtra(): unknown {
+    return this.tileOpacity;
+  }
+
+  restoreExtra(value: unknown): void {
+    this.tileOpacity = Number(value);
+  }
+}
+
+/** How much of a slide shows through the tiles that hold it: its own tile's share times its parent's. */
+export function tileShare(slide: Slide): number {
+  let share = 1;
+  for (let at: Slide | null = slide; at !== null && share > 0; at = at.parent) share *= at.viewport instanceof TileRectangle ? at.viewport.tileOpacity : 1;
+  return share;
+}
 
 export function* walk(root: Slide): Generator<Slide> {
   let node: Slide | null = root;

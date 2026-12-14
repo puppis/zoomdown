@@ -15,7 +15,7 @@ import {
   CELL_ATTRS, DASH_ATTRS, LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
-  ActionSpec, AlignSpec, AnimationStep, BARE_FLAGS, INCLUDE_ROW, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LIFELINE_BEFORE, ALIGN_BLOCK, LAYOUT_KINDS, FRAME_PLACEMENT, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
+  ActionSpec, AlignSpec, alignBlocks, AnimationStep, BARE_FLAGS, INCLUDE_ROW, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LIFELINE_BEFORE, ALIGN_BLOCK, LAYOUT_KINDS, FRAME_PLACEMENT, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
   type CellAlignment,
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
@@ -390,7 +390,7 @@ export class MarkupParser {
       const attrs = block[1] ? parseAttributes(block[1], line) : {};
       for (const key of Object.keys(attrs)) if (key !== 'step') throw new MarkupError(`Notes take step=N and nothing else, not ${shownName(key)}=`, line);
       const step = 'step' in attrs ? stepValue(attrs, 'step', line) : null;
-      const end = MarkupParser._containerEnd(kept, index);
+      const end = MarkupParser._containerEnd(kept, index, firstLine);
       notes.push({ step, markdown: insideFence(kept, index, end).join('\n'), line });
       for (let blank = index; blank <= end; blank += 1) kept[blank] = '';
       index = end;
@@ -452,8 +452,9 @@ export class MarkupParser {
    * The line of the fence that closes the container opened on line `start`. Fences have three
    * colons or more, and a container closes with a fence as long as the one that opens it, so a
    * longer outer fence reads as nesting (`::::` around `:::`) and a mismatch is reported.
+   * `first` is the line number of `lines[0]`, which messages count from.
    */
-  private static _containerEnd(lines: string[], start: number): number {
+  private static _containerEnd(lines: string[], start: number, first = 1): number {
     const open = [start];
     let fence: string | null = null;
     for (let index = start + 1; index < lines.length; index++) {
@@ -468,18 +469,18 @@ export class MarkupParser {
       if (fence !== null) continue;
       const match = CONTAINER.exec(lines[index]);
       if (!match) continue;
-      if (match[1].startsWith('slide ')) throw new MarkupError('Define slides separately; nest them using [[include: #id]]', index + 1);
+      if (match[1].startsWith('slide ')) throw new MarkupError('Define slides separately; nest them using [[include: #id]]', first + index);
       if (match[1]) {
         open.push(index);
         continue;
       }
       const opening = open.pop() as number;
       if (fenceLength(lines[index]) !== fenceLength(lines[opening])) {
-        throw new MarkupError(`This fence of ${fenceLength(lines[index])} colons closes the container opened on line ${opening + 1} with ${fenceLength(lines[opening])}: a container closes with a fence as long as the one that opens it`, index + 1);
+        throw new MarkupError(`This fence of ${fenceLength(lines[index])} colons closes the container opened on line ${first + opening} with ${fenceLength(lines[opening])}: a container closes with a fence as long as the one that opens it`, first + index);
       }
       if (!open.length) return index;
     }
-    throw new MarkupError('Unclosed ::: container', start + 1);
+    throw new MarkupError('Unclosed ::: container', first + start);
   }
 
   /**
@@ -707,14 +708,18 @@ export class MarkupParser {
       }
     }
     delete attrs.class;
+    const id = attrs.id;
+    delete attrs.id;
+    if (id !== undefined && !IDENTIFIER.test(id)) throw new MarkupError(`Invalid element ID ${JSON.stringify(id)}`, line);
     for (const key of Object.keys(attrs)) {
       if (!['gap', 'buff', 'step', 'hide'].includes(key) && !TEXT.includes(key) && !POSITION.includes(key)) {
-        throw new MarkupError(`An align block takes gap, buff, step, hide, a position and the attributes of its rows' text, not ${shownName(key)}=`, line);
+        throw new MarkupError(`An align block takes an id, gap, buff, step, hide, a position and the attributes of its rows' text, not ${shownName(key)}=`, line);
       }
     }
     const gap = numberValue(attrs, 'gap', line);
     if (gap !== null && gap < 0) throw new MarkupError('gap must be nonnegative', line);
     const align = new AlignSpec(gap, line);
+    align.id = id ?? null;
     const items: SlideItem[] = [];
     let last: SlideItem | undefined;
     for (const [number, piece] of MarkupParser._alignPieces(lines).entries()) {
@@ -900,9 +905,37 @@ export class MarkupParser {
     if (locals.size) for (const item of items) rewriteReferences(item, (name) => locals.get(name));
   }
 
-  /** A line of a drawing block that is none of its own kinds: any element, parsed as in the slide, its ids under the block's. */
-  private _drawnLine(text: string, at: number, base: string, items: SlideItem[]): void {
-    items.push(...this._body([text], at, `${base}.`));
+  /**
+   * A line of a drawing block that is none of its own kinds, or a container or a listing written in
+   * it (its lines): any element, parsed as in the slide, its ids under the block's.
+   */
+  private _drawnLine(text: string | string[], at: number, base: string, items: SlideItem[]): void {
+    items.push(...this._body(typeof text === 'string' ? [text] : text, at, `${base}.`));
+  }
+
+  /**
+   * The containers (`::: stack`, `::: group`, …) and listings written in a drawing block, by the
+   * index of their first line: their lines, to its closing fence; `inside` holds the lines after
+   * their first, which are no lines of the drawing's own. `line` is the block's opening line.
+   */
+  private static _drawingBlocks(body: string[], line: number): { blocks: Map<number, string[]>; inside: Set<number> } {
+    const blocks = new Map<number, string[]>();
+    const inside = new Set<number>();
+    for (let k = 0; k < body.length; k += 1) {
+      const text = body[k];
+      const fence = /^\s*(`{3,}|~{3,})/.exec(text);
+      let end = -1;
+      if (fence) {
+        end = k + 1;
+        while (end < body.length && !(body[end].trim().startsWith(fence[1]) && /^[`~]+$/.test(body[end].trim()))) end += 1;
+        if (end >= body.length) throw new MarkupError('Unclosed listing: it ends with a fence like the one that opens it', line + 1 + k);
+      } else if ((CONTAINER.exec(text)?.[1] ?? '') !== '') end = MarkupParser._containerEnd(body, k, line + 1);
+      if (end < 0) continue;
+      blocks.set(k, body.slice(k, end + 1));
+      for (let j = k + 1; j <= end; j += 1) inside.add(j);
+      k = end;
+    }
+    return { blocks, inside };
   }
 
   /**
@@ -985,7 +1018,11 @@ export class MarkupParser {
     // arrow or an element placed against it meets its border (p@t.bottom one of its anchors); a
     // point with no event stays a point.
     const events = new Map<string, string>();
+    // A container or a listing written in it is drawn as in a slide, p@t naming points in its lines too.
+    const { blocks, inside } = MarkupParser._drawingBlocks(body, line);
+    const plain = (k: number) => !blocks.has(k) && !inside.has(k);
     body.forEach((text, k) => {
+      if (!plain(k)) return;
       const happened = message.test(text) || segment.test(text) ? null : event.exec(text);
       if (!happened) return;
       const key = `${happened[1]}@${Number(happened[2])}`;
@@ -1003,7 +1040,7 @@ export class MarkupParser {
     const ends = new Map<string, number>();
     const nameColors = new Map<string, string>();
     body.forEach((text, k) => {
-      const named = naming.exec(text);
+      const named = plain(k) ? naming.exec(text) : null;
       if (!named) return;
       // The name is what the line writes, but a trailing {length=…} (a formula's braces stay its own).
       // A {…} stuck to a span's `]` is the span's own: [proposer]{color=amber}.
@@ -1023,7 +1060,7 @@ export class MarkupParser {
     type Piece = { from: number; to: number; own: Attributes; words: string[]; label: string | null; at: number; part: boolean };
     const segments = new Map<string, Piece[]>();
     body.forEach((text, k) => {
-      const part = segment.exec(text);
+      const part = plain(k) ? segment.exec(text) : null;
       if (!part) return;
       if (part[1] !== part[3]) throw new MarkupError('A part of a lifeline joins two times of one process: p@2 .. p@4', line + 1 + k);
       const tail = MarkupParser._tail(part[5], line + 1 + k);
@@ -1093,8 +1130,13 @@ export class MarkupParser {
     body.forEach((text, k) => {
       const at = line + 1 + k;
       if (later.has(at)) items.push(later.get(at) as ElementSpec);
-      if (!text.trim() || naming.test(text) || segment.test(text)) return;
       const id = `${base}.${k + 1}`;
+      const block = blocks.get(k);
+      if (block) {
+        this._drawnLine(block.map((written, j) => written.replace(anywhere, (_, process: string, moment: string, anchor?: string) => end(process, Number(moment), at + j, anchor))), at, id, items);
+        return;
+      }
+      if (inside.has(k) || !text.trim() || naming.test(text) || segment.test(text)) return;
       const sent = message.exec(text);
       if (sent) {
         const tail = MarkupParser._tail(sent[6], at);
@@ -1138,8 +1180,11 @@ export class MarkupParser {
     const spec = new LayoutSpec(id, kind, placement, line);
     // Named under its group's id (#p.g), it is still #g on the slide while no other element is.
     if ('id' in attrs && id !== attrs.id && id.endsWith(`.${attrs.id}`)) spec.localName = attrs.id;
-    spec.members = items;
-    for (const item of items) LAYOUT_HOLDER.set(item, spec);
+    // A container written in it holds its own.
+    const inner = new Set<SlideItem>();
+    for (const item of items) if (item instanceof LayoutSpec) for (const member of item.contents()) inner.add(member);
+    spec.members = items.filter((item) => !inner.has(item));
+    for (const item of spec.members) LAYOUT_HOLDER.set(item, spec);
     return spec;
   }
 
@@ -1172,9 +1217,16 @@ export class MarkupParser {
     const make = (id: string, kind: string, own: Attributes, role: string, at: number) => {
       items.push(this._part(id, kind, [], own, role, attrs, at, base));
     };
+    // A container or a listing written in it is drawn as in a slide.
+    const { blocks, inside } = MarkupParser._drawingBlocks(body, line);
     body.forEach((text, k) => {
       const at = line + 1 + k;
-      if (!text.trim()) return;
+      const block = blocks.get(k);
+      if (block) {
+        this._drawnLine(block, at, `${base}.${k + 1}`, items);
+        return;
+      }
+      if (inside.has(k) || !text.trim()) return;
       const placed = node.exec(text);
       if (placed) {
         // A node drawn by a directive of any kind: its point, then the directive, then the line's end.
@@ -1382,7 +1434,7 @@ export class MarkupParser {
       if (container) {
         const drawing = /^(timeline|graph)(?:\s+(\{.*\}))?\s*$/.exec(container[1]);
         if (drawing) {
-          const end = MarkupParser._containerEnd(lines, index);
+          const end = MarkupParser._containerEnd(lines, index, firstLine);
           const attrs = drawing[2] ? parseAttributes(drawing[2], line) : {};
           const inside = insideFence(lines, index, end);
           items.push(...(drawing[1] === 'timeline' ? this._timeline(inside, line, attrs, prefix, scope) : this._graph(inside, line, attrs, prefix, scope)));
@@ -1394,7 +1446,7 @@ export class MarkupParser {
         const tiles = /^tiles(?:\s+(\{.*\}))?\s*$/.exec(container[1]);
         if (tiles) {
           formerSpelling('"::: tiles {cols=3 width=3.2 buff=0.5}" is now written ::: grid {columns=3 column-width=3.2 gap=0.5}: a grid holds anything, included slides among them', line);
-          const end = MarkupParser._containerEnd(lines, index);
+          const end = MarkupParser._containerEnd(lines, index, firstLine);
           const held = this._body(insideFence(lines, index, end), line + 1, prefix, null, scope);
           const attrs = this._tilesAsGrid(tiles[1] ? parseAttributes(tiles[1], line) : {}, held, line);
           const laid = this._layoutContainer('grid', `${prefix}grid-${line}`, held, attrs, line);
@@ -1405,7 +1457,7 @@ export class MarkupParser {
         }
         const align = /^align(?:\s+(\{.*\}))?\s*$/.exec(container[1]);
         if (align) {
-          const end = MarkupParser._containerEnd(lines, index);
+          const end = MarkupParser._containerEnd(lines, index, firstLine);
           items.push(...this._align(insideFence(lines, index, end), align[1] ? parseAttributes(align[1], line) : {}, line, prefix, scope));
           index = end + 1;
           continue;
@@ -1414,7 +1466,7 @@ export class MarkupParser {
         if (layout) {
           const kind = layout[1];
           if (kind === 'column' && within !== 'columns') throw new MarkupError('A ::: column goes directly inside a ::: columns', line);
-          const end = MarkupParser._containerEnd(lines, index);
+          const end = MarkupParser._containerEnd(lines, index, firstLine);
           const attrs = layout[2] ? parseAttributes(layout[2], line) : {};
           // A container without an id is named by its kind and line, as a graph is: what is numbered
           // element-N after it keeps its number.
@@ -1436,7 +1488,7 @@ export class MarkupParser {
         const kind = named?.[1];
         if (!named || !kind) throw new MarkupError('Only ::: group, ::: element, ::: align, ::: grid, ::: stack, ::: columns, ::: multicol, ::: timeline and ::: graph containers are supported inside slides', line);
         const attrs = named[2] ? parseAttributes(named[2], line) : {};
-        const end = MarkupParser._containerEnd(lines, index);
+        const end = MarkupParser._containerEnd(lines, index, firstLine);
         if (kind === 'group') {
           const identifier = attrs.id ?? `${prefix}element-${items.length - containers + 1}`;
           const nested = this._body(insideFence(lines, index, end), line + 1, `${identifier}.`);
@@ -1771,7 +1823,7 @@ function rewriteReferences(item: SlideItem, lookup: (name: string) => string | u
 }
 
 /** What the `slide` style sets on every slide; anything else it holds does not fit a slide. */
-const SLIDE_STYLE = new Set(['width', 'height', 'flow_top', 'flow_left', 'transition', 'preview', 'debug']);
+const SLIDE_STYLE = new Set(['width', 'height', 'flow_top', 'flow_left', 'transition', 'preview', 'debug', 'letterbox']);
 
 /** Names as a sentence lists them: `x`, `x and buff`, `x, y and below`. */
 const listed = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
@@ -1794,7 +1846,7 @@ export class ASTTransformer {
       for (const flag of RETURN_FLAGS) {
         if (flag in slide.attributes) throw new MarkupError(`${shownName(flag)} goes on the include that places this slide, as in [[include: #${slide.id} ${shownName(flag)}]], not on the slide itself`, slide.line);
       }
-      this._checkAttrs(slide.attributes, new Set(['id', 'title', 'width', 'height', 'flow_top', 'flow_left', 'only_this', 'start_here', 'transition', 'preview', 'debug', ...(slide.placeholder ? ['src'] : [])]), slide.line);
+      this._checkAttrs(slide.attributes, new Set(['id', 'title', 'width', 'height', 'flow_top', 'flow_left', 'only_this', 'start_here', 'transition', 'preview', 'debug', 'letterbox', ...(slide.placeholder ? ['src'] : [])]), slide.line);
       ASTTransformer._checkFlags(slide.attributes, slide.line);
       ASTTransformer._checkTransition(slide.attributes, slide.line);
     }
@@ -1920,6 +1972,13 @@ export class ASTTransformer {
       visit(slide.items, '');
       ASTTransformer._hoistDirectives(slide);
       ASTTransformer._checkNestedIncludes(slide);
+      // What a reference may name: the elements, and the align blocks by their ids, which stand
+      // where their rows are (their first row, to check where a reference to one may stand).
+      const named = new Map(elements);
+      for (const [id, rows] of alignBlocks(slide.items)) {
+        if (elements.has(id) || id === 'LAST' || SLIDE_EDGES.has(id)) throw new MarkupError(`Invalid or duplicate element ID ${JSON.stringify(id)} in ${slide.id}`, ALIGN_BLOCK.get(rows[0])?.line ?? slide.line);
+        named.set(id, rows[0]);
+      }
       const scopeCheck = (ownerScope: string, target: ElementSpec, what: string, line: number): void => {
         const refused = outside(scopeOf, elements, scopeOf.get(target.id) as string, ownerScope);
         if (refused) throw new MarkupError(`${what} #${target.id} ${refused}`, line);
@@ -1930,7 +1989,7 @@ export class ASTTransformer {
           const targets = attachmentTargets(item);
           if (!targets.length) throw new MarkupError(`A ${item.kind} needs at least one target`, item.line);
           for (const id of targets) {
-            const target = elements.get(id);
+            const target = named.get(id);
             if (!target) throw new MarkupError(`Unknown ${item.kind} target #${id} in ${slide.id}`, item.line);
             // A brace may run along a line or an arrow too (an interval on a timeline, say).
             if ((CONNECTIONS.has(target.kind) && item.kind !== 'brace') || ATTACHMENTS.has(target.kind)) {
@@ -1952,7 +2011,7 @@ export class ASTTransformer {
         for (const key of ['from', 'to']) {
           const end = connectionEnd(item.attributes[key], item.line);
           if (Array.isArray(end)) continue;
-          const target = elements.get(end.id);
+          const target = named.get(end.id);
           if (!target) throw new MarkupError(`Unknown ${item.kind} endpoint #${end.id} in ${slide.id}`, item.line);
           if (CONNECTIONS.has(target.kind) || ATTACHMENTS.has(target.kind)) {
             throw new MarkupError('Arrow/line endpoints must reference text, image, math, code, shapes, icons or groups', item.line);
@@ -1968,6 +2027,9 @@ export class ASTTransformer {
       }
       const includes = new Set(placedChildren(slide.items).flatMap(([, item]) => (item instanceof IncludeSpec ? [item.target] : [])));
       for (const item of slide.items) {
+        if (item instanceof ActionSpec && !elements.has(item.target) && named.has(item.target)) {
+          throw new MarkupError(`#${item.target} is a ::: align block: it shows and hides as a whole, and things are placed against it, but its rows ${item.action === 'animate' ? 'move' : 'change'} one by one (name them), or put the block in a ::: group and ${item.action} the group`, item.line);
+        }
         const aimed = item instanceof EventSpec || item instanceof ActionSpec ? elements.get(item.target) : undefined;
         if (aimed instanceof LayoutSpec) {
           throw new MarkupError(`#${aimed.id} is a ::: ${aimed.kind}, which places what it holds and is not drawn itself: give it a step (or hide) for all it holds, or name what it holds`, item.line);
@@ -1995,10 +2057,10 @@ export class ASTTransformer {
       // A child written in code is one by the name of its tile, when it has one.
       const framed = new Map<string, IncludeSpec | CodeSlideSpec>(placedChildren(slide.items).flatMap(([, item]): Array<[string, IncludeSpec | CodeSlideSpec]> => (item instanceof IncludeSpec ? [[item.target, item]] : item instanceof CodeSlideSpec && item.tileName ? [[item.tileName, item]] : [])));
       for (const item of elements.values()) {
-        if (positionable(item)) ASTTransformer._checkPositioning(item, elements, scopeOf, scopeOf.get(item.id) as string, framed, includeScope);
+        if (positionable(item)) ASTTransformer._checkPositioning(item, named, scopeOf, scopeOf.get(item.id) as string, framed, includeScope);
       }
       for (const [, item] of placedChildren(slide.items)) {
-        ASTTransformer._checkPositioning(item, elements, scopeOf, item instanceof IncludeSpec ? includeScope.get(item.target) ?? '' : '', framed, includeScope);
+        ASTTransformer._checkPositioning(item, named, scopeOf, item instanceof IncludeSpec ? includeScope.get(item.target) ?? '' : '', framed, includeScope);
       }
       const scopes = new Set([...scopeOf.values(), '']);
       for (const scope of scopes) {
@@ -2514,7 +2576,7 @@ export class ASTTransformer {
 
   /** The boolean flags of a slide or include are true or false, and the two sides of the return choice are not both given. */
   private static _checkFlags(attrs: Attributes, line: number): void {
-    for (const flag of ['start_here', 'only_this', 'skip_return', 'force_return', 'preview', 'debug']) {
+    for (const flag of ['start_here', 'only_this', 'skip_return', 'force_return', 'preview', 'debug', 'letterbox']) {
       if (!['true', 'false'].includes(attrs[flag] ?? 'false')) throw new MarkupError(`${shownName(flag)} must be true or false`, line);
     }
     // False changes nothing, so only two true flags contradict each other.
@@ -2991,6 +3053,17 @@ export class ASTTransformer {
     // The edges, corners and center of the slide, or in a group those of the group's frame: its
     // width, and its height, which a group gives for its bottom, its sides and its center.
     const edge = (reference: string) => {
+      // A layout container is laid out on its own, before it has a place on the slide: what it
+      // holds reaches the other things it holds, not the slide's sides.
+      const holder = LAYOUT_HOLDER.get(item);
+      if (holder) {
+        const name = item instanceof ElementSpec ? `#${item.id}` : item instanceof IncludeSpec ? `the tile of #${item.target}` : `the tile of ${item.className}`;
+        throw new MarkupError(
+          `${name} is in a ::: ${holder.kind} and placed against ${reference}, the slide's ${slidePart(reference.slice(1))}, which a ::: ${holder.kind} does not reach: it is laid out on its own, before it has a place on the slide. `
+          + `Write ${name} after the ${holder.kind === 'column' ? '::: columns' : `::: ${holder.kind}`}, where the slide's edges are reached, and line it up with what the ${holder.kind} holds (top-aligned=#id), or place it against what the ${holder.kind} holds`,
+          item.line,
+        );
+      }
       const group = scope !== '' ? elements.get(scope) : undefined;
       if (group && !('height' in group.attributes) && !['TOP', 'TOPLEFT', 'TOPRIGHT'].includes(reference.slice(1))) {
         throw new MarkupError(`${reference} names the ${slidePart(reference.slice(1))} of the group #${group.id}, whose frame needs a height for it: give the group height=`, item.line);
@@ -3173,6 +3246,7 @@ export class ASTTransformer {
   /** Compile and validate visibility transitions and ordered child calls. */
   plan(slide: SlideSpec): AnimationStep[] {
     const states = new Map<string, boolean>();
+    const blocks = alignBlocks(slide.items);
     const changes = new Map<number, Array<[StepChange['action'], string, number, Attributes]>>();
     const visits = new Map<number, string[]>();
     const nextSteps = new Set<number>();
@@ -3229,14 +3303,18 @@ export class ASTTransformer {
         if (item instanceof GroupSpec) members(item, appear, hiding);
       } else if (item instanceof EventSpec) {
         if (item.step === 0) throw new MarkupError('Visibility event steps must be at least one', item.line);
-        // A directive's own timing and style win over the element's defaults.
-        const element = slide.items.find((candidate): candidate is ElementSpec => candidate instanceof ElementSpec && candidate.id === item.target);
-        const timing: Attributes = {};
-        for (const key of [...TIMING_ATTRS, item.action === 'show' ? 'enter' : 'exit']) {
-          const value = item.attributes[key] ?? element?.attributes[key];
-          if (value !== undefined) timing[key] = value;
+        // An align block shows and hides each element it holds.
+        const block = blocks.get(item.target);
+        for (const target of block ? block.map((row) => row.id) : [item.target]) {
+          // A directive's own timing and style win over the element's defaults.
+          const element = block?.find((row) => row.id === target) ?? slide.items.find((candidate): candidate is ElementSpec => candidate instanceof ElementSpec && candidate.id === target);
+          const timing: Attributes = {};
+          for (const key of [...TIMING_ATTRS, item.action === 'show' ? 'enter' : 'exit']) {
+            const value = item.attributes[key] ?? element?.attributes[key];
+            if (value !== undefined) timing[key] = value;
+          }
+          push(changes, item.step, [item.action, target, item.line, timing]);
         }
-        push(changes, item.step, [item.action, item.target, item.line, timing]);
         noteLine(item.step, item.line);
       } else if (item instanceof ActionSpec) {
         push(changes, item.step, [item.action, item.target, item.line, item.attributes]);
@@ -3260,6 +3338,13 @@ export class ASTTransformer {
     }
     let last = Math.max(0, ...changes.keys(), ...nextSteps, ...skipSteps);
     const children = placedChildren(slide.items);
+    // A tile is shown from the start; [[hide: #child]] hides it, [[show: #child]] shows it again.
+    const tiles = new Map<string, string>();
+    for (const [index, item] of children) {
+      if (!(item instanceof IncludeSpec) || states.has(item.target)) continue;
+      states.set(item.target, true);
+      tiles.set(childKey(index, item), item.target);
+    }
     const explicitVisits = children
       .filter(([, item]) => 'step' in item.attributes)
       .map(([, item]) => stepValue(item.attributes, 'step', item.line));
@@ -3284,6 +3369,13 @@ export class ASTTransformer {
         if (seen.has(target)) throw new MarkupError(`#${target} is changed twice at step ${number} (${action})`, line);
         seen.add(target);
       };
+      // An element that fades in or out at this step may move at it too, as it fades: a card that
+      // slides in. The animation plays with the fade, so it changes no opacity of its own.
+      const fading = new Set<string>();
+      for (const [action, target, , attrs] of changes.get(number) ?? []) {
+        if ((action === 'show' || action === 'hide') && (attrs[action === 'show' ? 'enter' : 'exit'] ?? 'fade') === 'fade') fading.add(target);
+      }
+      const moved = new Set<string>();
       for (const [action, target, line, attrs] of changes.get(number) ?? []) {
         if (action === 'show' || action === 'hide') {
           if (!states.has(target)) throw new MarkupError(`Unknown fragment target #${target}`, line);
@@ -3307,12 +3399,28 @@ export class ASTTransformer {
         } else if (action === 'move_viewport') {
           if (seen.has('#viewport')) throw new MarkupError(`Two viewport moves at step ${number}: one per step`, line);
           seen.add('#viewport');
+        } else if (action === 'animate' && fading.has(target)) {
+          if (moved.has(target)) throw new MarkupError(`#${target} is changed twice at step ${number} (${action})`, line);
+          if ('opacity' in attrs) throw new MarkupError(`#${target} fades in or out at step ${number}, which sets its opacity: animate its opacity at another step, or drop opacity= here`, line);
+          moved.add(target);
         } else {
+          const styled = (changes.get(number) ?? []).find(([other, name]) => (other === 'show' || other === 'hide') && name === target);
+          if (action === 'animate' && styled) {
+            const key = styled[0] === 'show' ? 'enter' : 'exit';
+            throw new MarkupError(`#${target} ${styled[0] === 'show' ? 'appears' : 'disappears'} at step ${number} with ${key}=${styled[3][key]}, which moves it its own way: an element moves at the click that ${styled[0] === 'show' ? 'shows' : 'hides'} it only with a fade`, line);
+          }
           // Elements must be visible to be animated; included viewports always are.
           if (states.has(target) && states.get(target) !== true) {
             throw new MarkupError(`#${target} is hidden at step ${number}; show it before the ${action}`, line);
           }
           touch(target, line, action);
+        }
+      }
+      for (const key of visits.get(number) ?? []) {
+        const target = tiles.get(key);
+        if (target !== undefined && states.get(target) === false) {
+          const include = children.find(([index, item]) => childKey(index, item) === key)?.[1];
+          throw new MarkupError(`The tile of #${target} is visited at step ${number}, when it is hidden: show it again before its visit, or hide it after`, include?.line ?? slide.line);
         }
       }
       result.push({

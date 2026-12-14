@@ -32,6 +32,7 @@ import {
   viewportCorners,
   walk,
   SHOWN_FRAMES,
+  tileShare,
 } from './slides';
 import { Transform, point, positive, type Vec3 } from './geometry';
 import { cameraNearness, coordinateGrid, SlideGuides } from './guides';
@@ -70,6 +71,12 @@ export interface PresenterConfigOptions {
   reversePlayback?: boolean;
   /** Children start invisible and fade in when first entered (default true); false shows every slide's content from the start. */
   revealOnEntry?: boolean;
+  /**
+   * While the camera rests on a slide, cover what lies around its frame in the color behind the
+   * slides (on a screen of another shape than the slide, the neighbors' edges); the moves between
+   * slides still show it. A slide's own `letterbox` overrides it. Default false.
+   */
+  letterbox?: boolean;
 }
 
 /** Draw orders a slide may hand to its members before the next slide's band begins. */
@@ -99,9 +106,11 @@ export class PresenterConfig {
   readonly showSlideGrid: boolean;
   readonly reversePlayback: boolean;
   readonly revealOnEntry: boolean;
+  readonly letterbox: boolean;
 
   constructor(options: PresenterConfigOptions = {}) {
     this.reversePlayback = options.reversePlayback ?? true;
+    this.letterbox = options.letterbox ?? false;
     this.revealOnEntry = options.revealOnEntry ?? true;
     this.transitionTime = options.transitionTime ?? 0.7;
     if (!Number.isFinite(this.transitionTime) || this.transitionTime < 0) {
@@ -1320,6 +1329,31 @@ export class Presenter {
     return best;
   }
 
+  /** Whether some slide is drawn with a letterbox: the deck's setting, or a slide's own; found once. */
+  private _letterboxed: boolean | null = null;
+
+  /**
+   * The frame a letterbox leaves open, its corners in world units, and how much the band around it
+   * covers: all of it while the camera rests on the slide (or on its current view, for a slide whose
+   * viewport moves), less as the camera moves away, nothing a little away. Null without a band.
+   */
+  letterbox(): { corners: Vec3[]; opacity: number } | null {
+    this._letterboxed ??= this.config.letterbox || [...this.contexts.keys()].some((slide) => slide.letterbox === true);
+    if (!this._letterboxed) return null;
+    const { ctx } = this.cameraFocus();
+    if (!ctx || !(ctx.slide.letterbox ?? this.config.letterbox)) return null;
+    const target = this.cameraTarget(ctx);
+    const camera = this.camera;
+    const zoom = Math.abs(Math.log2(target.width / camera.width));
+    const away = Math.hypot(target.center[0] - camera.center[0], target.center[1] - camera.center[1]) / target.width;
+    const opacity = clamp01(1 - zoom / 0.15) * clamp01(1 - away / 0.05);
+    if (opacity <= 0) return null;
+    const view = ctx.slide.viewCount > 1 ? ctx.slide.cameraView(this._viewOf(ctx)) : null;
+    const [x, y, width, height] = view ? [view.center[0], view.center[1], view.width, view.height] : [0, 0, ctx.width, ctx.height];
+    const corners = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sy]) => ctx.transform.apply([x + (sx * width) / 2, y + (sy * height) / 2, 0]));
+    return { corners, opacity };
+  }
+
   /** Whether a partial rendering draws a slide: when it is selected, or stands for an undefined one in a selected slide. */
   private _drawn(slide: Slide): boolean {
     return slide.onlyThis || (slide instanceof PlaceholderSlide && (slide.parent?.onlyThis ?? false));
@@ -1727,9 +1761,12 @@ export class Presenter {
       const outside =
         bounds.max[0] < view.min[0] || bounds.min[0] > view.max[0] || bounds.max[1] < view.min[1] || bounds.min[1] > view.max[1];
       ctx.display.setCulled(outside);
+      // A hidden tile draws nothing of its slide, a fading one part of it, from its members.
+      const share = tileShare(ctx.slide);
+      ctx.display.setTileOpacity(share);
       const inside = ctx.slide.parent !== null && covered.has(ctx.slide.parent);
       ctx.display.setCovered(inside);
-      const picture = inside || outside || !pictureFor ? null : pictureFor(ctx);
+      const picture = inside || outside || share < 1 || !pictureFor ? null : pictureFor(ctx);
       ctx.display.usePicture(picture);
       if (inside || picture) covered.add(ctx.slide);
       let order = index * ORDER_BAND;

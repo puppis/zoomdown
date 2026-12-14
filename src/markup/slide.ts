@@ -4,8 +4,8 @@
  */
 import { Group, MoveAlongPath, Rectangle, ReplacementTransform, type Animation, type Mobject } from 'manim-web';
 import { sketchSeed, type OutlineMobject } from '../sketch';
-import { ENTER_STYLES as BUILT_IN_ENTER, EXIT_STYLES as BUILT_IN_EXIT, MemberFade, MemberMorph, PropertyAnimation, RATE_FUNCTIONS, Tremble, enterAnimation, exitAnimation, hideMember, makeEffect, type PropertyTargets } from '../animations';
-import { Slide, PlaceholderSlide, pageSequence, resolveSize, startingSlide, type SourceLocation, type TransitionMode } from '../slides';
+import { ENTER_STYLES as BUILT_IN_ENTER, EXIT_STYLES as BUILT_IN_EXIT, MemberFade, MemberMorph, PropertyAnimation, RATE_FUNCTIONS, TileFade, Tremble, enterAnimation, exitAnimation, hideMember, makeEffect, type PropertyTargets } from '../animations';
+import { Slide, PlaceholderSlide, SHOWN_FRAMES, TileRectangle, pageSequence, resolveSize, startingSlide, type SourceLocation, type TransitionMode } from '../slides';
 import type { ArtworkModule } from '../icons';
 import type { EffectModule } from '../animations';
 import type { ChartModule } from '../charts';
@@ -487,6 +487,7 @@ export class MarkupSlide extends Slide {
       transition: (spec.attributes.transition as TransitionMode | undefined) ?? null,
       preview: (spec.attributes.preview ?? 'false') === 'true',
       debug: (spec.attributes.debug ?? 'false') === 'true',
+      letterbox: spec.attributes.letterbox === undefined ? null : spec.attributes.letterbox === 'true',
     });
     this.spec = spec;
     this.renderer = options.renderer;
@@ -866,6 +867,13 @@ export class MarkupSlide extends Slide {
       named.set(key, node);
       scope.local.set(key, node.obj);
     }
+    // An align block by its id: what is placed against it waits for its last row, the block placed.
+    const blockNodes = new Map<AlignSpec, FlowNode[]>();
+    for (const node of nodes) {
+      const block = node.item instanceof ElementSpec ? ALIGN_BLOCK.get(node.item) : undefined;
+      if (block?.id) blockNodes.set(block, [...(blockNodes.get(block) ?? []), node]);
+    }
+    for (const [block, rows] of blockNodes) if (!named.has(block.id as string)) named.set(block.id as string, rows[rows.length - 1]);
     // The elements inside this scope's groups, at any depth, may be referenced too: such a
     // reference waits for the group that holds them, placed with its members, which then stand
     // where the group put them.
@@ -1019,6 +1027,25 @@ export class MarkupSlide extends Slide {
       if (block) blockRows.set(block, [...(blockRows.get(block) ?? []), node]);
     }
     const placesBlock = (attrs: Attributes) => 'at' in attrs || Object.keys(attrs).some((key) => POSITION_REFERENCES.has(key));
+    // A box standing for rows of text: their union, its lines from the first row's first to the last row's last.
+    const rowsProxy = (objects: Mobject[]): Mobject => {
+      const union = unionRect(objects);
+      const proxy = new Rectangle({ width: union.width, height: union.height });
+      proxy.moveTo([union.x, union.y, 0]);
+      const [top, bottom] = [textLines(objects[0]), textLines(objects[objects.length - 1])];
+      if (top && bottom) {
+        markLines(proxy, { first: top.first, last: bottom.last, ascent: top.ascent, descent: bottom.descent, interline: top.interline });
+        (proxy as Mobject & { markupBaselineFraction?: number }).markupBaselineFraction = (top.first - union.y) / union.height;
+      }
+      return proxy;
+    };
+    // Once its last row is placed, an align block with an id stands for all its rows.
+    const nameBlock = (item: ElementSpec) => {
+      const block = ALIGN_BLOCK.get(item);
+      const rows = block?.id ? blockNodes.get(block) : undefined;
+      if (!block?.id || !rows || rows[rows.length - 1].item !== item || named.get(block.id) !== rows[rows.length - 1]) return;
+      scope.local.set(block.id, rowsProxy(rows.map((row) => row.obj)));
+    };
     const placeAlignBlock = (item: ElementSpec) => {
       const block = ALIGN_BLOCK.get(item);
       const rows = block ? blockRows.get(block) : undefined;
@@ -1027,13 +1054,7 @@ export class MarkupSlide extends Slide {
       if (!placesBlock(first.item.attributes) || rest.some((row) => row.explicit || !row.flowY)) return;
       const objects = rows.map((row) => row.obj);
       const union = unionRect(objects);
-      const proxy = new Rectangle({ width: union.width, height: union.height });
-      proxy.moveTo([union.x, union.y, 0]);
-      const [top, bottom] = [textLines(first.obj), textLines(rows[rows.length - 1].obj)];
-      if (top && bottom) {
-        markLines(proxy, { first: top.first, last: bottom.last, ascent: top.ascent, descent: bottom.descent, interline: top.interline });
-        (proxy as Mobject & { markupBaselineFraction?: number }).markupBaselineFraction = (top.first - union.y) / union.height;
-      }
+      const proxy = rowsProxy(objects);
       placeRelative(first.item, proxy, reach, layout.gap, layout.textAnchor, layout.margin, frame);
       offset(first.item, proxy);
       // Only the axes its relations set: the other keeps where the flow and the first row put it.
@@ -1134,7 +1155,10 @@ export class MarkupSlide extends Slide {
       }
       if (!node.outward) placeRelative(item, obj, reach, layout.gap, layout.textAnchor, layout.margin, frame);
       if (!node.outward) offset(item, obj);
-      if (item instanceof ElementSpec) placeAlignBlock(item);
+      if (item instanceof ElementSpec) {
+        placeAlignBlock(item);
+        nameBlock(item);
+      }
       const following = followers.get(obj);
       if (following) {
         const now = obj.getCenter();
@@ -1719,6 +1743,12 @@ export class MarkupSlide extends Slide {
     const duration = change.runTime ?? this.renderer.layout.animationTime;
     const rateFunc = change.rate ? RATE_FUNCTIONS[change.rate] : undefined;
     const options = rateFunc ? { duration, rateFunc } : { duration };
+    if ((change.action === 'show' || change.action === 'hide') && !this.elements.has(change.target)) {
+      // A tile: what the child draws there fades, the tile holding its place.
+      const tile = (this.components.get(change.target) as Slide).viewport as TileRectangle;
+      if (tile.tileOpacity === (change.action === 'show' ? 1 : 0)) return null;
+      return new TileFade(tile, change.action === 'show', SHOWN_FRAMES.has(tile), options);
+    }
     if (change.action === 'show' || change.action === 'hide') {
       const obj = this.elements.get(change.target) as Mobject;
       const member = this._members.has(change.target);
@@ -1783,6 +1813,9 @@ export class MarkupSlide extends Slide {
     const frame = slideFrame(this.width, this.height);
     const targets: PropertyTargets = {};
     let shift: [number, number] | null = null;
+    // A scale or a turn keeps in place the anchor that lands on the point, or the one anchor= names;
+    // the center otherwise.
+    let about: [number, number] | null = 'anchor' in props ? (anchorPoint(obj, props.anchor).slice(0, 2) as [number, number]) : null;
     if ('at' in props) {
       const at = parseAt(props.at, spec?.line ?? 1);
       const point = 'point' in at.target
@@ -1791,14 +1824,17 @@ export class MarkupSlide extends Slide {
       const onto = props.anchor ?? (spec ? centeredAnchor(spec, textAnchor) : 'center');
       const mine = anchorPoint(obj, at.anchor ?? ('point' in at.target ? anchor : onto));
       shift = [point[0] - mine[0], point[1] - mine[1]];
+      about = [mine[0], mine[1]];
     } else if ('x' in props || 'y' in props) {
       const mine = anchorPoint(obj, anchor);
       shift = ['x' in props ? canvasAxis(frame, 0, Number(props.x)) - mine[0] : 0, 'y' in props ? canvasAxis(frame, 1, Number(props.y)) - mine[1] : 0];
+      about = [mine[0], mine[1]];
     }
     if ('dx' in props || 'dy' in props) shift = [(shift?.[0] ?? 0) + Number(props.dx ?? 0), (shift?.[1] ?? 0) - Number(props.dy ?? 0)];
     if (shift) targets.shift = shift;
     if ('angle' in props) targets.rotate = Number(props.angle);
     if ('scale' in props) targets.scale = Number(props.scale);
+    if (about && (targets.rotate || (targets.scale !== undefined && targets.scale !== 1))) targets.about = about;
     if ('opacity' in props) targets.opacity = Number(props.opacity);
     if ('color' in props) targets.color = parseColor(props.color);
     return targets;

@@ -61,15 +61,22 @@ export interface ChartOptions {
   max?: number;
   /** The value axis: linear, or logarithmic (ticks at the powers of ten; values must be positive). */
   scale?: 'linear' | 'log';
-  /** Titles of the category axis, under its labels, and of the value axis, turned along it. */
+  /**
+   * Titles of the category axis, under its labels, and of the value axis, turned along it: the
+   * deck's inline markup, math and emphasis included.
+   */
   xTitle?: string;
   yTitle?: string;
   /** Hand-drawn rendering of bars, lines, slices and axes. */
   sketch?: SketchOptions | null;
 }
 
-/** Makes a text label of `size` points in `color`; charts place it by its center. */
-export type LabelFactory = (text: string, size: number, color: string) => Promise<Mobject>;
+/**
+ * Makes a text label of `size` points in `color`; charts place it by its center. The text is taken
+ * as it is (data: categories, series, values), or with `markup` as the deck's inline markup, its
+ * math and emphasis drawn (what the deck writes: the axes' titles).
+ */
+export type LabelFactory = (text: string, size: number, color: string, markup?: boolean) => Promise<Mobject>;
 
 /**
  * Parse comma-, semicolon- or tab-separated rows. The first row names the
@@ -289,9 +296,9 @@ async function axes(group: Group, data: ChartData, o: Resolved, label: LabelFact
     group.add(text);
   }
   // The axes' titles: under the categories, and left of the ticks' labels, turned to read upward.
-  if (o.xTitle) group.add(put(await label(o.xTitle, o.fontSize, o.color), [o.width / 2, -0.14 - categoryHeight - 0.2], 'top'));
+  if (o.xTitle) group.add(put(await label(o.xTitle, o.fontSize, o.color, true), [o.width / 2, -0.14 - categoryHeight - 0.2], 'top'));
   if (o.yTitle) {
-    const title = await label(o.yTitle, o.fontSize, o.color);
+    const title = await label(o.yTitle, o.fontSize, o.color, true);
     title.rotate(Math.PI / 2);
     group.add(put(title, [-0.16 - tickWidth - 0.2, o.height / 2], 'right'));
   }

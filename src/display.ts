@@ -230,6 +230,8 @@ export class Display {
   private _needsOpacityReset = false;
   private _baseVisible = true;
   private _culled = false;
+  /** How much of the slide shows through the tiles that hold it: 0 while one of them is hidden. */
+  private _tileOpacity = 1;
   /** Which of the grid, content and early groups have something to draw, as the last `sync` found. */
   private _layers = { grid: false, content: false, early: false };
   /** The picture drawn instead of everything the display and those inside it draw, or null. */
@@ -299,7 +301,22 @@ export class Display {
     };
     this._applyLayers();
     this._baseVisible = this._layers.grid || this._layers.content || this._layers.early || this.overlays.length > 0;
-    this.group.visible = this._baseVisible && !this._culled && !this._covered;
+    this._updateVisible();
+  }
+
+  private _updateVisible(): void {
+    this.group.visible = this._baseVisible && !this._culled && !this._covered && this._tileOpacity > 0;
+  }
+
+  /** How much of the slide shows through the tiles that hold it (1, all of it; 0, nothing: it is not drawn). */
+  get tileOpacity(): number {
+    return this._tileOpacity;
+  }
+
+  setTileOpacity(opacity: number): void {
+    if (opacity === this._tileOpacity) return;
+    this._tileOpacity = opacity;
+    this._updateVisible();
   }
 
   /** The picture the display is drawn from, or null when its members draw themselves. */
@@ -328,7 +345,7 @@ export class Display {
   setCovered(covered: boolean): void {
     if (covered === this._covered) return;
     this._covered = covered;
-    this.group.visible = this._baseVisible && !this._culled && !covered;
+    this._updateVisible();
   }
 
   private _applyLayers(): void {
@@ -370,7 +387,7 @@ export class Display {
   setCulled(culled: boolean): void {
     if (culled === this._culled) return;
     this._culled = culled;
-    this.group.visible = this._baseVisible && !culled && !this._covered;
+    this._updateVisible();
   }
 
   private _reconcile(group: THREE.Group, members: Mobject[], key: keyof Display['_attached']): void {
@@ -404,10 +421,13 @@ export class Display {
       this._strokeVersion += 1;
     }
     const version = this._strokeVersion;
+    // A tile fading in or out takes the slide's layers with it.
+    const tile = this._tileOpacity;
+    const opacities = { grid: this.gridOpacity * tile, content: this.contentOpacity * tile, early: this.earlyOpacity * tile };
     const partial = {
-      grid: this.gridGroup.visible && this.gridOpacity < 1,
-      content: this.contentGroup.visible && this.contentOpacity < 1,
-      early: this.earlyGroup.visible && this.earlyOpacity < 1,
+      grid: this.gridGroup.visible && opacities.grid < 1,
+      content: this.contentGroup.visible && opacities.content < 1,
+      early: this.earlyGroup.visible && opacities.early < 1,
     };
     const visit = (members: Mobject[], visible: boolean, forceDirty: boolean) => {
       for (const mob of members) {
@@ -469,15 +489,15 @@ export class Display {
     }
     if (pictured) return;
     if (partial.grid) {
-      scaleOpacity(this.gridGroup, this.gridOpacity);
+      scaleOpacity(this.gridGroup, opacities.grid);
       this._needsOpacityReset = true;
     }
     if (partial.content) {
-      scaleOpacity(this.contentGroup, this.contentOpacity);
+      scaleOpacity(this.contentGroup, opacities.content);
       this._needsOpacityReset = true;
     }
     if (partial.early) {
-      scaleOpacity(this.earlyGroup, this.earlyOpacity);
+      scaleOpacity(this.earlyGroup, opacities.early);
       this._needsOpacityReset = true;
     }
     if (partial.grid || partial.content || partial.early) {

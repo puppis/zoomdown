@@ -62,6 +62,8 @@ export class Stage {
   private _lastCamera: [number, number, number] | null = null;
   /** Captures under way (a video made in this page): every frame is drawn as at rest, at the full count. */
   private _captures = 0;
+  /** The color behind the slides, which a letterbox draws in. */
+  private readonly _background: string;
 
   constructor(container: HTMLElement, options: StageOptions) {
     this.container = container;
@@ -70,6 +72,7 @@ export class Stage {
     this._height = Math.max(2, Math.round(container.clientHeight || 450));
     this._pixelRatio = options.pixelRatio ?? (typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1);
     this.fewerPixelsMoving = options.fewerPixelsMoving ?? false;
+    this._background = options.background;
     this.scene = new Scene(container, {
       width: this._width,
       height: this._height,
@@ -514,10 +517,61 @@ export class Stage {
       max: [camera.center[0] + view.width / 2, camera.center[1] + view.height / 2, 0] as Vec3,
     };
     presenter.prepareRender(this._width, this._height, bounds, view.width);
+    this._drawLetterbox(presenter);
     this.textBatcher.sync();
     this.scene.render();
     this.textBatcher.release();
     for (const callback of this.afterRender) callback();
+  }
+
+  /** The band a letterbox draws around the slide the camera rests on, made when first needed. */
+  private _letterbox: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null = null;
+
+  /**
+   * Cover what lies around the frame of the slide the camera rests on, when it asks for a
+   * letterbox: a band of the color behind the slides, from its frame far past the screen's edges,
+   * over everything drawn (outside the slides' own groups, so that no picture of a slide holds it).
+   */
+  private _drawLetterbox(presenter: Presenter): void {
+    const frame = presenter.letterbox();
+    if (!frame) {
+      if (this._letterbox) this._letterbox.visible = false;
+      return;
+    }
+    if (!this._letterbox) {
+      const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(this._background), transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 3), 3));
+      // Four sides, each a quad from an edge of the frame out to the far edge.
+      const index: number[] = [];
+      for (let k = 0; k < 4; k += 1) {
+        const [a, b] = [k, (k + 1) % 4];
+        index.push(a, b, b + 4, a, b + 4, a + 4);
+      }
+      geometry.setIndex(index);
+      this._letterbox = new THREE.Mesh(geometry, material);
+      this._letterbox.frustumCulled = false;
+      // Three.js orders what it draws by the group it is in first: a group of its own, drawn last.
+      const holder = new THREE.Group();
+      holder.renderOrder = Number.MAX_SAFE_INTEGER;
+      holder.add(this._letterbox);
+      this.scene.threeScene.add(holder);
+    }
+    const mesh = this._letterbox;
+    const [p0, p1, p2, p3] = frame.corners;
+    const center = [(p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2];
+    // The far edge, the frame grown about its center past any screen around it.
+    const far = (p: Vec3) => [center[0] + (p[0] - center[0]) * 200, center[1] + (p[1] - center[1]) * 200];
+    const position = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+    [p0, p1, p2, p3].forEach((p, k) => {
+      position.setXYZ(k, p[0], p[1], 0);
+      const [x, y] = far(p);
+      position.setXYZ(k + 4, x, y, 0);
+    });
+    position.needsUpdate = true;
+    mesh.geometry.computeBoundingSphere();
+    mesh.material.opacity = frame.opacity;
+    mesh.visible = true;
   }
 
   dispose(): void {

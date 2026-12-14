@@ -167,7 +167,8 @@ line wraps to keep its indent, within the rest of the width (an indent leaves a 
 least). Spaces after any other line end collapse (`&&` makes columns, a row per source line, in a block
 of two lines or more; in a single line it is two ampersands; in a `::: align` block the texts with
 `&&`, of one line too, share their columns, each an element with its own `step` and attributes, a
-line that ends with `{…}` ending its row; the block's `gap` is the space between columns and its
+line that ends with `{…}` ending its row; the block's `gap` is the space between columns, its
+`id` names its rows together, for references and `show`/`hide`, and its
 other attributes are its rows' defaults), those in a block with `&&` columns align only
 the source, and in a list item they count from the column of the item's text, so a continuation
 aligned under the text is not indented.
@@ -692,7 +693,10 @@ cannot target them. Member IDs without an explicit `#id` are prefixed with the g
 
 An omitted `step` (or `step=0`) makes an element part of the initial content; `step=N` fades it in
 at click N and `hide=M` fades it out later. `[[show: #id step=N]]` and `[[hide: #id step=N]]`
-repeat changes; showing a visible element or hiding a hidden one is an error. All changes sharing a
+repeat changes; showing a visible element or hiding a hidden one is an error. They also take an
+included slide's id, which fades out (or in) its tile with the slide and its children there,
+the tile keeping its place (it cannot be visited while hidden), and an `::: align` block's id,
+which shows or hides each of its rows. All changes sharing a
 number play together, followed by a pause. A fade in ends at the element's own opacity, from
 `opacity=` or its style, each part of a group at its own. Each fade lasts `layout.animation-time` unless the element
 sets `run-time=S`; `lag=S` delays its start inside the step, so one click can stagger several
@@ -730,11 +734,13 @@ either directive to the slide's entry.
 Animation directives play at a numbered step, together with the fades of that step, and share the
 timing attributes `run-time`, `lag` and `rate` (`smooth`, `linear`, `rush-into`, `rush-from`,
 `there-and-back`, `ease-in`, `ease-out`, `ease-in-out`). Targets must be visible at that step; a
-target may be changed only once per step.
+target may be changed only once per step, except that an `animate` (without `opacity`) may move
+an element that fades in or out at that step, the two playing together.
 
 - **`animate`** interpolates toward a target state: `x`, `y` or `at=` move the element's anchor
   (`anchor=` picks another point), `dx`/`dy` add an offset, `angle` rotates by that many radians,
-  `scale` scales by that factor, `opacity` and `color` set final values. The ID may name an
+  `scale` scales by that factor (both about the center, or about the anchor that `anchor=` names
+  or that `x`, `y` or `at=` move), `opacity` and `color` set final values. The ID may name an
   **included slide**: its viewport then moves, rotates or scales, and the whole subtree follows
   (give the include `preview=true` so the child, otherwise hidden until visited, is seen moving).
 - **`effect`** plays a named engine effect on an element: `indicate`, `wiggle`, `circumscribe`,
@@ -806,7 +812,9 @@ are calibrated so that a `font-size` means the same em for text, code and math. 
 `gap`, `line-gap`, `line-height` (unset; see [Text](#text)), `paragraph-spacing`, `list-indent`, `animation-time`, `default-slide-size`, `text-anchor` and `steps` (`explicit`, or `sequential`: see [Fragments and click steps](#fragments-and-click-steps)). `presenter` takes
 `transition-time`, `transition` (`zoom` or `cut`), `padding`, `pause-on-entry`, `pause-on-return`, `show-slide-borders`,
 `slide-border-color`, `slide-border-width`, `show-slide-grid`, `reveal-on-entry` (default true: children fade in
-when first entered; false shows them from the start) and `reverse-playback` (default true: the
+when first entered; false shows them from the start), `letterbox` (default false: while the camera
+rests on a slide, what lies around its frame is covered in the background color; a slide's own
+`letterbox=` overrides it) and `reverse-playback` (default true: the
 left key plays the current stop backwards, camera moves included; ops that cannot run backwards,
 such as videos and updater-driven waits, are passed over; `false` restores instant jumps). `viewport` sets the proportions the
 camera fits; `root` names the root slide explicitly; `show-outline` opens the outline at start.

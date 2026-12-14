@@ -67,10 +67,14 @@ The same `[[animate]]` line changes more than the place of an element:
 | `color=RED` | takes another color |
 | `opacity=0.3` | becomes see-through: 0 is invisible, 1 is solid |
 
+With `anchor=top-right` the element turns or grows about that corner instead, and with `x`, `y`
+or `at=` about the anchor they move, which ends on its point.
+
 One line may change several things at once, as at step 2 above. An element takes one animation
-per step, and only while it is shown. Turns add up as moves do: two lines with `angle=0.8` turn an
-element by 1.6 in all. `color` and `opacity`, on the other hand, give the final look, whatever
-the look before.
+per step, and only while it is shown, or while it fades in or out at that step: a card that
+slides in as it appears is a `step=` on the card and an `[[animate]]` with `dx=` at that step.
+Turns add up as moves do: two lines with `angle=0.8` turn an element by 1.6 in all. `color` and
+`opacity`, on the other hand, give the final look, whatever the look before.
 
 ## Draw attention to an element
 

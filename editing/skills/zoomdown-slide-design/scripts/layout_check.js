@@ -345,8 +345,11 @@
       const over = Math.max(-b.x0, b.x1 - w, -b.y0, b.y1 - h);
       if (over > TOL) out.push(`OUT     #${id}: ${it.id} (${it.kind}) leaves the ${w}x${h} slide by ${r2(over)}: ${fmt(b)}`);
     }
-    // OVERLAP: texts (and tiles) that cross while both are shown.
-    const snaps = visibility(s, items.map((it) => it.id));
+    // OVERLAP: texts (and tiles) that cross while both are shown. A tile is shown unless a click
+    // hides it ([[hide: #child]]), which names it by its child's id.
+    const tileKey = (it) => it.child?.spec?.id ?? it.child?.name;
+    const snaps = visibility(s, [...items.map((it) => it.id), ...items.filter((it) => it.kind === 'tile').map(tileKey)]);
+    const shownAt = (m, it) => (it.kind === 'tile' ? m.get(tileKey(it)) ?? true : m.get(it.id) ?? true);
     const textual = items.filter((it) => TEXTUAL.has(it.kind) || it.kind === 'tile');
     for (let i = 0; i < textual.length; i++) {
       for (let j = i + 1; j < textual.length; j++) {
@@ -356,7 +359,7 @@
         if (a.kind === 'tile' && b.kind === 'tile' && near(a.b.x0, b.b.x0, TOL) && near(a.b.y0, b.b.y0, TOL) && near(a.b.x1, b.b.x1, TOL) && near(a.b.y1, b.b.y1, TOL)) continue;
         if (!cross(a.b, b.b)) continue;
         if (a.id.startsWith(b.id + '.') || b.id.startsWith(a.id + '.')) continue; // a member and its block
-        const together = a.kind === 'tile' || b.kind === 'tile' || snaps.some((m) => (m.get(a.id) ?? true) && (m.get(b.id) ?? true));
+        const together = snaps.some((m) => shownAt(m, a) && shownAt(m, b));
         if (together) out.push(`OVERLAP #${id}: ${a.id} (${a.kind}) ${fmt(a.b)} and ${b.id} (${b.kind}) ${fmt(b.b)}`);
       }
     }
@@ -430,7 +433,7 @@
     {
       const { info, inside, arranged, framed, boxTargets } = describe(s.spec);
       const ever = everShown(s, items.map((it) => it.id));
-      const shownTogether = (a, b) => a.kind === 'tile' || b.kind === 'tile' || snaps.some((m) => (m.get(a.id) ?? true) && (m.get(b.id) ?? true));
+      const shownTogether = (a, b) => snaps.some((m) => shownAt(m, a) && shownAt(m, b));
       // What a click moves, turns or turns into another stands where the page shows it now, not
       // where the audience sees it: the alignment checks leave it out.
       const moving = new Set();

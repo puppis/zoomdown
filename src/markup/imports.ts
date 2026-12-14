@@ -211,8 +211,12 @@ function instance(name: string, body: string, attributes: Attributes, count: () 
   }
   // Several elements: a group holds them, their ids its own.
   const id = attributes.id ?? `${name}-${count()}`;
-  let held = body;
-  for (const own of definedIds(body)) held = held.replace(new RegExp(`#${own.replace(/[.-]/g, (c) => `\\${c}`)}(?![\\w.-])`, 'g'), `#${id}.${own}`);
+  // A reference to one of them, an anchor or a member of it after it (#head.right), names it under the group.
+  const owns = [...definedIds(body)].sort((a, b) => b.length - a.length);
+  const held = body.replace(/(?<![\w&])#([A-Za-z_][\w.-]*)/g, (written, path: string) => {
+    const own = owns.find((name) => path === name || path.startsWith(`${name}.`));
+    return own ? `#${id}.${path}` : written;
+  });
   return [`::: group {${mergeList('', { ...attributes, id })}}`, held, ':::'].join('\n');
 }
 
