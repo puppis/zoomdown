@@ -467,7 +467,11 @@ window is open, the recording notes where the window is, and the camera goes the
 entire screen filmed, it goes over the screen's picture exactly where the window was, covering
 the window's own image, so that the camera never appears twice; with a window or a tab filmed,
 which the floating window is not part of, it goes to the same place of the frame. Without a
-floating window it sits in its corner. In the desktop app the floating window is also left out
+floating window it sits in its corner. To know where the window is, the deck needs the places of
+the screens: the desktop app has them; a browser on a computer with more than one screen asks
+once, as the first recording starts, to let the deck "manage windows on all your displays" (the
+Record dialog says so beforehand), and without that answer the place is estimated, possibly off
+by the height of a menu bar. In the desktop app the floating window is also left out
 of the filmed screen where the system allows it (macOS and Windows). With the camera full frame
 the screen is not filmed, and the filming takes up again when the camera leaves full frame.
 

@@ -1306,20 +1306,44 @@ export class PlayerUI {
     return areas;
   }
 
-  /** Ask once for the screens' places (see `_screenAreas`), without a prompt: in a browser only when the site was allowed before. */
-  private async _loadScreenDetails(): Promise<void> {
+  /**
+   * Get the screens' places (see `_screenAreas`). The desktop app allows it; a browser when the
+   * site was allowed before, or, with `ask`, after asking (see `_screensToAskFor`).
+   */
+  private async _loadScreenDetails(ask = false): Promise<void> {
     const query = (window as Window & { getScreenDetails?: () => Promise<ScreenDetailsLike> }).getScreenDetails;
     if (this._screenDetails || typeof query !== 'function') return;
     try {
-      if (!IN_DESKTOP_APP) {
-        const status = await navigator.permissions.query({ name: 'window-management' as PermissionName });
-        if (status.state !== 'granted') return;
+      const state = IN_DESKTOP_APP ? 'granted' : (await navigator.permissions.query({ name: 'window-management' as PermissionName })).state;
+      if (state === 'denied' || (state === 'prompt' && !ask)) return;
+      // The browser's question takes the focus: no leave of the deck meanwhile.
+      if (state === 'prompt') this._prompting++;
+      try {
+        this._screenDetails = await query.call(window);
+      } finally {
+        if (state === 'prompt') this._promptEnded();
       }
-      this._screenDetails = await query.call(window);
       // The places noted so far were estimates: note again with the screens known.
       this._noteCameraPlace();
     } catch {
       /* not allowed: the estimates stand */
+    }
+  }
+
+  /**
+   * Whether a recording should ask the browser to let the deck know where the screens are: only
+   * where the answer matters and the browser has not been asked, that is, in a browser that floats
+   * the camera, on a computer with more than one screen, with a camera chosen in the settings. On
+   * one screen its place is exact without asking, and the desktop app needs no question.
+   */
+  private async _screensToAskFor(): Promise<boolean> {
+    const extended = (window.screen as Screen & { isExtended?: boolean }).isExtended === true;
+    if (IN_DESKTOP_APP || this._screenDetails || !extended || !(window as PipWindow).documentPictureInPicture) return false;
+    if (this._settings.recording.camera === 'none' || typeof (window as Window & { getScreenDetails?: unknown }).getScreenDetails !== 'function') return false;
+    try {
+      return (await navigator.permissions.query({ name: 'window-management' as PermissionName })).state === 'prompt';
+    } catch {
+      return false;
     }
   }
 
@@ -1897,7 +1921,8 @@ export class PlayerUI {
    */
   async startRecording(preselect: RecordingEntry | null = null): Promise<void> {
     if (this._recorder || !this._player || !this._navigation) return;
-    const choice = await this._confirmRecording(preselect);
+    const askScreens = await this._screensToAskFor();
+    const choice = await this._confirmRecording(preselect, askScreens);
     if (choice === false || this._recorder) return;
     let append: { name: string; timeline: Timeline } | null = null;
     if (choice) {
@@ -1933,6 +1958,9 @@ export class PlayerUI {
     }
     // A share asked for at the start, while the click that started this still counts, so that leaving the deck films it.
     if (stream && this._settings.recording.screenOnRecord && !this._screenStream) await this._acquireScreen();
+    // With more than one screen, the browser is asked where they are (once: it keeps the answer), so that the video
+    // puts the camera exactly where its floating window is (see `_screenAreas`). After the share, which needs the click.
+    if (askScreens) await this._loadScreenDetails(true);
     // The camera lane has the sound and the camera; a screen filmed already has its own lane, begun below.
     const videoTracks = this._cameraInRecording() ? this._cameraStream?.getVideoTracks() ?? [] : [];
     // The talk's bundle is opened now and written as the talk goes; without the server, or when it refuses, the talk is kept in memory for a download.
@@ -1997,7 +2025,7 @@ export class PlayerUI {
    * continue a saved one: resolves with the talk to continue, null for a new one, or false when
    * the dialog is dismissed.
    */
-  private _confirmRecording(preselect: RecordingEntry | null): Promise<RecordingEntry | null | false> {
+  private _confirmRecording(preselect: RecordingEntry | null, askScreens = false): Promise<RecordingEntry | null | false> {
     const option = (select: HTMLSelectElement, kind: string) => {
       const text = select.selectedOptions[0]?.textContent ?? '';
       return !text || text === 'Default' ? `The computer's default ${kind}` : text;
@@ -2008,6 +2036,8 @@ export class PlayerUI {
       : this._cameraMode === 'off'
         ? `${option(this._cameraSelect, 'camera')}. Off now: press C during the talk to show it, and it is recorded while it is on.`
         : `${option(this._cameraSelect, 'camera')}. On now, ${this._cameraMode === 'full' ? 'full frame' : 'in a corner'}, and recorded for as long as it stays on.`;
+    // On more than one screen the browser asks once where they are, for the camera's place over a filmed screen.
+    const screens = askScreens ? ' This computer has more than one screen: when the recording starts, the browser asks to let the deck know where they are ("manage windows on all your displays"), so that the video puts the camera exactly where its floating window is. Without it, the place is estimated.' : '';
     const others: Array<Node | string> = this._screenHeld()
       ? ['Filmed whenever you switch to them, since the screen is shared.',
         ...(this._settings.recording.systemAudio && !this._systemSoundHeld() ? [el('span', { class: 'warning', text: ' The share carries no sound, so the computer\'s sound is not recorded; share a whole screen or a tab with its sound box ticked to include it (the arrow next to Screen opens the dialog again).' })] : [])]
@@ -2046,7 +2076,7 @@ export class PlayerUI {
         ...(continuable.length ? [field('Record', what, seam)] : []),
         el('ul', { class: 'summary' },
           item('Microphone', option(this._micSelect, 'microphone')),
-          item('Camera', camera),
+          item('Camera', camera + screens),
           item('Other programs', ...others),
           item('When you stop', stop))),
       el('div', { class: 'buttons' }, cancel, start),
