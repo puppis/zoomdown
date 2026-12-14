@@ -286,6 +286,30 @@ describe('the update cycle', () => {
     expect(prompts.length).toBe(3);
   });
 
+  it('does not offer again, in its own later checks, a version put off with Later, nor one already offered', async () => {
+    const { updater, prompts } = cycle([2, 2]);
+    await updater.check();
+    expect(prompts).toEqual(['ZoomDown 0.7.1 is available']);
+    // The hourly check: put off with Later, the version waits for the next start.
+    await updater.check();
+    expect(prompts.length).toBe(1);
+    // Asked for from the menu, it is offered all the same.
+    await updater.check({ manual: true });
+    expect(prompts.length).toBe(2);
+    // An offer still waiting for the app to be free (a talk shown full screen, say) is not doubled by the next check.
+    const waiting = cycle([2]);
+    let free: () => void = () => undefined;
+    (waiting.updater as unknown as { options: { whenFree: () => Promise<void> } }).options.whenFree = () => new Promise<void>((resolve) => {
+      free = resolve;
+    });
+    const first = waiting.updater.check();
+    for (let i = 0; i < 20 && !waiting.updater.update; i++) await new Promise((resolve) => setTimeout(resolve, 10));
+    await waiting.updater.check();
+    expect(waiting.asked.length).toBe(1);
+    free();
+    await first;
+  });
+
   it('removes, on a macOS app\'s next start, the version the update replaced', async () => {
     const folder = temporary();
     const target = join(folder, 'Apps', 'ZoomDown.app');

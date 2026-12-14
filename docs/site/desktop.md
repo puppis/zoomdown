@@ -61,16 +61,17 @@ open in your usual browser.
 
 ## Update the app
 
-Once a deck is open, the app checks whether a newer release is out. If there is one, it says so,
+Once a deck is open, and then every hour while it runs, the app checks whether a newer release is
+out. If there is one, it says so,
 with a link to what changed, and offers to download it. The download runs in the background while
 you keep working. When it is ready, you choose:
 
 - **Install and Restart** puts the new version in place and opens the same deck again;
-- **Later** waits until the next start;
+- **Later** waits until the next start (the hourly checks leave that version alone meanwhile);
 - **Skip This Version** stops the offers until an even newer version is out.
 
 **Check for Updates…** (in the ZoomDown menu on macOS, in Help elsewhere) checks at any time. An
-update never interrupts a deck shown full screen.
+update never interrupts a deck shown full screen or a talk being recorded.
 
 Not every copy of the app can replace itself. On macOS it can when it is in Applications. Run
 from the disk image, it downloads the new disk image for you to drag to Applications. The Windows

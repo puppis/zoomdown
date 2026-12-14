@@ -326,10 +326,12 @@ otherwise; `--port` insists on one. The first time, macOS may ask whether ZoomDo
 incoming connections: answer Allow for a tablet to reach it. The server's address is in the Help
 menu, and `zoomdown jump` reaches it like any preview.
 
-Updates come from the GitHub releases. Once a deck is open, the app checks for a newer release and
-offers it; the download (about 200 MB) runs in the background, and every download is checked
-against the digest GitHub publishes for it. The app offers an update only while a deck is shown,
-never over another of its dialogs or a deck shown full screen. How the new version is put in place
+Updates come from the GitHub releases. Once a deck is open, and every hour after while the app
+runs, the app checks for a newer release and offers it; the download (about 200 MB) runs in the
+background, and every download is checked against the digest GitHub publishes for it. The app
+offers an update only while a deck is shown, never over another of its dialogs, a deck shown full
+screen or a talk being recorded; a version put off with Later is offered again at the next start,
+or from Check for Updates. How the new version is put in place
 depends on how the app was installed:
 
 - **macOS**: an app in Applications, or in any folder you can write to, replaces itself. Run from

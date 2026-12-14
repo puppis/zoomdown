@@ -72,7 +72,8 @@ let preview = null;
 let current = null;
 
 /**
- * Updates: once a deck is open, the app looks for a newer release and offers it (see update.mjs).
+ * Updates: once a deck is open, and every hour after, the app looks for a newer release and offers
+ * it, never during a talk shown full screen or recorded (see update.mjs).
  * Only an installed app updates itself; run from a checkout, ZOOMDOWN_UPDATE_FEED (the address
  * of a release, as GitHub's API describes it) tries the check and its prompts.
  */
@@ -114,6 +115,26 @@ async function modal(shown) {
 }
 
 const VERSION = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')).version;
+/** How often the running app looks for a newer release, after the look at startup. */
+const UPDATE_INTERVAL = 60 * 60 * 1000;
+
+/** Whether the deck's page is recording a talk: an update's prompt waits until it stops. */
+async function deckRecording() {
+  try {
+    return Boolean(await win?.webContents.executeJavaScript('Boolean(window.zoomdown?.ui?.recording)', false));
+  } catch {
+    return false;
+  }
+}
+
+/** Resolves once the app is free for `purpose` (see isFree) and, for a prompt, no talk is being recorded. */
+async function whenFreeForUpdate(purpose) {
+  for (;;) {
+    await whenFree(purpose);
+    if (purpose !== 'prompt' || !(await deckRecording())) return;
+    await new Promise((wait) => setTimeout(wait, 30_000));
+  }
+}
 const updateFeed = process.env.ZOOMDOWN_UPDATE_FEED || (app.isPackaged ? LATEST_RELEASE : null);
 let checkedForUpdates = false;
 const updater = updateFeed && !smokeShot
@@ -130,7 +151,7 @@ const updater = updateFeed && !smokeShot
     shell,
     window: () => win,
     deck: () => current,
-    whenFree,
+    whenFree: whenFreeForUpdate,
     progress: (fraction) => win?.setProgressBar(fraction),
     quit: () => app.quit(),
     relaunch: (options) => app.relaunch(options),
@@ -268,6 +289,8 @@ async function openDeck(deckPath) {
   if (updater && !checkedForUpdates) {
     checkedForUpdates = true;
     setTimeout(() => void updater.check(), 4000);
+    // An app left open for hours or days learns of the releases made meanwhile.
+    setInterval(() => void updater.check(), UPDATE_INTERVAL);
   }
 }
 

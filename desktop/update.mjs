@@ -1,6 +1,7 @@
 /**
- * Updates of the desktop app. Once a deck is open, the app asks GitHub for the latest release;
- * when it is newer than the running version, it offers to download it. The download runs in
+ * Updates of the desktop app. Once a deck is open, and then every hour while the app runs, the app
+ * asks GitHub for the latest release; when it is newer than the running version, it offers to
+ * download it, once the app is free (see whenFree in main.mjs). The download runs in
  * the background while the deck stays in use, its progress on the Dock or taskbar icon; once it
  * is ready the app asks again, and installing quits the app, puts the new version in place of
  * the old one and starts it again. Nothing runs between two starts of the app.
@@ -279,9 +280,11 @@ export class Updater {
     this.options = { spawn: spawnProcess, whenFree: async () => undefined, progress: () => undefined, onChange: () => undefined, ...options };
     /** 'idle', 'checking', 'downloading', 'ready' or 'installing' (a package, behind the password dialog). */
     this.state = 'idle';
-    /** The update found, while one is being downloaded or is ready. */
+    /** The update found, while it is offered, downloaded or ready. */
     this.update = null;
     this.fraction = 0;
+    /** The versions put off with Later: the app's own checks leave them alone until the next start, the menu still offers them. */
+    this._later = new Set();
     this._file = null;
     this._controller = null;
   }
@@ -313,12 +316,14 @@ export class Updater {
   }
 
   /**
-   * Look for a newer version and offer it. At startup (`manual` false) failures stay quiet and a
-   * version the user skipped is not offered again; from the menu, every outcome is told.
+   * Look for a newer version and offer it. The app's own checks (`manual` false: at startup, then
+   * every hour while it runs) stay quiet when they fail, and offer nothing already under way (an
+   * update offered, downloading or ready), skipped, or put off with Later since the app started;
+   * from the menu, every outcome is told.
    */
   async check({ manual = false } = {}) {
-    if (this.state === 'ready') return this._offerInstall({ manual: true });
-    if (this.state !== 'idle') return undefined;
+    if (this.state === 'ready') return manual ? this._offerInstall({ manual: true }) : undefined;
+    if (this.state !== 'idle' || (!manual && this.update)) return undefined;
     // What the last update left beside the app: the version it replaced.
     const { install } = this.options;
     if (install?.kind === 'mac' && install.self) void tidyBesideMacApp(install.target);
@@ -342,7 +347,7 @@ export class Updater {
       if (manual) await this._tell('info', `${PRODUCT} is up to date`, `Version ${this.options.version} is the latest.`);
       return undefined;
     }
-    if (!manual && this._skipped() === update.version) return undefined;
+    if (!manual && (this._skipped() === update.version || this._later.has(update.version))) return undefined;
     this.update = update;
     if (update.asset && (await isDownloaded(update.asset, this._paths().file, this._paths().mark))) {
       // Downloaded at an earlier start and left for later.
@@ -377,6 +382,7 @@ export class Updater {
       });
       if (response === 0) void this.options.shell.openExternal(update.page);
       if (response === 2) this._skip(update.version);
+      this._later.add(update.version);
       this.update = null;
       return undefined;
     }
@@ -410,6 +416,7 @@ export class Updater {
       }
       if (response === 0) return this._download();
       if (response === 3) this._skip(update.version);
+      this._later.add(update.version);
       this.update = null;
       return undefined;
     }
