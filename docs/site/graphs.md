@@ -1,19 +1,17 @@
 ---
 title: Graphs, timelines and space-time diagrams
-description: Draw a graph (nodes joined by edges: networks, state machines, Petri nets) and a space-time diagram (processes exchanging messages over time), one line per node, edge, message or event.
+description: Draw networks, state machines and Petri nets with graphs. Show events and messages over time with timelines.
 ---
 
-Some diagrams are mostly circles joined by arrows: a network, a state machine, the steps of a
-workflow. Others show people or machines that send messages to one another over time. You could
-draw each circle and each arrow on its own, but two blocks make it much shorter. A `::: graph`
-takes one node or one edge per line. A `::: timeline` takes one message or one event per line.
+Use `::: graph` for networks, state machines or workflows. Write one node or edge per line. To show
+how people or machines exchange messages over time, use `::: timeline` and write one message or
+event per line.
 
 ## Draw a graph: nodes and edges
 
-A graph here is a network: points, called nodes, joined by arrows or lines, called edges.
-You give each node its place yourself, as a point: ZoomDown draws the nodes there and the edges
-between them, but it does not arrange them for you. To plot numbers instead, as bars, lines or a
-pie, see [Charts](tables-charts.html#a-bar-line-or-pie-chart).
+A graph consists of **nodes** connected by lines or arrows called **edges**. You choose the
+coordinates of each node. ZoomDown draws the nodes and connects them. To plot numerical data, see
+[Charts](tables-charts.html#a-bar-line-or-pie-chart).
 
 ```zoomdown caption="A workflow of three phases: Plan, Build and Test, joined in a cycle."
 ::: slide {#first-graph width=16 height=4.6}
@@ -28,22 +26,21 @@ Test -> Plan
 :::
 ```
 
-Each line of the block is one part of the graph:
+Each line adds a node or an edge.
 
-- `Plan (0,0)` is a **node**: a name and a point. The node is a circle centered on its point.
-- `Plan -> Build` is an **edge**: an arrow from the node `Plan` to the node `Build`. `Plan -- Build`
-  would draw a line.
+- `Plan (0,0)` places a node named `Plan` at the origin. The circle is centered on that point.
+- `Plan -> Build` draws an arrow from `Plan` to `Build`. Use `Plan -- Build` for a line.
 
-The points are measured from the graph's own (0,0), in units, with y downward as on the slide:
-`Build` is 5 units right of `Plan`, and `Test` 2.2 units below them. `labels=true` writes each
-node's name inside it, and `node-radius=0.6` makes every node large enough for its name (a node
-is a small circle, of radius 0.3, unless told otherwise). The graph is an element of the slide:
-with no place of its own, it stands at the top left, as a paragraph would.
+Coordinates start at the graph’s own origin (0,0). As on a slide, y increases downward. Here
+`Build` is 5 units to the right of `Plan`, and `Test` is 2.2 units below them.
+
+Set `labels=true` to show node names. We increased `node-radius` from 0.3 to 0.6 so the names fit.
+The graph follows the flow like a paragraph, starting at the top left here.
 
 ## Node shapes and labels
 
-A node is a circle unless a shape follows its point: `rectangle`, `ellipse` or `dot`. A text in
-quotes is written inside the node, as its label.
+To change the default circle, add `rectangle`, `ellipse` or `dot` after the coordinates. Put the
+node label in quotes.
 
 ```zoomdown
 ::: slide {#node-shapes width=16 height=2}
@@ -59,13 +56,12 @@ C -> D
 :::
 ```
 
-Attributes in braces at the end of a line change that node, as they would change a shape:
-`A (0,0) "1" {radius=0.5 color=RED}`.
+Add attributes in braces to style a node, as in `A (0,0) "1" {radius=0.5 color=RED}`.
 
 ## Labels on edges, and edges both ways
 
-A text in quotes after an edge is its label. Attributes in braces change the edge, as they would
-change an arrow.
+Put an edge label in quotes after the endpoints. Use the same attributes as for an arrow, enclosed
+in braces.
 
 ```zoomdown
 ::: slide {#edges width=16 height=3.5}
@@ -80,15 +76,13 @@ B -> A "reply"
 :::
 ```
 
-Two arrows between the same nodes, one each way, bend apart by themselves, so that both can be
-seen. Any curve of an arrow works on an edge too: `A -> A {loop=above}` is a loop on `A`, and
-`A -> B {bend=30}` a bent edge.
+Arrows in opposite directions between two nodes bend apart automatically. Edges support all the
+arrow curves. Use `A -> A {loop=above}` for a loop or `A -> B {bend=30}` for a bend.
 
 ## Where a graph stands on the slide
 
-A graph is placed like any other element. Without a position, it follows the elements before it.
-With `at=`, `below=` or `right-of=`, it is placed against a point or an element. With `x` and `y`,
-its own point (0,0) goes there. Other elements can be placed against the graph, by its name:
+A graph follows the flow by default. Position it with `at=`, `below=` or `right-of=`, or set `x`
+and `y` to place its origin. Name the graph to position other elements relative to it.
 
 ```zoomdown
 ::: slide {#graph-place width=16 height=3.3}
@@ -106,16 +100,13 @@ B -- C
 :::
 ```
 
-`scale` spreads the nodes out: with `scale=2`, every point is twice as far from (0,0) as it says,
-while the nodes and the texts keep their size.
+Use `scale=2` to double each node’s distance from the origin. The nodes and labels keep their size.
 
 ## Space-time diagrams with timelines
 
-A timeline shows a few participants side by side over time: people, teams, computers, called
-**processes** here. Each process has a lane, a horizontal line called its **lifeline**, and time
-runs along each lane from left to right. A message is an arrow from one lane at one time to another
-lane at a later time. In computing, such a picture is called a space-time diagram. A
-`::: timeline` block draws it.
+A timeline shows participants, called **processes**, exchanging messages. Each process has a
+horizontal line called a **lifeline**. Time runs from left to right. An arrow connects the time a
+process sends a message to the time another process receives it.
 
 ```zoomdown caption="Two lifelines, p above and q below: a message m from p to q, then an answer ack from q to p. The gray numbers mark the times 0, 5 and 10."
 ::: slide {#first-timeline width=16 height=3}
@@ -129,17 +120,16 @@ q@5 -> p@8 "ack"
 :::
 ```
 
-`processes` names the lifelines, from top to bottom. `length=10` is how much time they cover, here
-from 0 to 10. `p@1` is the process `p` at time 1, so `p@1 -> q@3 "m"` is a message `m` sent by `p`
-at time 1 and received by `q` at time 3. `--` instead of `->` draws a line. The gray numbers are
-plain texts, placed at the points `q@0`, `q@5` and `q@10` and moved a little down; how to place
-elements on a timeline is explained below.
+List the lifelines from top to bottom in `processes`. Here `length=10` covers times 0 through 10.
+The notation `p@1` means process `p` at time 1. So `p@1 -> q@3 "m"` shows `p` sending message `m`
+at time 1 and `q` receiving it at time 3. Use `--` for a line without an arrowhead. The gray
+numbers are text labels just below `q@0`, `q@5` and `q@10`.
 
 ### Events and the names of processes
 
-A line with a single `b@3` is an **event**: a dot on the lifeline of `b` at time 3, with its label
-under it. A line `d: Design` shows the name Design at the start of the lifeline of `d`, in place of
-$d$. Here the processes are two teams, and the message is a handoff from one to the other:
+Write `b@3` on its own line to mark an **event** with a dot on the lifeline of `b` at time 3. Its
+label appears below it. Use `d: Design` to display “Design” at the start of lifeline `d`. Here a
+message marks a handoff between two teams.
 
 ```zoomdown caption="Two teams, Design and Build: Design hands the work over at time 2, Build starts at time 3, and Design moves on at time 6."
 ::: slide {#events width=16 height=3}
@@ -153,9 +143,8 @@ d@6 "next project"
 :::
 ```
 
-The message ends on the border of the event's dot, as an arrow ends on a circle. An event of
-another kind may look different: `shape=square` draws its dot as a square of the same area, which
-a message meets on its side. A style gives every event of that kind the look:
+A message ends at the edge of the event marker. Use `shape=square` for a square with the same area
+as the dot. To mark all events of one type this way, define a style.
 
 ```zoomdown caption="A basic message m between round events, and a control message (red, dashed) between square events."
 ::: styles
@@ -177,9 +166,8 @@ q@7 control
 
 ### Length, spacing and direction
 
-Without `width`, one unit of time takes one unit of the slide, so `length=10` draws lifelines 10
-units long. `width` gives them another length, and the times are spread over it: here are the
-messages of the first example with `width=5`, ten units of time in 5 units of the slide.
+By default, one unit of time occupies one slide unit. Set `width` to fit a different scale. Here,
+`length=10` and `width=5` fit ten units of time into five slide units.
 
 ```zoomdown caption="The first timeline again, with width=5: the same times, half as long."
 ::: slide {#timeline-width width=16 height=3}
@@ -205,9 +193,9 @@ lower.
 
 ## Refer to a node or a process from outside the block
 
-Inside a graph or a timeline, the parts are named by their short names: an edge joins `A` and `B`.
-On the slide, a part's full name is the block's name, a dot and the part's name: `#g.A` is the node
-`A` of the graph `#g`. So two graphs of one slide can both have a node `A`.
+Within a graph or timeline, use short names such as `A` and `B`. Elsewhere on the slide, prefix the
+name with the block ID and a dot. For example, `#g.A` identifies node `A` in graph `#g` even if
+another graph has a node with the same name.
 
 ```zoomdown
 ::: slide {#local-names width=16 height=2.5}
@@ -227,8 +215,8 @@ block of the slide has a part called `A`. The lifeline of a process `p` is `#t.p
 
 ## Show a part of a graph on a click
 
-Each line of a graph or a timeline is an element of the slide. So `{step=1}` at the end of a line
-shows that part on the first click, as for any element:
+Each line in a graph or timeline defines a separate element. Add `{step=1}` at the end of a line to
+reveal it on the first click.
 
 ```markdown
 A -> C {step=1}

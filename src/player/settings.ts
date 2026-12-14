@@ -96,7 +96,7 @@ export interface ActionInfo {
 /** Actions in the order the settings dialog lists them. */
 export const ACTIONS: ActionInfo[] = [
   { name: 'next', label: 'Next step', group: 'deck' },
-  { name: 'previous', label: 'Step before, played backwards', group: 'deck' },
+  { name: 'previous', label: 'Play the current step in reverse', group: 'deck' },
   { name: 'home', label: 'Back to the start', group: 'deck' },
   { name: 'replay', label: 'Play this step again', group: 'deck' },
   { name: 'undo', label: 'Undo the last stroke', group: 'deck' },
@@ -112,11 +112,11 @@ export const ACTIONS: ActionInfo[] = [
   { name: 'whiteboard', label: 'Show or hide the whiteboard', group: 'deck' },
   { name: 'saveBoard', label: 'Save the whiteboard', group: 'deck' },
   { name: 'camera', label: 'Camera: in a corner, full frame, off', group: 'deck' },
-  { name: 'screen', label: 'Share the screen, so that other programs are filmed', group: 'deck' },
+  { name: 'screen', label: 'Share the screen to record other apps', group: 'deck' },
   { name: 'record', label: 'Start or stop recording', group: 'deck' },
   { name: 'edit', label: "Open this step's line in your editor", group: 'deck' },
   { name: 'print', label: 'Print to PDF', group: 'deck' },
-  { name: 'export', label: 'Export the deck, or a talk as a video', group: 'deck' },
+  { name: 'export', label: 'Export the deck or a recorded talk', group: 'deck' },
   { name: 'fullscreen', label: 'Full screen on or off', group: 'deck' },
   { name: 'exit', label: 'Leave full screen', group: 'deck' },
   { name: 'outline', label: 'Show or hide the outline', group: 'deck' },
@@ -129,7 +129,7 @@ export const ACTIONS: ActionInfo[] = [
   { name: 'seekBack', label: 'Back five seconds', group: 'playback' },
   { name: 'seekForward', label: 'Forward five seconds', group: 'playback' },
   { name: 'playStart', label: 'Back to the start', group: 'playback' },
-  { name: 'closePlayback', label: 'Leave the playback', group: 'playback' },
+  { name: 'closePlayback', label: 'Exit playback', group: 'playback' },
 ];
 
 /**
@@ -212,11 +212,11 @@ export interface PointerActionInfo {
 }
 
 export const POINTER_ACTIONS: PointerActionInfo[] = [
-  { name: 'pen', label: 'Pen: drag to draw', kind: 'drag' },
-  { name: 'pointer', label: 'Laser or spotlight while held; drag to mark', kind: 'hold' },
-  { name: 'advance', label: 'Click: next step (off unless you set it)', kind: 'click' },
-  { name: 'edit', label: 'Click: open the source of what you click, in your editor', kind: 'click' },
-  { name: 'measure', label: 'Show coordinates while held; drag to measure', kind: 'hold' },
+  { name: 'pen', label: 'Drag to draw with the pen', kind: 'drag' },
+  { name: 'pointer', label: 'Hold to point with the laser or spotlight. Drag to mark.', kind: 'hold' },
+  { name: 'advance', label: 'Click to advance (off by default)', kind: 'click' },
+  { name: 'edit', label: 'Click an element to open its source in your editor', kind: 'click' },
+  { name: 'measure', label: 'Hold to show coordinates. Drag to measure.', kind: 'hold' },
 ];
 
 /**

@@ -1,13 +1,13 @@
 ---
 title: Animations
-description: Move, turn, scale, recolor or fade an element on a click, draw attention to it, turn one element into another, move it along a path, make it tremble, set the speed, play animations one after another, move the tile of a child slide, and move the view along a long slide.
+description: Move, rotate and transform elements. Combine animations, control their timing and scroll through long slides.
 ---
 
 <a class="try" href="tour.html#slide=animations">Open in the tour ↗</a>
 
-Steps show and hide elements. An **animation** changes an element that is already on the slide: it
-moves it, turns it, changes its color, or turns it into another element. Each animation is a line
-in double brackets. The line names the element by its name and says at which step it plays.
+Steps reveal and hide elements. An **animation** can move an element, rotate it, change its color
+or turn it into another element. Write each animation in double brackets and specify the element ID
+and step.
 
 ## Move an element on a click
 
@@ -22,22 +22,21 @@ in double brackets. The line names the element by its name and says at which ste
 :::
 ```
 
-At the first click, the ball moves 8 units to the right. `dx` moves an element to the right (to
-the left when negative), and `dy` moves it down (up when negative). Moves add up: each one starts
-from where the element stands at that moment. So at the second click the ball goes 4 units
-further, and ends 12 units right of where it started. With `dx=-3` at the second click, it would
-come back 3 units instead, and end 5 units right of its start.
+Positive `dx` moves right and positive `dy` moves down. Use negative values to move left or up.
+Each move starts where the previous one ended. The first click moves the ball 8 units right and the
+second moves it 4 more, for a total of 12. With `dx=-3` on the second click, it would move back 3
+units.
 
-An animation can also say where the element ends up, rather than how far it goes:
+You can also specify a destination.
 
 - `x=12` and `y=5` move the element's top-left corner to that point of the slide.
   `anchor=center` on the line moves its center there instead.
 - `at=center:#goal` moves its center onto the center of the element named `goal`, as `at=` does
   in [Placing elements](positioning.html#put-a-point-of-an-element-on-a-point-of-another-at).
 
-Only the element named moves. Arrows, lines, braces, boxes and blobs drawn to it do not follow:
-they stay where they were drawn, around the place the element had. To keep a brace or a box with
-an element that moves, give the brace or the box a name and the same move, on a line of its own:
+Only the named element moves. Arrows, lines, braces, boxes and blobs stay in their original
+positions. To move a box or brace along with its contents, give it an ID and repeat the same move
+on a separate line.
 
 ```markdown
 [[animate: #ball step=1 dx=8]]
@@ -46,7 +45,7 @@ an element that moves, give the brace or the box a name and the same move, on a 
 
 ## Turn, scale, recolor or fade an element
 
-The same `[[animate]]` line changes more than the place of an element:
+Use `[[animate]]` to change other properties too.
 
 ```zoomdown caption="A blue square turns at the first click, grows and turns red at the second, and fades at the third."
 ::: slide {#square}
@@ -67,18 +66,19 @@ The same `[[animate]]` line changes more than the place of an element:
 | `color=RED` | takes another color |
 | `opacity=0.3` | becomes see-through: 0 is invisible, 1 is solid |
 
-With `anchor=top-right` the element turns or grows about that corner instead, and with `x`, `y`
-or `at=` about the anchor they move, which ends on its point.
+Set `anchor=top-right` to rotate or scale around the top-right corner. When you also set a
+destination with `x`, `y` or `at=`, the chosen anchor moves to that point.
 
-One line may change several things at once, as at step 2 above. An element takes one animation
-per step, and only while it is shown, or while it fades in or out at that step: a card that
-slides in as it appears is a `step=` on the card and an `[[animate]]` with `dx=` at that step.
-Turns add up as moves do: two lines with `angle=0.8` turn an element by 1.6 in all. `color` and
-`opacity`, on the other hand, give the final look, whatever the look before.
+Each element can have one animation per step, but a single animation can change several properties
+at once. The element must be visible, appearing or disappearing during that step. To slide a card
+into view, use the same step for the card’s entrance and an `[[animate]]` directive with `dx=`.
+
+Rotations add up just like moves. Two rotations of `angle=0.8` give a total of 1.6 radians. The
+values of `color` and `opacity` specify the final appearance directly.
 
 ## Draw attention to an element
 
-An **effect** draws the eye to an element for a moment and leaves it as it was:
+An **effect** briefly highlights an element, then restores its original appearance.
 
 ```zoomdown caption="Three clicks, three effects on the same text: indicate, circumscribe and wiggle."
 ::: slide {#look}
@@ -106,9 +106,8 @@ manual lists a few more effects.
 
 ## Turn one element into another
 
-`[[transform: #a -> #b step=N]]` turns the element `#a` into the element `#b`: its shape bends,
-little by little, into the shape of the other. Give `#b` the same step, so that it appears through
-the transformation:
+Use `[[transform: #a -> #b step=N]]` to morph the shape of `#a` into `#b`. Assign the same step to
+`#b` so it appears as part of the transformation.
 
 ```zoomdown
 ::: slide {#expand}
@@ -146,14 +145,14 @@ an arc, an ellipse, a rectangle, a polygon or a polyline.
 :::
 ```
 
-A circle's outline starts at its rightmost point, marked by the small gray dot, so the planet is
-placed there before it moves. It goes counterclockwise and comes back to that point.
-`rotate=true` also turns the element so that it faces the way it goes.
+A circle’s path begins at its rightmost point, marked by the gray dot. Start the planet there. It
+travels counterclockwise and returns to the dot. Set `rotate=true` to turn the planet as it moves
+so it faces the direction of travel.
 
 ## Make a drawing tremble
 
-`tremble=` makes the lines of a drawing quiver, as in an animated sketch. It is an attribute of
-the element, not a line of its own, and its value says at which steps the element trembles:
+Add `tremble=` to an element to make its lines quiver like an animated sketch. The value specifies
+the steps during which it trembles.
 
 | Written | The element trembles |
 | --- | --- |
@@ -161,9 +160,8 @@ the element, not a line of its own, and its value says at which steps the elemen
 | `tremble=1` | from the first click on, at every step after it |
 | `tremble=1-2` | after the first click, and stops for good at the second |
 
-The trembling fills the time the slide waits for your next click. At each click, the step's own
-changes play first; then the element quivers until you click again, if its range still covers
-that step. Once a range ends, the element stays still.
+The step’s animations play first. If the step falls within the specified range, the drawing then
+trembles until the next click. It stays still after the range ends.
 
 ```zoomdown caption="At the first click a red warning appears and the server starts to tremble; at the second click it stops, and the warning gives way to Back to normal."
 ::: slide {#server}
@@ -185,9 +183,8 @@ with the hand-drawn style.
 
 ## Set the speed of an animation
 
-An animation lasts as long as a fade, about a third of a second, unless it says otherwise.
-`run-time=` sets its length in seconds, and `lag=` delays its start, as for fades. `rate=` sets
-how the speed changes on the way:
+The default duration is about a third of a second, as for fades. Use `run-time=` for the duration
+in seconds, `lag=` for the delay before starting and `rate=` to control how the speed changes.
 
 ```zoomdown caption="Two dots cross the slide in two seconds: the blue one, labeled smooth, starts and ends slowly; the red one, labeled linear, keeps the same speed."
 ::: slide {#rates}
@@ -206,15 +203,14 @@ how the speed changes on the way:
 :::
 ```
 
-The blue dot starts slowly, speeds up and slows down at the end: that is the default, `smooth`.
-The red one keeps the same speed all the way, with `rate=linear`. The other rates are
-`ease-in`, `ease-out`, `ease-in-out`, `rush-into`, `rush-from` and `there-and-back`.
+The blue dot uses the default `smooth` rate. It starts slowly, speeds up and slows down again. The
+red dot moves at a constant speed with `rate=linear`. Other options include `ease-in`, `ease-out`,
+`ease-in-out`, `rush-into`, `rush-from` and `there-and-back`.
 
 ## Play animations one after another
 
-All the animations of a step play at the same time. To play them one after another with a
-single click, either delay the later ones with `lag=`, or put them on steps of their own and let
-the slide go on by itself with `[[next]]`:
+Animations on the same step start together. To play a sequence with one click, stagger their starts
+with `lag=` or use separate steps linked by `[[next]]`.
 
 ```zoomdown caption="One click moves the ball right, then down."
 ::: slide {#corner}
@@ -233,8 +229,8 @@ since an element takes one animation per step.
 
 ## Move the tile of a child slide
 
-`[[animate]]` can also move, turn or scale the tile of a child slide: give it the name of the
-child slide. Everything inside the tile moves with it.
+To move, rotate or scale a tile, use `[[animate]]` with the child slide’s ID. The contents move
+with the tile.
 
 ```zoomdown caption="The first click slides and tilts the tile, the second zooms into the child slide."
 ::: slide {#moving}
@@ -252,16 +248,14 @@ It moved with its tile.
 :::
 ```
 
-The first click slides and tilts the tile, and the second visits the child where the tile now
-stands. `preview` matters here: without it the tile would be empty before the visit, and the move
-would not be seen.
+The first click moves and tilts the tile. The second zooms into the child at its new position. Use
+`preview` so the audience can see the contents move before the visit.
 
 ## Move the view along a long slide
 
-Some content is longer than one view: a derivation of many lines, an algorithm with its data and
-its cost, a long run of an example. Write it on one slide, where the text goes on past the bottom
-of the slide, and move what the audience sees with `[[move-viewport]]`, at a click, as a page is
-scrolled down.
+A long derivation or a detailed run of an algorithm may need more than one screen. Keep it on one
+slide and let the content extend past the bottom. Use `[[move-viewport]]` to scroll down on a
+click.
 
 ```zoomdown caption="The view stays on the claim for two clicks, then moves down twice: each time the end of what came before stays in view, above what is new."
 ::: slide {#sum}
@@ -287,20 +281,21 @@ The same trick sums any arithmetic sequence. {above-right-of=#BOTTOMLEFT step=6}
 :::
 ```
 
-`below=#claim` moves the view down until the claim has just left it; `top-aligned=#add` moves it
-until the line "Add them" is at its top. The view keeps the size of the slide: a direction moves
-it along its own axis and leaves the other as it was, and it only goes right or down. It also takes
-`at=`, `dx` and `dy`, and `buff` adds a gap after a direction. What the step of a move shows appears
-once the view has arrived.
+With `below=#claim`, the view moves down until the claim is just out of sight. With
+`top-aligned=#add`, it stops with “Add them” at the top. New content for that step appears once the
+camera arrives.
 
-On such a slide, `#TOP`, `#BOTTOM`, the corners and `#CENTER` name the view the audience sees at
-the element's click, and `#VIEWPORT` the view itself: the last line above stands at the bottom of
-the last view. `[[move-viewport: at=top-left:#VIEWPORT.left]]` moves the view down by half its
-height.
+The view keeps the slide’s dimensions. It can move right or down. A direction changes only its own
+coordinate. You can also use `at=`, `dx` and `dy`. Add `buff` for extra space after a directional
+move.
 
-A parent shows the whole slide in its tile, at the size the include gives its first view, and
-what is placed under the tile goes under the whole slide. Printing gives one page for each place
-the view stops at.
+On a scrolling slide, `#TOP`, `#BOTTOM`, the corners and `#CENTER` refer to the view at the
+element’s step. Here the last line sits at the bottom of the final view. The name `#VIEWPORT`
+refers to the current view itself. For instance, `[[move-viewport: at=top-left:#VIEWPORT.left]]`
+scrolls down by half a screen.
+
+The parent’s tile shows the entire slide at the scale set for the first view. Content below the
+tile starts after the full slide. Printing produces one page per stopping point.
 
 ## All the options
 

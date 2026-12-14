@@ -62,8 +62,8 @@ describe('popups in the markup', () => {
     expect(() => parse('Text {hover=#p}\n\n[popup]{#p hover=#q}\n\n[q]{#q}')).toThrow(/opens a popup of its own/);
     // Without #, the value is the popup's text.
     expect(byId(parse('Text {#t hover=p}').items, 't-popup-1').popup).toBe('follows');
-    expect(() => parse('A [word]{hover=""} here')).toThrow(/not nothing/);
-    expect(() => parse('A [word]{hover=#p size=2} here')).toThrow(/color, underline and hover only/);
+    expect(() => parse('A [word]{hover=""} here')).toThrow(/hover cannot be empty/);
+    expect(() => parse('A [word]{hover=#p size=2} here')).toThrow(/only color, underline and hover/);
   });
 
   it('keeps a placement against #HOVERED for the player, and refuses #HOVERED elsewhere', () => {

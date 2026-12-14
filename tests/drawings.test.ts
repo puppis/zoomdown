@@ -228,7 +228,7 @@ describe('a graph', () => {
   it('is checked', () => {
     expect(() => parse('::: graph {labels=yes}\n:::')).toThrow(/labels must be true or false/);
     expect(() => parse('::: graph\nA (0,0)\nA -> Z\n:::')).toThrow(/Unknown arrow endpoint #Z/);
-    expect(() => parse('::: graph\nA (0,0)\nA (1,1)\n:::')).toThrow(/Two elements of s have the ID #graph-\d+\.A: this one and the one of line 3/);
+    expect(() => parse('::: graph\nA (0,0)\nA (1,1)\n:::')).toThrow(/Element ID #graph-\d+\.A is already in use on line 3 of slide #s/);
   });
 });
 
@@ -283,7 +283,7 @@ describe('a timeline\'s direction and spacing', () => {
   it('takes one spacing, or one gap between each two lifelines', () => {
     const list = items('::: timeline {#t processes="p q r" length=4 spacing="1.2 1.4"}\n:::');
     expect(['t.p', 't.q', 't.r'].map((id) => byId(list, id).attributes.from)).toEqual(['(0,0)', '(0,1.2)', '(0,2.6)']);
-    expect(() => items('::: timeline {processes="p q r" length=4 spacing="1 2 3"}\n:::')).toThrow(/one between each two lifelines \(2 here\)/);
+    expect(() => items('::: timeline {processes="p q r" length=4 spacing="1 2 3"}\n:::')).toThrow(/one gap per pair of adjacent lifelines \(2 here\)/);
   });
 });
 
@@ -297,7 +297,7 @@ describe('a graph\'s nodes of any kind, and its parallel edges', () => {
     expect(byId(list, 'g.C').attributes).toMatchObject({ radius: '0.5', at: 'center:(6,0)' });
     const built = await slide('', '::: graph {#g x=8 y=4.5}\nA (0,0) [[circle: radius=0.5]]\nB (3,0)\nA -> B {#e buff=0}\n:::');
     expect(element(built, 'g.e').getLeft()[0]).toBeCloseTo(0.5, 6);
-    expect(() => items('::: graph\nA (0,0) [[arrow: (0,0) -> (1,1)]]\n:::')).toThrow(/A node is drawn by one directive that makes an element/);
+    expect(() => items('::: graph\nA (0,0) [[arrow: (0,0) -> (1,1)]]\n:::')).toThrow(/Use a single element directive to draw a node/);
   });
 
   it('gives a node drawn by a directive or a shape its name as id, and text() a clear refusal', async () => {

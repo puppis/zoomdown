@@ -88,7 +88,7 @@ describe('a graph, a container', () => {
   });
 
   it('is not drawn itself: a directive names what it holds, its step reaches every line', () => {
-    expect(() => parse('::: graph {#g x=1 y=1}\nA (0,0)\n:::\n\n[[effect: flash #g step=1]]')).toThrow(/#g is a ::: graph, which places what it holds/);
+    expect(() => parse('::: graph {#g x=1 y=1}\nA (0,0)\n:::\n\n[[effect: flash #g step=1]]')).toThrow(/#g is a ::: graph layout\. Target an element inside it/);
     expect(() => parse('::: graph {#g x=1 y=1 color=RED}\nA (0,0)\n:::')).toThrow(/A graph takes a position .*not color=/);
     expect(() => parse('::: graph {#g scale=0}\nA (0,0)\n:::')).toThrow(/scale must be positive/);
   });

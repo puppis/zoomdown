@@ -1,14 +1,12 @@
 # zoomdown-slide-design: a skill for designing ZoomDown decks
 
-With this skill, an AI assistant (Claude, ChatGPT or Codex) writes ZoomDown decks the way a
-careful lecturer would. It plans the content as a tree of slides and picks a layout for each
-relationship between ideas. The markup places elements by flow, layouts and relations rather
-than by coordinates. Then it checks what the audience will see. You describe the technical
-content and add directives only where you want something different from the defaults (audience,
-length, aspect, theme). The decks it writes need ZoomDown 0.9.17 or later.
+Describe your talk to Claude, ChatGPT or Codex. You can specify the audience, length, aspect
+ratio and theme or leave those choices to the assistant. It organizes your ideas into a tree of
+slides, chooses a layout for each relationship and checks what the audience will see. It uses
+the flow of text, layouts and relative positions to arrange elements, with coordinates where needed.
 
-The skill follows the open [Agent Skills](https://agentskills.io) format, so the same folder
-works with Claude and with OpenAI's ChatGPT and Codex.
+The decks require ZoomDown 0.9.17 or later. The same folder works with all three assistants
+because it follows the open [Agent Skills](https://agentskills.io) format.
 
 ## Files
 

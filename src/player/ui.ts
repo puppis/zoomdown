@@ -131,8 +131,8 @@ const SCREEN_ASKER = IN_DESKTOP_APP ? 'ZoomDown' : 'the browser';
 
 /** How the computer's sound comes with a screen share, said where the share is asked for. */
 const SHARE_SOUND = IN_DESKTOP_APP
-  ? (/Linux/.test(navigator.userAgent) ? 'where the system lets ZoomDown take it from the sound output' : 'when "Include the computer\'s sound" is ticked in ZoomDown\'s dialog')
-  : 'when the browser offers it: in Chrome, for an entire screen or a tab, with the "share system audio" box of its dialog ticked';
+  ? (/Linux/.test(navigator.userAgent) ? 'if your system supports audio capture' : 'when you select "Include the computer\'s sound" in ZoomDown')
+  : 'if your browser supports it. In Chrome, share an entire screen or tab and select "share system audio"';
 
 /** A floating window's box on the screens, in the coordinates of `window.screenX`. */
 function windowBox(own: Window): Box {
@@ -141,7 +141,7 @@ function windowBox(own: Window): Box {
 
 interface ExportChoice {
   name: string;
-  /** How the video is made: off the clock by the server (an MP4), or in this page in real time (a WebM). */
+  /** Video format: off the clock by the server (an MP4), or in this page in real time (a WebM). */
   method: 'server' | 'page';
   /** Where the file goes: a folder chosen through the browser's save dialog, the recordings folder next to the deck, the browser's downloads, or nowhere yet (`keep`: the list of talks plays it and offers it for download). */
   destination: 'pick' | 'folder' | 'download' | 'keep';
@@ -378,7 +378,7 @@ export class PlayerUI {
   private _sizeSelect(label: string, current: number | null): HTMLSelectElement {
     const select = el('select', { 'aria-label': label });
     for (const [height, text] of VIDEO_HEIGHTS) select.append(el('option', { value: String(height), text }));
-    select.append(el('option', { value: '', text: `The size of this screen (${displayWidth()} pixels wide)` }));
+    select.append(el('option', { value: '', text: `Screen resolution (${displayWidth()} pixels wide)` }));
     select.value = current === null ? '' : String(current);
     return select;
   }
@@ -387,8 +387,8 @@ export class PlayerUI {
   private _aspectSelect(label: string, current: AspectChoice, timeline: Timeline | null): HTMLSelectElement {
     const select = el('select', { 'aria-label': label });
     const presented = timeline ? presentedAspect(timeline.events, timeline.duration) : null;
-    select.append(el('option', { value: 'presented', text: `As you presented it${presented ? ` (${aspectName(presented)})` : timeline ? ` (this recording did not keep it: ${aspectName(this._deckAspect)}, the slides' shape)` : ''}` }));
-    select.append(el('option', { value: 'deck', text: `The shape of the slides (${aspectName(this._deckAspect)})` }));
+    select.append(el('option', { value: 'presented', text: `As you presented it${presented ? ` (${aspectName(presented)})` : timeline ? ` (original size unavailable, using ${aspectName(this._deckAspect)} from the slides)` : ''}` }));
+    select.append(el('option', { value: 'deck', text: `Match the slides (${aspectName(this._deckAspect)})` }));
     select.append(el('option', { value: 'wide', text: 'Widescreen (16:9)' }));
     select.value = current;
     return select;
@@ -435,7 +435,7 @@ export class PlayerUI {
   private _editSource: ((at?: { x: number; y: number }) => void) | null = null;
   private _stateMessage = 'Loading…';
   private _noticeTimer: number | null = null;
-  /** The tablets that said hello, by the id of their page: admitted (by trust or the pairing code), or waiting to be allowed. */
+  /** The tablets that said hello, by the id of their page: admitted (by trust or the pairing code), or waiting for approval. */
   private readonly _pads = new Map<string, PadEntry>();
   /** The tablets let in during this session (by the code, or allowed once), by device id: a page of theirs coming back is let in again. */
   private readonly _sessionPads = new Set<string>();
@@ -530,7 +530,7 @@ export class PlayerUI {
     this._camera.muted = true;
     this._camera.addEventListener('loadedmetadata', () => this._layoutCamera());
     this._camera.addEventListener('emptied', () => this._layoutCamera());
-    this._screen = el('video', { class: 'screen', hidden: '', playsinline: '', 'aria-label': 'The filmed screen' });
+    this._screen = el('video', { class: 'screen', hidden: '', playsinline: '', 'aria-label': 'Recorded screen' });
     this._screen.muted = true;
     this._screen.addEventListener('loadedmetadata', () => this._layoutCamera());
     this._system = el('audio', { class: 'system', hidden: '', 'aria-label': "The computer's sound" }) as HTMLAudioElement;
@@ -546,7 +546,7 @@ export class PlayerUI {
     this._exportProgress = el('span', { class: 'export-progress', role: 'status', hidden: '' });
     const talks = el('button', { class: 'talks-button', text: 'Talks…', title: 'Choose, continue or delete a recorded talk' });
     talks.addEventListener('click', () => this.openRecordingList());
-    const closePlayback = el('button', { class: 'close-playback', 'aria-label': 'Leave the recording', title: 'Leave the recording (Esc)', text: '×' });
+    const closePlayback = el('button', { class: 'close-playback', 'aria-label': 'Exit playback', title: 'Exit playback (Esc)', text: '×' });
     this._playbackBar = el('div', { class: 'playback-bar', hidden: '', role: 'group', 'aria-label': 'Recording playback' },
       this._playToggle, this._playRange, this._playTime, this._exportProgress, talks, closePlayback);
     this._playToggle.addEventListener('click', () => this._playback?.toggle());
@@ -555,12 +555,12 @@ export class PlayerUI {
       if (playback) playback.seek((Number(this._playRange.value) / 1000) * playback.duration);
     });
     closePlayback.addEventListener('click', () => this.closeRecording());
-    this._padRequest = el('div', { class: 'pad-request', role: 'dialog', 'aria-label': 'A tablet asks to draw here', hidden: '' });
-    this._cableOffer = el('div', { class: 'pad-request cable-offer', role: 'dialog', 'aria-label': 'Pair the tablet plugged in by cable', hidden: '' });
+    this._padRequest = el('div', { class: 'pad-request', role: 'dialog', 'aria-label': 'Tablet pairing request', hidden: '' });
+    this._cableOffer = el('div', { class: 'pad-request cable-offer', role: 'dialog', 'aria-label': 'Pair the tablet connected by cable', hidden: '' });
     this.stageHost.append(this._boardLayer, this._highlights, this._screen, this._system, this._camera, this._spotlight, this._remoteCursor, this._error, this._loading, this._padRequest, this._cableOffer);
     this._measure = new MeasureOverlay(this.stageHost);
 
-    this._previous = el('button', { class: 'previous', 'aria-label': 'Step before', title: 'Step before (←)', text: '←' });
+    this._previous = el('button', { class: 'previous', 'aria-label': 'Previous step', title: 'Previous step (←)', text: '←' });
     this._next = el('button', { class: 'next', 'aria-label': 'Next step', title: 'Next step (→)', text: '→' });
     this._penColor = new Swatches(deck.foreground, (value) => this._pickColor(value), { toggle: true });
     this._updatePenCursor();
@@ -573,11 +573,11 @@ export class PlayerUI {
     this._counter = el('span', { class: 'counter' });
     this._boardButton = el('button', { class: 'board-button', text: 'Whiteboard', title: 'Show or hide the whiteboard (W)', 'aria-pressed': 'false' });
     this._boardButton.addEventListener('click', () => this.toggleWhiteboard());
-    this._cameraButton = el('button', { class: 'camera-button', text: 'Camera', title: 'The camera: in a corner, full frame, or off (C)', 'aria-pressed': 'false' });
+    this._cameraButton = el('button', { class: 'camera-button', text: 'Camera', title: 'Cycle through corner, full screen and camera off (C)', 'aria-pressed': 'false' });
     this._cameraButton.addEventListener('click', () => void this.toggleCamera(this._cameraMode === 'off' ? 'corner' : 'off'));
-    this._screenButton = el('button', { class: 'screen-button', text: 'Screen', title: 'Share the screen, so that other programs are filmed when you switch to them (S); red while it is shared', 'aria-pressed': 'false' });
+    this._screenButton = el('button', { class: 'screen-button', text: 'Screen', title: 'Share your screen to record other apps when you switch to them (S). Red means sharing is on.', 'aria-pressed': 'false' });
     this._screenButton.addEventListener('click', () => void this.toggleScreen());
-    this._screenPickButton = el('button', { class: 'screen-pick', text: '⌄', title: 'Choose another screen or window to film', 'aria-label': 'Choose another screen or window', hidden: '' });
+    this._screenPickButton = el('button', { class: 'screen-pick', text: '⌄', title: 'Choose another screen or window to record', 'aria-label': 'Choose another screen or window', hidden: '' });
     this._screenPickButton.addEventListener('click', () => void this.pickScreen());
     this._recordButton = el('button', { class: 'record-button', text: '● Record', title: 'Start or stop recording the talk (R)', 'aria-pressed': 'false' });
     this._recordButton.addEventListener('click', () => void this.toggleRecording());
@@ -586,9 +586,9 @@ export class PlayerUI {
     this._recordingsButton = el('button', { class: 'recordings-button', text: '▶ Talk', title: 'Play a recorded talk', hidden: '' });
     this._recordingsButton.addEventListener('click', () => this.openRecordings());
     this._fullscreenButton = el('button', { class: 'fullscreen', text: 'Fullscreen' });
-    this._printButton = el('button', { class: 'print-button', text: 'Print', title: 'Print the deck to a PDF (P)' });
+    this._printButton = el('button', { class: 'print-button', text: 'Print', title: 'Print to PDF (P)' });
     this._printButton.addEventListener('click', () => this.openPrint());
-    this._exportButton = el('button', { class: 'export-button', text: 'Export', title: 'Export the deck as a web page, or a recorded talk as a video (X)', hidden: '' });
+    this._exportButton = el('button', { class: 'export-button', text: 'Export', title: 'Export a web page or video (X)', hidden: '' });
     this._exportButton.addEventListener('click', () => void this.openExport());
     this._settingsButton = el('button', { class: 'settings-button', 'aria-label': 'Settings', title: 'Settings', text: '⚙' });
     this._dialog = this._buildSettingsDialog();
@@ -715,21 +715,21 @@ export class PlayerUI {
     const keys = (action: ActionName) => this._settings.bindings[action].map(describeCombo).join(' / ') || '—';
     const { pen, pointer, advance, edit, measure } = this._settings.pointer;
     const gestures = [
-      pen === null ? null : `${describeGesture(pen, 'drag')}: draw with the pen while drawing is on (${keys('draw')} toggles it, the whiteboard turns it on; ${keys('color1')}–${keys('color5')} are the colors, which turn it on, and off again for the color in use; a stylus always draws)`,
+      pen === null ? null : `${describeGesture(pen, 'drag')}: draw with the pen. Press ${keys('draw')} to toggle drawing or open the whiteboard to turn it on. Press ${keys('color1')}–${keys('color5')} to draw in a color, or press the same key again to stop. A stylus always draws.`,
       pointer === null ? null : `${describeGesture(pointer, 'hold')}: laser or spotlight (${keys('pointer')} switches)`,
       pointer === null ? null : `${describeGesture(pointer, 'drag')}: mark${this._settings.markFade === null ? '' : `, fading ${this._settings.markFade} s after it is released`} · ${pointer ? describeGesture(pointer, 'scroll') : 'scroll'}: resize`,
       advance === null ? null : `${describeGesture(advance, 'click')}: next stop`,
       edit === null || !this._editSource ? null : `${describeGesture(edit, 'click')}: open the element's source in the editor`,
-      measure === null ? null : `${describeGesture(measure, 'hold')}: coordinates in the slide · ${describeGesture(measure, 'drag')}: measure a rectangle`,
+      measure === null ? null : `${describeGesture(measure, 'hold')}: show slide coordinates · ${describeGesture(measure, 'drag')}: measure a rectangle`,
     ].filter((line): line is string => line !== null);
     const lines = [
       `${keys('next')}: continue`, `${keys('previous')}: previous stop`, `${keys('replay')}: replay`, `${keys('home')}: overview`,
       `${keys('fullscreen')}: fullscreen`, `${keys('exit')}: normal view`, `${keys('outline')}: toggle outline`,
       ...gestures,
       `${keys('undo')}: undo stroke`, `${keys('redo')}: redo stroke`, `${keys('clear')}: clear strokes`,
-      `${keys('whiteboard')}: whiteboard (${(['boardLeft', 'boardRight', 'boardUp', 'boardDown'] as const).map(keys).join(' ')}, scrolling or two fingers move it; ${keys('saveBoard')} saves it beside the deck)`,
-      `${keys('camera')}: camera in its corner (a floating window while the deck is left), then full frame (which pauses the filming of the screen), then off`, `${keys('screen')}: hold a screen share (the browser asks which) or let it go; leaving the deck films it`, `${keys('record')}: record the talk, or continue a saved one`,
-      ...(this._editSource ? [`${keys('edit')}: open this stop's source in the editor`] : []),
+      `${keys('whiteboard')}: whiteboard (${(['boardLeft', 'boardRight', 'boardUp', 'boardDown'] as const).map(keys).join(' ')} or scroll with a wheel or two fingers to pan. Press ${keys('saveBoard')} to save beside the deck.)`,
+      `${keys('camera')}: show the camera in a corner, then full screen, then turn it off. The corner view floats over other apps. Full screen pauses screen capture.`, `${keys('screen')}: start or stop sharing. Choose a screen to record when you leave the deck.`, `${keys('record')}: start recording or continue a saved talk`,
+      ...(this._editSource ? [`${keys('edit')}: open the source for this step`] : []),
       `${keys('settings')}: settings`,
     ];
     const nodes: Array<Node | string> = [];
@@ -973,7 +973,7 @@ export class PlayerUI {
       case 'whiteboard': this.toggleWhiteboard(); break;
       case 'edit':
         if (this._editSource) this._editSource();
-        else this.notice('Opening the editor needs the desktop app or zoomdown serve');
+        else this.notice('To open source lines in your editor, use the desktop app or zoomdown serve');
         break;
       case 'camera': void this.toggleCamera(); break;
       case 'screen': void this.toggleScreen(); break;
@@ -1122,11 +1122,11 @@ export class PlayerUI {
     if (this._playback || !this._features.has('whiteboard')) return;
     const deck = this._deck.file?.url;
     if (!deck || !boardStoreAvailable()) {
-      this.notice('Saving the whiteboard needs the desktop app or zoomdown serve');
+      this.notice('To save the whiteboard, use the desktop app or zoomdown serve');
       return;
     }
     if (!boardSaveAvailable()) {
-      this.notice('Only the computer that shows the deck can save its whiteboard');
+      this.notice('Save the whiteboard on the presenting computer');
       return;
     }
     this._finishStroke();
@@ -1135,7 +1135,7 @@ export class PlayerUI {
     try {
       const { file, removed } = await saveBoard(deck, { strokes, pan: { ...this._boardTarget } });
       if (strokes.length) this.notice(`Whiteboard saved in ${file} (${strokes.length} ${strokes.length === 1 ? 'stroke' : 'strokes'})`);
-      else this.notice(removed ? `The whiteboard is empty: ${file} is removed` : 'The whiteboard is empty: nothing to save');
+      else this.notice(removed ? `Whiteboard empty. Removed ${file}` : 'Nothing to save. The whiteboard is empty');
     } catch (error) {
       this.notice(`The whiteboard could not be saved: ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -1156,7 +1156,7 @@ export class PlayerUI {
     this._broadcast({ type: 'ink', surface: 'board', op: 'replace', strokes: this._boardInk.strokes });
     this._broadcast({ type: 'board', on: this._boardOn, pan: { ...this._boardTarget } });
     const count = board.strokes.length;
-    this.notice(`The saved whiteboard is back (${count} ${count === 1 ? 'stroke' : 'strokes'}); ${this._settings.bindings.whiteboard.map(describeCombo)[0] ?? 'the Whiteboard button'} shows it`);
+    this.notice(`Restored the whiteboard (${count} ${count === 1 ? 'stroke' : 'strokes'}). Use ${this._settings.bindings.whiteboard.map(describeCombo)[0] ?? 'the Whiteboard button'} to open it`);
   }
 
   // ---------------------------------------------------------------------
@@ -1420,7 +1420,7 @@ export class PlayerUI {
       close();
       this._screenDeclined = true;
     });
-    offer.append(el('span', { text: `You left the deck while recording. To have other programs in the recording, share the screen: ${SCREEN_ASKER} asks which. From then on, it is filmed whenever you leave the deck.` }), share, later);
+    offer.append(el('span', { text: `You switched away from the slides. To include other apps in your recording, share your screen. When ${SCREEN_ASKER} asks, choose what to record each time you leave the slides.` }), share, later);
     this.root.append(offer);
     this._screenOffer = offer;
   }
@@ -1654,7 +1654,7 @@ export class PlayerUI {
       for (const track of stream.getVideoTracks()) {
         track.addEventListener('ended', () => {
           if (this._screenStream !== stream) return;
-          this.notice('The browser ended the screen share; S asks again');
+          this.notice('Screen sharing stopped. Press S to share again');
           void this._setScreenFilming(false).then(() => this._releaseScreen());
         });
       }
@@ -1708,8 +1708,8 @@ export class PlayerUI {
     this._screenButton.classList.toggle('held', held);
     this._screenButton.textContent = 'Screen';
     this._screenButton.title = held
-      ? `Stop sharing ${this._screenLabel()} (S). While it is shared, other programs are filmed when you switch to them; the arrow next to it shares another screen.`
-      : `Share the screen (S): ${SCREEN_ASKER} asks which. Then other programs are filmed whenever you switch to them during a recording.`;
+      ? `Stop sharing ${this._screenLabel()} (S). The shared content is recorded when you leave the slides. Use the arrow to change what you share.`
+      : `Share your screen (S). When ${SCREEN_ASKER} asks, choose what to record when you switch away from the slides.`;
   }
 
   /**
@@ -1802,11 +1802,11 @@ export class PlayerUI {
   private async _acquireCamera(): Promise<boolean> {
     const choice = this._settings.recording.camera;
     if (choice === 'none') {
-      this.notice('Choose a camera in the settings (Recording) first');
+      this.notice('Choose a camera under Settings ▸ Recording first');
       return false;
     }
     if (!navigator.mediaDevices?.getUserMedia) {
-      this.notice('This browser gives no access to a camera here');
+      this.notice('This browser can’t access the camera here');
       return false;
     }
     try {
@@ -1974,7 +1974,7 @@ export class PlayerUI {
         this.notice(silence ? `No microphone (${(error as Error).message}): recording without your voice` : `No microphone (${(error as Error).message}): recording the timeline only`);
       }
     } else {
-      this.notice('No microphone here: recording what happens on the deck, without sound');
+      this.notice('No microphone available. Recording slide actions without audio');
     }
     // A share asked for at the start, while the click that started this still counts, so that leaving the deck films it.
     if (stream && this._settings.recording.screenOnRecord && !this._screenStream) await this._acquireScreen();
@@ -1991,7 +1991,7 @@ export class PlayerUI {
       try {
         await session.open();
       } catch (error) {
-        this.notice(`The talk cannot be saved with the deck (${(error as Error).message}): it will be downloaded instead`);
+        this.notice(`Can’t save the talk with the deck (${(error as Error).message}). Your browser will download it instead`);
         session = null;
       }
     }
@@ -2034,10 +2034,10 @@ export class PlayerUI {
     this._recordTimer = window.setInterval(() => this._updateRecordLabel(), 500);
     this._updateRecordLabel();
     const what = !stream
-      ? 'the timeline only'
+      ? 'slide actions only'
       : this._voiceless
-        ? `without your voice, as the microphone is not allowed${videoTracks.length ? ', with the camera' : ' (the camera or the screen join while they are on)'}`
-        : videoTracks.length ? 'with the camera' : 'the sound (the camera or the screen join while they are on)';
+        ? `without your voice because the microphone is unavailable${videoTracks.length ? ', with the camera' : ' (camera and screen are included when active)'}`
+        : videoTracks.length ? 'with the camera' : 'audio (camera and screen are included when active)';
     this.notice(append ? `Continuing ${append.name} at ${formatTime(append.timeline.duration)}, recording ${what}` : `Recording ${what}`);
   }
 
@@ -2053,28 +2053,28 @@ export class PlayerUI {
     };
     const stored = Boolean(this._deck.base && recordingStoreAvailable());
     const camera = this._settings.recording.camera === 'none'
-      ? 'Not used: the settings say None.'
+      ? 'Disabled in settings.'
       : this._cameraMode === 'off'
-        ? `${option(this._cameraSelect, 'camera')}. Off now: press C during the talk to show it, and it is recorded while it is on.`
-        : `${option(this._cameraSelect, 'camera')}. On now, ${this._cameraMode === 'full' ? 'full frame' : 'in a corner'}, and recorded for as long as it stays on.`;
+        ? `${option(this._cameraSelect, 'camera')}. Off. Press C to turn it on. The camera records only while it’s on.`
+        : `${option(this._cameraSelect, 'camera')}. On (${this._cameraMode === 'full' ? 'full screen' : 'corner view'}). Recording continues while the camera is on.`;
     // On more than one screen the browser asks once where they are, for the camera's place over a filmed screen.
-    const screens = askScreens ? ' This computer has more than one screen: when the recording starts, the browser asks to let the deck know where they are ("manage windows on all your displays"), so that the video puts the camera exactly where its floating window is. Without it, the place is estimated.' : '';
+    const screens = askScreens ? ' You have multiple displays. Your browser will ask to “manage windows on all your displays” so the video can match the camera window’s position. If you decline, ZoomDown estimates its position.' : '';
     // The computer's sound comes with the share, also with one made during the talk: said whether a share is held or not.
     const wantSound = this._settings.recording.systemAudio;
     const sound = !wantSound
-      ? " The computer's sound is not recorded: the setting \"Record the computer's sound\" is off."
-      : ` The computer's sound comes with the share ${SHARE_SOUND}.`;
+      ? " Computer audio is off in settings."
+      : ` Screen sharing includes computer audio ${SHARE_SOUND}.`;
     const others: Array<Node | string> = this._screenHeld()
-      ? ['Filmed whenever you switch to them, since the screen is shared.',
+      ? ['Screen sharing is on. ZoomDown records the shared content when you leave the slides.',
         ...(!wantSound ? [sound] : this._systemSoundHeld()
-          ? [" The computer's sound comes with the share, and is recorded all along."]
-          : [el('span', { class: 'warning', text: ` The share carries no sound, so the computer's sound is not recorded. To include it, share again (the arrow next to Screen): it comes ${SHARE_SOUND}.` })])]
+          ? [" Computer audio is recorded throughout the talk."]
+          : [el('span', { class: 'warning', text: ` This share has no computer audio. Use the arrow beside Screen to share again. You can include audio ${SHARE_SOUND}.` })])]
       : [this._settings.recording.screenOnRecord
-        ? `${SCREEN_ASKER.charAt(0).toUpperCase()}${SCREEN_ASKER.slice(1)} asks which screen to share when the recording starts; from then on, other programs are filmed whenever you switch to them.${sound}`
-        : `Not recorded until you share the screen: press S, now or during the talk. From then on, they are filmed whenever you switch to them.${sound}`];
+        ? `${SCREEN_ASKER.charAt(0).toUpperCase()}${SCREEN_ASKER.slice(1)} will ask what to share when recording starts. ZoomDown records the shared content when you leave the slides.${sound}`
+        : `Press S now or during the talk to share your screen. Only then can ZoomDown record other apps when you switch to them.${sound}`];
     const stop = stored
-      ? "Pause stops for a while, and the pause is left out. R again stops: the talk is saved in the deck's recordings folder as you talk, and you can continue it later."
-      : "Pause stops for a while, and the pause is left out. R again stops: the talk is downloaded as a zip file, to put in a recordings folder in the deck's folder. Until this page closes, ▶ Talk plays it back.";
+      ? "Playback skips pauses. Press R to stop. ZoomDown saves the talk as you go in the deck’s recordings folder. You can continue it later."
+      : "Playback skips pauses. Press R to stop and download a zip file. Keep it in a recordings folder beside the deck. Use ▶ Talk to play it before closing this page.";
     const dialog = el('dialog', { class: 'settings record' });
     const close = el('button', { class: 'close', 'aria-label': 'Close', text: '×' });
     // What to record: a new talk, or more of a saved one (only where the server keeps them).
@@ -2083,7 +2083,7 @@ export class PlayerUI {
     const continuable = stored ? this._recordings : [];
     for (const entry of continuable) {
       const when = entry.recorded ? new Date(entry.recorded).toLocaleString() : entry.name;
-      what.append(el('option', { value: entry.name, text: `More of the talk of ${when} (${formatTime(entry.duration)})` }));
+      what.append(el('option', { value: entry.name, text: `Continue the talk from ${when} (${formatTime(entry.duration)})` }));
     }
     if (preselect && continuable.includes(preselect)) what.value = preselect.name;
     const seam = fieldHint();
@@ -2092,7 +2092,7 @@ export class PlayerUI {
     const update = () => {
       const chosen = continuable.find((entry) => entry.name === what.value) ?? null;
       start.textContent = chosen ? 'Continue recording' : 'Start recording';
-      seam.textContent = chosen ? `What you record now is added at the end of that talk, after ${formatTime(chosen.duration)}. Go back to the slide where it stopped first.` : 'A talk of its own, named after the date and time.';
+      seam.textContent = chosen ? `Return to the slide where you stopped before recording. New material starts at ${formatTime(chosen.duration)}.` : 'The new recording uses the current date and time as its name.';
     };
     what.addEventListener('change', update);
     update();
@@ -2100,7 +2100,7 @@ export class PlayerUI {
     dialog.append(
       el('header', {}, el('h2', { text: 'Record the talk' }), close),
       el('section', {},
-        el('p', { class: 'intro', text: 'The recording keeps your voice, your camera while it is on, and everything you do on the deck. The slides themselves are not filmed: the talk plays back on the deck, and can become a video.' }),
+        el('p', { class: 'intro', text: 'ZoomDown records your voice, camera feed when active and actions on the slides. Play the talk back on this deck or export it as a video.' }),
         ...(continuable.length ? [field('Record', what, seam)] : []),
         el('ul', { class: 'summary' },
           item('Microphone', option(this._micSelect, 'microphone')),
@@ -2242,10 +2242,10 @@ export class PlayerUI {
     ];
     try {
       download(await zipFiles(entries), `${name}.zip`);
-      this.notice(`${name}.zip downloaded: put it in a recordings folder in the deck's folder`);
+      this.notice(`Downloaded ${name}.zip. Move it to the recordings folder beside your deck`);
     } catch {
       for (const entry of entries) download(entry.blob, entry.name);
-      this.notice("Recording downloaded: put it in a recordings folder in the deck's folder");
+      this.notice("Recording downloaded. Move the zip file to the recordings folder beside your deck");
     }
     // The talk stays playable here until the page closes, and a video of it is offered: the bundle is a file only ZoomDown plays.
     this._memoryTalks.set(name, { timeline, files: new Map(entries.slice(0, -1).map((entry) => [entry.name, entry.blob])), urls: new Map() });
@@ -2284,7 +2284,7 @@ export class PlayerUI {
     });
     later.addEventListener('click', () => offer.remove());
     const saved = this._recordings.some((entry) => entry.name === name && !this._memoryTalks.has(name));
-    offer.append(el('span', { text: `${note}Make a video of ${name}? The talk plays once in this page while it is filmed, so it takes as long as the talk. ${saved ? 'Export (X) can also make it later.' : 'Until this page closes, Export (X) can also make it later.'}` }), go, later);
+    offer.append(el('span', { text: `${note}Make a video of ${name}? Keep this page visible while the talk plays once. ${saved ? 'You can also use Export (X) later.' : 'You can also use Export (X) before closing this page.'}` }), go, later);
     this.root.append(offer);
   }
 
@@ -2348,7 +2348,7 @@ export class PlayerUI {
    */
   openRecordingList(): void {
     if (!this._recordings.length) {
-      this.notice('No recorded talk yet: Record starts one');
+      this.notice('No recordings yet. Choose Record to start one');
       return;
     }
     // One list at a time: a list left behind (its close event is delivered later) would stack under the new one.
@@ -2396,7 +2396,7 @@ export class PlayerUI {
       void this.openRecording(entry);
     });
     // The full name where the row has room, "Continue" on a narrow window.
-    const more = el('button', { title: 'Continue recording: record on from where this talk stopped', 'aria-label': 'Continue recording' },
+    const more = el('button', { title: 'Resume recording at the end of this talk', 'aria-label': 'Continue recording' },
       el('span', { class: 'label-long', text: 'Continue recording' }), el('span', { class: 'label-short', text: 'Continue' }));
     more.hidden = !stored;
     more.addEventListener('click', () => {
@@ -2406,7 +2406,7 @@ export class PlayerUI {
     const remove = el('button', { text: 'Delete', title: 'Delete the talk and its video' });
     remove.hidden = !stored;
     remove.addEventListener('click', () => {
-      if (!confirm(`Delete the recording of ${when}?`)) return;
+      if (!confirm(`Delete the recording from ${when} and its video?`)) return;
       void deleteRecording(this._deck.base as string, entry.name).then(() => this._refreshRecordings()).then(() => {
         // The talk being played is gone with its files: the deck is the viewer's again.
         if (this._playbackName === entry.name) this.closeRecording();
@@ -2415,7 +2415,7 @@ export class PlayerUI {
       }).catch((error: Error) => this.notice(error.message));
     });
     const tracks: Array<[TrackKind, boolean, string]> = [
-      ['deck', true, 'The deck: its stops, ink, pointer and camera switches, replayed from the timeline'],
+      ['deck', true, 'Slide steps, drawings, pointer movements and camera changes'],
       ['voice', entry.voice ?? Boolean(entry.media), 'Voice'],
       ['camera', entry.camera ?? entry.video, 'Camera'],
       ['screen', Boolean(entry.screen), 'Filmed screen'],
@@ -2425,7 +2425,7 @@ export class PlayerUI {
     // A track missing leaves its place empty, so that the icons line up in columns.
     for (const [kind, present, label] of tracks) icons.append(present ? trackIcon(kind, label) : el('span', { class: 'track-gap', 'aria-hidden': 'true' }));
     const whenCell = el('td', { class: 'when' }, when);
-    if (kept) whenCell.append(el('span', { class: 'tag', text: 'this page only', title: 'Kept in this page until it closes; the zip downloaded at Stop is its lasting copy' }));
+    if (kept) whenCell.append(el('span', { class: 'tag', text: 'this page only', title: 'Available until you close this page. Keep the downloaded zip file to play the talk later.' }));
     return el('tr', {},
       whenCell,
       el('td', { class: 'length', text: formatTime(entry.duration) }),
@@ -2449,7 +2449,7 @@ export class PlayerUI {
     const label = (long: string, short: string) => button.replaceChildren(el('span', { class: 'label-long', text: long }), el('span', { class: 'label-short', text: short }));
     if ((entry.movie && base) || this._sessionVideos.has(talk)) {
       label('Rendered video', 'Video');
-      button.title = 'Play the rendered video; it can be downloaded from there';
+      button.title = 'Open the video to play or download it';
       button.addEventListener('click', () => {
         dialog.close();
         this._showRenderedVideo(entry);
@@ -2468,12 +2468,12 @@ export class PlayerUI {
     label('Render video', 'Render');
     button.hidden = !this._features.has('export') || !(server || page);
     button.title = job?.status === 'failed'
-      ? `The last render failed (${job.error ?? 'unknown error'}); render it again`
+      ? `Rendering failed (${job.error ?? 'unknown error'}). Try again`
       : job?.status === 'interrupted'
-        ? 'The last render was interrupted; render it again'
+        ? 'Rendering was interrupted. Try again'
         : server
-          ? 'Render the talk into an MP4 video, off the clock and faster than real time'
-          : 'Make a video of the talk in this page, while it plays once in real time';
+          ? 'Create an MP4 in the background, faster than real time'
+          : 'Create a video in this tab as the talk plays once';
     if (job?.status === 'failed' || job?.status === 'interrupted') button.classList.add('failed');
     const recording = this._settings.recording;
     button.addEventListener('click', () => {
@@ -2500,13 +2500,13 @@ export class PlayerUI {
     for (const stale of this.root.querySelectorAll('dialog.rendered-video')) stale.remove();
     const dialog = el('dialog', { class: 'settings rendered-video' });
     const close = el('button', { class: 'close', 'aria-label': 'Close', text: '×' });
-    const video = el('video', { controls: '', autoplay: '', playsinline: '', src: url, 'aria-label': `The video of the talk of ${when}` });
+    const video = el('video', { controls: '', autoplay: '', playsinline: '', src: url, 'aria-label': `Video recorded on ${when}` });
     const save = el('button', { class: 'add', text: 'Download', title: `Save ${file}` });
     save.addEventListener('click', () => downloadUrl(url, file));
     const done = el('button', { text: 'Close' });
     for (const button of [close, done]) button.addEventListener('click', () => dialog.close());
     dialog.append(
-      el('header', {}, el('h2', { text: `Video of the talk of ${when}` }), close),
+      el('header', {}, el('h2', { text: `Video recorded on ${when}` }), close),
       el('section', {}, video),
       el('div', { class: 'actions' }, save, done),
     );
@@ -2534,7 +2534,7 @@ export class PlayerUI {
       this.notice((error as Error).message);
       return;
     }
-    if (timeline.deck.hash !== structureHash(navigation)) this.notice('The deck changed since this talk was recorded: steps that moved may not match');
+    if (timeline.deck.hash !== structureHash(navigation)) this.notice('The deck has changed since recording. Some steps may be out of sync');
     this._finishStroke();
     this._setCameraStream(null);
     this._cameraButton.disabled = true;
@@ -2578,7 +2578,7 @@ export class PlayerUI {
       this._playback.seek(0);
       return;
     }
-    if (from === null && here && player.index > 0) this.notice('The talk never reached this step: playing it from the start');
+    if (from === null && here && player.index > 0) this.notice('This step isn’t in the recording. Playing from the start');
     this._playback.seek(from ?? 0);
     void this._playback.play();
   }
@@ -2617,7 +2617,7 @@ export class PlayerUI {
     return this._drawingOn;
   }
 
-  /** Leave the recording: the deck is the viewer's again, where the recording left it. */
+  /** Exit playback: the deck is the viewer's again, where the recording left it. */
   closeRecording(): void {
     const playback = this._playback;
     if (!playback) return;
@@ -2662,10 +2662,10 @@ export class PlayerUI {
     try {
       const taken = await requestRender(base, talk, output, url);
       if (!taken && !window.open(url, '_blank')) {
-        this.notice('The browser blocked the render page; allow pop-ups for this site, or open it yourself from the list of talks');
+        this.notice('Your browser blocked the video window. Allow pop-ups for this site or open it from the list of talks');
         return;
       }
-      this.notice(`Making the video of ${talk} in the background, as recordings/${output}.mp4; the list of talks shows how far it got`);
+      this.notice(`Rendering ${talk} to recordings/${output}.mp4 in the background. Check progress in the list of talks`);
       await this._refreshRecordings();
     } catch (error) {
       this.notice(`The video cannot be made: ${(error as Error).message}`);
@@ -2721,7 +2721,7 @@ export class PlayerUI {
     const status = await renderStatus(base).catch(() => null);
     if (!status?.ffmpeg) {
       // Without ffmpeg the video is still made, in this page, as the talk plays: say so rather than offer nothing.
-      this._offerVideo(talk, status ? 'ffmpeg is not installed on this computer, so no MP4 is made in the background (install it for that). ' : '');
+      this._offerVideo(talk, status ? 'Install ffmpeg to create MP4 videos in the background. ' : '');
       return;
     }
     this._render = status;
@@ -2738,7 +2738,7 @@ export class PlayerUI {
       void this.startRender(talk, `${talk}.video`);
     });
     later.addEventListener('click', () => offer.remove());
-    offer.append(el('span', { text: `Render ${talk} as an MP4 video? It runs in a tab of its own, faster than real time; the list of talks shows the progress and can start it later too.` }), go, later);
+    offer.append(el('span', { text: `Render ${talk} as an MP4? A separate tab creates the video faster than real time. Open the list of talks to check progress or start later.` }), go, later);
     this.root.append(offer);
   }
 
@@ -2936,13 +2936,13 @@ export class PlayerUI {
       return;
     }
     if (this._exporting || this._webExporting) {
-      this.notice('An export is under way');
+      this.notice('An export is already running');
       return;
     }
     const web = this._webExportAvailable();
     const talks = this._exportableTalks();
     if (!web && !talks.length) {
-      this.notice('Nothing to export here: a deck becomes a web page only in the desktop app or with zoomdown serve, and there is no recorded talk to make a video of');
+      this.notice('No recorded talks to export. To create a web page, open the deck in the desktop app or with zoomdown serve');
       return;
     }
     for (const stale of this.root.querySelectorAll('dialog.export')) stale.remove();
@@ -2955,7 +2955,7 @@ export class PlayerUI {
     deckGroup.append(webOption);
     what.append(deckGroup);
     if (talks.length) {
-      const talkGroup = el('optgroup', { label: 'A recorded talk, as a video' });
+      const talkGroup = el('optgroup', { label: 'Recorded talks to export as video' });
       for (const entry of talks) {
         const when = entry.recorded ? new Date(entry.recorded).toLocaleString() : entry.name;
         talkGroup.append(el('option', { value: `talk:${entry.name}`, text: `${when} · ${formatTime(entry.duration)}` }));
@@ -2994,7 +2994,7 @@ export class PlayerUI {
       run.disabled = true;
       rows.replaceChildren();
       status.textContent = '';
-      const whatTexts = ['The whole presentation, to open in any browser, with the player and its tools.', 'This recorded talk as a video file, which plays anywhere: the slides with your drawings, the camera and the sound.'];
+      const whatTexts = ['Share the interactive deck, including the player and its tools.', 'Save a video of the slides, drawings, camera and audio.'];
       showHint(whatHint, what.value === 'web' ? whatTexts[0] : whatTexts[1], whatTexts);
       if (what.value === 'web') {
         action = this._webExportRows(rows, status, run, lock, () => cancelled);
@@ -3003,7 +3003,7 @@ export class PlayerUI {
       }
       const entry = talks.find((candidate) => `talk:${candidate.name}` === what.value);
       if (!entry) return;
-      status.textContent = 'Reading the talk…';
+      status.textContent = 'Loading the recording…';
       let timeline: Timeline;
       try {
         timeline = await this._timelineOf(entry);
@@ -3042,7 +3042,7 @@ export class PlayerUI {
     const choice = this._webChoice;
     const nameInput = el('input', { type: 'text', value: defaultWebExportName(this._deck.file, this._deck.title), 'aria-label': 'Name', spellcheck: 'false' });
     const suffix = el('span', { class: 'note' });
-    const form = el('select', { 'aria-label': 'Form of the web page' });
+    const form = el('select', { 'aria-label': 'Web page format' });
     form.append(
       el('option', { value: 'file', text: 'One HTML file' }),
       el('option', { value: 'folder', text: 'A folder for a website' }),
@@ -3070,9 +3070,9 @@ export class PlayerUI {
     const fillWhere = () => {
       const previous = where.value || choice.destination;
       where.replaceChildren();
-      if (pickers()) where.append(el('option', { value: 'pick', text: 'A place you choose' }));
+      if (pickers()) where.append(el('option', { value: 'pick', text: 'Choose a location' }));
       where.append(el('option', { value: 'build', text: "The deck's build folder" }));
-      where.append(el('option', { value: 'download', text: 'The downloads folder' }));
+      where.append(el('option', { value: 'download', text: 'Downloads' }));
       if (previous && [...where.options].some((option) => option.value === previous)) where.value = previous;
     };
     const describe = () => {
@@ -3082,23 +3082,23 @@ export class PlayerUI {
       suffix.textContent = folder ? '/' : '.html';
       // Each hint keeps the height of its longest text, whatever the choices: the dialog keeps its size.
       const formTexts = {
-        folder: 'Several files, for a website such as a course page. It needs a web server: a double-click does not open it.',
-        file: 'Everything in one file: it opens with a double-click, even offline, and can be sent by e-mail.',
+        folder: 'Upload the entire folder to a web server. Double-clicking the files won’t open the presentation.',
+        file: 'Share one file by email. Double-click it to open the deck offline.',
       };
       showHint(formHint, folder ? formTexts.folder : formTexts.file, Object.values(formTexts));
       // A single file never holds the talks: the row stays, its box off.
       talks.disabled = !folder;
       const contentsTexts = {
-        file: 'Your notes stay out of a copy you give to others. A single file never holds the recorded talks.',
-        without: 'Your notes stay out of a copy you give to others. Without the talks, visitors see no Talk button.',
-        with: 'Your notes stay out of a copy you give to others. The talks recorded with this deck come along, for visitors to play.',
+        file: 'Omit notes when sharing with your audience. A single HTML file always excludes recordings.',
+        without: 'Omit notes when sharing with your audience. Excluding recordings also hides the Talk button.',
+        with: 'Omit notes when sharing with your audience. Visitors can play all included recordings.',
       };
       showHint(contentsHint, !folder ? contentsTexts.file : talks.checked ? contentsTexts.without : contentsTexts.with, Object.values(contentsTexts));
       const whereText = (place: string, asFolder: boolean) => place === 'pick'
-        ? asFolder ? `You choose a folder when the export starts; the files go into a new folder ${name} inside it.` : 'You choose where when the export starts.'
+        ? asFolder ? `Choose a destination when export starts. ZoomDown creates a folder named ${name} there.` : 'Choose a location when export starts.'
         : place === 'build'
-          ? `In the deck's build folder, as ${asFolder ? `a folder ${name}` : `${name}.html`}. An earlier export with the same name is replaced.`
-          : asFolder ? `In your downloads folder, packed in one file, ${name}.zip.` : `In your downloads folder, as ${name}.html.`;
+          ? `Saves ${asFolder ? `the folder ${name}` : `${name}.html`} in the deck’s build folder. This replaces any export with the same name.`
+          : asFolder ? `Downloads all files as ${name}.zip.` : `Downloads ${name}.html.`;
       showHint(whereHint, whereText(where.value, folder), ['pick', 'build', 'download'].flatMap((place) => [whereText(place, true), whereText(place, false)]));
       status.textContent = '';
     };
@@ -3115,11 +3115,11 @@ export class PlayerUI {
     fillWhere();
     describe();
     rows.append(
-      field('Form', form, formHint),
+      field('Format', form, formHint),
       field('Name', el('div', { class: 'with-suffix' }, nameInput, suffix)),
       field('Contents', [check(notes, 'Leave out the presenter notes'), check(talks, 'Leave out the recorded talks')], contentsHint),
-      field('Source', check(source, 'Include the markup the deck is written in'), fieldHint('Without it, the page shows the slides but holds neither the markup nor its comments. With it, anyone can read them.')),
-      field('Outline', check(outline, 'Open the list of slides when the deck starts'), fieldHint(this._deck.showOutline ? 'This deck always opens it.' : 'Whoever opens the deck can always show it with the O key.')),
+      field('Source', check(source, 'Include the source markup'), fieldHint('Select this to let anyone read the original markup and comments. Otherwise the export includes only the slides and their assets.')),
+      field('Outline', check(outline, 'Open the outline at the start'), fieldHint(this._deck.showOutline ? 'This deck always opens with the outline visible.' : 'Viewers can press O to show or hide the outline.')),
       field('Save to', where, whereHint),
     );
     queueMicrotask(() => nameInput.select());
@@ -3145,7 +3145,7 @@ export class PlayerUI {
         else target = (await (window as SavePickerWindow).showSaveFilePicker?.({ suggestedName: `${name}.html`, types: [{ description: 'Web page', accept: { 'text/html': ['.html'] } }] })) ?? null;
       } catch (error) {
         // Dismissed, the dialog stays as it was; a picker that fails says so, and another place can be chosen.
-        if ((error as DOMException).name !== 'AbortError') status.textContent = `No folder can be chosen here (${(error as Error).message}); choose another place to save to.`;
+        if ((error as DOMException).name !== 'AbortError') status.textContent = `Can’t select a folder here (${(error as Error).message}). Choose another location.`;
         return false;
       }
       if (!folder && !target) return false;
@@ -3171,7 +3171,7 @@ export class PlayerUI {
       id = await startWebExport(file, { form, notes, outline, withoutTalks, withSource });
       const started = performance.now();
       const result = await waitForWebExport(id, () => {
-        status.textContent = `Making the web page… ${Math.round((performance.now() - started) / 1000)} s. Keep this window open.`;
+        status.textContent = `Building the web page… ${Math.round((performance.now() - started) / 1000)} s. Keep this window open.`;
       }, cancelled);
       if (!result) return true;
       if (result.status === 'failed') throw new Error(result.error ?? 'the build failed');
@@ -3185,7 +3185,7 @@ export class PlayerUI {
         await writeWebExportFile(id, target);
         this.notice(`Exported as ${target.name}`);
       } else if (destination === 'build') {
-        this.notice(`Exported into ${await placeWebExport(id, name)}, in the deck's folder`);
+        this.notice(`Saved ${await placeWebExport(id, name)} in the deck folder`);
       } else {
         // The download streams from the server's copy, which therefore stays (the server removes it within the hour).
         keep = true;
@@ -3212,14 +3212,14 @@ export class PlayerUI {
     const server = folder && this._render.ffmpeg;
     const page = Boolean(exportMimeType());
     const nameInput = el('input', { type: 'text', value: `${talk}.video`, 'aria-label': 'File name', spellcheck: 'false' });
-    // How the video is made, and separately where the file goes.
-    const how = el('select', { 'aria-label': 'How the video is made' });
+    // Video format, and separately where the file goes.
+    const how = el('select', { 'aria-label': 'Video format' });
     if (server) how.append(el('option', { value: 'server', text: 'In the background, with ffmpeg (MP4)' }));
     if (page) how.append(el('option', { value: 'page', text: 'In this page, while the talk plays (WebM)' }));
     const where = el('select', { 'aria-label': 'Where to save the video' });
-    if (picker) where.append(el('option', { value: 'pick', text: 'A place you choose' }));
+    if (picker) where.append(el('option', { value: 'pick', text: 'Choose a location' }));
     if (folder) where.append(el('option', { value: 'folder', text: "The deck's recordings folder" }));
-    where.append(el('option', { value: 'download', text: 'The downloads folder' }));
+    where.append(el('option', { value: 'download', text: 'Downloads' }));
     const suffix = el('span', { class: 'note', text: '.webm' });
     const sizeSelect = this._sizeSelect('Size of the video', this._settings.recording.renderHeight);
     const aspectSelect = this._aspectSelect('Shape of the video', this._settings.recording.renderAspect, timeline);
@@ -3235,20 +3235,20 @@ export class PlayerUI {
       const frame = frameSize(chosenSize(), frameAspect(chosenAspect(), timeline, this._deckAspect));
       // Each hint keeps the height of its longest text, whatever the choices: the dialog keeps its size.
       const howTexts = {
-        server: 'Faster than the talk lasted, and you can go on using the deck meanwhile; the list of talks shows how far it got. An MP4 video plays on every computer, phone and website.',
-        page: 'The talk plays once from the start while it is filmed, so this takes as long as the talk. Keep this window visible until it ends. Some websites want an MP4 rather than this WebM video.',
+        server: 'Create an MP4 faster than real time while you use the deck. Check progress in the list of talks. Most devices and websites support MP4.',
+        page: 'Keep this window visible while the entire talk plays once. The result is a WebM video. Some websites require MP4.',
       };
       showHint(howHint, offline ? howTexts.server : howTexts.page, Object.values(howTexts));
       const whereText = (place: string, inBackground: boolean) => place === 'folder'
-        ? 'The list of talks finds it there, with the recording.'
+        ? 'The video will appear beside the recording in the list of talks.'
         : inBackground
-          ? `The video is first made in the deck's recordings folder, then ${place === 'pick' ? 'copied where you choose' : 'copied to your downloads'} when it is ready: keep this page open until then.`
-          : place === 'pick' ? 'You choose where when the export starts.' : 'In your downloads folder.';
+          ? `Keep this page open until ZoomDown finishes the video in the deck’s recordings folder and ${place === 'pick' ? 'copies it to your chosen location' : 'copies it to Downloads'}.`
+          : place === 'pick' ? 'Choose a location when export starts.' : 'Saves the video in Downloads.';
       showHint(whereHint, whereText(where.value, offline), ['pick', 'folder', 'download'].flatMap((place) => [whereText(place, true), whereText(place, false)]));
-      showHint(sizeHint, `${frame.width} × ${frame.height} pixels. A larger video is sharper, and takes longer to make.`, []);
+      showHint(sizeHint, `${frame.width} × ${frame.height} pixels. Higher resolutions give a sharper picture but take longer to render.`, []);
       const shapeTexts = {
-        presented: 'The shape of the window you presented in, so everything you saw is in the video, drawings beyond the slides included.',
-        standard: 'A standard shape, which some websites and players prefer. Drawings made beyond the edges of the slides may be cut off.',
+        presented: 'Match the presentation window to keep everything you saw, including drawings outside the slides.',
+        standard: 'Use a standard shape for websites and video players. Drawings outside the slides may be cropped.',
       };
       showHint(shapeHint, chosenAspect() === 'presented' ? shapeTexts.presented : shapeTexts.standard, Object.values(shapeTexts));
       status.textContent = '';
@@ -3262,7 +3262,7 @@ export class PlayerUI {
     });
     describe();
     rows.append(
-      field('Made', server && page ? how : el('span', { class: 'check', text: how.selectedOptions[0]?.textContent ?? '' }), howHint),
+      field('Format', server && page ? how : el('span', { class: 'check', text: how.selectedOptions[0]?.textContent ?? '' }), howHint),
       field('Name', el('div', { class: 'with-suffix' }, nameInput, suffix)),
       field('Save to', where, whereHint),
       field('Size', sizeSelect, sizeHint),
@@ -3282,7 +3282,7 @@ export class PlayerUI {
           handle = await (window as SavePickerWindow).showSaveFilePicker?.({ suggestedName: `${name}.${extension}`, types: [{ description: method === 'server' ? 'MP4 video' : 'WebM video', accept: { [method === 'server' ? 'video/mp4' : 'video/webm']: [`.${extension}`] } }] });
         } catch (error) {
           // Dismissed, the dialog stays as it was; a picker that fails says so, and another place can be chosen.
-          if ((error as DOMException).name !== 'AbortError') status.textContent = `No file can be chosen here (${(error as Error).message}); choose another place to save to.`;
+          if ((error as DOMException).name !== 'AbortError') status.textContent = `Can’t select a file here (${(error as Error).message}). Choose another location.`;
           return false;
         }
         if (!handle) return false;
@@ -3360,7 +3360,7 @@ export class PlayerUI {
         await this._refreshRecordings();
         this.notice(`Video saved as recordings/${name}.webm`);
       } else if (choice.destination === 'keep') {
-        this.notice('The video is ready: Rendered video, in the list of talks, plays it and downloads it');
+        this.notice('The video is ready. Choose Rendered video in the list of talks to play or download it');
       } else {
         download(blob, `${name}.webm`);
         this.notice(`${name}.webm downloaded`);
@@ -3392,7 +3392,7 @@ export class PlayerUI {
       return;
     }
     if (this._playback) {
-      this.notice('Leave the recording before printing');
+      this.notice('Exit playback before printing');
       return;
     }
     const dialog = el('dialog', { class: 'settings print' });
@@ -3416,8 +3416,8 @@ export class PlayerUI {
     const pagesHint = fieldHint();
     const describe = () => {
       const texts = {
-        slides: 'One page for each slide, as it looks at its last step: a short handout.',
-        stages: 'One page for each click, so that the slides build up as they did in the talk.',
+        slides: 'Print the final step of each slide for a shorter handout.',
+        stages: 'Print each step on a separate page to show how the slides build up.',
       };
       showHint(pagesHint, pagesSelect.value === 'slides' ? texts.slides : texts.stages, Object.values(texts));
     };
@@ -3434,7 +3434,7 @@ export class PlayerUI {
     dialog.append(
       el('header', {}, el('h2', { text: 'Print to PDF' }), close),
       el('section', {},
-        el('p', { class: 'intro', text: 'Each page is a picture of the slides as the screen shows them; pen strokes, the whiteboard and the camera are left out. The slides become the bookmarks of the PDF.' }),
+        el('p', { class: 'intro', text: 'The PDF contains an image of each page and a bookmark for each slide. It excludes pen strokes, the whiteboard and the camera.' }),
         field('Pages', pagesSelect, pagesHint),
         field('Sharpness', widthSelect, fieldHint('Sharper pages make a larger file.')),
         status),
@@ -3458,7 +3458,7 @@ export class PlayerUI {
         ...this._printChoice,
         title: this._deck.title,
         onProgress: (done, total) => {
-          status.textContent = done < total ? `Printing page ${done + 1} of ${total}… The deck moves through its steps on its own; it comes back here at the end.` : 'Writing the file…';
+          status.textContent = done < total ? `Printing page ${done + 1} of ${total}… Slides advance automatically. You’ll return here when printing finishes.` : 'Writing the file…';
         },
         cancelled: () => !dialog.open,
       });
@@ -3555,7 +3555,7 @@ export class PlayerUI {
       saveSettings(this._settings);
       this._updateSpotlight();
     });
-    this._markFadeSelect = el('select', { 'aria-label': 'Marks of the pointer gesture' });
+    this._markFadeSelect = el('select', { 'aria-label': 'Pointer marks' });
     for (const seconds of MARK_FADES) {
       this._markFadeSelect.append(el('option', { value: String(seconds ?? 'keep'), text: seconds === null ? 'Stay, like pen strokes' : `Fade out ${seconds} s after you let go` }));
     }
@@ -3569,8 +3569,8 @@ export class PlayerUI {
     const gestures = el('div', { class: 'bindings' });
     gestures.append(
       settingGroup('Laser and spotlight'),
-      setting('Pointer tool', this._pointerModeSelect, 'What the pointer gesture shows: holding Shift, unless you change it below.'),
-      setting('Marks', this._markFadeSelect, 'A drag with the pointer gesture marks the slide.'));
+      setting('Pointer tool', this._pointerModeSelect, 'Hold Shift to use this tool. You can change the gesture below.'),
+      setting('Marks', this._markFadeSelect, 'Drag with the pointer active to mark the slide.'));
     this._gestureTable = el('div', { class: 'bindings' });
     const resetPointer = el('button', { text: 'Restore default gestures' });
     resetPointer.addEventListener('click', () => {
@@ -3613,7 +3613,7 @@ export class PlayerUI {
     });
     const reload = el('button', { class: 'add', text: 'Reload now' });
     reload.addEventListener('click', () => location.reload());
-    this._renderingNote = el('p', { class: 'note', hidden: '' }, 'Smooth edges and Pixels apply when the page loads again. ', reload);
+    this._renderingNote = el('p', { class: 'note', hidden: '' }, 'Reload the page to apply changes to Smooth edges and Pixels. ', reload);
     // These two apply at once.
     this._fewerPixelsToggle = el('input', { type: 'checkbox' });
     this._fewerPixelsToggle.addEventListener('change', () => {
@@ -3651,14 +3651,14 @@ export class PlayerUI {
       saveSettings(this._settings);
     });
     const penRows = el('div', { class: 'bindings' });
-    penRows.append(setting('Tip size', this._tipSelect, 'How wide a stroke is, at medium pressure.'));
-    penRows.append(setting('Style', this._penPreset, 'Moving a slider below makes it Custom.'));
+    penRows.append(setting('Tip size', this._tipSelect, 'Stroke width at medium pressure.'));
+    penRows.append(setting('Style', this._penPreset, 'Moving a slider switches the style to Custom.'));
     const ranges: Array<['thinning' | 'smoothing' | 'streamline' | 'pencilPressure' | 'pencilWidth', string, string, number, number]> = [
-      ['pencilWidth', 'Pencil width', 'Compared with the tip size. The mouse is not affected.', 0.2, 1.5],
-      ['pencilPressure', 'Pencil pressure', 'Lower draws lighter. The mouse is not affected.', 0.2, 1.5],
-      ['thinning', 'Pressure effect', 'How much pressing harder widens the line; below zero it thins it.', -1, 1],
-      ['smoothing', 'Smoothing', 'How soft the outline of a stroke is.', 0, 1],
-      ['streamline', 'Steadying', 'The line follows the hand a little behind, which irons out shaking.', 0, 1],
+      ['pencilWidth', 'Pencil width', 'Width relative to the tip size. Applies only to a stylus.', 0.2, 1.5],
+      ['pencilPressure', 'Pencil pressure', 'Lower values produce lighter strokes. Applies only to a stylus.', 0.2, 1.5],
+      ['thinning', 'Pressure effect', 'Higher pressure widens the line. Negative values reverse the effect.', -1, 1],
+      ['smoothing', 'Smoothing', 'Adjust how smooth the edges of each stroke look.', 0, 1],
+      ['streamline', 'Steadying', 'Add a slight delay to smooth out shaky strokes.', 0, 1],
     ];
     for (const [key, label, hint, min, max] of ranges) {
       const range = el('input', { type: 'range', min: String(min), max: String(max), step: '0.05', 'aria-label': label });
@@ -3671,7 +3671,7 @@ export class PlayerUI {
     }
     const toggles: Array<['taper' | 'simulatePressure', string, string]> = [
       ['taper', 'Taper the ends', 'Strokes start and end thin.'],
-      ['simulatePressure', 'Vary the width with speed', 'For a mouse, or a pen that does not sense pressure: a quick stroke draws thinner.'],
+      ['simulatePressure', 'Vary the width with speed', 'Faster strokes draw thinner lines with a mouse or a pen without pressure sensitivity.'],
     ];
     for (const [key, label, hint] of toggles) {
       const toggle = el('input', { type: 'checkbox' });
@@ -3707,7 +3707,7 @@ export class PlayerUI {
     const detect = el('button', { text: 'Detect devices' });
     detect.addEventListener('click', () => void this._detectDevices());
     // The test: the chosen devices opened as a recording would, with the picture, a sound level and a sample to hear.
-    this._testButton = el('button', { text: 'Test the devices', title: 'Show the camera picture and the sound level of the chosen devices' });
+    this._testButton = el('button', { text: 'Test the devices', title: 'Preview the camera and check the microphone level' });
     this._testButton.addEventListener('click', () => void this._toggleDeviceTest());
     this._testVideo = el('video', { class: 'preview', hidden: '', playsinline: '', autoplay: '', 'aria-label': 'Camera test picture' });
     this._testVideo.muted = true;
@@ -3786,17 +3786,17 @@ export class PlayerUI {
     const recordingRows = el('div', { class: 'bindings' },
       settingGroup('Devices'),
       setting('Microphone', this._micSelect),
-      setting('Camera', this._cameraSelect, 'None leaves the camera out altogether.'),
+      setting('Camera', this._cameraSelect, 'Choose None to disable the camera.'),
       settingGroup('Camera picture'),
-      setting('Corner', this._cornerSelect, 'Where the picture stands while you present, and in videos.'),
+      setting('Corner', this._cornerSelect, 'Choose where the camera appears in presentations and videos.'),
       setting('Size', this._pipSizeSelect),
-      setting('Mirror my picture', this._mirrorToggle, 'Only on your screen: recordings are never mirrored.'),
-      setting('Step aside under the mouse', this._hoverCameraToggle, 'The picture hides while the mouse is over it, to show what it covers; recordings hide it at those moments too.'),
+      setting('Mirror my picture', this._mirrorToggle, 'Mirroring affects only your screen. Recordings keep the original view.'),
+      setting('Hide under the pointer', this._hoverCameraToggle, 'Move the pointer over the camera to see what’s underneath. The camera also disappears from the recording during that time.'),
       settingGroup('Other programs and their sound'),
-      setting('Ask for the screen when recording starts', this._screenAskToggle, 'Then other programs are filmed from the first time you switch to them, without pressing S.'),
-      setting("Record the computer's sound", this._systemAudioToggle, `The sound of other programs, with the shared screen: it comes ${SHARE_SOUND}.`),
+      setting('Ask to share the screen when recording starts', this._screenAskToggle, 'Choose what to share at the start so the first switch to another app is recorded without pressing S.'),
+      setting("Record the computer's sound", this._systemAudioToggle, `Screen sharing includes audio from other apps ${SHARE_SOUND}.`),
       settingGroup('Videos of talks'),
-      setting('Make a video when recording stops', this._renderToggle, 'An MP4 file, made in the background where ffmpeg is installed: by the desktop app at once, in a browser after a click. Without ffmpeg, the deck offers to film the talk as it plays again, which takes as long as the talk.'),
+      setting('Make a video when recording stops', this._renderToggle, 'With ffmpeg, ZoomDown creates an MP4 in the background. The app starts automatically. In a browser, click to start. Without ffmpeg, you can create a WebM video by playing the talk once in real time.'),
       setting('Size', this._renderSizeSelect),
       setting('Shape', this._renderAspectSelect),
     );
@@ -3821,12 +3821,12 @@ export class PlayerUI {
       saveSettings(this._settings);
       this._sendState();
     });
-    const padNotesRow = el('div', { class: 'bindings' }, setting('Show my notes on the tablet', this._padNotesToggle, 'The notes written for each slide appear on the tablet, under the picture.'));
+    const padNotesRow = el('div', { class: 'bindings' }, setting('Show my notes on the tablet', this._padNotesToggle, 'Presenter notes appear below each slide on the tablet.'));
 
     const categories: Array<[string, string, HTMLElement]> = [
       ['pointer', 'Pointer', el('section', { role: 'tabpanel', id: 'zd-settings-pointer' },
         el('h3', { text: 'Pointer' }),
-        el('p', { class: 'note', text: 'A gesture is the mouse used with some keys held, such as Shift and a drag. To change one, choose Set gesture, hold the keys you want and click; Esc cancels. Click a gesture to remove it.' }),
+        el('p', { class: 'note', text: 'A gesture combines keys with a mouse action, such as Shift and drag. Choose Set gesture, hold the keys and click. Press Esc to cancel. Click an existing gesture to remove it.' }),
         gestures,
         el('div', { class: 'bindings' }, settingGroup('Mouse gestures')),
         this._gestureTable,
@@ -3834,13 +3834,13 @@ export class PlayerUI {
       )],
       ['pen', 'Pen', el('section', { role: 'tabpanel', id: 'zd-settings-pen' },
         el('h3', { text: 'Pen' }),
-        el('p', { class: 'note', text: 'A pen that senses pressure, such as an Apple Pencil or a graphics tablet, draws thicker as you press harder. These settings tune how. They redraw the strokes already on screen, so you can try them on a line you just drew; the colors are in the bar at the bottom.' }),
+        el('p', { class: 'note', text: 'With a pressure-sensitive pen, press harder for a thicker stroke. Draw a line, then adjust the settings to see how it changes. Choose colors in the bottom bar.' }),
         penRows,
         resetPen,
       )],
       ['recording', 'Recording', el('section', { class: 'recording', role: 'tabpanel', id: 'zd-settings-recording' },
         el('h3', { text: 'Recording' }),
-        el('p', { class: 'note', text: 'R records the talk: your voice, the camera while it is on, and everything you do on the deck. Start here: Detect devices finds the microphone and the camera, and Test the devices shows what they capture.' }),
+        el('p', { class: 'note', text: 'Choose Detect devices to find your microphone and camera, then Test the devices to check them. Press R to record your voice, camera feed when active and actions on the slides.' }),
         this._recordingStatus,
         // Finding the devices comes first: the lists below are empty until they are detected.
         el('div', { class: 'row' }, detect, this._testButton),
@@ -3850,7 +3850,7 @@ export class PlayerUI {
       )],
       ['tablet', 'Tablet', el('section', { class: 'tablet', role: 'tabpanel', id: 'zd-settings-tablet' },
         el('h3', { text: 'Tablet' }),
-        el('p', { class: 'note', text: 'A tablet on the same network can show the current slide and let you draw on it with a pencil; the audience sees your strokes here. Choose Show the pairing code and scan it with the tablet. A tablet you trust reconnects automatically next time, without the code.' }),
+        el('p', { class: 'note', text: 'Connect your tablet to the same network, choose Show the pairing code and scan it. Draw on the tablet with a stylus to show your strokes here. Trusted tablets reconnect without a code.' }),
         this._pairingStatus,
         this._padList,
         pairButton,
@@ -3859,7 +3859,7 @@ export class PlayerUI {
       )],
       ['keyboard', 'Keyboard', el('section', { role: 'tabpanel', id: 'zd-settings-keyboard' },
         el('h3', { text: 'Keyboard' }),
-        el('p', { class: 'note', text: 'Click a key to remove it, or choose Add key and press the new one; Esc cancels. A key already used in the same group moves to the new action. A color key turns drawing on in its color, and off again when pressed a second time. The settings are kept by this browser, for every deck.' }),
+        el('p', { class: 'note', text: 'Click a shortcut to remove it. To assign one, choose Add key and press the key. Press Esc to cancel. Reusing a key in the same group moves it to the new action. Press a color key once to draw and again to stop. This browser remembers your shortcuts for all decks.' }),
         this._bindingsTable,
         resetKeys,
       )],
@@ -3867,13 +3867,13 @@ export class PlayerUI {
         el('h3', { text: 'Advanced' }),
         el('div', { class: 'bindings' },
           settingGroup('Animations'),
-          setting('Speed', this._speed, 'Slower or faster than the deck plays them.'),
-          setting('Play backwards when going back', this._reverseToggle, 'Off: ← jumps straight to the step before.'),
+          setting('Speed', this._speed, 'Adjust animation speed relative to the deck’s default.'),
+          setting('Play backwards when going back', this._reverseToggle, 'Turn this off to jump straight to the previous step with ←.'),
           settingGroup('Drawing on the screen'),
-          setting('Smooth edges', this._antialiasToggle, 'Smoother shapes and lines. Turn it off if animations stutter, above all in Firefox.'),
-          setting('Pixels', this._resolutionSelect, 'Fewer draw faster; more look sharper on a low-resolution screen.'),
-          setting('Fewer pixels while moving', this._fewerPixelsToggle, 'Half the pixels in each direction while the camera moves: smoother on a slow computer, a little blurred until the camera stops.'),
-          setting('Distant slides as pictures', this._picturesToggle, 'The slides around the one shown are drawn from pictures of themselves, made in the background: faster to move through, and the same at rest.'),
+          setting('Smooth edges', this._antialiasToggle, 'Turn this off if animations stutter, especially in Firefox.'),
+          setting('Pixels', this._resolutionSelect, 'Fewer pixels improve speed. More pixels sharpen the image on low-resolution screens.'),
+          setting('Fewer pixels while moving', this._fewerPixelsToggle, 'Halve the resolution in each direction during camera moves. This smooths motion but may briefly blur the slide.'),
+          setting('Distant slides as pictures', this._picturesToggle, 'Use cached images of nearby slides for smoother navigation. The current slide stays sharp when the camera stops.'),
         ),
         this._renderingNote,
       )],
@@ -3954,7 +3954,7 @@ export class PlayerUI {
         index += 1;
         select.append(el('option', { value: device.deviceId, text: device.label || `${kind === 'videoinput' ? 'Camera' : 'Microphone'} ${index}` }));
       }
-      if (chosen && ![...select.options].some((option) => option.value === chosen)) select.append(el('option', { value: chosen, text: 'Chosen earlier (not found now)' }));
+      if (chosen && ![...select.options].some((option) => option.value === chosen)) select.append(el('option', { value: chosen, text: 'Previously selected (unavailable)' }));
       select.value = chosen ?? '';
     };
     fill(this._micSelect, 'audioinput', microphone, null);
@@ -3964,20 +3964,20 @@ export class PlayerUI {
   /** Ask for the devices once (the browser prompts), then list them by name. */
   private async _detectDevices(): Promise<void> {
     if (!navigator.mediaDevices?.enumerateDevices) {
-      this._recordingStatus.textContent = 'This page cannot reach a microphone or a camera: browsers allow it only on secure pages (https, or this computer).';
+      this._recordingStatus.textContent = 'To use the microphone or camera, open this page over HTTPS or run it on this computer.';
       return;
     }
     try {
       const probe = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }).catch(() => navigator.mediaDevices.getUserMedia({ audio: true }));
       for (const track of probe.getTracks()) track.stop();
     } catch (error) {
-      this._recordingStatus.textContent = `The browser gave no access to the devices (${(error as Error).message}). Allow the microphone and the camera for this page, then try again.`;
+      this._recordingStatus.textContent = `Can’t access the devices (${(error as Error).message}). Allow microphone and camera access for this page and try again.`;
     }
     const devices = await navigator.mediaDevices.enumerateDevices();
     this._fillDeviceSelects(devices);
     const mics = devices.filter((device) => device.kind === 'audioinput').length;
     const cameras = devices.filter((device) => device.kind === 'videoinput').length;
-    this._recordingStatus.textContent = `Found ${mics} microphone${mics === 1 ? '' : 's'} and ${cameras} camera${cameras === 1 ? '' : 's'}: choose them below.`;
+    this._recordingStatus.textContent = `Found ${mics} microphone${mics === 1 ? '' : 's'} and ${cameras} camera${cameras === 1 ? '' : 's'}. Choose which to use below.`;
   }
 
   // Testing the devices: the chosen camera's picture, the microphone's level, and a short sample to hear.
@@ -4019,7 +4019,7 @@ export class PlayerUI {
   private async _startDeviceTest(): Promise<void> {
     this._stopDeviceTest();
     if (typeof navigator.mediaDevices?.getUserMedia !== 'function') {
-      this._recordingStatus.textContent = 'This page cannot reach a microphone or a camera: browsers allow it only on secure pages (https, or this computer).';
+      this._recordingStatus.textContent = 'To use the microphone or camera, open this page over HTTPS or run it on this computer.';
       return;
     }
     this._testButton.disabled = true;
@@ -4049,7 +4049,7 @@ export class PlayerUI {
     this._listenButton.disabled = !audio || typeof MediaRecorder === 'undefined';
     const parts = [
       video ? `Camera: ${video.label || 'unnamed'}.` : opened.cameraError ? `No camera (${opened.cameraError}).` : 'No camera.',
-      audio ? `Microphone: ${audio.label || 'unnamed'}. Speak: the bar follows the sound level.` : 'No microphone.',
+      audio ? `Microphone: ${audio.label || 'unnamed'}. Speak to check the level on the meter.` : 'No microphone.',
     ];
     this._testStatus.textContent = parts.join(' ');
     // A device that is unplugged, or taken by another application, ends its track.
@@ -4133,7 +4133,7 @@ export class PlayerUI {
     const stopped = new Promise<void>((resolve) => recorder.addEventListener('stop', () => resolve(), { once: true }));
     recorder.start();
     for (let left = 3; left > 0; left -= 1) {
-      this._testStatus.textContent = `Recording a sample, speak… ${left}`;
+      this._testStatus.textContent = `Speak now. Recording… ${left}`;
       await new Promise((resolve) => setTimeout(resolve, 1000));
       if (this._testStream !== stream) break;
     }
@@ -4180,8 +4180,8 @@ export class PlayerUI {
     this._cornerSelect.value = recording.corner;
     this._pipSizeSelect.value = String(recording.size);
     this._recordingStatus.textContent = this._deck.base && recordingStoreAvailable()
-      ? "Talks are saved in the deck's recordings folder, one file each, as you talk."
-      : "Here a talk is downloaded when the recording stops, as a zip file: put it in a recordings folder in the deck's folder to keep it with the deck.";
+      ? "ZoomDown saves each talk as you record it, in the deck’s recordings folder."
+      : "When you stop recording, the browser downloads a zip file. To keep it with the deck, move it to the recordings folder beside the deck file.";
     this._pointerModeSelect.value = this._settings.pointerMode;
     this._markFadeSelect.value = String(this._settings.markFade ?? 'keep');
     this._renderGestures();
@@ -4192,7 +4192,7 @@ export class PlayerUI {
     for (const [key, toggle] of this._penToggles) toggle.checked = pen[key];
     const connected = this._admittedPads();
     this._pairingStatus.textContent = !padLinkAvailable()
-      ? 'A tablet can pair only with the desktop app or a deck shown by zoomdown serve, not with an exported deck.'
+      ? 'To pair a tablet, open the original deck in the desktop app or use zoomdown serve --host.'
       : connected
         ? `${connected} tablet${connected > 1 ? 's' : ''} connected.`
         : 'No tablet connected yet.';
@@ -4210,16 +4210,16 @@ export class PlayerUI {
   private async _showPairing(preferred?: string): Promise<void> {
     this._pairingPanel.replaceChildren();
     if (!this._pad) {
-      this._pairingPanel.append(el('p', { class: 'note', text: 'A tablet cannot pair with this page.' }));
+      this._pairingPanel.append(el('p', { class: 'note', text: 'Tablet pairing is unavailable on this page.' }));
       return;
     }
     const info = await fetchPairingInfo();
     if (!info) {
-      this._pairingPanel.append(el('p', { class: 'note', text: 'The preview did not answer. A tablet can pair only with the desktop app or a deck shown by zoomdown serve.' }));
+      this._pairingPanel.append(el('p', { class: 'note', text: 'The preview didn’t respond. Open the deck in the desktop app or use zoomdown serve --host.' }));
       return;
     }
     if (!info.lan || info.addresses.length === 0) {
-      this._pairingPanel.append(el('p', { class: 'note', text: 'Only this computer can reach the preview now. Start it again with zoomdown serve --host, so that the tablet can reach it, then come back here. (The desktop app can be reached from the start, unless it was started with --local.)' }));
+      this._pairingPanel.append(el('p', { class: 'note', text: 'This preview is local to your computer. Restart with zoomdown serve --host or open the desktop app without --local. Then return here to pair your tablet.' }));
       return;
     }
     // One code at a time, chosen with a toggle: the computer's name on the network, which outlives a
@@ -4236,15 +4236,15 @@ export class PlayerUI {
         key: 'name',
         host,
         label: `Name · ${host}`,
-        caption: 'By name: works whatever the address of this computer. The name is found with multicast DNS (Bonjour), which some networks, such as eduroam, do not pass between devices: if the tablet cannot connect, choose an address instead.',
+        caption: 'The computer name works even if its address changes. Some networks, including eduroam, may block Bonjour (multicast DNS). If pairing fails, choose a numeric address.',
       })),
       ...[...links].sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind]).map((link) => ({
         key: link.kind as string,
         host: link.address,
         label: `${kindLabel(link)} · ${link.address}`,
         caption: plugged.includes(link.address) || link.kind === 'cable'
-          ? `By the cable: the tablet reaches this computer over the wire.`
-          : `By address: works on any network the two devices share. On another network the address changes, and the tablet needs a new code.`,
+          ? `The tablet connects to this computer over the cable.`
+          : `Both devices must be on the same network. If the address changes on another network, scan a new code.`,
       })),
     ].slice(0, 6);
     // The address asked for, else the cable of a tablet plugged in, else the kind of link chosen last time, else the name.
@@ -4258,7 +4258,7 @@ export class PlayerUI {
       ?? (plugged.length ? choices.find((choice) => plugged.includes(choice.host)) : undefined)
       ?? choices.find((choice) => choice.key === remembered)
       ?? choices[0];
-    this._pairingPanel.append(el('p', { class: 'note', text: 'This code lets the tablet in until the deck closes. To let it come back by itself, choose Always allow when it asks, or Trust in the list above: next time it opens from a bookmark or its home screen, without the code.' }));
+    this._pairingPanel.append(el('p', { class: 'note', text: 'This code works until you close the deck. To reconnect from a bookmark or the tablet’s home screen without a new code, choose Always allow when prompted or Trust in the list above.' }));
     let QRCode: typeof import('qrcode') | null = null;
     try {
       QRCode = await import('qrcode');
@@ -4303,7 +4303,7 @@ export class PlayerUI {
       const url = padUrl(current.host, info.port, room, code);
       void navigator.clipboard?.writeText(url).then(
         () => { copied.textContent = 'Copied. An iPad signed in to the same Apple Account can paste it into Safari.'; },
-        () => { copied.textContent = 'The link could not be copied: select it above instead.'; },
+        () => { copied.textContent = 'Couldn’t copy the link. Select it above and copy it manually.'; },
       );
     });
     if (choices.length > 1) this._pairingPanel.append(toggle);
@@ -4556,7 +4556,7 @@ export class PlayerUI {
     if (this._playback || on === this._drawingOn) return;
     // The whiteboard is there to be drawn on: drawing stays on for as long as it is shown.
     if (!on && this._boardOn) {
-      this.notice('Drawing stays on with the whiteboard; W hides it');
+      this.notice('Drawing stays on while the whiteboard is open. Press W to close it');
       return;
     }
     this._drawingOn = on;
@@ -5008,7 +5008,7 @@ export class PlayerUI {
         if (event.button === 0) event.preventDefault();
         const at = { x: event.clientX, y: event.clientY };
         if (this._editSource) this._whenModifiersReleased(() => this._editSource?.(at));
-        else this.notice('Opening the editor needs the desktop app or zoomdown serve');
+        else this.notice('To open source lines in your editor, use the desktop app or zoomdown serve');
         return;
       }
       const drawing = this._drawingTool(event.pointerType);
@@ -5140,10 +5140,10 @@ export class PlayerUI {
     });
     const unshared = (this._cable.unshared ?? []).length > 0;
     const text = unshared
-      ? `${name} is connected by cable, but Internet Sharing does not reach it (it often misses a tablet plugged in again): turn Internet Sharing off and on again (System Settings ▸ General ▸ Sharing), then open the new address on the tablet.`
+      ? `${name} is plugged in, but Internet Sharing isn’t working over the cable. In System Settings ▸ General ▸ Sharing, turn Internet Sharing off and on again. Then open the new address on the tablet.`
       : links.length
         ? `${name} is connected by cable. Pair it to draw on the deck?`
-        : `${name} is connected by cable, without a network on it yet: turn on Internet Sharing to ${device} USB (System Settings ▸ General ▸ Sharing) to pair over the cable, or pair over Wi-Fi.`;
+        : `${name} is plugged in. To pair over the cable, turn on Internet Sharing for ${device} USB in System Settings ▸ General ▸ Sharing. You can also pair over Wi-Fi.`;
     this._cableOffer.replaceChildren(el('span', { text }), show, dismiss);
     this._cableOffer.hidden = false;
   }
@@ -5327,7 +5327,7 @@ export class PlayerUI {
     this._syncSettingsForm();
   }
 
-  /** The prompt on the deck for the first tablet waiting to be allowed, if any. */
+  /** The prompt on the deck for the first tablet waiting for approval, if any. */
   private _renderPadRequest(): void {
     // A tablet coming in answers the offer to pair one by cable.
     this._renderCableOffer();
@@ -5351,7 +5351,7 @@ export class PlayerUI {
       entry.ignored = true;
       this._renderPadRequest();
     });
-    this._padRequest.replaceChildren(el('span', { text: `${device.name} asks to draw on this deck.` }), once, always, ignore);
+    this._padRequest.replaceChildren(el('span', { text: `Allow ${device.name} to draw on this deck?` }), once, always, ignore);
     this._padRequest.hidden = false;
   }
 
@@ -5363,7 +5363,7 @@ export class PlayerUI {
       const device = entry.device;
       const name = device?.name ?? 'Tablet';
       const trusted = this._isTrusted(device);
-      const state = entry.admitted ? (trusted ? 'connected, trusted' : 'connected for this session') : entry.ignored ? 'ignored' : 'waiting to be allowed';
+      const state = entry.admitted ? (trusted ? 'connected, trusted' : 'connected for this session') : entry.ignored ? 'ignored' : 'waiting for approval';
       const row = el('div', { class: 'binding gesture pad' }, el('span', { class: 'action', text: `${name} · ${state}` }));
       if (device && trusted) {
         const forget = el('button', { text: 'Forget' });

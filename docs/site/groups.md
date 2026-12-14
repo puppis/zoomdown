@@ -1,13 +1,12 @@
 ---
 title: Groups
-description: Several elements made into one: placed, shown and moved together, with coordinates of their own.
+description: Position, reveal, resize and move several elements as a single group.
 ---
 
 <a class="try" href="tour.html#slide=groups">Open in the tour ↗</a>
 
-A group makes several elements into one. You place the group, and everything in it comes along.
-Groups are handy for a formula with its caption, a small drawing made of parts, or a block of text
-that you want to move as a whole.
+Group elements that belong together, such as a formula and its caption, the parts of a drawing or
+several paragraphs. When you move the group, everything inside moves with it.
 
 ## Make several elements into one
 
@@ -25,19 +24,16 @@ $$ a^2 + b^2 = c^2 $$ {#formula}
 :::
 ```
 
-`::: group` opens the group and `:::` closes it. Inside, elements are written as on a slide: here
-a formula, and a caption placed under it. Then the whole group is placed once, right of the
-paragraph.
+Start a group with `::: group` and end it with `:::`. Here we place a caption below a formula, then
+position the whole group to the right of the paragraph.
 
-A group is placed like any element: in the flow when it says nothing about its place, or in any
-of the ways of [Placing elements](positioning.html). Other elements can be placed next to it, by
-its name.
+A group follows the flow by default. You can [position it](positioning.html) like any other element
+and use its name to place other elements beside it.
 
 ## Coordinates inside a group
 
-Inside a group, positions are measured from the group's own top-left corner, called its **origin**:
-`x=0 y=0` is the origin, wherever the group stands. `x` and `y` on the group itself place its
-origin on the slide.
+Each group has its own **origin**. Inside the group, `x=0 y=0` always means its top-left corner.
+Set `x` and `y` on the group to place that origin on the slide.
 
 ```zoomdown caption="The same three texts twice: a blue A and a red B side by side with a line under them, at two places of the slide."
 ::: slide {#local width=16 height=4}
@@ -61,17 +57,15 @@ origin on the slide.
 :::
 ```
 
-The two groups hold the same elements at the same coordinates. Placed at two points of the slide,
-they show the same thing twice.
+Both groups use the same internal coordinates. Moving the origins places two copies of the drawing
+at different points on the slide.
 
-The elements of a group that have no place of their own follow one another from its origin down,
-as on a slide.
+Elements without an explicit position flow down from the group’s origin.
 
 ### Draw a group smaller or larger: scale
 
-`scale` changes the size of everything in a group. With `scale=0.5`, the group is drawn half as
-large, and its origin stays where it is. So a drawing can be written in large, comfortable units
-and still fit in a small place:
+Use `scale` to resize the entire group. For example, `scale=0.5` halves every dimension while
+keeping the origin fixed. You can draw at a convenient size and shrink the result to fit.
 
 ```markdown
 ::: group {x=10 y=1 scale=0.5}
@@ -83,8 +77,8 @@ and still fit in a small place:
 
 ## The width of a group
 
-The texts of a group wrap at the group's `width`. Without one, they wrap at the width of the
-slide's flow, which may be too wide for a group placed beside something else:
+Text wraps at the group’s `width`. If you omit it, text uses the width of the slide’s flow. Set a
+narrower width when placing a group beside another element.
 
 ```markdown
 ::: group {right-of=#intro width=5}
@@ -96,9 +90,8 @@ A longer sentence, which wraps five units from the left edge of the group.
 
 ## Show a group on a click
 
-`step=1` on a group shows all of it at the first click. The elements inside can have steps of
-their own. Each one shows in its group at its own click, but never before the group: an element
-with no step, or with a step that comes before the group's, shows with the group.
+With `step=1`, the group appears on the first click. Elements inside it can have later steps of
+their own. Elements with no step or with an earlier step appear with the group.
 
 ```zoomdown caption="Click 1 shows the question; click 2 shows the group with its first two lines; click 3 shows the red line."
 ::: slide {#group-steps width=16 height=4.5}
@@ -122,13 +115,14 @@ This line has no step: it comes with its group.
 | 2 | the group, with its first line (no step) and the blue line (`step=1`) |
 | 3 | the red line (`step=3`) |
 
-With steps that follow the order of the text, explained in
-[Steps and animation](fragments.html#number-the-clicks-by-the-order-of-the-text), the elements of a
-group count on from the group's step, and what comes after the group goes on from the last of them.
+With [sequential steps](fragments.html#number-the-clicks-by-the-order-of-the-text), counting starts
+at the group’s step, continues through its elements and resumes after the last one.
 
 ## The same text settings for every element of a group
 
-`font-size`, `font` and `color` on a group pass to every element in it that does not set its own. A layout container, such as a `::: stack` or a `::: grid`, passes them on in the same way. A list in a smaller size needs no attribute on each item:
+Set `font-size`, `font` or `color` on a group to give its elements a default. Individual elements
+can override each setting. Layouts such as `::: stack` and `::: grid` work the same way. Here one
+setting makes the entire list smaller.
 
 ```markdown
 ::: group {font-size=22 color=BLUE}
@@ -139,16 +133,14 @@ group count on from the group's step, and what comes after the group goes on fro
 
 ## Refer to the elements of a group
 
-Every element of a slide has a name of its own, in its groups too: two elements of one slide
-cannot have the same name, even in two different groups. So when you copy a group to draw it twice
-on a slide, rename the elements of the copy. Two different slides may use the same names.
+Names must be unique across a slide, even in separate groups. If you copy a group on the same
+slide, rename the elements in the copy. You can reuse names on other slides.
 
-Elements outside a group can be placed next to the elements inside it, by their names:
-`[a caption]{below=#formula}` works even when `#formula` is in a group.
+An element outside a group can refer to an element inside it. For example, `[a
+caption]{below=#formula}` works even if `#formula` is inside a group.
 
-An element inside a group can refer to the other elements of its group. It can refer to an element
-outside the group too, when the group is placed by `x` and `y`, with no `anchor`, `scale` or
-`angle`:
+Elements can refer to one another within a group. To refer to an element outside the group,
+position the group with `x` and `y` and omit `anchor`, `scale` and `angle`.
 
 ```zoomdown caption="A title on the left and a two-line legend on the right, the legend's first line level with the title."
 ::: slide {#legend width=16 height=2.6}
@@ -164,8 +156,8 @@ outside the group too, when the group is placed by `x` and `y`, with no `anchor`
 :::
 ```
 
-The group stands at `x=10 y=1.5`. Its first line refers to the title, outside the group, so its
-top moves up in line with the top of the title. The second line follows it, as in any group.
+The group starts at `x=10 y=1.5`. Its first line aligns with the top of the title outside the
+group. The second line follows the first.
 
-The markup manual has every option of a group, and the exact rule for names across its border:
-[::: group](manual-markup.html#group).
+See [`::: group`](manual-markup.html#group) for all options and the rules for references across
+groups.

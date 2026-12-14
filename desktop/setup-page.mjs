@@ -49,9 +49,9 @@ const PAGE = `<!doctype html>
 <main id="choices"></main>
 <main id="done" hidden><ul class="results" id="results"></ul></main>
 <footer>
-  <span class="hint" id="hint">The Set Up command in the ZoomDown menu shows this again at any time.</span>
+  <span class="hint" id="hint">You can reopen setup from the ZoomDown or Help menu.</span>
   <button id="later">Not Now</button><button id="apply" class="primary">Set Up</button>
-  <button id="reveal" hidden>Show the Zip</button><button id="close" class="primary" hidden>Done</button>
+  <button id="reveal" hidden>Show Zip File</button><button id="close" class="primary" hidden>Done</button>
 </footer>
 <script>
   const say = (value) => { document.title = value; };
@@ -90,7 +90,7 @@ const PAGE = `<!doctype html>
   window.results = ({ results, zip }) => {
     document.getElementById('choices').hidden = true;
     document.getElementById('done').hidden = false;
-    document.getElementById('intro').textContent = results.some((r) => r.kind === 'todo' || r.kind === 'error') ? 'Done. The lines in bold are left to you.' : 'Done.';
+    document.getElementById('intro').textContent = results.some((r) => r.kind === 'todo' || r.kind === 'error') ? 'Check the items in bold to finish setup.' : 'Done.';
     const list = document.getElementById('results');
     let section = null;
     for (const result of results) {
@@ -188,7 +188,7 @@ export async function showSetup({ parent, rows, intro, heading = null, apply, re
         zip = done.zip ?? null;
         if (!dialog.isDestroyed()) void dialog.webContents.executeJavaScript(`results(${JSON.stringify(done)})`).catch(() => undefined);
       }, (error) => {
-        if (!dialog.isDestroyed()) void dialog.webContents.executeJavaScript(`results(${JSON.stringify({ results: [{ section: 'Setup', text: `could not be done: ${error.message ?? error}`, kind: 'error' }], zip: null })})`).catch(() => undefined);
+        if (!dialog.isDestroyed()) void dialog.webContents.executeJavaScript(`results(${JSON.stringify({ results: [{ section: 'Setup', text: `Setup failed: ${error.message ?? error}`, kind: 'error' }], zip: null })})`).catch(() => undefined);
       });
       return undefined;
     });

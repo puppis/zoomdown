@@ -1,12 +1,12 @@
 ---
 title: Code listings
-description: Program code shown as written, with colors for common languages, keywords of your own for pseudocode, and formulas inside pseudocode.
+description: Highlight source code, choose keywords for pseudocode and typeset formulas inside a listing.
 ---
 
 <a class="try" href="tour.html#slide=listings">Open in the tour ↗</a>
 
-A block of code between two lines of three backticks is shown as written, in a typewriter face,
-with colors for its language. This is how Markdown writes code, too.
+Enclose code between two lines of three backticks, as in Markdown. ZoomDown preserves indentation
+and displays the listing in a monospace font with syntax highlighting.
 
 ## Show a block of code
 
@@ -23,9 +23,9 @@ def visit(slide):
 :::
 ````
 
-The name after the opening backticks, `python` here, is the language: it chooses the colors.
-The lines are shown as they are written, spaces included, except that each tab becomes four
-spaces. Attributes go on the opening line, after the language:
+Put the language name (here, `python`) after the opening backticks to select syntax highlighting.
+ZoomDown preserves spaces and replaces each tab with four spaces. Add attributes after the language
+name.
 
 ````markdown
 ```python {font-size=18 step=1}
@@ -33,15 +33,13 @@ print("shown at the first click")
 ```
 ````
 
-A listing is a little smaller than the text around it: 80 % of its size, unless `font-size` says
-otherwise. To show code inside a sentence, write it between single backticks, as in
-[Text and lists](text.html).
+By default, code uses 80% of the surrounding text size. Set `font-size` to change it. For [inline
+code](text.html), use single backticks.
 
 ## Long lines make the whole listing smaller
 
-The lines of a listing never wrap. A listing wider than the slide shrinks as a whole until it
-fits: every line gets smaller, not only the long one. On a projector, a shrunk listing can be hard
-to read. Compare the same code with one long line, and with that line broken by hand:
+Code never wraps. A single long line can shrink the entire listing, making it hard to read on a
+projector. Compare the original with a version where the author splits that line.
 
 ````zoomdown caption="Two slides: a listing shrunk by one long line, then the same code at full size with the line broken by hand"
 ::: slide {#long-line}
@@ -68,23 +66,22 @@ def visit(slide):
 :::
 ````
 
-`width` on a listing sets the width it may take, and shrinks it in the same way:
-`{width=8}` keeps a listing at most 8 units wide.
+Use `width` to limit the width of a listing. For example, `{width=8}` shrinks the listing if it
+exceeds 8 units.
 
 ## Languages with colors
 
-Common languages have colors for their keywords, strings, comments and numbers: `python`,
-`javascript`, `typescript`, `java`, `c`, `cpp`, `rust`, `go`, `bash`, `json`, `latex`, `html`,
-`markdown` (which also colors the markup of ZoomDown decks) and a few more, listed in the manual.
+ZoomDown highlights keywords, strings, comments and numbers in languages including `python`,
+`javascript`, `typescript`, `java`, `c`, `cpp`, `rust`, `go`, `bash`, `json`, `latex`, `html` and
+`markdown`. The last option also highlights ZoomDown markup. See the manual for the complete list.
 
-Any other name, or no name, shows the code in a single color, unless the deck has a file for that
-name (see the next section). The colors follow the slide: dark text on a light background gets
-colors for a light background, and the other way around.
+If you omit the language or use an unknown name, the listing appears in one color unless you define
+the language yourself. Highlight colors adapt to light and dark slides.
 
 ## Pseudocode with keywords of your own
 
-Pseudocode has no fixed keywords: every course writes its own. A deck names them in a small file,
-`pseudo.json`, in a folder `languages` inside the deck's folder:
+Choose the keywords that match your course. Save them in `languages/pseudo.json` inside the deck
+folder.
 
 ```text
 talk/
@@ -93,7 +90,7 @@ talk/
     pseudo.json
 ```
 
-`pseudo.json` lists the words to color:
+List the words to highlight in `pseudo.json`.
 
 ```json
 {
@@ -103,7 +100,7 @@ talk/
 }
 ```
 
-A listing in `slides.zd` then names the file, without `.json`, as its language:
+In `slides.zd`, use the filename without `.json` as the language name.
 
 ````markdown
 ```pseudo
@@ -114,17 +111,15 @@ procedure gcd(a, b)
 ```
 ````
 
-Keywords take the color of keywords, types the color of types, and `//` starts a comment. Add
-the words of your own algorithms (`send`, `receive`, `parent`) to the lists. Such a file can say
-more, such as which characters start a string: the
-[markup manual](manual-markup.html#library-folders) lists everything it may hold.
+Keywords and types appear in different colors, and `//` starts a comment. Add terms from your own
+algorithms, such as `send`, `receive` or `parent`. You can also specify how strings begin. See the
+[markup manual](manual-markup.html#library-folders) for all options.
 
 ## Formulas in pseudocode
 
-A listing shows `$L_i$` as it is typed, dollars included. `math=true` on a listing typesets what
-is between dollars as formulas, on the lines of the code. In such a listing, `~…~` and `^…^`
-also make a subscript and a superscript, as in
-[text](text.html#subscripts-and-superscripts):
+By default, a listing displays `$L_i$` literally. Add `math=true` to typeset formulas between
+dollar signs. You can then use `~…~` for subscripts and `^…^` for superscripts, just as in
+[ordinary text](text.html#subscripts-and-superscripts).
 
 ````zoomdown caption="Five lines of pseudocode with formulas typeset on the lines of the code"
 ::: slide {#pseudo-math}
@@ -140,14 +135,12 @@ upon receiving $m$ from $q$ do
 :::
 ````
 
-The code keeps its columns before and after each formula. To write a dollar sign in such a
-listing, write `\$`.
+Columns stay aligned on either side of a formula. Use `\$` to display a dollar sign.
 
 ### Keywords and formulas together
 
-The language file can turn on formulas too: with `"math": true` in `pseudo.json`, every `pseudo`
-listing colors its keywords and typesets its formulas, without `math=true` on each one. This is
-the whole setup, in the same two files as above. `languages/pseudo.json`:
+To enable math in every `pseudo` listing, set `"math": true` in the language file. You can then
+omit `math=true` on individual listings. Start with `languages/pseudo.json`.
 
 ```json
 {
@@ -157,7 +150,7 @@ the whole setup, in the same two files as above. `languages/pseudo.json`:
 }
 ```
 
-`slides.zd`:
+Use the language in `slides.zd`.
 
 ````markdown
 ::: slide {#gcd}
@@ -172,8 +165,7 @@ procedure gcd($a$, $b$)
 :::
 ````
 
-And the result, with `procedure`, `while`, `do` and `return` in the color of keywords and the
-formulas typeset:
+The result combines typeset formulas with highlighting for `procedure`, `while`, `do` and `return`.
 
 ```zoomdown src=live/pseudocode.zd caption="Euclid's algorithm in pseudocode: keywords in color, formulas typeset, a comment at the end of the second line"
 ```

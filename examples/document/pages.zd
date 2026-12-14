@@ -1,7 +1,7 @@
 ::: slide {#first width=20}
 # A deck of plain slides
 
-This file lists slides and includes none of them, so every slide is a root of the deck's forest. The roots are visited first to last, and the player cuts from each to the next without a camera move.
+The first three slides are top-level pages. ZoomDown shows them in order and cuts from one to the next without zooming.
 
 Press the right arrow. {color=GRAY}
 :::
@@ -9,11 +9,11 @@ Press the right arrow. {color=GRAY}
 ::: slide {#second width=20}
 ## The second page
 
-[Pages can still have steps]{#a step=1}
+[You can reveal content]{#a step=1}
 
-[And reveal them one at a time]{#b below=#a left-aligned=#a step=2}
+[one step at a time.]{#b below=#a left-aligned=#a step=2}
 
-A page may also include children of its own, as the next one does: inside a page the deck zooms as usual. {y=8.625 font-size=20 color=GRAY anchor=left-baseline}
+The next page has a child slide. ZoomDown zooms in to show it. {y=8.625 font-size=20 color=GRAY anchor=left-baseline}
 :::
 
 ::: slide {#third width=20}
@@ -21,11 +21,11 @@ A page may also include children of its own, as the next one does: inside a page
 
 [[include: #detail at=center:(15,6.825) width=8]]
 
-The camera zooms into the child and, since it is the last one, back out to this root; then the deck ends here. {at=left-baseline:(0.7,9.225) width=10 font-size=20 color=GRAY}
+The camera zooms in on the detail, then returns to this page. The deck ends here. {at=left-baseline:(0.7,9.225) width=10 font-size=20 color=GRAY}
 :::
 
 ::: slide {#detail}
 ### A detail
 
-Children of a page keep their zooms; only the pages themselves cut. {font-size=22}
+The camera zooms in and out within a page. It cuts between pages. {font-size=22}
 :::

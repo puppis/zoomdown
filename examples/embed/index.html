@@ -19,10 +19,9 @@
 <body>
 <main>
   <h1>A deck inside a page</h1>
-  <p>This page is not the player. The player is the box below, mounted with <code>mountDeck</code>;
-  the text around it keeps the page's own font, colors and scrolling, and the keys only reach the
-  deck after a click on it. Drag the corner of the box to resize it.</p>
-  <p>Arrow keys here should scroll the page, not move the deck, until the deck is clicked.</p>
+  <p>This page uses <code>mountDeck</code> to display a presentation in the box below.
+  The surrounding text keeps the page’s fonts and colors. Drag a corner to resize the player.</p>
+  <p>The arrow keys scroll the page until you click the deck. Then they move between steps.</p>
 
   <div class="deck" id="deck"></div>
 
@@ -40,10 +39,10 @@
   </div>
   <pre id="log"></pre>
 
-  <p>A second, smaller deck with most features turned off: only the slides, the spotlight and the keys.</p>
+  <p>This smaller deck keeps just the slides, spotlight and keyboard controls.</p>
   <div class="deck small" id="deck2"></div>
 
-  <p>Text after the decks, to show the page scrolls as usual.</p>
+  <p>You can scroll past both decks to continue reading.</p>
 </main>
 <script type="module">
   import { mountDeck } from '/src/index.ts';

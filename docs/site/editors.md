@@ -1,112 +1,109 @@
 ---
 title: Write decks in your editor
-description: Any text editor works with the preview. Ready-made setups for VS Code, Sublime Text, Emacs, Vim, Neovim and JetBrains IDEs, which one command installs, add highlighting and keys to start the preview, to show the slide of the line you are editing, and to export the deck.
+description: Set up highlighting and shortcuts to preview slides, jump to the line you’re editing and export your deck.
 ---
 
-Any text editor can write a deck, with no setup at all. Keep the preview open next to it, as in
-[Write your first deck](getting-started.html#write-your-first-deck), and save whenever you want
-to see a change: the preview reloads and stays where it was. If that is all you need, you can
-skip the rest of this page.
+You can [write a deck in any text editor](getting-started.html#write-your-first-deck). Keep the
+preview open beside it. Each time you save, the preview updates at the same slide and step.
 
-A [full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown) has ready-made
-setups for **VS Code, Sublime Text, Emacs, Vim, Neovim and the JetBrains IDEs**, in its folder
-`editing/`, which add a few conveniences. The desktop app alone does not include them: they are
-files of the copy, and they start the preview with the copy's `zoomdown` command.
+For syntax highlighting and shortcuts, set up **VS Code, Sublime Text, Emacs, Vim, Neovim or a
+JetBrains IDE**. Use the desktop app or the files in the `editing/` folder of a [full copy of
+ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown). The shortcuts use the `zoomdown`
+command.
 
 ## What the editor setups add
 
-- **Highlighting.** The parts of a deck that are not plain Markdown stand out: the `:::` lines
-  that start and end slides, the `[[…]]` lines, and the settings in braces.
-- **Three commands**, on these suggested keys (⌘⌥ instead of Ctrl+Alt on macOS):
+- **Highlighting** makes slide boundaries (`:::`), directives (`[[…]]`) and settings in braces
+  stand out from ordinary Markdown.
+- **Shortcuts** let you run three commands. On macOS, use ⌘⌥ in place of Ctrl+Alt.
 
-| Key | What it does |
+| Shortcut | Action |
 | --- | --- |
-| Ctrl+Alt+B | start the preview of the deck you are editing |
-| Ctrl+Alt+J | show, in the preview, the slide and step of the line under the cursor |
-| Ctrl+Alt+P | export the deck as one HTML file, into the deck's `build/` folder |
+| Ctrl+Alt+B | Start the preview |
+| Ctrl+Alt+J | Jump to the slide and step for the line under the cursor |
+| Ctrl+Alt+P | Export a single HTML file to the deck’s `build/` folder |
 
-  VS Code, Sublime Text, Emacs and Vim get these keys from their setup. In a JetBrains IDE you
-  choose the keys yourself, and Vim in a terminal has its own keys as well, for terminals that do
-  not pass Ctrl+Alt on: each section below says which.
+VS Code, Sublime Text, Emacs and Vim use these shortcuts by default. In JetBrains IDEs, you assign
+your own. Vim also has alternatives for terminals that intercept Ctrl+Alt.
 
-- **The way back.** In the preview, the **E** key opens the line of the current step in your
-  editor, and **⇧⌘ + click** on a word, a formula or a picture (Shift + Ctrl + click on Windows and
-  Linux) opens the line that wrote it. Both directions work in the desktop app too, which finds
-  your editor by itself (File ▸ Open Source Lines In chooses another).
+**Jump back to the source.** In the preview, press **E** to open the line for the current step. To
+find the line for a word, formula or picture, hold **⇧⌘** on macOS or **Shift+Ctrl** on Windows and
+Linux and click it. Both directions also work in the desktop app. The app detects your editor
+automatically. To choose another, use File ▸ Open Source Lines In.
 
-The setups never save the file for you: the preview shows what you saved, when you save it. The
-keys work on `.zd` files only, so your other Markdown files keep the editor's usual keys.
+Save your file before you preview changes. The shortcuts never save it for you. They apply only to
+`.zd` files, so your regular Markdown shortcuts stay the same.
 
 ## Set up your editors with one command
 
-With the desktop app, its setup does it: it offers to when it starts, and **ZoomDown ▸ Set Up the
-Command, Editors and AI Assistants…** asks at any time
-([Set up the command, editors and AI assistants](desktop.html#set-up-the-command-editors-and-ai-assistants)).
-The editors then link to the app's copy of the files below, which follows each update of the app.
+In the desktop app, select your editors in the [setup
+dialog](desktop.html#set-up-the-command-editors-and-ai-assistants). To reopen it, choose **ZoomDown
+▸ Set Up the Command, Editors and AI Assistants…** (in Help on Windows and Linux). The app updates
+the files your editors use each time you upgrade.
 
-With a full copy of ZoomDown, in the folder `ZoomDown`, type
+If you have a full copy of ZoomDown, run this command in the `ZoomDown` folder.
 
 ```bash
 npm run setup:editors
 ```
 
-`npm run setup` does the same as one of its steps. The command finds the editors on your
-computer, sets each of them up, and says what it did. Most setups are links to the folder
-`ZoomDown`, so after `git pull` they are up to date at once; where a disk takes no links, it
-copies the folder instead, and each run replaces that copy. `npm run setup:editors -- --list`
-shows which editors it finds and which are set up, and `npm run setup:editors -- --remove` takes
-the setups out again. `--only` followed by names keeps it to some editors:
-`npm run setup:editors -- --only vscode,emacs`.
+This step also runs as part of `npm run setup`. It finds your editors, configures them and reports
+what changed. Most editors link to files in the `ZoomDown` folder, so `git pull` updates them
+automatically. If your file system doesn’t support links, setup copies the files. Run it again to
+refresh those copies.
 
-The sections below say what the command does for each editor, and how to do the same by hand.
-A path such as `editing/vscode/` is inside the folder `ZoomDown`.
+- Use `npm run setup:editors -- --list` to see which editors ZoomDown found and configured.
+- Use `npm run setup:editors -- --remove` to undo the setup.
+- To select specific editors, use `--only`, as in `npm run setup:editors -- --only vscode,emacs`.
+
+The following sections explain what setup does and how to do it by hand. Paths such as
+`editing/vscode/` are relative to the `ZoomDown` folder.
 
 ## Set up Visual Studio Code
 
-The setup is an extension, the folder `editing/vscode/zoomdown-markup/`. The command links it
-into `~/.vscode/extensions/`; by hand, copy the folder there. Then reload the window (Command
-Palette ▸ "Developer: Reload Window"). VS Code Insiders, VSCodium and Cursor take the same
-extension, in `~/.vscode-insiders/extensions/`, `~/.vscode-oss/extensions/` and
-`~/.cursor/extensions/`.
+Setup links the extension in `editing/vscode/zoomdown-markup/` to `~/.vscode/extensions/`. To
+install it manually, copy the folder there. Then choose “Developer: Reload Window” in the Command
+Palette. For VS Code Insiders, VSCodium or Cursor, use `~/.vscode-insiders/extensions/`,
+`~/.vscode-oss/extensions/` or `~/.cursor/extensions/`, respectively.
 
-`.zd` files then open as Markdown with the deck's highlighting, and the three keys work in them.
-The same commands are in the Command Palette, under "ZoomDown:", with "Stop the preview" to stop
-it. The preview and the export run in terminals of their own. For the E key, VS Code needs its
-`code` command (Command Palette ▸ "Shell Command: Install 'code' command in PATH" on macOS).
+Open a `.zd` file to use Markdown highlighting and the three shortcuts. Search for “ZoomDown:” in
+the Command Palette to find the same commands and “Stop the preview”. Preview and export each run
+in a separate terminal. For **E** to work, install the `code` command. On macOS, choose “Shell
+Command: Install 'code' command in PATH” in the Command Palette.
 
-An earlier setup of ZoomDown for VS Code had files to copy: `tasks.json` and `settings.json` in a
-folder's `.vscode/`, and shortcuts pasted into your own. Remove the shortcuts, which would
-otherwise take the keys from the extension; the tasks do no harm.
+If you previously copied `tasks.json` and `settings.json` into `.vscode/` and added shortcuts by
+hand, remove those shortcuts. They override the extension’s shortcuts. You can keep the tasks.
 
 ## Set up Sublime Text
 
-The command links the folder `editing/sublime/ZoomDown/` into Sublime Text's `Packages` folder,
-as `Packages/ZoomDown`; by hand, copy it there (Preferences ▸ Browse Packages… opens the folder).
-`.zd` files then use the syntax **ZoomDown Markdown**, and the three keys work in them. The same
-commands are in the Command Palette, under "ZoomDown:", with "Stop the preview" to stop it.
+Setup links `editing/sublime/ZoomDown/` to `Packages/ZoomDown`. To install it manually, choose
+Preferences ▸ Browse Packages… and copy the ZoomDown folder there. Files with the `.zd` extension
+now use **ZoomDown Markdown** syntax and the three shortcuts. Search for “ZoomDown:” in the Command
+Palette to find the same commands and “Stop the preview”.
 
 ## Set up Emacs
 
-The command adds two lines to your Emacs configuration (`~/.emacs.d/init.el`, or the file Emacs
-reads instead), between two marker lines; by hand, add them yourself:
+Setup adds two lines between markers in your Emacs configuration (usually `~/.emacs.d/init.el`).
+For manual setup, add these lines yourself.
 
 ```elisp
 (add-to-list 'load-path "/path/to/ZoomDown/editing/emacs")
 (require 'zoomdown)
 ```
 
-`.zd` files open in `zoomdown-mode`, built on `markdown-mode` when you have it. The keys are
-**C-c C-b** (preview), **C-c C-j** (show the line) and **C-c C-p** (export), also on Ctrl+Alt+B, J
-and P; **C-c C-k** stops the preview.
+Emacs opens `.zd` files in `zoomdown-mode`, which uses `markdown-mode` if available. Press **C-c
+C-b** to preview, **C-c C-j** to jump to the current line or **C-c C-p** to export. The Ctrl+Alt
+shortcuts also work. Press **C-c C-k** to stop the preview.
 
 ## Set up Vim and Neovim
 
-The command links the folder `editing/vim/` as a package that starts with the editor:
-`~/.vim/pack/zoomdown/start/zoomdown` for Vim, `~/.local/share/nvim/site/pack/zoomdown/start/zoomdown`
-for Neovim. By hand, make the same link, or give the folder `ZoomDown/editing/vim` to your plugin
-manager. Vim comes with macOS and most Linux systems, so the command sets it up only once you
-have a `~/.vimrc`; `npm run setup:editors -- --only vim` sets it up anyway. Your `~/.vimrc` needs
-`filetype plugin on` (or `filetype plugin indent on`) for Vim to recognize `.zd` files.
+Setup links `editing/vim/` to `~/.vim/pack/zoomdown/start/zoomdown` for Vim or
+`~/.local/share/nvim/site/pack/zoomdown/start/zoomdown` for Neovim. To install it manually, create
+the same link or give your plugin manager the path to `ZoomDown/editing/vim`.
+
+Since Vim comes with macOS and most Linux systems, setup skips Vim unless you have a `~/.vimrc`. To
+include it anyway, run `npm run setup:editors -- --only vim`. Add `filetype plugin on` or `filetype
+plugin indent on` to `~/.vimrc` so Vim recognizes `.zd` files.
 
 In a `.zd` file the keys are **\<leader\>zb**, **\<leader\>zj** and **\<leader\>zp**, and also
 Ctrl+Alt+B, J and P where your terminal passes them on. For the E key, Vim needs a server name
@@ -114,18 +111,19 @@ Ctrl+Alt+B, J and P where your terminal passes them on. For the E key, Vim needs
 
 ## Set up a JetBrains IDE
 
-The command copies `editing/jetbrains/ZoomDown.xml` into the `tools/` folder of the configuration
-directory of each JetBrains IDE it finds, in its newest version; by hand, copy it there yourself.
-Copies do not follow `git pull`: run the command again after an update. Then restart the IDE.
-Three tools appear under Tools ▸ External Tools ▸ ZoomDown: **Preview**, **Jump to this line** and
-**Build HTML**. Give them keys under Settings ▸ Keymap ▸ External Tools. To open decks as
-Markdown, add `*.zd` under Settings ▸ Editor ▸ File Types ▸ Markdown. JetBrains IDEs save files on
-their own when they lose focus; Settings ▸ Appearance & Behavior ▸ System Settings ▸ Autosave
-turns that off.
+Setup copies `editing/jetbrains/ZoomDown.xml` into the `tools/` configuration folder for the latest
+installed version of each JetBrains IDE. You can also copy the file by hand. Run setup again after
+`git pull` to refresh the copy, then restart the IDE.
+
+- Under Tools ▸ External Tools ▸ ZoomDown, look for **Preview**, **Jump to this line** and **Build
+  HTML**. Assign shortcuts under Settings ▸ Keymap ▸ External Tools.
+- Add `*.zd` under Settings ▸ Editor ▸ File Types ▸ Markdown.
+- To stop the IDE from saving files when you switch windows, change Settings ▸ Appearance &
+  Behavior ▸ System Settings ▸ Autosave.
 
 ## Use another editor
 
-Three commands do what the keys do; bind them in your editor if it can run commands:
+If your editor can run shell commands, assign shortcuts to these three commands.
 
 ```bash
 zoomdown serve slides.zd --editor NAME           # the preview; NAME is your editor, for the E key
@@ -138,26 +136,24 @@ that many editors can load.
 
 ## When something does not work
 
-- **The editor says `zoomdown: command not found`**, although a terminal finds it. A program
-  finds commands in the folders listed by its `PATH`, a setting it receives when it starts, and
-  an editor started from the Dock or a menu may receive a shorter one than your terminal. Start
-  the editor once from a terminal, or write the full path of the command in the setup:
-  `zoomdown-command` in Emacs, `g:zoomdown_command` in Vim, the `command` setting in Sublime
-  Text, the setting `zoomdown.command` in VS Code or the tool in JetBrains. To find that path,
-  type in a terminal
+- **The editor reports `zoomdown: command not found` even though the command works in a terminal.**
+  Editors launched from a menu or the Dock may have a shorter `PATH`. Start the editor from a
+  terminal or enter the full path in its settings. Use `zoomdown-command` in Emacs,
+  `g:zoomdown_command` in Vim, `command` in Sublime Text, `zoomdown.command` in VS Code or the
+  external tool in JetBrains. On macOS or Linux, find the path with this command.
 
   ```bash
   which zoomdown
   ```
 
-  on macOS and Linux, or `(Get-Command zoomdown).Source` in PowerShell on Windows.
-- **The browser cannot connect.** An earlier preview may still be running on the same port, so
-  the new one took the next port: the terminal or the editor's panel prints the address to open.
-  Stop the earlier preview to free the port.
-- **Ctrl+Alt+J does nothing.** Save the file first: the preview knows the deck as it was last
-  saved. Running `zoomdown jump slides.zd 42` in a terminal says whether it found a preview.
-- **A setup copied before version 0.8.13** saved decks by itself. Run `npm run setup:editors`,
-  which replaces it; in VS Code, also remove `files.autoSave` from the settings of the folder.
+  On Windows, run `(Get-Command zoomdown).Source` in PowerShell.
+- **The browser can’t connect.** An earlier preview may be using the same port. Open the address
+  shown in the terminal or editor panel, or stop the earlier preview to free the port.
+- **Ctrl+Alt+J does nothing.** Save the file first. Run `zoomdown jump slides.zd 42` in a terminal
+  to see whether it finds the preview.
+- **An old setup saves files automatically.** If you installed it before version 0.8.13, run `npm
+  run setup:editors` again. In VS Code, also remove `files.autoSave` from the folder settings.
 
-How the preview chooses the step of a line, and every name `--editor` accepts, are in the
-[command line manual](manual-command.html#zoomdown-jump-showing-the-step-of-a-source-line).
+The [command line manual](manual-command.html#zoomdown-jump-showing-the-step-of-a-source-line)
+explains how ZoomDown matches lines to steps and lists the editor names you can use with
+`--editor`.

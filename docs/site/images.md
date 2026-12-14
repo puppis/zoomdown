@@ -1,17 +1,17 @@
 ---
 title: Images and videos
-description: Pictures from a file or a web address and their size, animated pictures that play at a click, and videos with or without sound.
+description: Add and resize images, play animations on a click and control video playback and sound.
 ---
 
 <a class="try" href="tour.html#slide=images">Open in the tour ↗</a>
 
-A picture is written as in Markdown, `![a description](file)`. The same line shows a video when
-the file is one.
+Use Markdown image syntax, `![a description](file)`, for both images and videos. ZoomDown
+recognizes the file type from its extension.
 
 ## Show a picture
 
-A picture usually comes from a file in the deck's folder, or in a folder inside it, for instance
-a folder `figures` in the folder `talk` of [Getting started](getting-started.html):
+Keep images beside your deck or in a subfolder. For example, add a `figures` folder to the `talk`
+folder from [Getting started](getting-started.html).
 
 ```text
 talk/
@@ -20,18 +20,18 @@ talk/
     orbit.png
 ```
 
-Then write, in `slides.zd`:
+Add this line to `slides.zd`.
 
 ```markdown
 ![An orbit](figures/orbit.png){width=3}
 ```
 
-The path between the parentheses is relative to the deck file: `figures/orbit.png` is the file
-`orbit.png` in the folder `figures` next to `slides.zd`. A path that leads to no file is an error:
-the preview shows its line and `Image not found`.
+Paths are relative to the deck file. Here, `figures/orbit.png` refers to `orbit.png` in the
+`figures` folder beside `slides.zd`. If ZoomDown can’t find it, the preview shows the line and
+reports `Image not found`.
 
-The file can also be a web address. The example below takes its picture from this site, so you
-can copy it into any deck as it is:
+You can also use a URL. The example below loads an image from this site, so you can copy it
+directly into your deck.
 
 ```zoomdown caption="A small picture of an orbit below the heading"
 ::: slide {#picture}
@@ -41,41 +41,37 @@ can copy it into any deck as it is:
 :::
 ```
 
-The words between the square brackets describe the picture, as in Markdown; they are not shown.
-Like a paragraph, the picture goes below the element before it.
+The words in square brackets describe the image. They don’t appear on the slide. The image follows
+the previous element like a paragraph.
 
-`width=3` makes the picture 3 units wide, and its height follows its proportions. `height`
-sets the height instead. Without either, a picture takes the whole width of the slide, margins
-aside, so give it a size.
+Set `width=3` to make the image 3 units wide and keep its proportions. You can set `height`
+instead. With neither attribute, the image fills the space between the margins.
 
 ## Picture formats: PNG, JPEG, GIF, WebP and SVG
 
-PNG, JPEG, GIF, WebP and SVG files work. An SVG file is drawn as shapes, so it stays sharp at any
-zoom: it is the best choice for diagrams drawn in another program.
+ZoomDown supports PNG, JPEG, GIF, WebP and SVG. Choose SVG for diagrams that need to stay sharp as
+you zoom.
 
-An SVG picture is the size of its frame, the area its file declares (its `viewBox`), as in a
-browser: `width=` or `height=` sizes the frame, other elements are placed against the frame, and
-whatever the file draws outside the frame is cut away. Two pictures cut from one figure with
-the same frame therefore line up. Dashed lines, hatched and patterned fills, clip paths, masks
-and the bitmap pictures inside the file are drawn as well.
+An SVG’s `viewBox` defines its frame. ZoomDown uses the frame to size and position the image and
+clips anything outside it. Two images from the same figure line up if you keep the same frame.
+ZoomDown also displays dashed lines, hatched and patterned fills, clip paths, masks and embedded
+bitmaps.
 
-> **Warning** Text inside an SVG file is not shown: the labels of a figure disappear. Before you
-> save a drawing as SVG, turn its text into outlines (paths) in your drawing program: Path ▸
-> Object to Path in Inkscape, Type ▸ Create Outlines in Illustrator.
+> **Warning** ZoomDown doesn’t display SVG text. To keep labels visible, convert text to paths
+> before saving the SVG. In Inkscape, use Path ▸ Object to Path. In Illustrator, use Type ▸ Create
+> Outlines.
 
-To check that a figure's labels survived, open the SVG file in a text editor and search for
-`<text`. If you find it, the labels are still text and will be missing on the slide. The
-browser's console also warns about such a file when the deck loads.
+To check your labels, open the SVG in a text editor and search for `<text`. Any labels still stored
+as text will be missing from the slide. The browser console also warns you when the deck loads.
 
 ## Animated GIF, PNG and WebP pictures
 
-An animated GIF, PNG or WebP shows its first frame, as a still picture, until `play` asks it
-to play:
+An animated GIF, PNG or WebP displays its first frame until you set `play`.
 
-- `play=once` plays it once when it appears, and keeps its last frame;
-- `play=loop` plays it over and over until the next click.
+- `play=once` plays the animation when it appears and leaves the last frame visible.
+- `play=loop` repeats the animation until the next click.
 
-Here the picture appears at the first click and plays once:
+In this example the first click reveals the image and plays the animation once.
 
 ```zoomdown caption="At the first click, an animated orbit appears and plays once"
 ::: slide {#animated}
@@ -89,8 +85,8 @@ Click to see the orbit.
 
 ## Play a video
 
-A file ending in `.mp4`, `.webm`, `.mov`, `.m4v`, `.ogv` or `.ogg` is a video. It is written as
-a picture and takes the same `play`. Without `play`, the video shows its first frame.
+ZoomDown treats `.mp4`, `.webm`, `.mov`, `.m4v`, `.ogv` and `.ogg` files as videos. Use the same
+`play` options as for animated images. Without `play`, the first frame stays on screen.
 
 ```zoomdown caption="A four-second silent clip that appears and plays once at the first click"
 ::: slide {#video}
@@ -102,32 +98,28 @@ Click to play the clip.
 :::
 ```
 
-The extension only names the container of the video. Inside it, the picture and the sound are
-encoded in a format of their own, and the browser must know that format too. The safest choice
-is an MP4 file with H.264 video and AAC sound, which most video programs make by default; the
-clip above is H.264 in MP4. Some browsers on Linux cannot play H.264: there a WebM file is the
-usual alternative.
+A file extension identifies the container. Your browser also needs to support the video and audio
+formats inside it. MP4 with H.264 video and AAC audio works in most browsers. The example above
+uses H.264 in MP4. Try WebM on Linux if your browser lacks H.264 support.
 
-A video the browser cannot play stays blank: an empty frame on the slide, while the rest of the
-deck works. The browser's console then says why. Drag the file onto a browser tab to try it
-alone; if it does not play there either, convert it to MP4 with H.264, for instance with
-HandBrake or with `ffmpeg -i clip.mov -c:v libx264 -pix_fmt yuv420p -c:a aac clip.mp4`.
+If a video stays blank, check the browser console for the cause. The rest of the deck still works.
+Drag the video into a browser tab to test it on its own. If it won’t play there either, convert it
+using HandBrake or `ffmpeg -i clip.mov -c:v libx264 -pix_fmt yuv420p -c:a aac clip.mp4`.
 
-Videos start without sound: `muted=false` turns the sound on. A browser lets a page play sound
-only after a click or a key press in it, so give a video with sound a step:
+Videos start muted. To play sound, set `muted=false` and assign a step to the video. Browsers
+usually require a click or key press before playing audio.
 
 ```markdown
 ![The experiment](figures/experiment.mp4){width=8 play=once step=1 muted=false}
 ```
 
-The press of → that plays it is a key press. A video with sound that plays as soon as the deck
-opens, before any press, may not play at all.
+Pressing → to reveal the video counts as a key press. A video with sound may fail to start if you
+play it as soon as the deck opens.
 
-A few more things to know about videos:
+Keep two things in mind when working with video.
 
-- A video plays at its own pace. Going back with ← skips over it instead of playing it
-  backward.
-- An export as a single HTML file holds the videos inside it, which makes the file large. For a
-  deck with long videos, export a folder instead.
+- Videos play at their own speed. Pressing ← skips back over a video without playing it in reverse.
+- A single HTML file includes the videos, which can make it large. For long videos, consider
+  exporting a folder.
 
 All the options: [Images and video](manual-markup.html#images-and-video) in the markup manual.

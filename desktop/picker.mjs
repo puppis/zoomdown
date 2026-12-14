@@ -32,7 +32,7 @@ const PAGE = `<!doctype html>
 </style></head>
 <body>
 <h1>Share the screen</h1>
-<p>What to film while you are away from the deck. An entire screen follows you into every program; a window films that one only.</p>
+<p>Choose what to record when you leave the slides. Share your entire screen to show several apps, or select one window to keep the rest private.</p>
 <main><h2 id="screens-title">Entire screen</h2><div class="grid" id="screens"></div><h2 id="windows-title">Window</h2><div class="grid" id="windows"></div></main>
 <footer><label><input type="checkbox" id="sound"> Include the computer's sound</label><button id="cancel">Cancel</button><button id="share" class="primary" disabled>Share</button></footer>
 <script>

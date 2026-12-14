@@ -1,22 +1,20 @@
 ---
 title: Text and lists
-description: Paragraphs and headings, bold and colored words, the size and color of a text, lists, line breaks, links, fonts and text lined up in columns.
+description: Format text, headings and lists. Add links, choose fonts, insert line breaks and align text in columns.
 ---
 
 <a class="try" href="tour.html#slide=prose">Open in the tour ↗</a>
 
-Text on a slide is written as in Markdown: paragraphs, headings, lists, **bold** and *italic*.
-This page shows what each looks like on a slide, and how to change the color and the size of a
-text.
+Start with ordinary Markdown for paragraphs, headings, lists, **bold** and *italic* text. Add
+attributes to change the size or color.
 
 ## Paragraphs and headings
 
-A paragraph is one or more lines of text, and a blank line ends it. A line that starts with `#`
-is a heading: `#` gives the largest, `##` a smaller one, and so on down to `######`.
+Separate paragraphs with a blank line. Start a heading with `#` and a space. Use `#` for the
+largest heading, `##` for the next size down and so on through `######`.
 
-A heading formats text inside the current slide: it is larger than a paragraph, and the first
-heading of a slide also names the slide in the outline. A heading never starts a new slide, as it
-does in some Markdown slide tools: only `::: slide` does that, as `\begin{frame}` does in Beamer.
+Headings format text on the current slide. The first heading also names the slide in the outline.
+To start a new slide, use `::: slide`, the equivalent of `\begin{frame}` in Beamer.
 
 ```zoomdown caption="One slide with three headings of decreasing size and a paragraph"
 ::: slide {#headings}
@@ -30,9 +28,8 @@ A paragraph is plain text. It wraps at the right margin of the slide, however lo
 :::
 ```
 
-Each paragraph and each heading is one **element** of the slide. Elements follow one another from
-the top of the slide, in the order they are written. Placing elements, later in this guide, shows
-how to put an element elsewhere.
+Each paragraph and heading is a separate **element**. Elements appear from top to bottom in the
+order you write them. See [Placing elements](positioning.html) for other arrangements.
 
 ## Bold, italic and code
 
@@ -53,10 +50,9 @@ A ~~mistake~~ struck through.
 
 ## Change the color and size of a text
 
-Braces at the end of a paragraph hold its **attributes**: settings for that element alone, each
-written `name=value` and separated by spaces. You met `step=1` in
-[Your first deck](first-deck.html). `color` changes the color of the text, and `font-size` its
-size:
+Put **attributes** in braces at the end of a paragraph to change just that element. Write each
+setting as `name=value` and separate settings with spaces. You saw `step=1` in [Your first
+deck](first-deck.html). Here, `color` changes the text color and `font-size` changes its size.
 
 ```zoomdown
 ::: slide {#attributes}
@@ -70,38 +66,36 @@ A smaller paragraph in gray. {font-size=20 color=GRAY}
 :::
 ```
 
-Sizes are in points, as in a word processor. Text is 28 points unless it says otherwise, and a
-level-1 heading 42. A color is one of these:
+Sizes are in points. By default, body text is 28 points and a level-one heading is 42 points. You
+can specify colors in three ways.
 
-- a name of the built-in palette: `RED`, `BLUE`, `TEAL`, `GREEN`, `YELLOW`, `GOLD`, `ORANGE`,
-  `PURPLE`, `GRAY` and more, each with shades from `_A`, the lightest, to `_E`, the darkest
-  (`BLUE_A`, `BLUE_E`);
-- a color name of web pages, such as `crimson` or `steelblue`;
-- a hex value such as `#1e7d32`.
+- Use a palette name such as `RED`, `BLUE`, `TEAL`, `GREEN`, `YELLOW`, `GOLD`, `ORANGE`, `PURPLE`
+  or `GRAY`. Shades range from `_A` (lightest) to `_E` (darkest), as in `BLUE_A` and `BLUE_E`.
+- Use a web color name such as `crimson` or `steelblue`.
+- Use a hex value such as `#1e7d32`.
 
 The attributes can also follow the paragraph written in square brackets:
 `[A paragraph in red.]{color=RED}` is the same as `A paragraph in red. {color=RED}`.
 
 ## Give an element a name
 
-`#` and a name among the attributes names the element, as `::: slide {#name}` names a slide:
+To name an element, add `#name` to its attributes, just as you would for a slide.
 
 ```markdown
 The main result. {#result color=BLUE}
 ```
 
-Other parts of the slide use the name to refer to the element. Later pages place a text below
-another one, draw an arrow to it or show it at a click, all by its name. Names follow the rules of
-slide names, and no two elements of a slide share one. An element that nothing refers to needs
-no name.
+Use that name to position another paragraph below the element, point an arrow at it or reveal it on
+a click. Element names follow the same rules as slide names and must be unique within the slide.
+You can omit the name if nothing refers to the element.
 
-The name of an element or of a slide is also called its **id**. Later pages write `#id` where any
-such name can go.
+The name of a slide or element is also called its **ID**. In the rest of the guide, `#id` stands
+for any such name.
 
 ## Colored and underlined words
 
-Square brackets followed by braces, inside a paragraph, color only the words between the
-brackets. Compare a whole paragraph in color with a few words in color:
+To color just a few words, enclose them in square brackets and add the color in braces. Compare the
+two examples.
 
 ```zoomdown
 ::: slide {#colored-words}
@@ -113,8 +107,8 @@ Only [these words]{color=TEAL} are teal, and [these]{color=ORANGE} are orange.
 :::
 ```
 
-`[a word]{underline=true}` underlines a word without making it a link. Words in brackets take
-`color` and `underline` only: any other attribute belongs to the whole paragraph, at its end.
+Use `[a word]{underline=true}` to underline text without adding a link. Within a paragraph you can
+set `color` and `underline` on individual words. Put other attributes at the end of the paragraph.
 
 ## Subscripts and superscripts
 
@@ -124,8 +118,7 @@ subject of the next page.
 
 ## Lists
 
-A line that starts with `-` is an item of a bulleted list, and one that starts with `1.` an item
-of a numbered list. An item indented by two spaces under another one is nested in it:
+Start a bulleted item with `-` and a numbered item with `1.`. Indent a nested item by two spaces.
 
 ```zoomdown
 ::: slide {#lists}
@@ -142,12 +135,11 @@ of a numbered list. An item indented by two spaces under another one is nested i
 :::
 ```
 
-Each item shows the number written in front of it, so a list may start at `3.`. Each item is also
-an element of its own, with attributes at the end of its line: `- A point {step=1}` shows that
-item at the first click.
+ZoomDown displays the number you write, so you can start a list at `3.`. Each item takes its own
+attributes. For example, `- A point {step=1}` reveals the item on the first click.
 
-A paragraph indented under an item, after a blank line, continues the item. It starts where the
-item's text starts, past the bullet or the number:
+To continue an item with a new paragraph, leave a blank line and indent the paragraph to line up
+with the item’s text.
 
 ```markdown
 1. Each node sends its name to both neighbors.
@@ -161,9 +153,9 @@ The same works for a formula, a code listing, an image or a table indented under
 
 ## Line breaks and indented lines
 
-A line break in the file is only a space on the slide: the text wraps where the slide needs it.
-To break a line, end it with two backslashes, `\\`. Spaces at the start of the line after a `\\`
-indent it, which suits short algorithms:
+ZoomDown treats a single newline as a space and wraps the text to fit. End a line with two
+backslashes (`\\`) to force a break and preserve indentation on the next line. This is useful for
+short algorithms.
 
 ```zoomdown caption="Two lines joined into one, a line broken in two, and an algorithm whose last two lines are indented"
 ::: slide {#breaks}
@@ -181,10 +173,9 @@ On receiving a message *m*: \\
 :::
 ```
 
-Markdown's own line breaks work too: a single backslash at the end of a line, or two spaces. But
-they drop the spaces at the start of the next line. Two spaces at the end of a line are also
-invisible in the file, and some editors remove them. So use `\\`. Here are the same lines, broken
-with `\\` and with a single `\`:
+Markdown also allows a single backslash or two spaces at the end of a line. Both discard
+indentation on the next line, and some editors remove trailing spaces. Compare the results of `\\`
+and `\` below.
 
 ```zoomdown caption="The same algorithm twice: indented after two backslashes, not indented after one"
 ::: slide {#one-backslash}
@@ -213,14 +204,14 @@ Our team's page. {href=https://example.org/team}
 Back to the [results](#slide=results).
 ```
 
-A link to `#slide=name` moves the presentation to that slide instead of opening a page. Links work
-on the slide the camera is on, not in a tile.
+Link to `#slide=name` to jump to a slide. A link works when the camera is on the slide containing
+it. Links inside tiles are inactive until you visit the child.
 
 ## Change the font
 
-Text is set in Latin Modern Roman, the font of LaTeX, and code in Latin Modern Mono. `font`
-picks another font for one text: `Zeyada`, a handwriting font that comes with ZoomDown, or any
-font installed on the computer that shows the deck:
+The default fonts are Latin Modern Roman for text and Latin Modern Mono for code. Use `font` on an
+element to choose the bundled handwriting font `Zeyada` or any font installed on the presenting
+computer.
 
 ```zoomdown
 ::: slide {#faces}
@@ -232,21 +223,18 @@ A note written by hand. {font=Zeyada font-size=40}
 :::
 ```
 
-The font and the sizes of a whole deck are deck settings, explained in Deck settings later in
-this guide.
+To change fonts and sizes throughout a deck, see [Deck settings](configuration.html).
 
 ## Line up text in columns
 
-"Columns" can mean three things on a slide, each with its own tool:
+Choose a layout based on what you want to align.
 
-- short pieces of text lined up across rows, such as names and roles, or terms and their
-  meanings: `&&` and `::: align`, on this page;
-- data in cells, with lines between them: a table, in [Tables and charts](tables-charts.html);
-- separate blocks of content side by side, such as a list next to a picture: the layouts of
-  Rows, columns and grids, later in this guide.
+- For short labels, names and roles, or terms and definitions, use `&&` or `::: align`.
+- For data in cells with borders, use a [table](tables-charts.html).
+- For independent blocks, such as a list beside a picture, use [rows, columns or
+  grids](layouts.html).
 
-`&&` between pieces of text lines them up in columns, as in a table without lines. In a block of
-two lines or more, each line of the file is a row, and each `&&` starts the next column:
+To align text in two or more rows, put each row on its own line and separate columns with `&&`.
 
 ```zoomdown caption="Three rows of text in three lined-up columns, the first row in bold"
 ::: slide {#columns}
@@ -258,13 +246,13 @@ Bob      && receives    && 2021
 :::
 ```
 
-Each column is as wide as its widest piece. The spaces around `&&` do not matter, so the file can
-be lined up too. In a single line, `&&` is just two ampersands, as in `a && b`.
+Each column fits its widest entry. You can add spaces around `&&` to line up the source. In a
+single line of text, `&&` stays literal, as in `a && b`.
 
 ### Line up several paragraphs
 
-A block like the one above is a single element: one color, one click. A `::: align` block lines up
-the columns of several paragraphs instead, and each keeps its own attributes:
+All rows above form a single element and share one color and step. Use `::: align` to line up
+separate paragraphs while keeping their individual attributes.
 
 ```zoomdown
 ::: slide {#align}
@@ -279,9 +267,8 @@ The two rows share their columns.
 :::
 ```
 
-A row that ends with braces, as here, ends there: the next line starts a new row. Rows without
-braces are separated by a blank line. A color or a size on the `::: align` line goes to every row
-that does not set its own.
+A row ending in braces needs no blank line after it. Separate other rows with a blank line.
+Settings on `::: align` supply the default color or size for rows that don’t specify their own.
 
 All the options: [Paragraphs and headings](manual-markup.html#paragraphs-and-headings),
 [Inline markup](manual-markup.html#inline-markup), [Lists](manual-markup.html#lists),

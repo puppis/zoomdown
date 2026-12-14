@@ -1,17 +1,17 @@
 ---
 title: The markup at a glance
-description: Every container, element, directive and attribute of the dialect, grouped by topic, with the page that explains each.
+description: Find the syntax for each container, element, directive and attribute, with links to examples and detailed instructions.
 ---
 
-The dialect in one place, in the order of the documentation: the structure of a document, the
-content of a slide, diagrams, layout, motion, and the names that attributes accept. Each group
-links to the page with the explanations and examples.
+Each section links to examples in the guide. Start with the structure of a deck, then look up slide
+content, diagrams, layout, motion and the names you can use in attributes.
 
-This page is the short reference, one line per construct. The [markup manual](manual-markup.html) lists every attribute with its values, defaults and rules, the [API manual](api.html) every export of the package, and the [index](manual-index.html) both alphabetically; the search box at the top of every page finds any name.
+This page gives one line per construct. The [markup manual](manual-markup.html) lists every
+attribute, value, default and rule. The [API manual](api.html) covers all package exports. Use the
+[alphabetical index](manual-index.html) or the search box on any page to find a name.
 
-In braces after an element, attributes are separated by spaces: `{#name color=RED step=2}`. In a
-directive, the attributes after its first part may also be separated by commas:
-`[[arrow: #a -> #b, label="x", color=RED]]`.
+Separate attributes with spaces inside braces, as in `{#name color=RED step=2}`. In a directive,
+you can also use commas after the first part, as in `[[arrow: #a -> #b, label="x", color=RED]]`.
 
 ## Document structure
 
@@ -20,9 +20,9 @@ directive, the attributes after its first part may also be separated by commas:
 | Syntax | Purpose |
 | --- | --- |
 | `::: slide {#id attrs} … :::` | a slide; attrs: `title`, `width`, `height`, `flow-top`, `flow-left`, `start-here`, `only-this`, `transition`, `preview`, `debug` |
-| `[[include: #slide, placement, step, verdict, start-here, only-this, force-return, skip-return, transition, preview, debug]]` | a child slide placed in this one (`[[subslide: …]]` is a former spelling, refused with a message: [Former spellings](manual-markup.html#former-spellings)); without a position, right after another include, it goes on its row; `verdict="…"` writes a line under the tile ([Rows and grids of tiles](slides.html#rows-and-grids-of-tiles)) |
+| `[[include: #slide, placement, step, verdict, start-here, only-this, force-return, skip-return, transition, preview, debug]]` | a child slide in this slide. Consecutive includes without positions form a row. The old `[[subslide: …]]` syntax gives an [error](manual-markup.html#former-spellings). Use `verdict="…"` to add a line below the tile ([Rows and grids of tiles](slides.html#rows-and-grids-of-tiles)) |
 | `[[include: ClassName, placement, step, …]]` | a code-authored child ([Slides written in TypeScript](code-slides.html)) |
-| `[[pdf: file.pdf #id, placement, step, transition, …]]` | a PDF placed in the slide: its pages as children, cut through one after the other ([Presenting slides you already have](existing-slides.html#put-several-pdfs-together-in-one-talk)) |
+| `[[pdf: file.pdf #id, placement, step, transition, …]]` | a PDF whose pages appear as child slides, with cuts between pages ([Presenting slides you already have](existing-slides.html#put-several-pdfs-together-in-one-talk)) |
 | `[[import: path.zd]]` | splices a Markdown file in, between slides or inside one |
 | `[[name: key=value …]]`, `::: name {…} … :::`, `::: component name {key=default} … :::` | uses a component, markup defined once in a block or in `components/name.zd`, filling its `{{key}}` placeholders, `{{content}}` and slots ([Reusing markup and extending a deck](extending.html#write-a-piece-of-markup-once-components)) |
 | `::: styles … :::` | style definitions, `name: attributes` per line; outside the slides, before them or between two of them |
@@ -30,16 +30,17 @@ directive, the attributes after its first part may also be separated by commas:
 | `::: element {attrs} … :::` | attributes for a table; a formula takes them after its closing `$$`, a listing on its opening fence, any other block at its end |
 | `::: group {#id attrs} … :::` | a group of elements in local coordinates |
 | `::: align {gap, buff, step, hide, placement, text attributes} … :::` | texts with `&&` that share their columns, each an element with attributes of its own ([Rows of their own](text.html#line-up-several-paragraphs)) |
-| `::: grid {columns, column-width, gap, justify, align, placement} … :::` | anything in rows and columns, included slides among them; `span=N` on a cell ([Layouts](manual-markup.html#layouts)) |
-| `::: stack {direction, gap, align, wrap, placement} … :::` | one after another, down, right, up or left; going right, what gives no width shares the rest of the width ([Default widths](manual-markup.html#default-widths)) |
+| `::: grid {columns, column-width, gap, justify, align, placement} … :::` | arrange elements and child slides in rows and columns. Use `span=N` on a cell ([Layouts](manual-markup.html#layouts)) |
+| `::: stack {direction, gap, align, wrap, placement} … :::` | stack elements down, right, up or left. In a rightward stack, elements without a width share the remaining space ([Default widths](manual-markup.html#default-widths)) |
 | `::: columns {gap, align} ::: column {width} … ::: … :::` | columns side by side, each a flow of its own, `width` in units, `%` or `fr` |
 | `::: multicol {columns, gap, height, balance} … :::` | one flow cut into balanced columns |
 | `::: timeline {processes, length, width, spacing, a position} … :::` | a space-time diagram: `p@1 -> q@3 "m"`, `q@2 "e"`, `p: name`, and elements naming points `p@t` ([Space-time diagrams](graphs.html#space-time-diagrams-with-timelines)) |
 | `::: graph {a position, scale, labels} … :::` | nodes `A (x,y) [shape] ["label"]` and edges `A -> B "3"` (`--` a line, `<->` both ways), in the graph's frame ([Graphs](graphs.html#draw-a-graph-nodes-and-edges), [the frame of a diagram](graphs.html#where-a-graph-stands-on-the-slide)) |
 | `<!-- … -->` | discarded |
 
-Attributes are space- or comma-separated `key=value` pairs; quoted values may contain spaces and
-commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
+Write attributes as `key=value` pairs separated by spaces or commas. Quote values that contain
+spaces or commas. Coordinates such as `(x,y)` stay together. Use `#id` to set an ID and `.name` to
+apply a style.
 
 ## Content of a slide
 
@@ -121,7 +122,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `#LAST`, `#id.text` | any reference | the element written just before in the same slide or group; a list item's text without its marker |
 | `below`, `above`, `left-of`, `right-of` | elements, children | place beside `#id`, at distance `buff` |
 | `above-left-of`, `above-right-of`, `below-left-of`, `below-right-of` | elements, children | place diagonally beyond that corner of `#id`, `buff` away along both axes |
-| `buff` alone | blocks that flow down | the space after the block before, as `below=` measures it |
+| `buff` alone | blocks that flow down | gap after the preceding block, measured as for `below=` |
 | `left-aligned`, `right-aligned`, `top-aligned`, `bottom-aligned`, `baseline-aligned` | elements, children | align an edge or baseline with `#id` |
 | `dx`, `dy` | positioned elements | offset after placement |
 | `width`, `height` | elements, children | wrapping width or size; viewport size for children |
@@ -140,12 +141,12 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `effect` | `[[effect: name #id, step=N, color, scale, run-time, lag, rate]]`; a name that is not built in is `effects/name.ts` |
 | `transform` | `[[transform: #a -> #b, step=N, copy, run-time, lag, rate]]` |
 | `move-along` | `[[move-along: #id, step=N, path=#shape, rotate, run-time, lag, rate]]` |
-| `move-viewport` | `[[move-viewport: below=#id, step=N, buff, at, dx, dy, run-time, rate]]`: what the camera shows of a long slide moves right or down ([Move the view along a long slide](animations.html#move-the-view-along-a-long-slide)) |
+| `move-viewport` | `[[move-viewport: below=#id, step=N, buff, at, dx, dy, run-time, rate]]`: pan right or down along a long slide ([Move the view along a long slide](animations.html#move-the-view-along-a-long-slide)) |
 | `next`, `skip-next` | `[[next: step=N]]`, `[[skip-next: step=N]]` |
 
 | Attribute | On | Meaning |
 | --- | --- | --- |
-| `step`, `hide` | elements, children (`step`) | reveal and hide clicks; visit step for children; with `layout.steps: sequential`, `+` is the click after the element before |
+| `step`, `hide` | elements, children (`step`) | steps that show or hide an element, or visit a child. With `layout.steps: sequential`, `+` means the step after the previous element |
 | `run-time`, `lag`, `rate` | fades and animations | duration, delay, rate function |
 | `enter`, `exit` | elements | `fade`, `grow`, `write`, `create`, `draw` / `fade`, `shrink`, `uncreate`, or the name of an effect of the deck's own |
 | `tremble`, `tremble-amplitude`, `tremble-rate` | shapes, icons, connections, attachments, math, groups, tables, charts | `true`, `N` or `N-M`: vibration over a range of steps, its size and frequency |
@@ -175,17 +176,18 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 
 ## Validation
 
-Mistakes are reported before anything is drawn, with the source line: unknown attributes,
-duplicate or missing IDs, conflicting constraints, positioning cycles, references across groups,
-inconsistent visibility, animations of hidden elements, invalid colors, unknown classes, effects
-and rates, unsupported link targets, and missing images.
+Before drawing the slide, ZoomDown checks attributes, IDs, positioning constraints and cycles,
+references across groups, visibility and animations of hidden elements. It also checks colors,
+classes, effects, rates, link targets and missing images. Error messages identify the source line.
 
 ## Limitations
 
-- Text is rasterized to canvas textures, redrawn at the screen's resolution whenever the camera
-  comes to rest (so it may soften briefly during a zoom); math, SVG and
-  shapes stay vector.
-- A deck prepares all its steps when it opens; a large deck takes a few seconds.
-- A member of a group shows only while its group shows, and `focus-only` belongs to the group alone; `transform` works best between vector content.
-- Live pages are not drawn by the pen or spotlight and are absent from exported screenshots.
-- The design mode (dragging elements in the browser) is planned; see the roadmap in the repository.
+- ZoomDown redraws text at screen resolution whenever the camera stops. Text may look slightly
+  blurry during a zoom. Formulas, SVG images and shapes stay sharp because they use vector
+  graphics.
+- Large decks may take a few seconds to open while ZoomDown prepares all the steps.
+- Members of a group appear only while the group is visible. Apply `focus-only` to the group as a
+  whole. For best results, use `transform` between vector elements.
+- The pen and spotlight don’t cover live pages. Exported screenshots omit these pages.
+- A future design mode will let you drag elements in the browser. See the roadmap in the
+  repository.

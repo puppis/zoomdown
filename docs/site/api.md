@@ -1,20 +1,20 @@
 ---
 title: API manual
-description: Every export of the zoomdown package, generated from the sources: deck definitions, the player, the slide runtime, the dialect's parser and renderer, the drawing helpers and the module contracts of a deck's own extensions.
+description: Look up package exports, signatures and public members for decks, the player, the slide runtime, the parser, the renderer and extensions.
 ---
 
-This page is generated from `src/index.ts` on every documentation build: each export with its
-signature, its documentation comment, and the public members of classes and interfaces. It
-is the complete surface; the pages [A deck inside a web page or a notebook](embedding.html) and
-[Slides written in TypeScript](code-slides.html) show the few calls most pages and decks need, and
-[Reusing markup and extending a deck](extending.html) the shape of the modules a deck may add. Modules of a deck
-import from `zoomdown`, and the engine as `manim-web`.
+Each time you build the documentation, ZoomDown reads `src/index.ts` to list every export, its
+signature and documentation, and the public members of classes and interfaces. Deck modules import
+ZoomDown from `zoomdown` and its animation engine from `manim-web`.
+
+For examples, see [A deck inside a web page or a notebook](embedding.html) and [Slides written in
+TypeScript](code-slides.html). [Reusing markup and extending a deck](extending.html) explains how
+to write an extension.
 
 ## The zoom-down element
 
-Loading the player's script defines the element `<zoom-down>`, which shows a deck in a page
-([A deck inside a web page or a notebook](embedding.html)). It is not an export of the package,
-so it is described here by hand.
+The player script defines `<zoom-down>` for [embedding a deck in a page](embedding.html). The
+element is documented separately here because the package doesn’t export it.
 
 | Attribute | Meaning |
 | --- | --- |
@@ -27,9 +27,9 @@ so it is described here by hand.
 | `use-location` | let the deck write `#step=` in the page's address, for a page that is one deck |
 | `background`, `foreground` | the deck's colors, the page's own by default for a deck written inside the element or a PDF |
 
-`element.ready` is a promise of the deck's handle (the `DeckHandle` below), or of `null` when the
-deck could not be shown or the element was removed. After each deck shown, the element sends a
-`deck` event whose `detail` is the handle. Changing an attribute shows the deck again, with a new
-`ready`.
+`element.ready` is a promise that resolves to a `DeckHandle` when the deck appears or to `null` if
+it fails to load or the element is removed. Each time the element displays a deck, it sends a
+`deck` event with the handle in `detail`. Changing an attribute reloads the deck and creates a new
+`ready` promise.
 
 <!-- api-reference -->

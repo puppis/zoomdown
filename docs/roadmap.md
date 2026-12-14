@@ -1,8 +1,8 @@
 # Markup roadmap
 
-Status of the desirable features of the Markdown dialect, and a phased plan to reach the missing
-ones without letting the sources or the syntax grow clumsy. Status legend: **done**, **partial**,
-**missing**. Where a feature is partial, the gap is stated precisely. File names refer to `src/`.
+This roadmap tracks the features of the Markdown dialect and the work planned for each
+phase. The goal is to keep both the code and syntax simple. Features are **done**, **partial**,
+or **missing**. The Gap column lists what remains to be done. File names refer to `src/`.
 
 ## 1. Assessment
 

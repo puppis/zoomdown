@@ -1,37 +1,32 @@
 ---
 title: Install ZoomDown and open a deck
-description: Get the desktop app, ZoomDown's engine, or a full copy of ZoomDown with the zoomdown command and the tools for editors and AI assistants; open a PDF or a deck, move through it, and write a first slide that updates every time you save.
+description: Install ZoomDown, present a PDF and write your first slides. The preview updates each time you save.
 ---
 
-There are two ways to get ZoomDown, and they give you different things:
+The desktop app is the easiest way to get started. You can also run ZoomDown from a copy of the
+source code.
 
-- The **desktop app** is ZoomDown's engine, as a program like any other: download it, open it and
-  choose a file. It opens, presents and previews decks, records talks and exports them, and it
-  updates itself. You write decks in any text editor, and the app shows each change when you
-  save.
-- A **full copy** of ZoomDown is its whole folder of sources, copied from GitHub with Git. It
-  gives you the `zoomdown` command, which does what the app does from a terminal and shows decks
-  in your usual browser. It also holds the tools for writing decks: setups that teach your text
-  editor the markup of decks and give it keys for the preview, and a skill that lets an AI
-  assistant write and revise decks. One command sets all of them up.
+- **Desktop app.** Download the app, open it and choose a file. Write your slides in any text
+  editor and the app updates the preview each time you save.
+- **Full copy.** Use Git to download the project from GitHub. Run the `zoomdown` command in a
+  terminal to present in your usual browser. You can also change the source code and build the app
+  yourself.
 
-| | The desktop app | A full copy |
+| Task | Desktop app | Full copy |
 | --- | --- | --- |
-| Open, present and preview decks, record and export talks | yes | yes, with the `zoomdown` command |
-| What you install | one file | Git and Node.js, then three commands |
-| Updates | the app offers them | `git pull` and `npm run setup` in its folder |
-| Highlighting and keys in your text editor | no | yes, set up by `npm run setup` |
-| Claude Code and Codex set up to write decks | no | yes, set up by `npm run setup` |
+| Preview and present slides, record talks and export your work | Open a deck in the app | Run `zoomdown serve` |
+| Install ZoomDown | Download one file | Install Git and Node.js, then run three commands |
+| Get updates | Accept the app’s update offer | Run `git pull` and `npm run setup` |
+| Set up highlighting and preview shortcuts in an editor | Use the setup dialog | Run `npm run setup` |
+| Set up Claude Code and Codex to write decks | Use the setup dialog | Run `npm run setup` |
 
-To present slides, and to write a deck now and then, the app is enough. If you write decks often,
-get a full copy too: the two work side by side, the app to present and your editor, with its
-keys, to write.
+You can use both versions on the same computer. For example, you can preview a deck in your browser
+while you write it and use the desktop app for the talk.
 
 ## Install the desktop app
 
-Download the file for your system from the
-[releases page](https://github.com/puppis/zoomdown/releases). Each release lists several files;
-these are the ones that install the app, with the version number in place of `0.9.4`:
+On the [releases page](https://github.com/puppis/zoomdown/releases), choose the file for your
+system. Look for the current version number in place of `0.9.4` in these examples.
 
 | Your computer | The file to download |
 | --- | --- |
@@ -40,30 +35,30 @@ these are the ones that install the app, with the version number in place of `0.
 | Windows | `ZoomDown.Setup.0.9.4.exe`, the installer, or `ZoomDown.0.9.4.exe`, which runs without installing |
 | Linux | `ZoomDown-0.9.4.AppImage`, or `zoomdown_0.9.4_amd64.deb` for Debian and Ubuntu |
 
-On a Mac, Apple menu ▸ About This Mac says which processor it has. The `.zip` files are used by
-the app's own updates, and the **Source code** archives are the sources: you need neither.
+To check your Mac’s processor, choose Apple menu ▸ About This Mac. You can ignore the `.zip` files
+used for updates and the **Source code** archives.
 
-- **macOS**: open the `.dmg` and drag ZoomDown to Applications.
-- **Windows**: run the installer, or put the other `.exe` anywhere and double-click it.
-- **Linux**: make the AppImage executable, in the file manager (Properties ▸ Permissions ▸ allow
-  executing) or in a terminal with `chmod +x ZoomDown-*.AppImage`, then double-click it. The
-  `.deb` installs with `sudo apt install ./zoomdown_0.9.4_amd64.deb`.
+- **On macOS**, open the `.dmg` and drag ZoomDown to Applications.
+- **On Windows**, run the installer or double-click the portable `.exe` wherever you saved it.
+- **On Linux**, allow the AppImage to run under Properties ▸ Permissions or run `chmod +x
+  ZoomDown-*.AppImage` in a terminal. Then double-click the AppImage. To install the `.deb`
+  package, run `sudo apt install ./zoomdown_0.9.4_amd64.deb` with the correct version number.
 
-The app is not signed by a registered developer, so the system warns you the first time you open
-it. On macOS, open System Settings ▸ Privacy & Security and choose **Open Anyway** (on Sonoma and
-earlier, right-click the app and choose **Open**). On Windows, choose **More info**, then **Run
-anyway**. After that the app opens normally, and it tells you when a new version is out.
+The app is unsigned, so you may see a warning the first time you open it. On macOS, go to System
+Settings ▸ Privacy & Security and choose **Open Anyway**. On Sonoma and earlier, right-click the
+app and choose **Open**. On Windows, choose **More info**, then **Run anyway**. After that, the app
+opens normally and tells you when updates are available.
 
-Once a deck is open, the app also offers to set up the `zoomdown` command, your text editors and
-your AI assistants, as a full copy of ZoomDown does; it asks again after each update
-([Set up the command, editors and AI assistants](desktop.html#set-up-the-command-editors-and-ai-assistants)).
+When you open your first deck, the app offers to [set up the command, editors and AI
+assistants](desktop.html#set-up-the-command-editors-and-ai-assistants). It asks again after each
+update.
 
 ## Or get a full copy of ZoomDown
 
-Skip this part if the app is all you need: the rest of this guide works with either.
+If you’re using the desktop app, you can skip to [Open a PDF](#open-a-pdf).
 
-A full copy needs three programs that are often installed already: Git, Node.js, and npm, which
-comes with Node.js. In a terminal, check them:
+To run ZoomDown from source you need Git, Node.js and npm. Node.js includes npm. Check what’s
+already installed by running these commands in a terminal.
 
 ```bash
 git --version
@@ -71,10 +66,10 @@ node --version
 npm --version
 ```
 
-Each line should print a version number, and Node.js should be 22.12 or later (20.19 or a later
-20 also works). If a line answers `command not found`, or Node.js is older, install
-[Git](https://git-scm.com) and the LTS release of [Node.js](https://nodejs.org), then open a new
-terminal. Then go to a folder where you keep programs, such as your home folder, and type:
+Each command should print a version number. Use Node.js 22.12 or later, or 20.19 or later in the
+20.x series. If a command is missing or your version is too old, install [Git](https://git-scm.com)
+or the LTS release of [Node.js](https://nodejs.org) as needed. Open a new terminal, go to the
+folder where you want to keep ZoomDown and run these commands.
 
 ```bash
 git clone https://github.com/puppis/zoomdown.git ZoomDown
@@ -82,34 +77,32 @@ cd ZoomDown
 npm run setup
 ```
 
-The first line copies ZoomDown into a new folder `ZoomDown`, and the second goes into it. The
-third does the rest, in three steps, and says what it did at each one:
+The first command downloads ZoomDown into a new folder called `ZoomDown`. The second takes you into
+that folder. The third reports its progress as it sets up three things.
 
-1. **The command.** It installs what ZoomDown needs, which also builds a copy of this
-   documentation and takes a minute or two, and makes the `zoomdown` command, available in every
-   folder.
-2. **The text editors.** It finds the editors on your computer (VS Code, Sublime Text, Emacs,
-   Vim, Neovim, the JetBrains IDEs) and sets each of them up, as
-   [Write decks in your editor](editors.html) explains.
-3. **The AI assistants.** It finds Claude Code and Codex and gives them the skill that writes
-   decks, as [Write decks with an AI assistant](ai-assistants.html) explains.
+1. **The command.** Setup installs the dependencies, builds a local copy of this guide and makes
+   `zoomdown` available from any folder. This can take a minute or two.
+2. **Your editors.** Setup finds and [configures supported editors](editors.html), including VS
+   Code, Sublime Text, Emacs, Vim, Neovim and JetBrains IDEs.
+3. **Your AI assistants.** If it finds Claude Code or Codex, setup installs a [skill for writing
+   decks](ai-assistants.html).
 
-Then open a new terminal and check that the command is found:
+Open a new terminal and check that the command works.
 
 ```bash
 zoomdown --help
 ```
 
-It lists the commands. If it answers `command not found` instead, the
-[command line manual](manual-command.html#installing-the-command) says what to do.
+You should see a list of commands. If you see `command not found`, follow the [troubleshooting
+instructions](manual-command.html#installing-the-command).
 
-The folder `ZoomDown` is now your copy. Leave it where it is: the command, the editor setups and
-the skill all run from it.
+Keep the `ZoomDown` folder where it is. The command, editor integrations and skill all use files in
+that folder.
 
 ### The commands of a full copy
 
-`npm run setup` runs three steps, which you can also run one at a time. Each one is typed in the
-folder `ZoomDown`:
+Run these commands from the `ZoomDown` folder. You can run all three setup steps together or choose
+just the ones you need.
 
 | Command | What it does |
 | --- | --- |
@@ -119,19 +112,18 @@ folder `ZoomDown`:
 | `npm run setup:ai` | finds your AI assistants and gives them the skill |
 | `npm run build:app` | builds the desktop app for this computer |
 
-Running a step again leaves alone what is already in place, so you can run `npm run setup` again
-whenever you install a new editor or assistant. After `--`, the first four commands take two
-options: `--list` shows what is installed and set up, and changes nothing; `--remove` takes out
-what the command put in.
+You can rerun setup whenever you install a new editor or assistant. It leaves existing settings in
+place. To see what’s installed without changing anything, add `-- --list` to a setup command. To
+undo that command’s changes, add `-- --remove`.
 
 ```bash
 npm run setup -- --list
 npm run setup:editors -- --remove
 ```
 
-`--only` followed by names keeps `npm run setup:editors` to some of the editors (`vscode`,
-`vscode-insiders`, `vscodium`, `cursor`, `sublime`, `emacs`, `vim`, `nvim`, `jetbrains`) and
-`npm run setup:ai` to one of the assistants (`claude` or `codex`):
+Use `--only` to select editors (`vscode`, `vscode-insiders`, `vscodium`, `cursor`, `sublime`,
+`emacs`, `vim`, `nvim` or `jetbrains`) or an assistant (`claude` or `codex`). This example sets up
+only VS Code and Vim.
 
 ```bash
 npm run setup:editors -- --only vscode,vim
@@ -139,66 +131,64 @@ npm run setup:editors -- --only vscode,vim
 
 ### Update a full copy
 
-In the folder `ZoomDown`, get the latest version and run the setup again:
+Run these commands in the `ZoomDown` folder to download and install updates.
 
 ```bash
 git pull
 npm run setup
 ```
 
-The setup installs only what changed. The command, the editor setups and the skill come from the
-folder, so they are up to date too. If the skill changed and you uploaded it to the Claude or
-ChatGPT app, the setup says so, with the new zip to upload there.
+Setup updates only what has changed. If you uploaded the skill to Claude or ChatGPT, look for a
+message about a new zip file. Upload that file to update the skill in the app.
 
 ### Build the desktop app yourself
 
-`npm run build:app` builds the desktop app from your copy: a disk image on macOS, an AppImage and
-a `.deb` package on Linux, an installer and a program that runs without installing on Windows. It
-builds them for the processor of your computer only, and is useful to try a change before it is
-released. The build takes a few minutes and puts the files in the folder `release/`, listing them
-at the end; what earlier builds left there goes, so the folder holds the latest build only. Install them as in [Install the desktop app](#install-the-desktop-app).
+Run `npm run build:app` to try a change before release. It builds the app for your computer’s
+processor and operating system. On macOS you get a disk image, on Linux an AppImage and a `.deb`
+package, and on Windows an installer and a portable program.
+
+**The build clears the `release/` folder first.** After a few minutes it lists the new files there.
+Follow the [installation instructions](#install-the-desktop-app) for your system.
 
 ## Open a PDF
 
-The quickest way to see ZoomDown at work is a PDF you already have, slides or a paper.
+To try ZoomDown, open a PDF you already have, such as a paper or a set of slides.
 
-- In the **desktop app**, choose File ▸ Open Deck, or drop the PDF on the app's window.
-- With the **command**, open a terminal in the folder that holds the PDF (or go there with `cd`
-  followed by the folder), and type `zoomdown serve` followed by the file's name:
+- In the **desktop app**, choose File ▸ Open Deck or drag the PDF onto the app window.
+- In a **terminal**, go to the folder containing the PDF and run `zoomdown serve` followed by the
+  filename. For example, if `lecture.pdf` is in Documents, run the commands below.
 
 ```bash
 cd ~/Documents
 zoomdown serve lecture.pdf
 ```
 
-A file in another folder can also be named by its whole path, in quotes when it has spaces:
-`zoomdown serve "/Users/ada/My lectures/lecture 1.pdf"`. Dragging the file onto the terminal
-window writes its path for you.
+You can also use the full path. Put it in quotes if it contains spaces, as in `zoomdown serve
+"/Users/ada/My lectures/lecture 1.pdf"`. Drag the file into the terminal to insert its path.
 
-The command opens the PDF in your browser. It keeps running while you look at the PDF: press
-Ctrl+C in the terminal to stop it. Each page of the PDF is now a slide.
+The PDF opens in your browser, with one slide per page. Leave the command running while you
+present. To stop it, press Ctrl+C in the terminal.
 
 ## Move through a presentation
 
-The part of ZoomDown that shows a deck is called the **player**. It is the same in the desktop
-app and in the browser. A few keys are enough to present:
+The **player** displays your deck. It works the same way in the desktop app and in a browser.
 
-| Key | What it does |
+| Key | Action |
 | --- | --- |
-| → or Space | the next step |
-| ← | the step before |
-| O | show or hide the outline, a list of the slides to jump to |
-| F | full screen; Esc leaves it |
+| → or Space | Go forward one step |
+| ← | Go back one step |
+| O | Show or hide the outline and jump to a slide |
+| F | Enter full screen. Press Esc to exit. |
 
-Each press of → is one **step** of the presentation. A step shows the next slide, or the next
-thing on the current slide. The buttons at the bottom of the window do the same and more. The pen,
-the whiteboard, the camera and recording are explained in the section Presenting.
+Each press of → advances one **step**. It may reveal something on the current slide or move to the
+next slide. You can also use the buttons at the bottom of the window. The [player
+guide](player.html) covers the pen, whiteboard and camera. You can also [record your
+talk](recording.html).
 
 ## Write your first deck
 
-A deck of your own is a plain text file with the extension `.zd`. Make a folder `talk`, for
-instance in your Documents folder, and in it a file `slides.zd`, with any editor that saves plain
-text:
+Create a folder called `talk` in Documents. In a plain text editor, save the following as
+`slides.zd` inside that folder.
 
 ```markdown
 ::: slide {#hello}
@@ -208,25 +198,25 @@ This is my first slide.
 :::
 ```
 
-A word processor does not save plain text by default. In TextEdit on macOS, choose Format ▸ Make
-Plain Text before saving; in Notepad on Windows, choose "All files" as the type when you save, so
-that the name stays `slides.zd` and does not become `slides.zd.txt`.
+On macOS, choose Format ▸ Make Plain Text in TextEdit before saving. In Windows Notepad, choose
+“All files” as the file type so the name stays `slides.zd`. Otherwise, Notepad may add `.txt`.
 
-`::: slide {#hello}` starts a slide, and the `:::` line ends it. `#hello` is the slide's **ID**:
-a name that tells it apart from the other slides, used when another part of the deck refers to
-it. The audience never sees it. Each slide needs an ID of its own, made of letters, digits and
-hyphens and starting with a letter, such as `#part-one`. Between the two lines, the slide is ordinary Markdown: `#`
-followed by a space makes a heading, here "Hello", and a line of text makes a paragraph.
+The opening line `::: slide {#hello}` starts a slide. A line containing just `:::` ends it. The
+slide’s **ID**, `#hello`, lets you refer to it elsewhere in the deck. The audience never sees the
+ID. Give each slide a unique ID. Start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, as
+in `#part-one`.
 
-Open the file as you opened the PDF: File ▸ Open Deck in the desktop app, or, in a terminal in
-the folder that holds `talk`:
+Write ordinary Markdown between the two lines. Here, `#` followed by a space makes “Hello” a
+heading. The next line of text is a paragraph.
+
+Open `slides.zd` with File ▸ Open Deck in the app, or run these commands in a terminal.
 
 ```bash
 cd ~/Documents
 zoomdown serve talk/slides.zd
 ```
 
-Now add a second slide below the first, and save the file:
+Add a second slide below the first and save the file. It should now look like this.
 
 ```zoomdown
 ::: slide {#hello}
@@ -242,17 +232,14 @@ It comes after the first one. Click this deck and press →.
 :::
 ```
 
-The box above is a real presentation, like every deck in this documentation: click it, then
-press → and ←. The text that writes it is under it.
+Click the presentation above and press → and ← to try it. You can do this with any live example in
+the guide. The markup appears below the slides.
 
-The presentation of your file reloads by itself every time you save, and stays on the slide you
-were looking at. So you can keep the file in your editor on one side and the presentation on the
-other, and watch each change appear. This live view is called the **preview**.
+Keep your editor and the **preview** side by side. Each time you save, the preview updates without
+losing your place in the deck.
 
 ## What comes next
 
-The next pages make writing easier. With a full copy, [Write decks in your editor](editors.html)
-sets up your editor to show the preview with a key. [Write decks with an AI assistant](ai-assistants.html)
-has an assistant write or revise decks for you, and [The desktop app](desktop.html) describes the
-app's menus. Then [Presenting slides you already have](existing-slides.html) shows what you can do with
-a PDF or with Slajdomat slides before writing anything yourself.
+[Set up a preview shortcut in your editor](editors.html), [write or revise a deck with an AI
+assistant](ai-assistants.html) or [explore the desktop menus](desktop.html). You can also [present
+existing PDFs and Slajdomat slides](existing-slides.html).

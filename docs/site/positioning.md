@@ -1,20 +1,17 @@
 ---
 title: Placing elements
-description: Where elements go on a slide: one under another from the top, next to another element, at a point of the slide, shifted a little or turned, and how wide they are.
+description: Place elements in sequence, relative to each other or at a specific point. Adjust spacing, size and rotation.
 ---
 
 <a class="try" href="tour.html#slide=layout">Open in the tour ↗</a>
 
-Every element of a slide has a place. Most of the time you do not choose it: elements follow one
-another from the top of the slide, each under the one before, like the lines of a page. When you
-want an element somewhere else, you place it next to another element, or at a point of the
-slide. This page shows both ways, then how to shift an element a little, turn it and set its
-size.
+By default, ZoomDown places each element below the previous one, like paragraphs on a page. You can
+also put an element beside another, pin it to a point, shift it, rotate it or change its size.
 
 ## Elements follow one another from the top
 
-Write a heading, a paragraph, a list and a formula, and they appear in that order, from the
-top-left corner of the slide down:
+Write a heading, a paragraph, a list and a formula in that order. They appear in the same order,
+starting at the top left.
 
 ```zoomdown caption="A heading, a paragraph, a list of three items and a formula, one under another from the top left."
 ::: slide {#flow width=16 height=6}
@@ -32,21 +29,19 @@ $$ G = (V, E) $$
 :::
 ```
 
-The first element starts a small margin from the top and left edges of the slide: 0.65 units.
-Each next element goes under the one before, with a little space between them. A paragraph wraps
-at the right margin. The items of a list are closer together than two paragraphs, as the lines of
-one paragraph are.
+The first element starts 0.65 units from the top and left edges. Subsequent elements appear below
+it with a small gap. Paragraphs wrap at the right margin. Lines in a paragraph and items in a list
+sit closer together than separate paragraphs.
 
-Placing elements this way, one under another from the top, is called the **flow**. An element
-that says nothing about its place goes in the flow.
+This top-to-bottom arrangement is called the **flow**. An element follows the flow unless you give
+it a position.
 
-The slide above is lower than usual, 16 units wide and only 6 high, since its content needs no
-more, and so the player on this page is lower too. Most examples from here on are as high as
-their content.
+The example above uses a 16 × 6 slide to fit its content. Most examples in the rest of the guide
+use only as much height as they need.
 
 ### More space before an element: buff
 
-`buff` on an element sets the space between it and the element before it, in units:
+Set `buff` to control the gap in units between an element and the one before it.
 
 ```markdown
 The first paragraph.
@@ -56,8 +51,8 @@ The second paragraph, with one unit of space above it. {buff=1}
 
 ### Start the text lower on the slide: flow-top
 
-`flow-top` and `flow-left` on a slide move the place where the flow starts: they are its distance
-from the top edge and from the left edge. Both are 0.65 by default, the margin.
+Set `flow-top` and `flow-left` on the slide to change where the flow starts. Each defaults to the
+slide margin of 0.65 units.
 
 ```markdown
 ::: slide {#notes flow-top=3}
@@ -69,9 +64,9 @@ This text starts 3 units below the top edge, which leaves room above it.
 
 <a class="try" href="tour.html#slide=layout">Open in the tour ↗</a>
 
-To place an element next to another one, give the other one a name, as in
-[Give an element a name](text.html#give-an-element-a-name), and refer to it: `below=#name`,
-`above=#name`, `left-of=#name` or `right-of=#name`.
+To place one element relative to another, [name the reference
+element](text.html#give-an-element-a-name). Then use `below=#name`, `above=#name`, `left-of=#name`
+or `right-of=#name`.
 
 ```zoomdown
 ::: slide {#next-to width=16 height=2}
@@ -83,15 +78,14 @@ $$ a^2 + b^2 = c^2 $$ {#pythagoras}
 :::
 ```
 
-The text stands right of the formula, a small distance away. Below or above another element,
-an element is centered under or over it. Left or right of it, an element is centered beside it,
-but a text beside a text or a formula sits on the same line, as the words of a sentence do.
+The text sits just to the right of the formula. Normally, ZoomDown centers an element horizontally
+above or below its neighbor and vertically beside it. When you put text beside other text or a
+formula, their baselines line up instead.
 
 ### What comes after a placed element
 
-A text placed next to another element still counts in the flow. The elements written after it,
-with no place of their own, go on under it, at its left edge. Here the paragraph goes under the
-note, not under the formula:
+Positioned text still affects the flow. The next paragraph starts below it and shares its left
+edge. Here the paragraph follows the note rather than the formula.
 
 ```zoomdown caption="The paragraph starts under the blue note, at its left edge, right of the formula."
 ::: slide {#note-first width=16 height=2.8}
@@ -105,9 +99,8 @@ The next paragraph.
 :::
 ```
 
-To keep the flow as it was, write the note after the elements that should follow the flow, at
-the end of the slide for instance. The note still finds the formula by its name, and stays where
-it was:
+To leave the flow unchanged, write the note after the paragraphs, for example at the end of the
+slide. It still appears beside the formula because it refers to the formula by name.
 
 ```zoomdown caption="The same slide with the note written last: the paragraph starts under the formula, at the left margin."
 ::: slide {#note-last width=16 height=2.8}
@@ -121,9 +114,8 @@ The next paragraph.
 :::
 ```
 
-Pictures and tiles with a place of their own do not count: the flow goes on under the element
-written before them, as if they were not there. The same holds for the shapes of the Diagrams
-section.
+Images, tiles and shapes with explicit positions leave the flow unchanged. The next element follows
+the last one in the flow.
 
 ### Line up the edges of two elements
 
@@ -142,23 +134,21 @@ section.
 :::
 ```
 
-The blue text is centered under the first line. The red text is under the blue one, and its left
-edge is in line with the left edge of the first line.
+The blue text is centered below the first line. The red text sits below the blue text and lines up
+with the left edge of the first line.
 
-`left-aligned`, `right-aligned`, `top-aligned` and `bottom-aligned` each line up one edge with the
-same edge of the other element. `baseline-aligned` puts two texts on the same line.
+Use `left-aligned`, `right-aligned`, `top-aligned` or `bottom-aligned` to match the corresponding
+edges. Use `baseline-aligned` to align two pieces of text along the same baseline.
 
 ### The distance between two elements: buff
 
-`buff` sets the distance from the other element, in units: `right-of=#pythagoras buff=1` leaves
-one unit between the formula and the text. Without `buff` the distance is 0.35. A negative `buff`
-makes the two overlap by that much.
+The default gap is 0.35 units. Use `right-of=#pythagoras buff=1` to leave one unit between the
+formula and the text. A negative `buff` makes the elements overlap by that amount.
 
 ### Place an element diagonally
 
-`above-left-of`, `above-right-of`, `below-left-of` and `below-right-of` place an element past a
-corner of the other one: `below-right-of=#box` puts it a little below and to the right of the
-bottom-right corner of `#box`.
+Use `above-left-of`, `above-right-of`, `below-left-of` or `below-right-of` for diagonal placement.
+For example, `below-right-of=#box` places an element just beyond the bottom-right corner of `#box`.
 
 ### Place an element against the edges of the slide
 
@@ -177,13 +167,12 @@ corners, `#TOPLEFT`, `#TOPRIGHT`, `#BOTTOMLEFT` and `#BOTTOMRIGHT`, and its midd
 :::
 ```
 
-Next to an edge or a corner, an element keeps the margin of the slide from it, as the flow does.
-The footer is centered along the bottom edge. The page number sits in the bottom-right corner, a
-margin away from both edges.
+Elements placed against an edge or corner respect the slide margin. Here the footer is centered
+along the bottom, and the page number sits one margin away from both the bottom and right edges.
 
 ### Refer to the element just before: #LAST
 
-`#LAST` names the element written just before, so a caption needs no name to find what it is about:
+Use `#LAST` to refer to the preceding element without giving it a name. This is handy for captions.
 
 ```markdown
 $$ e^{i\pi} + 1 = 0 $$
@@ -193,7 +182,7 @@ $$ e^{i\pi} + 1 = 0 $$
 
 ### Place tiles next to other elements
 
-Tiles can be placed in all these ways too. A tile has the name of the slide it shows:
+The same positioning rules apply to tiles. Use the ID of the slide inside the tile.
 
 ```markdown
 [[include: #definition]]
@@ -201,8 +190,8 @@ Tiles can be placed in all these ways too. A tile has the name of the slide it s
 [An example]{right-of=#example}
 ```
 
-A tile can also have a name of its own, written after the slide's, as a box is named after what
-it surrounds. The other elements can then refer to the tile by either name:
+To give the tile its own name, add a second ID after the slide ID. You can then use either name to
+refer to the tile.
 
 ```markdown
 [[include: #example, #example-tile, below=#definition]]
@@ -211,12 +200,11 @@ it surrounds. The other elements can then refer to the tile by either name:
 
 ## Place an element at a point of the slide: x and y
 
-Every point of a slide has two coordinates. `x` is its distance from the left edge, and `y` its
-distance from the top edge, both in units. So `y` grows downward. On a slide 16 units wide and 9
-high, the top-left corner is `x=0 y=0`, the middle is `x=8 y=4.5` and the bottom-right corner is
-`x=16 y=9`.
+Coordinates are in slide units. Measure `x` from the left and `y` down from the top. On a 16 × 9
+slide, `x=0 y=0` is the top-left corner, `x=8 y=4.5` is the center and `x=16 y=9` is the
+bottom-right corner.
 
-Give an element `x` and `y` to place it at a point. Its top-left corner goes there:
+Set `x` and `y` to place the top-left corner of an element at a specific point.
 
 ```zoomdown caption="A whole 16 by 9 slide with three texts, their top-left corners at (1, 1), (8, 4) and (11, 7): near the top left, in the middle, and toward the bottom right."
 ::: slide {#points}
@@ -232,17 +220,16 @@ Give an element `x` and `y` to place it at a point. Its top-left corner goes the
 
 This slide keeps the usual size, 16 by 9, since the example is about the whole slide.
 
-An element that gives only `x`, or only `y`, takes the other one from the flow.
+If you set only `x` or `y`, the flow supplies the other coordinate.
 
-`debug` on a slide, seen in Slides and child slides, helps to choose coordinates: its faint dots
-mark every point whose coordinates are whole numbers.
+Add `debug` to the slide to see a faint dot at each pair of whole-number coordinates.
 
 ### Choose which point of an element is placed: anchor
 
-By default an element stands at its point by its top-left corner. `anchor` chooses another point of
-the element: `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left` or
-`bottom-right`. A text also has `left-baseline`, `baseline` and `right-baseline`: the line its
-letters sit on, at its left end, in its middle or at its right end.
+Use `anchor` to choose which point of the element sits at the given coordinates. Options include
+`center`, `top`, `bottom`, `left`, `right`, `top-left` (the default), `top-right`, `bottom-left`
+and `bottom-right`. For text, `left-baseline`, `baseline` and `right-baseline` select the start,
+middle or end of the line the letters sit on.
 
 ```zoomdown caption="A dashed vertical line at x=8; one text starts on it, a blue one ends on it, a red one is centered on it."
 ::: slide {#anchors width=16 height=4}
@@ -258,18 +245,16 @@ letters sit on, at its left end, in its middle or at its right end.
 :::
 ```
 
-The three texts have the same `x=8`, the middle of the slide, which the dashed gray line marks
-(lines are explained in the Diagrams section). The first text starts on the line, the second one
-ends on it, and the third one is centered on it.
+The dashed line marks `x=8`, halfway across the slide. The first label starts on the line, the
+second ends on it and the third is centered on it.
 
 ### Put a point of an element on a point of another: at
 
 <a class="try" href="tour.html#slide=styles">Open in the tour ↗</a>
 
-`at=` places an element in one go: it names a point of the element, a colon, and the point to put
-it on. `at=center:(8,4.5)` puts the center of the element at `x=8 y=4.5`, as `x=8 y=4.5
-anchor=center` does. The second point can also belong to another element: `#box.top-left` is the
-top-left corner of the element named `box`, and `#box` alone is its center.
+With `at=`, write the anchor, a colon and the destination. For example, `at=center:(8,4.5)` is
+shorthand for `x=8 y=4.5 anchor=center`. The destination can be an anchor on another element. Use
+`#box.top-left` for its top-left corner or `#box` for its center.
 
 ```zoomdown caption="A gray rectangle with a text centered in it and a blue text hanging from its bottom-right corner; two red dots mark the points where they meet."
 ::: slide {#at width=16 height=4.5}
@@ -287,19 +272,19 @@ top-left corner of the element named `box`, and `#box` alone is its center.
 :::
 ```
 
-The gray rectangle and the red dots are shapes of the Diagrams section, there to show the points.
-They are written first, so that the texts are drawn over them. The center of the rectangle is at
-the point (8, 2.2). The text "in the middle" has its center on the center of the rectangle, where
-the first red dot is. The blue text has its top-right corner on the rectangle's bottom-right
-corner, where the second red dot is. Every point named in the section above can be used on both
-sides of the colon. When you leave out the element's own point, ZoomDown chooses one, so write it
-to be sure.
+The gray rectangle and red dots appear first in the source so the labels appear on top. The first
+dot marks the rectangle’s center at (8, 2.2). The label “in the middle” is centered there. The
+second dot marks the rectangle’s bottom-right corner. The blue label’s top-right corner sits on
+that dot.
+
+You can use the anchors listed above on either side of the colon. Specify the element’s own anchor
+explicitly if you want to control which one ZoomDown uses.
 
 ### Start a column of text at a point
 
-The elements written after a text placed at a point go on under it, as they do after a text placed
-next to another one. So a second column of text needs a place only at its top. (The next page
-shows `::: columns`, which is often simpler.)
+Text at a fixed point also sets the position of the next paragraph. To start a second column, you
+only need to position its first paragraph. The next page shows a simpler option, [`:::
+columns`](layouts.html).
 
 ```zoomdown
 ::: slide {#second-column width=16 height=5}
@@ -318,15 +303,13 @@ It goes on under it, with no place of its own.
 :::
 ```
 
-`y=0.65` puts the top of the blue text in line with the top of the left column, a margin below
-the top edge. `width=6.35` makes the blue text wrap 6.35 units from its left edge, so that the
-right column stays inside the slide, and the paragraphs after it wrap there too.
+Here, `y=0.65` aligns the tops of both columns. The blue paragraph wraps at `width=6.35` so it
+stays within the right margin. Later paragraphs use the same width.
 
 ## Shift an element a little: dx and dy
 
-`dx` and `dy` shift an element after it is placed, in units: `dx` to the right and `dy` down.
-Negative values shift it to the left and up. They work on an element placed in any of the ways
-above, but not on one that only follows the flow.
+Use `dx` to shift a positioned element to the right and `dy` to shift it down. Negative values move
+it left or up. Both use slide units and require an explicit position.
 
 For example, `dy=-0.3` lifts a note a little above its usual place beside the formula:
 
@@ -338,8 +321,9 @@ $$ a^2 + b^2 = c^2 $$ {#pythagoras}
 
 ## Turn an element: angle
 
-`angle` turns an element about its center. The angle is in radians, counterclockwise; a negative
-angle turns clockwise. `angle=1.5708` is a quarter turn, which makes a text read upward.
+Set `angle` in radians to rotate an element around its center. Positive angles turn
+counterclockwise and negative angles turn clockwise. A quarter turn (`angle=1.5708`) makes text
+read upward.
 
 ```zoomdown
 ::: slide {#turn width=16 height=5}
@@ -353,14 +337,12 @@ Upright
 :::
 ```
 
-An element that names a point of its own, with `anchor` or in `at=`, turns about that point
-instead, and the point stays where it is.
+If you specify an anchor with `anchor` or `at=`, the element rotates around that fixed point.
 
 ## Set the size of an element: width and height
 
-`width` and `height` set the size of an element, in units. What they change depends on the kind
-of element: a text wraps, a picture is scaled, a formula is only made smaller, and a rectangle
-takes both sizes as they are. Here is a paragraph with a width:
+Set `width` and `height` in slide units. Text wraps, images scale, formulas shrink if necessary and
+rectangles take the exact dimensions. Try setting a width on this paragraph.
 
 ```zoomdown
 ::: slide {#widths width=16 height=4}
@@ -384,12 +366,10 @@ The table shows what the two attributes do to each kind of element:
 | chart | the width of the plot | the height of the plot |
 | rectangle (Diagrams section) | its width | its height, whatever the width |
 
-So `height` keeps the proportions of every element but a chart or a rectangle, which take each
-size as it is. On a text, `height` changes the size of the letters: `font-size` is the simpler way
-to do that.
+Only charts and rectangles can change height independently of width. For text, `height` scales the
+letters. Use `font-size` to set their size directly.
 
-An element without a width takes the width it is given. A text wraps at the right margin, an image
-is as wide as the flow, and a tile is 6 units wide. The next page shows how elements side by side
-share the width.
+Without an explicit width, text wraps at the right margin, images fill the width of the flow and
+tiles are 6 units wide. The next page explains how elements share a row.
 
-The markup manual has every option of this page: [Positioning](manual-markup.html#positioning).
+See [Positioning](manual-markup.html#positioning) for the full list of options.

@@ -214,24 +214,24 @@ describe('what the setup says', () => {
     expect(result.apps).toEqual(['the Claude app', 'the ChatGPT app']);
     const block = lines.slice(lines.indexOf('To do by hand (optional): the Claude app and the ChatGPT app'));
     expect(block[0]).toBe('To do by hand (optional): the Claude app and the ChatGPT app');
-    expect(block[1]).toMatch(/These apps keep their skills in your account online, not in files on this computer, so this setup cannot add the skill to them/);
+    expect(block[1]).toMatch(/These apps store skills in your online account\. Setup can’t upload files for you\. Follow these steps in each app\./);
     expect(block.join('\n')).toMatch(/npm run setup:ai -- --zip/);
     expect(block.join('\n')).toMatch(/editing\/skills\/instruction\.md/);
     expect(block.at(-1)).toMatch(/ai-assistants\.html#set-up-the-skill$/);
-    expect(appSteps([claudeApp])[1]).toMatch(/^ {2}This app keeps its skills .* cannot add the skill to it\. In the app:$/);
+    expect(appSteps([claudeApp])[1]).toMatch(/^ {2}This app stores skills in your online account\. Setup can’t upload files for you\. Follow these steps in the app\.$/);
     // With the zip the setup keeps: its path in the first step, or, the skill changed, the update.
     const zip = join(home, 'ZoomDown', 'editing', 'skills', 'zoomdown-slide-design.zip');
-    expect(appSteps([claudeApp], { zip, made: true, changed: false }, home)[2]).toBe("  1. upload the skill's zip: ~/ZoomDown/editing/skills/zoomdown-slide-design.zip");
+    expect(appSteps([claudeApp], { zip, made: true, changed: false }, home)[2]).toBe("  1. Upload this ZIP file: ~/ZoomDown/editing/skills/zoomdown-slide-design.zip");
     expect(appSteps([claudeApp, chatgptApp], { zip, made: true, changed: true }, home)).toEqual([
-      'To do by hand: the skill changed since the last setup, and the Claude app and the ChatGPT app keep the zip uploaded before',
-      '  If you added the skill to one of these apps, remove it there and upload the new zip, made now:',
+      'To do by hand: update the skill in the Claude app and the ChatGPT app. The uploaded copy is out of date.',
+      '  If you installed it in either app, remove the old version and upload the new ZIP file below.',
       '  ~/ZoomDown/editing/skills/zoomdown-slide-design.zip',
       '  Steps: https://puppis.github.io/zoomdown/ai-assistants.html#when-the-skill-changes',
     ]);
     const kept = join(home, 'kept.zip');
     const { lines: withZip } = await say({ found: [claudeApp], appZip: kept });
     expect(existsSync(kept)).toBe(true);
-    expect(withZip.join('\n')).toMatch(/1\. upload the skill's zip: ~\/kept\.zip/);
+    expect(withZip.join('\n')).toMatch(/1\. Upload this ZIP file: ~\/kept\.zip/);
     expect((await say({ found: [claudeApp], appZip: kept, list: true })).lines.join('\n')).not.toMatch(/kept\.zip/);
     expect(appSteps([])).toEqual([]);
     expect((await say({ found: [claudeApp], remove: true })).lines.join('\n')).not.toMatch(/To do by hand/);

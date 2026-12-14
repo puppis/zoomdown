@@ -31,15 +31,15 @@ const standaloneDir = join(root, 'dist', 'standalone');
  * page's `##` headings are its subsections.
  */
 const NAV: Array<{ title: string; blurb: string; pages: string[] }> = [
-  { title: 'Introduction', blurb: 'What ZoomDown is, and a gallery of what it can do, each shown by a live presentation.', pages: ['index', 'features'] },
-  { title: 'Getting started', blurb: 'Install the desktop app or a full copy of ZoomDown, open a PDF or a deck, write a first slide, set up your editor, have an AI assistant write or revise decks, and present slides you already have: a PDF, several PDFs as the chapters of one talk, Slajdomat.', pages: ['getting-started', 'editors', 'ai-assistants', 'desktop', 'existing-slides'] },
-  { title: 'Presenting', blurb: 'The ideas behind a presentation (slides, slides inside slides, clicks), the tools of the player (laser, pen, whiteboard, camera, tablet), recording a talk, popups that show more while the pointer rests on an element, and what a deck can become: a PDF, a web page, a video.', pages: ['concepts', 'player', 'recording', 'popups', 'exporting'] },
-  { title: 'Writing slides', blurb: 'A first deck step by step; then slides and child slides, text, formulas, images and videos, code, tables and charts, web pages, and a notebook to try them.', pages: ['first-deck', 'slides', 'text', 'math', 'images', 'code', 'tables-charts', 'live-pages', 'content'] },
-  { title: 'Placing elements', blurb: 'Where elements go and how they look: placing them, rows, columns and grids, groups, styles, the settings of a deck, and a notebook to try them.', pages: ['positioning', 'layouts', 'groups', 'styles', 'configuration', 'layout'] },
-  { title: 'Diagrams', blurb: 'Shapes, arrows and lines, graphs and timelines, icons, boxes, braces and blobs, the hand-drawn style, and a notebook to try them.', pages: ['shapes', 'arrows', 'graphs', 'icons', 'enclosures', 'sketch', 'diagrams'] },
-  { title: 'Steps and animation', blurb: 'What happens at each click: showing things one at a time, animations, moving the view along a long slide, and a notebook to try them.', pages: ['fragments', 'animations', 'motion'] },
-  { title: 'Going further', blurb: 'Reusing markup and extending a deck, slides written in TypeScript, and a deck inside a web page or a notebook.', pages: ['extending', 'code-slides', 'embedding'] },
-  { title: 'Reference manuals', blurb: 'For looking things up with the search box: every construct of the markup, the markup on one page, every tool of the player, every command, the API, and an index.', pages: ['manual-markup', 'reference', 'manual-player', 'manual-command', 'api', 'manual-index'] },
+  { title: 'Introduction', blurb: 'Explore ZoomDown through live presentations.', pages: ['index', 'features'] },
+  { title: 'Getting started', blurb: 'Install ZoomDown, write your first slide and set up your editor or AI assistant. You can also present PDFs and Slajdomat decks.', pages: ['getting-started', 'editors', 'ai-assistants', 'desktop', 'existing-slides'] },
+  { title: 'Presenting', blurb: 'Navigate nested slides, point, draw and use a tablet. Record a talk, add popups and export a PDF, web page or video.', pages: ['concepts', 'player', 'recording', 'popups', 'exporting'] },
+  { title: 'Writing slides', blurb: 'Build a deck step by step. Add text, formulas, images, video, code, tables, charts and web pages. Try the examples in a notebook.', pages: ['first-deck', 'slides', 'text', 'math', 'images', 'code', 'tables-charts', 'live-pages', 'content'] },
+  { title: 'Placing elements', blurb: 'Arrange elements in rows, columns and grids. Group them, apply styles and set defaults for the deck. Practice in a notebook.', pages: ['positioning', 'layouts', 'groups', 'styles', 'configuration', 'layout'] },
+  { title: 'Diagrams', blurb: 'Draw shapes, arrows, graphs and timelines. Add icons, boxes, braces and blobs. Try the hand-drawn style in a notebook.', pages: ['shapes', 'arrows', 'graphs', 'icons', 'enclosures', 'sketch', 'diagrams'] },
+  { title: 'Steps and animation', blurb: 'Reveal content one click at a time, animate elements and move the camera along a long slide. Try the steps in a notebook.', pages: ['fragments', 'animations', 'motion'] },
+  { title: 'Going further', blurb: 'Reuse markup, extend a deck, write slides in TypeScript and embed a presentation in a web page or notebook.', pages: ['extending', 'code-slides', 'embedding'] },
+  { title: 'Reference manuals', blurb: 'Look up markup, player controls, commands and the API. Browse the one-page syntax guide or use the alphabetical index.', pages: ['manual-markup', 'reference', 'manual-player', 'manual-command', 'api', 'manual-index'] },
 ];
 
 /** Pages the build writes itself rather than reading from docs/site/: the API manual's body and the index of constructs. */
@@ -238,7 +238,7 @@ function indexPage(pages: Map<string, Page>): Page {
   }
   const html = [...letters.entries()].map(([letter, list]) => `<section class="index-letter"><h2 id="letter-${letter === '#' ? 'other' : letter.toLowerCase()}">${letter}</h2><ul>${list.map((item) => `<li><a href="${item.href}">${escapeHtml(item.text)}</a> <span class="index-where">${item.where}</span></li>`).join('')}</ul></section>`).join('\n');
   const headings = [...letters.keys()].map((letter) => ({ id: `letter-${letter === '#' ? 'other' : letter.toLowerCase()}`, text: letter }));
-  return { name: 'manual-index', title: 'Index of constructs', description: 'Every construct of the markup manual and every attribute its tables list, every tool of the player, every command and every export of the API, alphabetically, with a link to its entry. The search box finds any other word.', html, headings, entries: [], tour: null };
+  return { name: 'manual-index', title: 'Index of constructs', description: 'Find markup, attributes, player tools, commands and API exports by name. Use the search box to look up other words.', html, headings, entries: [], tour: null };
 }
 
 /** The search index: every section of every page (an h2 or h3 with the text under it), as the page's script searches it. */

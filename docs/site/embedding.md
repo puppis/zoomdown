@@ -1,20 +1,18 @@
 ---
 title: A deck inside a web page or a notebook
-description: Show a deck inside a web page of your own with one HTML element, a page and a deck in one folder, why the page needs a web server, write the deck inside the page, leave out parts of the player, place and drive the deck from a script, and show decks in a Jupyter notebook.
+description: Embed a deck in a web page or a Jupyter notebook. Choose which controls to show and use a script to navigate the deck.
 ---
 
-The player does not have to fill a page of its own. It can be one part of a web page you write:
-lecture notes with a deck between two paragraphs, a course site with one deck per chapter, an
-article with a live figure. It can also show decks in a Jupyter notebook. This documentation is
-made that way: each live example is a deck inside the page.
+You can put a deck between paragraphs of lecture notes, add one to each chapter of a course or use
+one as an interactive figure in an article. You can also show decks in Jupyter notebooks. Each live
+example in this guide is an embedded deck.
 
-A deck inside a page keeps everything the player does: the pen, the laser, the whiteboard, full
-screen. The rest of the page stays as it is, with its own fonts, colors and scrolling. The arrow
-keys reach the deck only after a click on it, so until then they scroll the page as usual.
+The embedded player includes the pen, laser, whiteboard and full screen mode. The rest of the page
+keeps its own fonts, colors and scrolling. Arrow keys scroll the page until you click the deck.
 
 ## Show a deck in a web page with one HTML element
 
-Two lines of HTML show a deck:
+Add these two lines to your page.
 
 ```html
 <script type="module" src="https://puppis.github.io/zoomdown/zoomdown/zoomdown.js"></script>
@@ -22,12 +20,12 @@ Two lines of HTML show a deck:
 <zoom-down src="talk/slides.zd"></zoom-down>
 ```
 
-The first line loads the player, once per page. The second shows a deck: `src` is the address of
-a `.zd` file or of a PDF, relative to the page. The deck is as wide as the space around it, and as
-tall as it needs to be. A height written on the element itself, `style="height: 400px"`, is kept
-instead.
+The first line loads the player. Include it once per page. The second line displays a deck. Set
+`src` to the path of a `.zd` file or PDF relative to the page. The player fills the available width
+and adjusts its height automatically. To set a fixed height, add `style="height: 400px"` to the
+element.
 
-Here is a whole example: a folder with a page and a deck.
+Here’s a complete example with the page and deck in one folder.
 
 ```text
 course/
@@ -36,7 +34,7 @@ course/
     └── slides.zd
 ```
 
-The page, `index.html`:
+Save the page as `index.html`.
 
 ```html
 <!DOCTYPE html>
@@ -54,7 +52,7 @@ The page, `index.html`:
 </html>
 ```
 
-The deck, `talk/slides.zd`, is any deck, such as this one:
+Save your deck as `talk/slides.zd`. You can use this example.
 
 ```markdown
 ::: slide {#hello}
@@ -62,37 +60,33 @@ The deck, `talk/slides.zd`, is any deck, such as this one:
 :::
 ```
 
-The player loaded here comes from this documentation site, so the page needs the internet. To keep
-a copy next to your own pages, run `npm run build:standalone` in the ZoomDown folder: it writes the
-player to `dist/standalone/`. Put that whole folder on your site and point the first line at its
-`zoomdown.js`.
+This example loads the player from the documentation site and needs an internet connection. To host
+your own copy, run `npm run build:standalone` in the ZoomDown folder. Upload the entire
+`dist/standalone/` folder to your site and point the first line at its `zoomdown.js` file.
 
 ## Open the page from a web server
 
-A page that shows a deck from a file must be opened from a web server, at an address that starts
-with `http://` or `https://`. A double-click on `index.html` opens it from the disk instead, at an
-address that starts with `file://`, and browsers do not let such a page read other files, so the
-deck cannot load. A copy of the player kept next to the page needs a web server for the same
-reason.
+Use a web server to load a deck from a file. The page address should start with `http://` or
+`https://`. If you double-click `index.html`, the browser opens a `file://` address and blocks
+access to other files. The same restriction applies to a local copy of the player.
 
-- **On your computer**, start a small web server in the folder `course` and open the address it
-  prints, for example with `python3 -m http.server 8000` and then `http://localhost:8000/`.
-- **On a course site or any website**, upload the page and the folder `talk` together, so that
-  the deck stays next to the page. Some course sites remove `<script>` elements from the pages
-  you write: there, put an exported deck online instead, as in [Export a folder for a web
-  server](exporting.html#export-a-folder-for-a-web-server), and link to it.
-- **A deck on another website**, `src="https://example.org/talk/slides.zd"`, loads only if that
-  site allows other sites to read its files. It does so with a header named
-  `Access-Control-Allow-Origin` (this rule is called CORS). GitHub Pages sends it for every file,
-  and many other sites do not. The files the deck uses, such as its images, follow the same rule.
+- **On your computer**, run `python3 -m http.server 8000` in the `course` folder and open
+  `http://localhost:8000/`.
+- **On a website**, upload the page and the `talk` folder together. If your course site removes
+  `<script>` elements, [export the deck to a
+  folder](exporting.html#export-a-folder-for-a-web-server), upload it and link to it.
+- **For a deck on another site**, use its full address, such as
+  `src="https://example.org/talk/slides.zd"`. The other site must allow your page to read the deck
+  and its assets, including images. This browser rule is called CORS. GitHub Pages sends the
+  required `Access-Control-Allow-Origin` header for every file. Many sites don’t.
 
-When the element stays empty, the browser's console (in its developer tools) says why: a file
-that was not found, a page opened from the disk, or a site that does not allow reading its files.
+If the player stays blank, check the console in your browser’s developer tools. Look for a missing
+file, a `file://` address or a message about access restrictions.
 
 ## Write the deck inside the page
 
-The markup of a deck can also be written in the page itself. It goes inside a
-`<script type="text/markdown">` element, whose text the browser keeps exactly as it is written:
+You can write the deck directly in the page. Put it inside a `<script type="text/markdown">`
+element so the browser preserves the markup.
 
 ```html
 <zoom-down>
@@ -106,47 +100,45 @@ This deck has no file of its own.
 </zoom-down>
 ```
 
-Such a deck needs no file of its own, so it suits an online HTML editor, where no folder sits next
-to the page. A page that holds its deck this way and takes the player from this documentation site
-also works when opened from the disk with a double-click, as long as the computer is online. The
-images and other files the deck names are read like a deck file, so they need a web server.
+This works well in online HTML editors where you can’t put a separate file next to the page. If you
+load the player from this documentation site, you can also double-click the page to open it while
+online. You’ll still need a web server for any images or other files the deck uses.
 
-A deck written in the page, and a PDF, take the colors of the page around them: its background and
-its text color. A deck from a `.zd` file keeps its own colors. The attributes `background` and
-`foreground` choose the colors instead.
+Inline decks and PDFs inherit the page’s background and text colors. A `.zd` file keeps its own
+colors. Set `background` and `foreground` to override these defaults.
 
 ## Leave out parts of the player
 
-A page that shows a small example has no use for the camera or the recorder. `without` names the
-parts to leave out, separated by spaces or commas, and their buttons and keys go with them:
+For a short example, you might want to hide the camera and recorder. List the features to remove in
+`without`, separated by spaces or commas. This also removes their buttons and keyboard shortcuts.
 
 ```html
 <zoom-down src="talk/slides.zd" without="camera screen record"></zoom-down>
 ```
 
-| Name | What goes |
+| Name | Feature to hide |
 | --- | --- |
 | `outline` | the outline of the slides and its ☰ button |
 | `pen` | the pen, its colors, undo, redo and clear |
 | `whiteboard` | the whiteboard |
 | `camera` | the camera picture |
-| `screen` | filming the screen |
+| `screen` | screen capture |
 | `record` | recording a talk and playing talks back |
 | `print` | the PDF printout |
 | `export` | the Export button, which saves the deck as a web page or a talk as a video |
 | `fullscreen` | the full screen button and its key |
 | `settings` | the ⚙ button and the settings, among them the speed at which steps play |
 
-Whatever is left out, a few things always stay:
+These controls and links are always available.
 
-- → (or Space) and ←, and the ← and → buttons under the slides, with the number of the step;
-- Home, back to the first step, and A, which plays the step again;
-- the laser and the spotlight: hold Shift, and press L to switch between them;
-- the links on the slides.
+- Press → or Space to advance and ← to go back. The buttons below the slides flank the step number.
+- Press Home to return to the start or A to replay the current step.
+- Hold Shift to point. Press L to switch between the laser and spotlight.
+- Click a link on a slide to follow it.
 
-So a deck with every part left out is a plain demonstration that the reader steps through:
+Here’s a simple example with all optional features turned off.
 
-```zoomdown without="outline pen whiteboard camera screen record print export fullscreen settings" code=closed caption="Every part of the player left out: the arrows, the step number and the laser remain."
+```zoomdown without="outline pen whiteboard camera screen record print export fullscreen settings" code=closed caption="Use the arrows to step through the deck. Hold Shift to point."
 ::: slide {#plain}
 # Only the essentials
 
@@ -156,13 +148,13 @@ The next step. {step=1}
 :::
 ```
 
-The element takes a few more attributes:
+You can also use the following attributes.
 
 | Attribute | Meaning |
 | --- | --- |
 | `src` | the deck: a `.zd` file or a PDF |
 | `without` | the parts to leave out, as above |
-| `start` | the first step shown: a number from 0, or a slide, by its id or by its title as the outline shows it |
+| `start` | the starting step (counting from 0), slide ID or title from the outline |
 | `title` | the title of the deck |
 | `outline` | open the outline at the start |
 | `use-location` | write the step in the page's address, as a player in a page of its own does |
@@ -170,8 +162,7 @@ The element takes a few more attributes:
 
 ## Put a deck in a page from a script
 
-A page built with a bundler, such as Vite, can import the player and place a deck from its own
-script, with `mountDeck`:
+If you use a bundler such as Vite, import the player and call `mountDeck` from your script.
 
 ```ts
 import { mountDeck } from 'zoomdown';
@@ -181,19 +172,19 @@ const deck = await mountDeck(document.querySelector('#lecture'), '/decks/lecture
 });
 ```
 
-The first argument is the element that holds the deck. Give it a size in your own style sheet (a
-height, or an `aspect-ratio`): the player fills it. The second is the deck, the address of a
-`.zd` file or of a PDF. The options leave out features, as `without` does, and `start` names the
-first step. Several decks can share a page: each one answers the keys after a click on it.
+The first argument is the container. Set its height or `aspect-ratio` in CSS and the player will
+fill it. The second argument is the address of a `.zd` file or PDF. Use `without` to omit features
+and `start` to choose the first step. If a page contains several decks, click one to give it
+keyboard focus.
 
-`await mountDeck(...)` gives back the deck once it is ready, on its first step. When the deck
-cannot be shown, the promise fails with the error instead: a file that cannot be read, or a
-mistake in the deck, which the player then also shows in its place.
+`await mountDeck(...)` returns when the deck is ready at its first step. If a file is unreadable or
+the deck contains an error, the promise rejects and the player displays the error in place of the
+deck.
 
 ## Drive the deck from the page
 
-`mountDeck` returns a **handle**, an object through which the page moves the deck, for buttons of
-its own or a table of contents:
+`mountDeck` returns a **handle** that lets you control the deck from your own buttons or table of
+contents.
 
 ```ts
 await deck.next();            // the next step, played
@@ -207,24 +198,24 @@ deck.on('stop', ({ index, slide }) => {
 });
 ```
 
-`goTo` takes the number of a step, or a slide: its id, or its title as the outline shows it. A
-slide that the deck does not have is an error. The `stop` event names the slide by its title.
+Pass `goTo` a step number, a slide ID or the title shown in the outline. If the slide doesn’t
+exist, `goTo` reports an error. The `stop` event identifies the slide by title.
 
-A `<zoom-down>` element has the same handle: `const deck = await element.ready` gives it once
-the deck is shown. When the deck could not be shown, it gives `null` instead, and the browser's
-console says why. When a page removes a deck, `deck.destroy()` frees what the player used.
+For a `<zoom-down>` element, use `const deck = await element.ready` to get the same handle. If the
+deck fails to load, the result is `null`. Check the browser console for details. Call
+`deck.destroy()` when you remove a deck to release the resources it used.
 
 ## Show decks in a Jupyter notebook
 
-A small Python file, `zoomdown_nb.py`, shows decks in a notebook. It is in the folder
-`docs/site/` of ZoomDown: copy it next to your notebook. Then, in a first cell:
+Copy `docs/site/zoomdown_nb.py` from the ZoomDown folder into the folder that contains your
+notebook. Run this in the first cell.
 
 ```python
 import zoomdown_nb
 ```
 
-From then on, a cell that starts with `%%deck` holds the markup of a deck, and nothing else. Running
-the cell shows the deck under it:
+Start a new cell with `%%deck` and put only the deck markup below it. Run the cell to see the deck
+underneath.
 
 ```markdown
 %%deck
@@ -233,28 +224,27 @@ the cell shows the deck under it:
 :::
 ```
 
-The line `%%deck` takes options: `--title "A name"`, `--start 2`, `--outline`, `--height 500px`,
-and `--without`. In a notebook the camera, the recorder and filming the screen are left out unless
-you say otherwise. `--without` replaces that list with its own: `--without camera,record,pen`. Its
-names are separated by commas, since a space would end the option (in quotes, spaces work too:
-`--without "camera record"`). `--without none` keeps every part. The HTML attribute `without`, in
-contrast, takes spaces or commas, and has no `none`: leaving it out keeps every part.
+The `%%deck` line accepts `--title "A name"`, `--start 2`, `--outline`, `--height 500px` and
+`--without`. By default, notebooks omit the camera, recorder and screen capture. Use `--without
+camera,record,pen` to replace that list. Separate names with commas or quote the whole list, as in
+`--without "camera record"`. Use `--without none` to keep all features.
 
-`%deck paper.pdf`, on one line, shows a PDF or a `.zd` file. The player comes from this
-documentation site, so the notebook needs the internet; the environment variable
-`ZOOMDOWN_BUNDLE` can name another copy. It works in JupyterLab, in the classic notebook and in
-JupyterLite. The notebooks of this documentation, such as [Your first deck, step by
-step](first-deck.html), are written this way.
+In HTML, `without` accepts spaces or commas. To keep all features, omit the attribute. HTML doesn’t
+accept `none` here.
+
+Use `%deck paper.pdf` on a single line to show a PDF. The same command works with a `.zd` file. The
+notebook loads the player from this documentation site, so it needs internet access unless you set
+`ZOOMDOWN_BUNDLE` to another copy. This works in JupyterLab, the classic notebook and JupyterLite.
+See [Your first deck, step by step](first-deck.html) for an example.
 
 ## A complete example page
 
-The ZoomDown folder has a page that does all of this: `examples/embed/index.html`. With `npm run
-dev`, open `http://localhost:5173/examples/embed/index.html`. It places a deck in a box you can
-resize, with buttons and a list of slides of its own under it, and a second, smaller deck with most
-parts left out.
+Run `npm run dev` in the ZoomDown folder and open
+`http://localhost:5173/examples/embed/index.html`. The page in `examples/embed/index.html` shows a
+resizable deck with custom buttons and a slide menu. A second, smaller deck shows how to hide most
+controls.
 
 ## All the details
 
-The [API manual](api.html) describes [mountDeck](api.html#mountdeck), its
-[options](api.html#mountdeckoptions) and the [handle](api.html#deckhandle) it returns, with every
-method and event.
+See [mountDeck](api.html#mountdeck), its [options](api.html#mountdeckoptions) and the
+[handle](api.html#deckhandle) in the [API manual](api.html) for a list of methods and events.

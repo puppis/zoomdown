@@ -134,7 +134,7 @@ export function commandPlan(context) {
   const launcher = join(appPath, 'desktop', 'bin', 'zoomdown.sh');
   if (platform === 'darwin') {
     const fixed = install?.kind === 'mac' && install.self && !/^\/Volumes\/|\/AppTranslocation\//.test(install.target);
-    if (!fixed) return { how: null, reason: 'Move ZoomDown to the Applications folder first, and start it from there: the command must find the app where it stays.' };
+    if (!fixed) return { how: null, reason: 'Move ZoomDown to Applications and open it there so the command can find the app.' };
     const folder = '/usr/local/bin';
     return { how: 'link', source: launcher, folder, target: join(folder, 'zoomdown'), admin: !(existsSync(folder) ? writable(folder) : writable('/usr/local')) };
   }
@@ -142,14 +142,14 @@ export function commandPlan(context) {
     const folder = join(home, '.local', 'bin');
     if (install?.kind === 'appimage' && env.APPIMAGE) return { how: 'script', source: env.APPIMAGE, folder, target: join(folder, 'zoomdown'), admin: false };
     if (install?.kind === 'deb') return { how: 'link', source: launcher, folder, target: join(folder, 'zoomdown'), admin: false };
-    return { how: null, reason: 'This copy of the app is not installed from the package or the AppImage, so it gives no command that lasts.' };
+    return { how: null, reason: 'Install the Linux package or use the AppImage to set up the command.' };
   }
   if (platform === 'win32') {
-    if (install?.kind !== 'nsis') return { how: null, reason: 'The portable program gives no command that lasts: install ZoomDown with its installer to have one.' };
+    if (install?.kind !== 'nsis') return { how: null, reason: 'Use the Windows installer to set up the command. The portable app can’t install it.' };
     const folder = join(appPath, 'desktop', 'bin', 'win');
     return { how: 'path', source: join(folder, 'zoomdown.cmd'), folder, target: folder, admin: false };
   }
-  return { how: null, reason: 'Not on this system.' };
+  return { how: null, reason: 'Unavailable on this system.' };
 }
 
 /**
@@ -222,14 +222,14 @@ export function setCommand(context, { remove = false, plan = commandPlan(context
     const others = before.filter((dir) => real(dir).toLowerCase() !== real(plan.folder).toLowerCase());
     setWindowsUserPath(run, remove ? others : [...others, plan.folder]);
     lines.push(remove
-      ? { text: `took ${plan.folder} out of your PATH`, kind: 'done' }
-      : { text: `put ${plan.folder} on your PATH: programs started from now on find zoomdown`, kind: 'done' });
-    if (!remove) lines.push({ text: 'restart your editors and terminals, which keep the PATH they started with', kind: 'todo' });
+      ? { text: `Removed ${plan.folder} from your PATH.`, kind: 'done' }
+      : { text: `Added ${plan.folder} to your PATH. New terminals and editors can now find zoomdown.`, kind: 'done' });
+    if (!remove) lines.push({ text: 'Restart open editors and terminals to use the new PATH.', kind: 'todo' });
     return lines;
   }
   if (remove) {
     const state = commandState(context, plan, [plan.folder]);
-    if (state.state !== 'ours') return [{ text: `${plan.target} is not the app's: left in place`, kind: 'plain' }];
+    if (state.state !== 'ours') return [{ text: `Left ${plan.target} in place because another installation manages it.`, kind: 'plain' }];
     if (plan.admin) asAdministrator(run, `rm -f '${plan.target.replace(/'/g, "'\\''")}'`);
     else unlinkSync(plan.target);
     return [{ text: `removed ${plan.target}`, kind: 'done' }];
@@ -248,16 +248,16 @@ export function setCommand(context, { remove = false, plan = commandPlan(context
     rmSync(plan.target, { force: true });
     writeFileSync(plan.target, appImageScript(plan.source));
     chmodSync(plan.target, 0o755);
-    lines.push({ text: `wrote ${plan.target}, which runs this AppImage's command`, kind: 'done' });
+    lines.push({ text: `Created ${plan.target} to run the command from this AppImage.`, kind: 'done' });
   }
   const path = loginPath(context);
   if (!path.some((dir) => real(dir) === real(plan.folder))) {
     lines.push({ text: context.platform === 'linux'
-      ? `${plan.folder} is not on your PATH yet: Ubuntu adds it when you log in, now that it exists, so log out and in again (elsewhere, add it to PATH in ~/.profile)`
-      : `${plan.folder} is not on your PATH: add it in your shell's settings`, kind: 'todo' });
+      ? `${plan.folder} is missing from your PATH. On Ubuntu, log out and back in. On other systems, add the folder to PATH in ~/.profile.`
+      : `Add ${plan.folder} to PATH in your shell settings.`, kind: 'todo' });
   } else {
     const first = findCommand(path, context.platform);
-    if (first && real(first) !== real(plan.target) && real(first) !== real(plan.source)) lines.push({ text: `another zoomdown comes first on your PATH: ${first}`, kind: 'todo' });
+    if (first && real(first) !== real(plan.target) && real(first) !== real(plan.source)) lines.push({ text: `Your PATH lists another zoomdown command first: ${first}`, kind: 'todo' });
   }
   return lines;
 }
@@ -290,7 +290,7 @@ export async function setupRows(context, remembered = null) {
   } else {
     const { state, found } = commandState(context, plan);
     const note = state === 'ours' ? `set up: ${plan.how === 'path' ? `${plan.folder} is on your PATH` : plan.target}`
-      : state === 'other' ? `another zoomdown answers: ${found}. Tick to put the app's in its place.`
+      : state === 'other' ? `Found zoomdown at ${found}. Select this option to replace it with the app’s command.`
         : plan.how === 'path' ? 'puts the app\'s command on your PATH' : `links ${plan.target}${plan.admin ? ' (macOS asks for your password)' : ''}`;
     rows.push({ id: 'command', group: 'command', name: 'The zoomdown command', state, note, on: tick('command', state) });
   }
@@ -300,7 +300,7 @@ export async function setupRows(context, remembered = null) {
     const other = editor.elsewhere();
     const state = editor.state() === 'set up' ? 'ours' : other ? 'other' : 'none';
     const id = `editor:${editor.key}:${index}`;
-    rows.push({ id, group: 'editors', name: editor.name, state, on: tick(id, state), note: state === 'ours' ? 'set up' : state === 'other' ? `set up from ${other}. Tick to move it to the app.` : 'not set up' });
+    rows.push({ id, group: 'editors', name: editor.name, state, on: tick(id, state), note: state === 'ours' ? 'set up' : state === 'other' ? `Configured from ${other}. Select to let the app manage it.` : 'not set up' });
   });
   for (const assistant of skillsModule.assistants({ env: context.env, home: context.home })) {
     if (!assistant.installed) continue;
@@ -314,13 +314,13 @@ export async function setupRows(context, remembered = null) {
     }
     const state = ours ? 'ours' : other ? 'other' : 'none';
     const id = `assistant:${assistant.key}`;
-    rows.push({ id, group: 'assistants', name: assistant.name, state, on: tick(id, state), note: state === 'ours' ? 'has the skill' : state === 'other' ? `has the skill from ${other}. Tick to move it to the app.` : 'the design skill, and a standing instruction to use it' });
+    rows.push({ id, group: 'assistants', name: assistant.name, state, on: tick(id, state), note: state === 'ours' ? 'has the skill' : state === 'other' ? `Using the skill from ${other}. Select to switch to the app’s copy.` : 'Install the design skill and an instruction to use it.' });
   }
   const apps = skillsModule.apps({ home: context.home });
   if (apps.length) {
     const zip = join(dataFolder(context), `${skillsModule.SKILL_NAME}.zip`);
     const state = existsSync(zip) ? 'ours' : 'none';
-    rows.push({ id: 'apps', group: 'assistants', name: `The skill's zip for ${skillsModule.joinNames(apps.map((found) => found.name))}`, state, on: tick('apps', state), note: 'these apps take the skill as an upload: the app makes the zip and shows you where it is' });
+    rows.push({ id: 'apps', group: 'assistants', name: `Skill zip file for ${skillsModule.joinNames(apps.map((found) => found.name))}`, state, on: tick('apps', state), note: 'ZoomDown creates a zip file and shows you where to find it. Upload it to each app.' });
   }
   return rows;
 }
@@ -367,7 +367,7 @@ export async function applySetup(context, rows, chosen) {
           const done = skillsModule.linkSkill(assistant.skills, skill);
           add(row.name, [{ text: `the skill: ${{ kept: 'already linked', linked: 'linked', relinked: `linked (it came from ${tilde(done.from ?? '', context.home)})`, moved: `linked; the copy that was there is now ${tilde(done.from ?? '', context.home)}`, copied: 'copied (no link could be made)', refreshed: 'copied again (no link could be made)' }[done.action] ?? done.action}: ${tilde(done.target, context.home)}`, kind: done.action === 'copied' || done.action === 'refreshed' ? 'todo' : 'done' }]);
           const told = skillsModule.writeInstruction(assistant.instructions, readFileSync(join(filesFolder(context), 'skills', 'instruction.md'), 'utf8'));
-          add(row.name, [{ text: `the standing instruction: ${{ added: 'added to', updated: 'updated in', kept: 'already in' }[told]} ${tilde(assistant.instructions, context.home)}`, kind: 'done' }, { text: `start a new ${row.name} session to use the skill: sessions already open don't see it`, kind: 'todo' }]);
+          add(row.name, [{ text: `the standing instruction: ${{ added: 'added to', updated: 'updated in', kept: 'already in' }[told]} ${tilde(assistant.instructions, context.home)}`, kind: 'done' }, { text: `Start a new ${row.name} session to use the skill.`, kind: 'todo' }]);
         } else {
           const done = skillsModule.unlinkSkill(assistant.skills, skill);
           const removed = assistant.everyInstructions.filter((file) => skillsModule.removeInstruction(file) === 'removed');
@@ -389,15 +389,15 @@ export async function applySetup(context, rows, chosen) {
         }
       }
     } catch (error) {
-      add(row.name, [{ text: `could not be done: ${error.message ?? error}`, kind: 'error' }]);
+      add(row.name, [{ text: `Setup failed: ${error.message ?? error}`, kind: 'error' }]);
     }
   }
   // The skill's checks run programs of the computer's: say which are missing, as the full copy's setup does.
   if (rows.some((row) => row.id.startsWith('assistant:') && wanted(row))) {
     const path = loginPath(context);
     const has = (...names) => names.some((name) => path.some((dir) => existsSync(join(dir, context.platform === 'win32' ? `${name}.exe` : name))));
-    if (!has('python3', 'python', 'py')) add('The skill\'s checks', [{ text: 'Python 3 is missing, which lints a deck: install it from https://www.python.org', kind: 'todo' }]);
-    if (!has('node')) add('The skill\'s checks', [{ text: 'Node.js is missing, which checks a deck when the assistant has no browser: install the LTS release from https://nodejs.org (optional)', kind: 'todo' }]);
+    if (!has('python3', 'python', 'py')) add('The skill\'s checks', [{ text: 'Install Python 3 from https://www.python.org to check deck markup.', kind: 'todo' }]);
+    if (!has('node')) add('The skill\'s checks', [{ text: 'Optional. Install Node.js LTS from https://nodejs.org to check slides when the assistant has no browser.', kind: 'todo' }]);
   }
   return { results, zip };
 }

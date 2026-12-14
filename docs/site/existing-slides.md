@@ -1,34 +1,30 @@
 ---
 title: Presenting slides you already have
-description: Show a PDF as it is, put several PDFs together as the chapters of one talk with slides of your own around them, and open presentations made with Slajdomat.
+description: Present a PDF, combine several PDFs into one talk, add your own slides or open a Slajdomat presentation.
 ---
 
-You do not need to write anything to start using ZoomDown. Slides you already have can be
-presented as they are, with all the tools of the player: the laser pointer, the pen, the
-whiteboard, recording. This page shows the three most common cases.
+You can use the laser pointer, pen, whiteboard and recording tools with slides you already have.
+Try one of the following options.
 
 ## Present a PDF as it is
 
-Open the PDF in the desktop app, or with `zoomdown serve lecture.pdf`, as in
-[Open a PDF](getting-started.html#open-a-pdf). Each page becomes a slide, and → moves from one
-page to the next:
+[Open your PDF](getting-started.html#open-a-pdf) in the desktop app or run `zoomdown serve
+lecture.pdf`. Each page becomes a slide. Press → to turn the page.
 
 ```zoomdown src=live/slides.pdf without="camera record screen"
 ```
 
-- The text stays sharp however large the screen is, because each page is drawn again at the
-  resolution of the screen.
-- If the PDF has bookmarks (LaTeX slides usually have one per section), they name the pages in
-  the outline, the list of slides that the O key shows. A page takes the name of the first
-  bookmark that points to it; a page that no bookmark points to is called by its number,
-  "Page 7".
-- A portrait page, such as a paper, is shown upright with room at the sides.
+- Text stays sharp because ZoomDown redraws each page at screen resolution.
+- Press O to open the outline. If the PDF has bookmarks, the first bookmark pointing to a page
+  gives that page its title. LaTeX often creates a bookmark for each section. Pages without
+  bookmarks appear by number, such as “Page 7”.
+- Portrait pages stay upright, with space on either side.
 
 ## Put several PDFs together in one talk
 
-A course often has one PDF per chapter. ZoomDown can present them as one talk: a first slide
-shows every chapter as a small picture, and the presentation zooms into the first chapter, goes
-through its pages, zooms back out, and moves on to the next chapter. Here are two chapters:
+If you have a separate PDF for each chapter of a course, you can present them together. Start with
+an overview showing the first page of each chapter. Zoom into a chapter, turn its pages and return
+to the overview. Try this two-chapter example.
 
 ```zoomdown
 ::: slide {#course}
@@ -39,8 +35,8 @@ through its pages, zooms back out, and moves on to the next chapter. Here are tw
 :::
 ```
 
-To do the same with your PDFs, write a text file `course.zd` in the folder that holds them, so
-that the folder looks like this:
+Create a file called `course.zd` in the same folder as your PDFs. Your folder should look like
+this.
 
 ```text
 course/
@@ -50,7 +46,7 @@ course/
 └── chapter-3.pdf
 ```
 
-with this text in `course.zd`:
+Save the following text in `course.zd`.
 
 ```markdown
 ::: slide {#course}
@@ -62,26 +58,23 @@ with this text in `course.zd`:
 :::
 ```
 
-and open `course.zd` as you would open a PDF. What the file says:
+Open `course.zd` just as you would a PDF. Here’s how the example works.
 
-- `::: slide {#course}` and the last `:::` make one slide, your own, with a heading.
-- Each `[[pdf: …]]` line puts one PDF inside that slide. The file's name is relative to the
-  folder of `course.zd`. The word after `#` is the chapter's ID, which tells the chapters apart,
-  as the ID of a slide does.
-- PDFs written one after another stand side by side, sharing the width of the slide; a PDF
-  alone takes the whole width. Either way they are made smaller when needed to fit in the slide
-  below its heading.
-- Each chapter shows its first page from the start. The presentation zooms into it, then turns
-  the pages one after another. Write `transition=cut` after a chapter's ID, and the presentation
-  shows its first page at once instead of zooming.
-- A link to a chapter is written with its ID: `[Chapter 2](#slide=chapter-2)` goes to its first
-  page.
+- The opening `::: slide {#course}` and closing `:::` define a single overview slide with a
+  heading.
+- Each `[[pdf: …]]` line adds a chapter. Give the path to the PDF relative to `course.zd` and a
+  unique chapter ID after `#`.
+- Consecutive PDFs share the available width side by side. A single PDF uses the full width.
+  ZoomDown scales the pages down as needed to fit below the heading.
+- The overview shows the first page of each chapter. By default the camera zooms into the first
+  page, then you can turn the pages. To cut straight to the first page, add `transition=cut` after
+  the chapter ID.
+- Use the chapter ID to link to its first page, as in `[Chapter 2](#slide=chapter-2)`.
 
 ## Add slides of your own around the PDFs
 
-Slides of your own are written in the same file, before or after the slide that holds the PDFs.
-They are shown in the order they are written: a slide written before it comes first, and a slide
-written after it comes once every chapter has been shown. A last slide for questions, say:
+Add your own slides to the same file. Slides before the overview appear first. Slides after it
+appear once you’ve presented all the chapters. For example, end with a slide for questions.
 
 ```zoomdown
 ::: slide {#course}
@@ -98,33 +91,30 @@ Thank you for your attention.
 :::
 ```
 
-The slide that holds the PDFs can hold more than a heading: anything that a slide of your own can
-hold, which is the subject of the section Writing slides.
+The overview can contain anything you’d put on a regular slide. See [Writing slides](slides.html)
+for ideas.
 
 ## Open a Slajdomat presentation
 
-[Slajdomat](https://github.com/bojanczyk/slajdomat) is a plugin for the drawing program Figma
-that makes zooming presentations. ZoomDown takes its idea of slides inside slides from it. A
-presentation exported by Slajdomat is a folder with an `index.html` in it. ZoomDown opens it as
-it is:
+[Slajdomat](https://github.com/bojanczyk/slajdomat) is a Figma plugin for zooming presentations. It
+inspired ZoomDown’s nested slides. Slajdomat exports a folder containing an `index.html` file. You
+can open that presentation directly.
 
-- in the desktop app, open its `index.html` with File ▸ Open Deck;
-- with the command, give the folder:
+- In the desktop app, choose File ▸ Open Deck and select `index.html`.
+- In a terminal, pass the folder to `zoomdown serve`.
 
 ```bash
 zoomdown serve path/to/Presentation
 ```
 
-ZoomDown keeps the layout of the slides and the zooms between them, in the same order as
-Slajdomat's own viewer. The tools of ZoomDown's player work on them: the pen, the whiteboard, a
-tablet, recording, printing. What ZoomDown does not do yet:
+ZoomDown preserves the slide layout, order and zooms. You can draw with the pen, use the whiteboard
+or a tablet, record your talk and print the slides. A few limitations apply.
 
-- it does not play Slajdomat's `animate` events, which move parts of a slide, so those parts
-  stay where the slide drew them;
-- it does not read Slajdomat's comments, search, stopwatch and sound recordings;
-- it cannot export the presentation as a web page (printing it to a PDF works).
+- Parts of a slide that move in Slajdomat stay in their original positions because ZoomDown doesn’t
+  play `animate` events.
+- Slajdomat comments, search, stopwatch and sound recordings are unavailable.
+- You can print to PDF, but you can’t export a Slajdomat presentation as a web page.
 
 ## What comes next
 
-The next page explains the ideas behind what you just saw: slides, slides inside other slides,
-and the order in which a presentation shows them.
+Next, see [how the camera moves between slides and their children](concepts.html).

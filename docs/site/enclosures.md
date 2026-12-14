@@ -1,14 +1,12 @@
 ---
 title: Boxes, braces and blobs
-description: Point out a part of a slide with a brace under a formula and a name for it, a box around a few elements, or a smooth blob around a group of nodes.
+description: Label a formula with a brace, frame several elements or trace a smooth outline around a group of nodes.
 ---
 
 <a class="try" href="tour.html#slide=enclosures">Open in the tour ↗</a>
 
-A talk often points at a part of a slide: a brace under a formula with a name for that part, a
-frame around a few elements, a soft outline around a group of nodes. In ZoomDown you draw these by
-naming the elements they surround. They are placed around those elements, wherever the elements
-end up.
+To highlight part of a slide, name the elements you want to surround. ZoomDown fits a brace, box or
+blob around them wherever you place them.
 
 ```zoomdown caption="A formula with a brace under it, and a text under the brace."
 ::: slide {#first-brace width=16 height=2.8}
@@ -18,16 +16,16 @@ $$ 1 + 2 + \dots + n = \frac{n(n+1)}{2} $$ {#sum}
 :::
 ```
 
-`[[brace: #sum, …]]` draws a brace under the formula `#sum`, and `label` writes a text under the
-brace. The elements to surround come first, then a comma, then the attributes. The brace's own
-name, if it needs one, goes after the comma too: `[[brace: #sum, #under label="…"]]`.
+Use `[[brace: #sum, …]]` to draw a brace under `#sum`. Put the elements first, then a comma and the
+attributes. Add `label` for text below the brace. The brace’s own ID also goes after the comma, as
+in `[[brace: #sum, #under label="…"]]`.
 
 ## Put a brace under or beside elements
 
 <a class="try" href="tour.html#slide=more-shapes">Open in the tour ↗</a>
 
-A brace goes under its elements, or on the side that `side` names: `top`, `left` or `right`.
-When it names several elements, one brace spans them all.
+A brace spans all the elements you name. It appears below them by default. Set `side` to `top`,
+`left` or `right` to move it.
 
 ```zoomdown
 ::: slide {#braces width=16 height=4.5}
@@ -67,10 +65,8 @@ changes the margin and `corner-radius` rounds the corners. A box takes the color
 
 ## Draw a blob around elements
 
-A blob is a smooth outline around the elements it surrounds. Think of a contour drawn a little
-way around each element, its padding; where the contours of two elements come close, or where a
-line joins them, they merge into one, with rounded joins. A box follows the rectangle around all
-the elements; a blob follows their arrangement. Three circles in an L show the difference:
+A blob traces the shape of the group. Imagine drawing a smooth outline around each element with a
+little padding. Where two outlines come close or a line connects the elements, the outlines merge.
 
 ```zoomdown caption="Three circles in an L, twice: on the left a box around them, on the right a blob."
 ::: slide {#box-blob width=16 height=4.4}
@@ -90,14 +86,13 @@ the elements; a blob follows their arrangement. Three circles in an L show the d
 :::
 ```
 
-The box on the left covers the empty corner of the L. The blob on the right follows the L.
-Elements that stand far apart, with no line between them, keep a contour each: one blob may then
-draw several loops.
+The box on the left includes the empty corner of the L. The blob on the right follows the L. A
+single blob can form several loops if the elements are far apart and no line connects them.
 
 ### A blob follows the lines between its elements
 
-When an arrow or a line joins two elements of a blob, the blob follows it, so it stays in one
-piece. This makes blobs good for marking a part of a graph:
+A blob follows arrows and lines between its elements. This keeps the outline in one piece, which is
+useful for highlighting part of a graph.
 
 ```zoomdown caption="A graph of four nodes in a row; a green blob surrounds the first three and the lines between them."
 ::: slide {#blob-graph width=16 height=2}
@@ -115,32 +110,28 @@ C -- D
 :::
 ```
 
-The blob is 0.3 units from its elements unless `buff` says otherwise. `smoothness`, from 0 to 1
-(0.5 by default), rounds the hollows of the outline more or less widely.
+Set `buff` to adjust the gap around the elements (default 0.3 units). Use `smoothness` to round
+inward curves. It ranges from 0 to 1 and defaults to 0.5.
 
 ## What a brace, a box or a blob can surround
 
-Braces, boxes and blobs surround text, formulas, pictures, code, shapes, icons and groups. They
-are drawn once everything else on the slide is in place, like arrows. So they may name elements
-written after them. On the other hand, they cannot serve to place other elements.
+Braces, boxes and blobs can surround text, formulas, pictures, code, shapes, icons and groups.
+ZoomDown draws them after laying out the slide, so they can refer to later elements. You can’t use
+them as positioning anchors.
 
-They surround the labels of a shape or an icon too. A blob around a group flows around each
-element of the group, and a blob around a labeled shape or icon flows around the drawing and each
-label separately.
+The outline includes labels. A blob traces each member of a group separately. For a labeled shape
+or icon, it traces the drawing and each label separately too.
 
 ### Elements that appear, disappear or move
 
-A brace, a box or a blob is drawn once, around the places its elements have on the slide, and it
-stays as it is:
+ZoomDown calculates the outline once, using the original layout.
 
-- Every element it names counts, whether it is shown at that moment or not. An element that
-  appears at a later click already has its place, so the outline goes around that place from the
-  start. An element that is hidden at a click keeps its place too, and the outline does not
-  shrink.
-- The outline itself appears at its own `step`, not with its elements. To show a box together
-  with the elements inside it, give it the same `step`.
-- It does not follow an element that an animation moves: it stays where it was drawn. Animations
-  come later, in [Animations](animations.html), with a way to move a box along.
+- The outline includes space for every named element, even before it appears or after it
+  disappears.
+- The outline has its own `step`. To reveal a box and its contents together, give them the same
+  `step`.
+- If an animation moves an element, the outline stays in place. See [Animations](animations.html)
+  for how to move the box too.
 
 ```zoomdown caption="A box around two circles: the box is there from the start, the second circle appears at the first click."
 ::: slide {#box-steps width=16 height=2.8}

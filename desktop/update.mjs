@@ -189,7 +189,7 @@ export async function stageMacApp(zip, folder) {
   await mkdir(folder, { recursive: true });
   await run('ditto', ['-x', '-k', zip, folder]);
   const name = (await readdir(folder)).find((entry) => entry.endsWith('.app'));
-  if (!name) throw new Error('the update holds no app');
+  if (!name) throw new Error('the update does not contain an app');
   const app = posix.join(folder, name);
   await run('codesign', ['--verify', '--deep', '--strict', app]);
   return app;
@@ -363,12 +363,12 @@ export class Updater {
       const response = await this.options.fetch(this.options.feed, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': `${PRODUCT}/${this.options.version}` },
       });
-      if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+      if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}`);
       update = findUpdate(await response.json(), this.options);
     } catch (error) {
       this._set('idle');
       this._log(`${manual ? 'menu' : 'own'} check failed: ${error.message ?? error}`);
-      if (manual || this._asked) await this._tell('warning', 'Updates could not be checked', `${error.message ?? error}. Check the network, or look at the releases page.`);
+      if (manual || this._asked) await this._tell('warning', 'Updates could not be checked', `${error.message ?? error}. Check your internet connection or visit the releases page.`);
       else console.error('Checking for updates:', error);
       return undefined;
     }
@@ -409,7 +409,7 @@ export class Updater {
       const response = await this._ask({
         type: 'info',
         message: `${PRODUCT} ${update.version} is available`,
-        detail: `You have version ${version}. This copy of ${PRODUCT} does not update itself: the new version is on the releases page.`,
+        detail: `You have version ${version}. This installation can’t update automatically. Download the new version from the releases page.`,
         buttons: ['Open the Releases Page', 'Later', 'Skip This Version'],
         defaultId: 0,
         cancelId: 1,
@@ -421,19 +421,19 @@ export class Updater {
       return undefined;
     }
     const size = megabytes(update.asset.size);
-    const background = 'which takes a couple of minutes: you can keep using ZoomDown meanwhile';
+    const background = 'You can keep working during the download. It usually takes a couple of minutes.';
     const detail = {
       mac: install.self
-        ? `The update (${size}) downloads in the background, ${background}, and ${PRODUCT} asks again when it is ready to install.`
-        : `This copy cannot replace itself, as it does not run from a folder it can write to (it runs from the disk image, or was not moved to Applications). The disk image of the new version (${size}) downloads to your Downloads folder in the background, ${background}.`,
-      nsis: `The update (${size}) downloads in the background, ${background}, and ${PRODUCT} asks again when it is ready to install.`,
+        ? `${PRODUCT} will ask before installing the update (${size}). ${background}`
+        : `${PRODUCT} can’t update in this folder. You may be running it from a disk image or outside Applications. The new disk image (${size}) will go to Downloads. ${background}`,
+      nsis: `${PRODUCT} will ask before installing the update (${size}). ${background}`,
       appimage: install.self
-        ? `The new AppImage (${size}) downloads in the background, ${background}, and ${PRODUCT} asks again when it is ready to install.`
-        : `The folder of this AppImage cannot be written to, so the new AppImage (${size}) downloads to your Downloads folder in the background, ${background}.`,
-      portable: `The new portable program (${size}) downloads to your Downloads folder in the background, ${background}.`,
+        ? `${PRODUCT} will ask before installing the new AppImage (${size}). ${background}`
+        : `${PRODUCT} can’t write to this folder. The new AppImage (${size}) will go to Downloads. ${background}`,
+      portable: `The new portable app (${size}) will go to Downloads. ${background}`,
       deb: install.self
-        ? `The new package (${size}) downloads in the background, ${background}, and ${PRODUCT} asks again when it is ready to install. Installing it asks for your password.`
-        : `The new package (${size}) downloads to your Downloads folder in the background, ${background}. Installing it then asks for your password.`,
+        ? `${PRODUCT} will ask before installing the package (${size}). You’ll need your password to install it. ${background}`
+        : `The new package (${size}) will go to Downloads. You’ll need your password to install it. ${background}`,
     }[install.kind];
     for (;;) {
       const response = await this._ask({
@@ -525,18 +525,18 @@ export class Updater {
     const { install } = this.options;
     const update = this.update;
     if (!manual) await this._free();
-    const recording = ' Stop a recording first, if one is under way.';
+    const recording = ' If you’re recording, stop the recording first.';
     if (install.self) {
       const detail = {
-        mac: `${PRODUCT} quits, puts the new version in place of this one and starts again with the deck open now; this takes a few seconds.`,
-        nsis: `${PRODUCT} quits, and the installer puts the new version in place without a window and starts ${PRODUCT} again; this takes a minute or so.`,
-        appimage: `${PRODUCT} quits, puts the new AppImage in place of this one and starts again with the deck open now; this takes a few seconds.`,
-        deb: `The system asks for your password to install the new package; then ${PRODUCT} quits and starts again with the deck open now. This takes a minute or so.`,
+        mac: `${PRODUCT} will close, install the update and reopen your current deck in a few seconds.`,
+        nsis: `${PRODUCT} will close. The installer will run in the background and restart ${PRODUCT} in about a minute.`,
+        appimage: `${PRODUCT} will close, replace the AppImage and reopen your current deck in a few seconds.`,
+        deb: `Enter your password when prompted to install the package. ${PRODUCT} will restart and reopen your deck in about a minute.`,
       }[install.kind];
       const response = await this._ask({
         type: 'info',
         message: `${PRODUCT} ${update.version} is ready to install`,
-        detail: `${detail}${recording} Later, it stays ready for the next start.`,
+        detail: `${detail}${recording} If you choose Later, the update will still be ready next time you open ${PRODUCT}.`,
         buttons: ['Install and Restart', 'Later'],
         defaultId: 0,
         cancelId: 1,
@@ -552,7 +552,7 @@ export class Updater {
       const response = await this._ask({
         type: 'info',
         message: `The ${PRODUCT} ${update.version} package is in your Downloads folder`,
-        detail: `Open it to install it with the system's software installer, which asks for your password; then start ${PRODUCT} again.`,
+        detail: `Open the package, enter your password when prompted and restart ${PRODUCT}.`,
         buttons: ['Open the Package', 'Show in Folder', 'Later'],
         defaultId: 0,
         cancelId: 2,
@@ -564,8 +564,8 @@ export class Updater {
     if (install.kind === 'mac') {
       const response = await this._ask({
         type: 'info',
-        message: `The disk image of ${PRODUCT} ${update.version} is in your Downloads folder`,
-        detail: `Open it, quit ${PRODUCT}, and drag the new ${PRODUCT} to the Applications folder, replacing the old one; then start it from Applications, from where it updates itself next time.`,
+        message: `The ${PRODUCT} ${update.version} disk image is in Downloads`,
+        detail: `Open the disk image and quit ${PRODUCT}. Drag the new app into Applications and replace the old copy. Open it from Applications to enable automatic updates.`,
         buttons: ['Open the Disk Image', 'Later'],
         defaultId: 0,
         cancelId: 1,
@@ -577,8 +577,8 @@ export class Updater {
       type: 'info',
       message: `${PRODUCT} ${update.version} is in your Downloads folder`,
       detail: install.kind === 'appimage'
-        ? `Quit ${PRODUCT}, and use the new AppImage (${name}) in place of this one; make it executable first (chmod +x, or the file's properties).`
-        : `Quit ${PRODUCT}, and use the new program (${name}) in place of this one.`,
+        ? `Quit ${PRODUCT}. Make ${name} executable with chmod +x or in its file properties, then open it to use the new version.`
+        : `Quit ${PRODUCT}, then open ${name} to use the new version.`,
       buttons: ['Show in Folder', 'Later'],
       defaultId: 0,
       cancelId: 1,
@@ -632,7 +632,7 @@ export class Updater {
         return;
       }
       const restart = relaunching ? ` ${PRODUCT} starts again as it was;` : '';
-      await this._tell('warning', 'The update could not be installed', `${error.message ?? error}.${restart} The releases page has the new version to install by hand.`);
+      await this._tell('warning', 'The update could not be installed', `${error.message ?? error}.${restart} Download the latest version from the releases page and install it manually.`);
       void this.options.shell.openExternal(update.page);
       if (relaunching) this.options.quit();
       return;
@@ -660,14 +660,14 @@ export class Updater {
       await mkdir(this.options.downloads, { recursive: true });
       await copyFile(this._file, file);
     } catch (copying) {
-      await this._tell('warning', 'The update could not be installed', `${error.message ?? error}, and the package could not be put in the Downloads folder (${copying.message ?? copying}). The releases page has the new version to install by hand.`);
+      await this._tell('warning', 'The update could not be installed', `${error.message ?? error}, and the package could not be put in the Downloads folder (${copying.message ?? copying}). Download the latest version from the releases page and install it manually.`);
       void this.options.shell.openExternal(update.page);
       return;
     }
     const response = await this._ask({
       type: 'warning',
       message: `${PRODUCT} ${update.version} could not install itself`,
-      detail: `${error.message ?? error}. The package is in your Downloads folder: open it to install it with the system's software installer, or run sudo apt install ./${name} there; then start ${PRODUCT} again.`,
+      detail: `${error.message ?? error}. Open the package in Downloads or run sudo apt install ./${name} from that folder. Then restart ${PRODUCT}.`,
       buttons: ['Open the Package', 'Show in Folder', 'OK'],
       defaultId: 0,
       cancelId: 2,

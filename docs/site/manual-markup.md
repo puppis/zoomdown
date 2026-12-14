@@ -1,21 +1,21 @@
 ---
 title: Markup manual
-description: Every construct of the dialect and every attribute it takes, with values, defaults and the rules the parser enforces; the reference to search when the guide has shown the idea.
+description: Look up ZoomDown syntax, attributes, accepted values, defaults and validation rules.
 ---
 
-The guide and the tour show what the dialect can do; this manual lists all of it. Each
-construct has its syntax, a table of its attributes with their values and defaults, and the
-rules that make a document invalid. The search box at the top finds any name on this page, and
-the [index](manual-index.html) lists every construct and attribute alphabetically. The
-[API manual](api.html) covers the same ground for a page or a program that drives the player.
+The guide and tour show how to write slides. Use this manual to check the syntax of a construct,
+the attributes it accepts and the rules ZoomDown checks. Search for a name at the top of the page
+or browse the [alphabetical index](manual-index.html). To control the player from a page or
+program, see the [API manual](api.html).
 
 ## Syntax
 
 ### Attribute lists
 
-Attributes follow a construct in braces (`[A caption]{#cap x=2 y=-1}`, `::: slide {#intro width=20}`)
-or come after the name of a directive (`[[rectangle: #frame x=0 y=0 width=4 height=2]]`). Inside a
-directive they are separated by spaces or commas; elsewhere by spaces. Each attribute is one of:
+Put attributes in braces after an element or container, as in `[A caption]{#cap x=2 y=-1}` or `:::
+slide {#intro width=20}`. In a directive, put them after its name, as in `[[rectangle: #frame x=0
+y=0 width=4 height=2]]`. Separate attributes with spaces. Inside a directive, you can also use
+commas.
 
 | Form | Meaning |
 | --- | --- |
@@ -26,17 +26,17 @@ directive they are separated by spaces or commas; elsewhere by spaces. Each attr
 | `below=#id` | a reference: the value names an element by its id, in the [relative placements](#relative-placement) and `at=` |
 | `flag` | a bare flag means `flag=true`: `start-here`, `only-this`, `skip-return`, `force-return`, `preview`, `debug`, `focus-only`, and `wrap` and `balance` of the [layouts](#layouts) |
 
-Names are written with hyphens: attributes (`font-size`, `fill-color`, `only-this`, `right-of`),
-directives (`move-along`, `skip-next`), values (`ease-in-out`) and settings (`font-size:` under
-`layout:`). An attribute given twice is an error, and so is a name a construct does not take
-("Unknown attributes: …"). Booleans are `true` or `false`. A trailing `{…}` on a paragraph is read
-as attributes when it holds a `#id`, a `.class` or a `key=value` token; any other braces are
-literal text.
+Use hyphens in attribute names (`font-size`, `fill-color`, `only-this`, `right-of`), directives
+(`move-along`, `skip-next`), values (`ease-in-out`) and settings (`font-size:` under `layout:`).
+ZoomDown reports duplicate or unsupported attributes. Boolean values are `true` and `false`.
+
+At the end of a paragraph, ZoomDown treats `{…}` as a list of attributes if it contains a `#id`, a
+`.class` or a `key=value` pair. Otherwise it displays the braces as text.
 
 ### Fences
 
-A container opens with a fence of three colons or more followed by its kind, `::: group {…}`, and
-closes with a fence of as many colons, so a longer outer fence shows the nesting:
+Start a container with at least three colons followed by its type, such as `::: group {…}`. Close
+it with the same number of colons. A longer outer fence makes nesting easier to see.
 
 ````markdown
 :::: group {#outer x=10 y=3.5}
@@ -46,11 +46,10 @@ closes with a fence of as many colons, so a longer outer fence shows the nesting
 ::::
 ````
 
-A closing fence that is not as long as the one it closes is an error naming both lines.
+If the fences have different lengths, the error message identifies both lines.
 
-A container may be indented, and what it holds is read relative to its opening fence: as much
-indentation as the fence has comes off each line inside, so an indented container reads as if it
-were written flush. Indenting the contents a little further than the fence shows the nesting:
+You can indent a whole container. ZoomDown subtracts the opening fence’s indentation from each line
+inside. Indent the contents a little further to make the nesting clear.
 
 ````markdown
 ::: slide {#methods}
@@ -68,7 +67,7 @@ font. The same holds for `::: notes`, `::: component` and `::: styles` blocks.
 
 ### Former spellings
 
-Each spelling below is refused, with a message that gives the new one and the line:
+If you use an older spelling, ZoomDown identifies the line and suggests the current syntax.
 
 | Former | Now |
 | --- | --- |
@@ -90,42 +89,46 @@ Each spelling below is refused, with a message that gives the new one and the li
 | `snippets:` in the front matter, a `snippets/` folder | `components:`, a `components/` folder |
 | `[[pdf: a.pdf #a preview]]` | `[[pdf: a.pdf #a]]`: a PDF always shows its first page |
 
-`zoomdown migrate <deck> [parts…] [course.yaml] [--from VERSION]` rewrites a deck with its
-imported parts, its components and the YAML it extends: it reads every deck among the files before
-(the former spellings read as what replaced them, and with `--from` what changed meaning read as
-it was) and after, and writes nothing unless each makes the same document. Line numbers do not
-move, so the ids made from them (`graph-120`) stay valid.
+Run `zoomdown migrate <deck> [parts…] [course.yaml] [--from VERSION]` to update a deck, its
+imports, its components and any YAML settings it extends. The command parses each deck before and
+after the update. It writes the files only if both versions produce the same document. Line numbers
+stay the same, so generated IDs such as `graph-120` remain valid.
 
-What changed meaning, rather than spelling, is rewritten only for a deck written for an earlier
-release, which `zoomdown migrate --from VERSION` names: a deck already rewritten cannot be told
-from one that is not. Written before 0.8.22, an include stood by its center: the migration writes
-the center out where an include relied on it, `x=-4 y=2.9` as `at=center:(-4,2.9)`, `at=(1,2)` as
-`at=center:(1,2)`, one coordinate beside a relative placement with `anchor=center`, and the same
-for an `[[animate]]` that moves an include. Written before 0.9.0, coordinates started at the
-slide's center with `y` upward, and an element placed by a point stood by its center (a text by
-its left baseline): the migration moves every coordinate to the top-left corner with `y` downward
-(on a 16 × 9 slide `x=-4 y=2` becomes `x=4 y=2.5`, a `dy` changes sign, a group's `y` too), writes
-an anchor that was a default (`[[circle: #c x=-4 y=2 …]]` as `[[circle: #c at=center:(4,2.5) …]]`),
-writes an axis an element left at 0, and keeps a turned element turning about the anchor it turned
-about. A graph or a timeline gets its `x` and `y` written (it would flow without them), and the
-points its lines write move into its frame, from its origin over its `scale`. A style's coordinates
-are rewritten for the slides that use it, and a part's for the slides that import it.
+Use `--from VERSION` for changes in meaning as well as spelling. Specify the release you wrote the
+deck for. Run this conversion only once. ZoomDown can’t tell whether you’ve already migrated a
+deck.
+
+- **Before 0.8.22**, includes used their center as the default anchor. Migration makes this
+  explicit. For example, `x=-4 y=2.9` becomes `at=center:(-4,2.9)` and `at=(1,2)` becomes
+  `at=center:(1,2)`. A single coordinate alongside a relative position gets `anchor=center`. The
+  same rules apply to `[[animate]]` when it moves an include.
+- **Before 0.9.0**, the origin was at the center of the slide and `y` increased upward. Points
+  located the center of an element or the left baseline of text. Migration converts coordinates to
+  a top-left origin with `y` increasing downward. On a 16 × 9 slide, `x=-4 y=2` becomes `x=4
+  y=2.5`. The signs of `dy` and a group’s `y` change. The command writes out implicit anchors and
+  omitted zero coordinates, preserving each center of rotation. For example, `[[circle: #c x=-4 y=2
+  …]]` becomes `[[circle: #c at=center:(4,2.5) …]]`.
+
+Graphs and timelines get explicit `x` and `y` values so they stay out of the flow. Their points
+move into local coordinates using the diagram’s origin and `scale`. Migration uses the dimensions
+of the slides that apply a style or import a file when converting coordinates in that style or
+file.
 
 ### Identifiers
 
-An identifier starts with a letter or `_` and continues with letters, digits, `_`, `.` or `-`.
-Slide identifiers are unique in the document; element identifiers are unique within their slide.
-Elements without an explicit `#id` are named `element-N` in source order, group members
-`groupid.element-N`; these names are not meant to be referenced. Shapes, icons, artworks,
-includes and chart or code fences you refer to need an explicit `#id`.
+Start an ID with a letter or `_`. The remaining characters can be letters, digits, `_`, `.` or `-`.
+Slide IDs must be unique in the document. Element IDs must be unique within their slide.
+
+ZoomDown assigns names such as `element-N` in source order and `groupid.element-N` inside groups.
+These names can change as you edit. Give any shape, icon, artwork, include, chart or code block you
+refer to an explicit `#id`.
 
 ### Numbers and units
 
-Lengths and coordinates are in **logical units** of the slide's canvas, which is 16 × 9 units
-by default (`layout.default-slide-size`), the origin at its top-left corner, `x` to the right and
-`y` down: a 16 × 9 slide spans (0, 0) to (16, 9). An element stands by its top-left corner at a
-point unless it names another anchor, and angles turn counterclockwise as seen. Three other
-measures appear beside the units:
+Measure lengths and positions in the slide’s **logical units**. The default canvas is 16 × 9
+(`layout.default-slide-size`). The top-left corner is (0, 0) and the bottom-right corner is (16,
+9). Move right by increasing `x` and down by increasing `y`. A point places an element’s top-left
+corner unless you choose a different anchor. Positive angles rotate counterclockwise.
 
 | Measure | Unit | Attributes | Range |
 | --- | --- | --- | --- |
@@ -158,13 +161,14 @@ inline spans (`[x]{color=bad}`) and labels, and in formulas (`$\textcolor{ok}{x}
 
 ### Fonts and sizes
 
-`font=` names a family: the bundled text face Latin Modern Roman (the default), the bundled
-typewriter face Latin Modern Mono (the default for code), the bundled handwriting face Zeyada,
-a family in the deck's `fonts/` folder, or a family installed on the viewer's machine.
-`font-size=` is in points; the defaults are `layout.font-size` (28) for body text, lists, tables
-and the labels of connections, `layout.heading-size` (42) for a level-one heading, shrinking by
-12 % of that size for each deeper level, and `layout.code-size` (80 % of the body size) for
-listings. Formulas take the size of the text they sit in.
+Choose a family with `font=`. ZoomDown includes Latin Modern Roman for text, Latin Modern Mono for
+code and Zeyada for handwriting. You can also use a family in the deck’s `fonts/` folder or one
+installed on the viewer’s computer.
+
+Set `font-size=` in points. Body text, lists, tables and connection labels use `layout.font-size`
+(28 by default). Level-one headings use `layout.heading-size` (42). Each deeper level subtracts 12%
+of the level-one size. Code listings use `layout.code-size` (80% of the body size). Formulas match
+the surrounding text.
 
 ### Links
 
@@ -243,13 +247,14 @@ The order of the slides in the file and the levels of their headings never make 
 [[include: Orbit at=center:(13,4.5) width=6]]            a class of the deck's classes module or slides/ folder, centered on (13,4.5)
 ```
 
-An include places another slide as a child inside this one, as a viewport of the given width or
-height in the parent's units, its top-left corner at `x`, `y` unless `anchor` names another point:
-`at=center:(4,-1)` centers it there. Without any position, an include flows like a block, under
-the block before it at the flow's left edge ([Flow](#flow)), or right of the include before it, as
-below. With `x` alone, its top comes from the flow; with `y` alone, its left edge is the flow's. It takes the layout
-attributes `x`, `y`, `width`, `height`, `angle`, `anchor`, `at`, `dx`, `dy`, `buff`, `class`
-and the relative references, plus:
+An include places a child slide in a tile. Set its width or height in the parent’s units. By
+default, `x` and `y` place the tile’s top-left corner. Use `anchor` to choose another point. For
+example, `at=center:(4,-1)` centers the tile at (4, −1).
+
+With no position, the tile follows the [flow](#flow) below the preceding block or sits beside the
+previous tile as described below. If you give only `x`, the flow sets the top. If you give only
+`y`, the flow sets the left edge. Includes accept `x`, `y`, `width`, `height`, `angle`, `anchor`,
+`at`, `dx`, `dy`, `buff`, `class`, relative references and the attributes below.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -264,21 +269,24 @@ and the relative references, plus:
 | `color` | color | none | draws the tile's frame in this color, over what the child shows, so that a child with an opaque page keeps its frame; without it the frame is invisible |
 | `stroke-width` | number ≥ 0 | 2 | the width of the frame `color` draws |
 
-A tile is referenced by the id of the slide it shows. A second `#id`, written after the slide's as a
-box's own name is written after its targets (`[[include: #child, #tile, …]]`), names the tile too:
-`below=#tile`, `at=center:#tile.center`, `left-aligned=#tile` and an `[[animate]]` then mean the same
-as with `#child`. The tile's name is unique among the slide's element ids and differs from the slides
-it includes. A slide written in code has no id to reference its tile by: `[[include: Orbit, #orbit,
-…]]` gives it a name, and `right-of=#orbit` then places against it. The
-`include` style reaches every tile, so that `include: color=GRAY stroke-width=1` frames them all.
+Refer to a tile by its child’s ID or give it a second name with `[[include: #child, #tile, …]]`.
+For example, `below=#tile`, `at=center:#tile.center`, `left-aligned=#tile` and `[[animate]]` work
+the same with `#child`. Choose a tile ID that differs from all other element IDs and the IDs of all
+children on the parent slide.
 
-An include written after another include, with nothing that flows between them (directives,
-arrows, lines, pictures, drawings, parts of blocks and anything placed by a point, by `at=` or
-against another element do not count; a block without a position does), without a position of its own goes right of it, top-aligned, `buff` apart (`layout.gap` by
-default), and as wide as it unless it gives a size; the tiles of a row without a size share the
-flow's width, none wider than 6 ([Default widths](#default-widths)). A [`::: grid`](#grid) lays includes out in
-rows and columns, each as wide as its column unless it gives a size, its verdict counted in its
-cell. See [Rows and grids of tiles](slides.html#rows-and-grids-of-tiles).
+For a child written in code, add an ID with `[[include: Orbit, #orbit, …]]` so you can write
+`right-of=#orbit`. To frame every tile, set the `include` style to `include: color=GRAY
+stroke-width=1`.
+
+If an include has no position and follows another include, it goes to the right of that tile. The
+two align at the top. The gap is `buff`, which defaults to `layout.gap`. Only a block in the flow
+breaks the row. Directives, arrows, lines, pictures, drawings, parts of other blocks and elements
+with explicit or relative positions don’t break it.
+
+By default the next tile matches the previous tile’s width. If no tile has a size, the row shares
+the available width with a maximum of 6 units per tile. See [Default widths](#default-widths). In a
+[grid](#grid), each tile fills its column unless you give it a size. Its verdict counts toward the
+cell size. See [Rows and grids of tiles](slides.html#rows-and-grids-of-tiles).
 
 A child may be included once in the whole deck. A `[[include: Name]]` with a class name, written
 without `#`, takes the same attributes; the class comes from the module `classes` names in the front matter or
@@ -313,25 +321,26 @@ pages, by the document's bookmarks when it has them. The exports copy or embed t
 
 ### Flags of slides and children
 
-`start-here`, `only-this`, `skip-return`, `force-return`, `preview`, `debug` and `focus-only`
-may be written bare: `only-this` means `only-this=true`. `skip-return` and `force-return` override
-the default way back from a child (back to the parent before a step of its own and after the last
-child, straight on from child to child otherwise); they go on the include that places
-the child, since the parent is the one left, and `::: slide` refuses them. Written bare, as they are meant to be, they force their choice; `=false` changes nothing and
-leaves the default: `skip-return=false` does not make the camera zoom back, nor does
-`force-return=false` keep it in the child.
-The two cannot both be given; `return-to-parent` is the former name of `force-return`. At most one slide of the deck may say `start-here`, whether on the slide itself, on the
-include that places it, or on a code-authored child.
+You can omit `=true` on `start-here`, `only-this`, `skip-return`, `force-return`, `preview`,
+`debug` and `focus-only`. For example, `only-this` means `only-this=true`. Only one slide in a deck
+can have `start-here`, whether you put it on the slide, its include or a child written in code.
+
+By default, the camera returns to the parent before the parent’s next step and after its last
+child. Otherwise it moves directly between siblings. To override this, put `skip-return` or
+`force-return` on the include in the parent. Neither flag is valid on `::: slide`. Choose only one.
+Setting either to `false` leaves the default unchanged. Older decks used `return-to-parent` for
+`force-return`.
 
 ### debug
 
-`debug` on a slide or an include draws that slide for its design: a **frame** around its
-canvas, in `presenter.slide-border-color` and `slide-border-width`, seen while the camera is on the slide
-or on its parent; and faint **dots** at its coordinates, under its content, seen while the camera is
-on it. Both fade as the camera moves away, so only one slide's dots, its frame and its children's
-frames are seen at a time. A dot stands at each pair of whole coordinates, counted from the slide's top-left corner (from its center in a slide written in code);
-the dots on the axes are larger, and those at multiples of five largest. A canvas more than 64
-units wide has one dot every 2, 5, 10, … units. The dots take the deck's text color.
+Add `debug` to a slide or include to see its **frame** and a grid of faint **dots** behind its
+contents. The frame uses `presenter.slide-border-color` and `slide-border-width`. You can see the
+current slide’s grid and frame and the frames of its children. The guides fade as the camera moves
+away.
+
+Dots use the deck’s text color and mark whole coordinates from the top-left corner, or from the
+center for a slide written in code. The dots are larger on the axes and largest at multiples of
+five. On canvases wider than 64 units, the spacing increases to 2, 5, 10 or more units.
 
 The style of the `slide` role turns it on for every slide, child slides included, with no mark on any
 of them, and `debug=false` leaves one out:
@@ -432,16 +441,21 @@ Formulas in notes are shown as written, not typeset.
 [[import: parts/footer.zd]]
 ```
 
-An import, on a line of its own, splices another markup file in before parsing (`.zd`, or
-any other extension, `.md` included): between slides it
-adds slides and style blocks, inside a slide it adds elements and directives. The path is
-relative to the importing file, then searched in the `paths` folders; it may be quoted. Imports
-nest eight levels deep and may not form a cycle. Errors in an imported file name the file and
-its line. The path of the import itself is relative to the file that has the import line, but the
-pictures, videos and other files named inside an imported file are relative to the main deck, the
-`.zd` file that was opened, as if the imported lines were written there. The settings files
-named by `extends` are again relative to the file that names them ([The front matter](#the-front-matter)).
-In this folder:
+Put an import on its own line. ZoomDown inserts the file before parsing the deck. Between slides,
+an import can add slides and style blocks. Inside a slide, it can add elements and directives. Any
+file extension works, including `.zd` and `.md`. You can quote the path. Imports can nest up to
+eight levels deep and must never form a cycle. Errors identify the imported file and line.
+
+Resolve paths according to the kind of file.
+
+- For an import, ZoomDown looks relative to the file containing the import, then in the `paths`
+  folders.
+- For images, videos and other assets inside an imported file, use paths relative to the main deck
+  you opened.
+- For settings named in `extends`, use paths relative to the file containing the setting. See [The
+  front matter](#the-front-matter).
+
+Consider this folder.
 
 ```text
 course/
@@ -551,14 +565,15 @@ In a block of `&&` columns, a row with fewer cells leaves the rest empty; an emp
 
 ### Line height
 
-The interline, the distance between the baselines of two lines of a paragraph, is the font's
-reach above and below the baseline plus `layout.line-gap` (0.12). `layout.line-height` sets it
-instead in ems of the text's size, as CSS's `line-height`, and `line-height=` sets it for one
-text, heading or list item (or a group's text). A font with a tall natural interline, such as EB
-Garamond's 1.37 em, can so match a design set at 1.1 to 1.2 em. A line then reaches above and
-below its baseline its share of the interline, half the difference each way, so paragraphs stay
-`layout.paragraph-spacing` interlines apart and text placed by its lines stays evenly spaced.
-Listings keep their own spacing.
+The **line spacing** is the distance between successive baselines in a paragraph. By default, it
+includes the font’s height above and below the baseline plus `layout.line-gap` (0.12). To set this
+distance in ems, use `layout.line-height` as you would CSS `line-height`. Use `line-height=` for a
+text block, heading, list item or group.
+
+For example, you can reduce EB Garamond’s natural spacing of 1.37 em to 1.1 or 1.2 em. ZoomDown
+splits the difference evenly above and below the baseline. Paragraphs stay
+`layout.paragraph-spacing` lines apart and text aligned by line remains evenly spaced. Code
+listings keep their own spacing.
 
 ### Lists
 
@@ -712,16 +727,18 @@ A formula in a listing takes the color of the code it starts in (the comment col
 :::
 ```
 
-A pipe table with a delimiter row is a table element. The delimiter row sets the alignment of
-each column (`:--` left, `:-:` center, `--:` right). Cells hold inline markup. Every row is at
-least as tall as the letters of the table's font, a capital or an ascender above the baseline and
-a descender below, as TeX's strut makes them, so that rows of plain text in one size are equal,
-empty ones included; a formula reaching beyond the letters makes its row taller. The vertical
-padding comes on top. A column takes its widest cell, at least a line height, unless `col-width`
-fixes it. Braces at the end of a cell, not right after a `]`, are the cell's own: `fill-color`
-and `fill-opacity` (1 by default) shade it over the table's and the row's backgrounds, and `color`
-colors its text (`| 2201 {fill-color=pale} |`). Tables take the common attributes except
-`height` and `font`, the hand-drawn attributes, and:
+Use a delimiter row to make a pipe table. Align each column with `:--` (left), `:-:` (center) or
+`--:` (right). Cells accept inline markup. The minimum row height includes the font’s ascenders and
+descenders, like a TeX strut. Empty rows and rows of plain text at the same size have equal height.
+Tall formulas expand their rows. Vertical padding adds to that height.
+
+Unless you set `col-width`, each column is as wide as its widest cell and at least one line height
+wide. To style a cell, leave a space before its closing attributes, as in `| 2201 {fill-color=pale}
+|`. Braces immediately after `]` belong to the span. Use `fill-color` and `fill-opacity` (default
+1) to shade the cell over the table and row backgrounds. Use `color` for its text.
+
+Tables accept hand-drawn settings, the common attributes except `height` and `font`, and the
+following options.
 
 | Attribute | Values | Default | Meaning |
 | --- | --- | --- | --- |
@@ -756,13 +773,14 @@ Feb, 18, 5
 ```
 ````
 
-A fence named `chart` holds the data, its info string the options. Each line is a row, its
-cells separated by commas, semicolons or tabs; lines starting with `#` are comments. The first
-row names the series (its first cell is ignored) unless its cells after the first are plain
-numbers; numbers of four digits between 1900 and 2100 count as names, as years, so a first row
-`Year, 2023, 2024` names two series. `header=` settles it either way. Each later row is a category
-followed by one value per series. Here every value is a number that looks like a year, so
-`header=false` keeps the first row as data:
+Put chart data inside a `chart` fence and options on its opening line. Write one row per line.
+Separate cells with commas, semicolons or tabs. Lines starting with `#` are comments.
+
+ZoomDown treats the first row as series names unless all cells after the first are plain numbers.
+It ignores the first cell of a header. Four-digit numbers from 1900 to 2100 count as years, so
+`Year, 2023, 2024` names two series. Use `header=` to override detection. Each data row starts with
+a category followed by one value per series. Here the values look like years, so `header=false`
+keeps the first row as data.
 
 ````markdown
 ```chart {#sold header=false}
@@ -838,17 +856,20 @@ any element (an arc's are the center of its circle), or the point `anchor` names
 places it by its center;
 polygons, polylines and arcs stay at their own coordinates unless positioned.
 
-A shape's `label` is written in its middle (`label-side=center`) or beside it (`above`, `below`,
-`left`, `right`), and its `sublabel` beside it (`below` by default, or any of the five sides),
-each its box `label-buff` or `sublabel-buff` (0.1) away and centered on the shape along that
-side, as `at=top:#shape.bottom` places a text. The label is `font-size` (`layout.font-size`) and
-the sublabel `sublabel-font-size` (the label's size), both in `font`, in the shape's `color`
-unless `label-color` or `sublabel-color` say otherwise; both may hold emphasis, links and
-formulas. `x`, `y`, the anchors and `at=` place the shape itself; relative placement
-(`right-of=`, `below=`, …), the flow and layouts use the box of the shape with its labels. Arrows
-and lines reach the shape; braces and boxes enclose it with its labels; a blob flows around the
-shape and each label separately. The labels move, fade and turn with it. The `sublabel_…` attributes need a
-`sublabel`, unless a style sets them.
+Put a `label` in the center of a shape or use `label-side` to choose `above`, `below`, `left` or
+`right`. A `sublabel` defaults to `below` and accepts all five positions. ZoomDown centers each
+label along the corresponding side with a gap of `label-buff` or `sublabel-buff` (0.1), as with
+`at=top:#shape.bottom`.
+
+Both labels use `font` and the shape’s `color` unless you set `label-color` or `sublabel-color`.
+The label uses `font-size` (default `layout.font-size`). The sublabel uses `sublabel-font-size`,
+which defaults to the label size. Both support emphasis, links and formulas. Unless set in a style,
+`sublabel_…` attributes require a `sublabel`.
+
+Coordinates, anchors and `at=` position the shape itself. Relative placement (`right-of=`, `below=`
+and similar attributes), flow and layouts include the labels in the bounding box. Arrows and lines
+meet the shape itself. Braces and boxes enclose it with its labels. A blob follows the shape and
+each label separately. Labels move, fade and rotate with the shape.
 
 Every shape but a polyline takes `fill-gradient`, a linear gradient through two colors or more,
 evenly spaced from the first to the last in `gradient-direction`: `right` (the default), `left`,
@@ -867,15 +888,16 @@ hand-drawn shape takes no gradient.
 [[line: (2,4.5) -> (14,4.5), #axis, stroke-width=1]]
 ```
 
-A connection runs between two endpoints, each an element `#id`, met where the straight line
-crosses its border (the outline of a circle, a dot or an ellipse, the bounding box of anything
-else), an element at one of its anchors `#id.anchor` (the anchors of [`at=`](#at), such as
-`#a.top-right`), or a point `(x,y)`; a line ends right there, an arrow a little short of it, and
-`buff`, `buff-start` and `buff-end` set that space. The
-endpoints come first, then `#id` and the attributes, comma-separated (the `#id` may also come
-before the endpoints: `[[line: #l (1,1) -> (1,4)]]`); `<->` between them draws an
-arrow with a tip at each end. Connections are laid out after the elements they join and cannot
-be the reference of a position or the target of another connection, box or blob; a brace may run along one.
+A connection joins two endpoints. Each can be a point `(x,y)`, an [anchor](#at) such as
+`#a.top-right` or an element `#id`. For an element, the straight line between endpoints meets the
+outline of a circle, dot or ellipse, or the bounding box of any other element. A line ends at that
+point. An arrow stops slightly short. Set the gap with `buff`, `buff-start` and `buff-end`.
+
+Write the endpoints first, then `#id` and the attributes, separated by commas. The ID can also come
+first, as in `[[line: #l (1,1) -> (1,4)]]`. Use `<->` for an arrowhead at both ends.
+
+ZoomDown positions connections after their endpoints. You can place a brace along a connection, but
+you can’t position an element relative to it or target it with another connection, box or blob.
 
 A connection is straight unless it takes one of `bend`, `loop`, `wavy` and `via`. A curve stops
 at each element's border along its own way, and an arrow's tip points along its last stretch;
@@ -979,7 +1001,13 @@ Targets must be text, image, math, code, shapes, icons or groups of the same sco
 inside it (a member of a group may be targeted from outside the group, not the reverse). The listed ids are the attachment's
 `target`, which is not written as an attribute.
 
-A blob follows the arrows and lines that join two of its targets, with a band as wide as the targets it joins. Targets that no edge joins and whose margins do not meet get separate loops. A circle, a dot or an ellipse is enclosed by its own round outline. A blob has no holes: targets around an empty middle give one outline. At `smoothness=1` the disc's radius is 2 × `buff`, which also joins margins up to 4 × `buff` apart. Like braces, boxes and blobs are made once the elements they surround are placed, so they may name elements written after them, and may be the reference of a position.
+A blob follows arrows and lines between its targets, forming a band as wide as the targets.
+Unconnected targets get separate loops if their margins don’t meet. The outline follows the curves
+of circles, dots and ellipses. Blobs have no holes, even when the targets surround an empty space.
+
+At `smoothness=1` the disc radius is 2 × `buff`. This also joins margins up to 4 × `buff` apart.
+ZoomDown positions braces, boxes and blobs after their targets, so they can refer to later
+elements. You can position other elements relative to them too.
 
 ### [[icon]] and [[artwork]]
 
@@ -1060,18 +1088,22 @@ A -> B "3" {bend=20}
 :::
 ```
 
-**A timeline** draws a lifeline per process (`processes`, names of letters, digits and `_`), time
-flowing from its origin (the start of the first lifeline) over `width` units for `length` units of
-time (either alone gives both), `right` by default or as `direction` says (`left`, `down`, `up`),
-the lifelines `spacing` apart (1, or a list of the gaps between each two), the next below (or right
-of) the one before. Each name stands at the start of its lifeline: `$p$`, or the text of a line
-`p: name`; none with an empty `p:` or the block's `names=false`. `p: name {length=9}` ends that
-lifeline at time 9, and `{color=RED}` colors the name, `lifeline-tip=true` (or `open`) ends the lifelines in a tip, and
-`p@2 .. p@4 {dashed=true}` draws a part of a lifeline its own way, the lifeline then in pieces
-(`#id.p`, `#id.p-2`, …, or `#p-2` when no other block has one), with the line's `"label"`. A part
-with a step changes the lifeline at its click, taken where it is written among the lines: until
-then that stretch is drawn as the rest of the lifeline. With sequential steps a part without a
-step does the same at the click of the line before it, as any element without a step.
+**A timeline** draws a lifeline for each process in `processes`. Names can contain letters, digits
+and `_`. Time starts at the beginning of the first lifeline. The diagram spans `width` slide units
+over `length` time units. If you set only one, its value applies to both.
+
+Time runs to the right by default. Set `direction` to `left`, `down` or `up` to change it. Each
+lifeline sits below the previous one, or to its right on a vertical timeline. Set `spacing` to a
+single gap (default 1) or list the gaps between consecutive lifelines.
+
+By default, the name at the start of process `p` is `$p$`. Use `p: name` to change it, `p:` to omit
+it or `names=false` to hide all names. Use `p: name {length=9}` to end that lifeline at time 9 and
+`{color=RED}` to color the name. Add tips with `lifeline-tip=true` or `open`.
+
+Style a segment with `p@2 .. p@4 {dashed=true}`. This splits the lifeline into pieces (`#id.p`,
+`#id.p-2` and so on, or `#p-2` if unambiguous). You can add a `"label"` to the line. A segment with
+a step keeps the normal style until its turn in source order. With sequential steps, a segment
+without a step changes at the same click as the preceding line.
 
 Its lines draw:
 
@@ -1197,22 +1229,28 @@ included slides, other layouts.
 :::
 ````
 
-What a layout holds stays an element of its slide (or of its group): each keeps its own `step`,
-`hide` and references, `[[show]]` and arrows reach it by its id, and an include in a layout is a
-child of the slide as any other. The container passes its `step` and its `hide` down to what it
-holds, at any depth: a member without a `step` of its own takes the container's, and one without a
-`hide` takes the container's `hide`. Like a group, it also passes its `font-size`, `font`,
-`color` and `line-height` to what it holds that takes them and sets none, the innermost
-container's first. The container itself is placed as a block: in the flow, by
-`x`, `y` (its top-left corner, unless `anchor` names another point), `at` or a relative placement,
-and `below=#grid` places something under it; it is not drawn, so it takes no `[[show]]`,
-`[[hide]]` or `[[animate]]` of its own. What it holds takes no position (`x`, `y`, `at`, `anchor`,
-a relative placement): the layout gives it one. `dx` and `dy` still move a member, and a
-member's references stay inside the container. What a `::: column` holds may be placed against what
-the same column holds only, not against the slide's edges (`#RIGHTMOST`, …): each column is laid
-out on its own, before the columns stand side by side. To line up something with what another column holds, write it after the `::: columns`, where
-it may reference what every column holds (`top-aligned=#a left-aligned=#first`). A layout without an id is named by its kind and
-line (`grid-12`), its members without one `grid-12.element-1`.
+A layout arranges elements that still belong to their slide or group. Each keeps its ID,
+references, `step` and `hide`. You can target it with `[[show]]` or an arrow. An included slide
+remains a child of the slide containing the layout.
+
+Members inherit `step` and `hide` independently at any depth unless they set their own values. They
+also inherit supported text attributes (`font-size`, `font`, `color` and `line-height`) from the
+nearest container that sets them.
+
+Place the whole layout in the flow, with `x` and `y`, with `at` or relative to another element. The
+default anchor is the top-left corner. Use `below=#grid` to put an element below a grid. The layout
+itself draws nothing, so you can’t target it with `[[show]]`, `[[hide]]` or `[[animate]]`.
+
+The layout sets each member’s position. Omit `x`, `y`, `at`, `anchor` and relative placements on
+members. You can still adjust them with `dx` and `dy`. Keep references within the container.
+
+Each `::: column` is laid out separately before the columns sit side by side. Inside a column,
+position elements relative only to members of that column. Slide edges such as `#RIGHTMOST` are
+outside it. To align an element with members of different columns, place it after `::: columns` and
+use references such as `top-aligned=#a left-aligned=#first`.
+
+A layout without an ID gets a name based on its type and line, such as `grid-12`. Its unnamed
+members get IDs such as `grid-12.element-1`.
 
 Every layout container takes these attributes:
 
@@ -1370,29 +1408,35 @@ whole.
 
 ### Flow
 
-Elements without a position flow from the top-left corner of the canvas inside
-`layout.margin` (0.65), downward, as wide as the canvas minus the margins. `flow-top` and
-`flow-left` on the slide move the start: the first flowing block's top is `flow-top` below the top
-edge, and the flow runs from `flow-left` right of the left edge to the right margin. Text is spaced as in
-LaTeX: the baselines of two paragraphs (blocks separated by a blank line) are
-`layout.paragraph-spacing` interlines apart (1.5; the interline is the distance between the
-baselines of two lines of one paragraph), the items of a list written without blank lines one
-interline apart, and a text and any other block (a table, a shape, an image) keep the space two
-paragraphs have between their lines. Two blocks that are not text are `layout.gap` (0.35) apart. Text wraps at that width; images and tables take it unless they say
-otherwise. Nested list items indent. A block without a position goes on after the block written
-before it, wherever that one is placed: under it, at its left edge (its column), wrapping at the
-`width` of the block placed at the column's top, else at the flow's; `buff=` alone sets the space
-after the block before, as `below=` measures it. The block before is text, a formula, a listing, a table, a
-chart or a group, or anything that flowed down; pictures and drawings placed at a point, a block
-placed by its right end or its middle (an anchor on its right or middle, `left-of=`, `right-aligned=`,
-`above-left-of=`, `below-left-of=`), a `step=-1` caption placed out of the flow and an element
-placed against the next one are passed over. A text block with only `x` stands in a column of its
-own, filled by the flow from where it stands; written right after a block placed by a point (`y`
-or `at=` a point, by its left edge) and right of that block's right edge, it starts a column
-beside it instead, its top at that block's top, and the blocks after it go on in its column
-(see [Columns side by side](positioning.html#start-a-column-of-text-at-a-point)). An explicit `y` or a vertical alignment sets the
-height, keeping the flow's left edge; a direction (`below`, `above`, `left-of`, `right-of`, or a
-diagonal one such as `below-right-of`) or `at` places the element entirely.
+Elements without a position flow down from the top-left corner inside `layout.margin` (0.65). The
+flow spans the canvas between the margins. Use `flow-top` and `flow-left` on the slide to change
+the starting distances from the top and left edges. The right margin stays fixed. Text wraps to the
+available width. Images and tables use this width by default. Nested list items indent.
+
+**Spacing.** One line of spacing is the distance between two baselines in the same paragraph. A
+blank line separates paragraphs. Their adjacent baselines are `layout.paragraph-spacing` lines
+apart (1.5 by default). Consecutive list items without blank lines are one line apart. The gap
+between text and another block, such as a table, shape or image, matches the gap between
+paragraphs. Two non-text blocks use `layout.gap` (0.35).
+
+**Which block comes next.** An unpositioned block follows the preceding block at its left edge. It
+uses the `width` set at the top of that column or the flow width if none was set. Use `buff=` alone
+to set the gap from the previous block, measured as for `below=`. Text, formulas, listings, tables,
+charts, groups and anything already in the flow can all start the next block’s column.
+
+The flow skips pictures and drawings placed at a point. It also skips blocks placed by a right or
+middle anchor or with `left-of=`, `right-aligned=`, `above-left-of=` or `below-left-of=`. The same
+applies to a `step=-1` caption outside the flow and to an element positioned relative to the next
+one.
+
+**Columns.** A text block with only `x` starts its own column at the current height. If the
+preceding block has a left edge placed by `y` or a point in `at=`, setting `x` beyond its right
+edge starts a column alongside it, aligned at the top. Later blocks continue down that column. See
+[Columns side by side](positioning.html#start-a-column-of-text-at-a-point).
+
+An explicit `y` or vertical alignment sets the height and keeps the left edge of the flow. A
+direction (`below`, `above`, `left-of`, `right-of` or a diagonal such as `below-right-of`) or `at`
+sets the entire position.
 
 A horizontal alignment on a block that flows down (`left-aligned=#q`) keeps it under the block before, aligned with `#q`, and the blocks after it go on at that edge. A column started beside another heads the next one, so a row of columns needs a position only on the first: `{y=5.25 width=3.6}`, then `{x=4.35 width=3.6}`, `{x=8.45 width=3.6}`. `buff` alone does nothing at the start of the flow.
 
@@ -1511,16 +1555,19 @@ table refuses it, since its rows take the height of their letters: `col-width`, 
 
 ### step and hide
 
-`step=N` on an element, a group or a connection makes it appear at click `N` of its slide;
-omitted or `step=0`, it is part of the initial content; `step=-1` makes it the caption of a
-child slide, faded in at a click of the parent just before the click that visits the child,
-with no `enter=`, see [Before the visit](fragments.html#show-a-child-slide-s-title-before-its-visit).
-`hide=M` makes it disappear at click `M`, which must be later than its appearance. Numbers are local to the slide and need not be
-consecutive: a lone `step=4` is one click. Changes sharing a number play together, then the
-slide pauses; a step that also visits children plays the parent's changes first, at the click
-that shows the first child's caption when it has one, and the next click zooms in. Children are
-visited at their `step` or, without one, after the last numbered step in source order. Elements
-are drawn in source order, whichever click shows each.
+Use `step=N` on an element, group or connection to reveal it at step `N` of the slide. Omit `step`
+or set `step=0` to show it from the start. Use `step=-1` for a child slide’s caption. It fades in
+on the parent one click before the visit and takes no `enter=`. See [Before the
+visit](fragments.html#show-a-child-slide-s-title-before-its-visit). Use `hide=M` to hide the
+element at a later step.
+
+Step numbers are local to the slide. They can have gaps. A slide with only `step=4` takes one
+click. Changes with the same number play together and then pause. Drawing order always follows
+source order.
+
+If a step also visits children, the parent’s changes play first, together with the first child’s
+caption if it has one. The next click zooms in. Children without a `step` follow the last numbered
+step in source order.
 
 A fade in ends at the element's own opacity (from `opacity=` or its style), however often it is shown. A `step=-1` caption appears at a step of the parent of its own; jumping straight into the child brings it in with the rest; on a top-level slide or a `preview` child it is the same as no step.
 
@@ -1576,13 +1623,14 @@ A focus-only element is drawn behind the slide's other elements, keeps its place
 
 ### [[next]] and [[skip-next]]
 
-`[[next: step=N]]` advances to the following stop by itself once step `N` and the child visits
-it triggers have finished; `step=0` is the slide's entry. `[[skip-next: step=N]]` omits exactly
-one following event: a step, a child visit with its subtree, or the return to the parent. Each
-takes `step` and nothing else, once per step. A skipped step's changes do not happen at all, not
-only their animation: what it would show stays hidden, what it would hide stays shown, what it
-would move or restyle stays as it was, and later steps play from that state. A skipped step's own
-`[[next]]` and `[[skip-next]]` are ignored.
+Use `[[next: step=N]]` to advance automatically after step `N` and its child visits finish. Step 0
+is the slide’s entry. Use `[[skip-next: step=N]]` to skip exactly one event, which can be a step, a
+visit to a child and its subtree, or the return to the parent. Each directive takes only `step` and
+can appear once per step.
+
+Skipping a step cancels all its changes. Hidden elements stay hidden, visible ones stay visible and
+nothing moves or changes style. Later steps start from that state. ZoomDown ignores any `[[next]]`
+or `[[skip-next]]` on the skipped step.
 
 ### [[animate]]
 
@@ -1738,21 +1786,25 @@ The defaults of the tuning attributes: `hachure-angle` −41, `hachure-gap` 4 ×
 
 ### Style roles and classes
 
-A style is a named attribute set. It applies through `.name` tokens (or `class="a b"`) on
-elements and includes, and automatically through **roles**: every construct has
-roles, and a style named after one applies to all of them. The roles are `body` (paragraphs
-and list items), `heading` and `h1` to `h6`, `image`, `math`, `code`, `table`, `chart`,
-`iframe`, `group`, `custom`, `shape` with the shape's kind (`rectangle`, `circle`, `dot`,
-`ellipse`, `polygon`, `polyline`, `arc`), `icon` with `icon-<name>`, `connection` with `arrow`
-or `line`, `attachment` with `brace`, `box` or `blob`, and `include` for children. The role `slide`
-gives every slide what it does not write itself, of `width` and `height` (both, by a slide that
-writes neither), `flow-top`, `flow-left`, `transition`, `preview` and `debug`. Layers
-apply in this order, each filling in what the earlier ones left unset: the construct's own
-attributes win; then its classes, the last written first; then its roles, the most specific
-first; then what its group passes down (`font`, `font-size`, `color`, `line-height`): a role style
-such as `body: color=RED` wins over a group's `color`. `id` and `class` are never copied from a style. A class that no style defines is an
-error. A `::: styles` block wins over `styles` in the front matter, which wins over a
-theme.
+A style is a named set of attributes. Apply classes to elements and includes with `.name` or
+`class="a b"`. A style named after a **role** automatically applies to every item with that role.
+
+- Text and content roles include `body` (paragraphs and list items), `heading`, `h1` through `h6`,
+  `image`, `math`, `code`, `table`, `chart`, `iframe`, `group` and `custom`.
+- Shapes have the `shape` role and their specific kind (`rectangle`, `circle`, `dot`, `ellipse`,
+  `polygon`, `polyline` or `arc`). Icons use `icon` and `icon-<name>`. Connections use `connection`
+  and `arrow` or `line`. Attachments use `attachment` and `brace`, `box` or `blob`.
+- Child tiles use `include`. The `slide` role supplies defaults for `flow-top`, `flow-left`,
+  `transition`, `preview` and `debug`. Its `width` and `height` apply only when the slide sets
+  neither dimension.
+
+**Precedence.** Explicit attributes come first. For any missing value, ZoomDown checks classes from
+last to first, then roles from most to least specific, then inherited group attributes (`font`,
+`font-size`, `color` and `line-height`). For example, `body: color=RED` takes priority over a
+group’s `color`.
+
+Styles never supply `id` or `class`. An undefined class is an error. When definitions overlap, `:::
+styles` takes priority over `styles` in the front matter, which takes priority over the theme.
 
 Icons and artworks also take the role `shape`; the roles `timeline` and `graph` style the blocks themselves. A style may name classes among its attributes and builds on them (`note: .footnote color=RED`); it builds only on styles defined before it, else "names an unknown style"; in a later `::: styles` block a style that names itself builds on its earlier definition.
 
@@ -1864,12 +1916,16 @@ matter in the same way.
 
 ### Library folders
 
-Next to the Markdown, each of these folders extends the player by name when it exists, as do
-the folders the settings above list: `artworks/` (`name.svg`, `name.ts`), `fonts/`
-(`Family.woff2` and `-Bold`, `-Italic`, `-BoldItalic`), `effects/`, `transitions/`, `charts/`,
-`directives/`, `slides/` (modules), `languages/` (`lang.json`), `code-themes/` (`name.json`),
-`themes/` (`name.zd`), `components/` (`name.zd`; for both, a `name.md` is found too). The `paths` folders are
-searched last for every kind. [Reusing markup and extending a deck](extending.html) describes each file format.
+ZoomDown looks for extensions next to the deck and in the folders you list in the settings above.
+It searches `paths` last for every kind of extension.
+
+- `artworks/` holds `name.svg` or `name.ts`. Use `fonts/` for `Family.woff2` and its `-Bold`,
+  `-Italic` and `-BoldItalic` variants.
+- `effects/`, `transitions/`, `charts/`, `directives/` and `slides/` hold modules.
+- `languages/` holds `lang.json` and `code-themes/` holds `name.json`.
+- `themes/` and `components/` hold `name.zd`. Both also accept `name.md`.
+
+See [Reusing markup and extending a deck](extending.html) for the file formats.
 
 `artworks/` also takes `name.js` and `name.mjs`. Fonts may also be `.woff`, `.ttf` or `.otf`. A language profile holds the keys of the API's `Language` plus `aliases`, other fence names for it. A code theme maps `keyword`, `type`, `string`, `comment`, `number`, `directive`, `attribute` and `plain` to colors; classes it leaves out keep the default colors.
 

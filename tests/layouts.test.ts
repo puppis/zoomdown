@@ -37,12 +37,12 @@ describe('a layout container', () => {
   });
 
   it('places what it holds, which takes no position of its own; a column goes in columns only', () => {
-    expect(() => parse('::: stack\nA {x=1}\n:::')).toThrow(/A ::: stack places what it holds: give the position \(x=\) to the stack/);
-    expect(() => parse('::: grid\nA {below=#b}\n:::\n\nB {#b}')).toThrow(/give the position \(below=\)/);
+    expect(() => parse('::: stack\nA {x=1}\n:::')).toThrow(/Set the position \(x=\) on the ::: stack block\. It positions its own contents/);
+    expect(() => parse('::: grid\nA {below=#b}\n:::\n\nB {#b}')).toThrow(/Set the position \(below=\)/);
     expect(() => parse('::: column\nA\n:::')).toThrow(/A ::: column goes directly inside a ::: columns/);
-    expect(() => parse(':::: columns\nA\n::::')).toThrow(/A ::: columns holds ::: column containers only/);
-    expect(() => parse('::: stack\nA {span=2}\n:::')).toThrow(/span= is for what a ::: grid holds/);
-    expect(() => parse('::: grid {#g}\nA\n:::\n\n[[show: #g, step=1]]')).toThrow(/#g is a ::: grid, which places what it holds and is not drawn itself/);
+    expect(() => parse(':::: columns\nA\n::::')).toThrow(/Only ::: column blocks can go directly inside ::: columns/);
+    expect(() => parse('::: stack\nA {span=2}\n:::')).toThrow(/Use span= only inside ::: grid/);
+    expect(() => parse('::: grid {#g}\nA\n:::\n\n[[show: #g, step=1]]')).toThrow(/#g is a ::: grid layout\. Target an element inside it/);
     expect(() => parse('::: grid {columns="2fr x"}\nA\n:::')).toThrow(/A column of a grid is a positive number of units, a percentage \(40%\), a fraction \(2fr\) or auto, not "x"/);
     expect(() => parse('::: grid {columns="1 2" column-width=2}\nA\n:::')).toThrow(/column-width goes with a count of columns/);
     expect(() => parse('::: stack {direction=sideways}\nA\n:::')).toThrow(/direction of a ::: stack is down, right, up or left/);

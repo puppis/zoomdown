@@ -6,16 +6,16 @@
 
 ::: slide {#first}
 ## First child
-The next → goes straight to its sibling.
+Press → to go straight to the second child.
 :::
 
 ::: slide {#second}
 ## Second child
-This one has a child of its own.
+This slide has a child of its own.
 [[include: #detail preview]]
 :::
 
 ::: slide {#detail width=8}
 ### A detail
-The camera zooms back out to the second child, then to the talk.
+Press → to zoom out to the second child, then → again to return to the overview.
 :::

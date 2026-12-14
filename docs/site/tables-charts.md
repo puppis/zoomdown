@@ -1,12 +1,12 @@
 ---
 title: Tables and charts
-description: Tables written as rows of cells, with their lines and shading, and bar, line and pie charts drawn from rows of numbers.
+description: Format Markdown tables and create bar, line and pie charts from data in your deck or a separate file.
 ---
 
 <a class="try" href="tour.html#slide=tables">Open in the tour ↗</a>
 
-A table is written as in Markdown, with its cells between `|` signs. A chart is drawn from rows of
-numbers, written in a block like a code listing.
+Separate Markdown table cells with `|`. For a chart, put the data in a fenced block like a code
+listing.
 
 ## Write a table
 
@@ -21,17 +21,17 @@ numbers, written in a block like a code listing.
 :::
 ```
 
-The first row is the header. The second row, of dashes, sets how each column is aligned: `:---`
-on the left, `:---:` in the center, `---:` on the right. Then come the rows of the table. Cells
-may hold bold, italic, code, colored words and formulas.
+The first row contains the headings. Use the second row to align each column. Write `:---` for
+left, `:---:` for center or `---:` for right. Add the data rows below. Cells can contain bold,
+italic or colored text, code and formulas.
 
-A column is as wide as its widest cell. A table too wide for the slide gets narrower columns, and
-the text in its cells wraps.
+Each column fits its widest cell. If the table is too wide for the slide, ZoomDown narrows the
+columns and wraps the text.
 
 ## Change the lines and shading of a table
 
-A table cannot end with braces, so its attributes go on a `::: element` block around it. Here the
-table keeps only the lines between its rows and shades every second row:
+To style the table, wrap it in a `::: element` block and put attributes on the opening line. This
+example keeps only horizontal lines and shades alternate rows.
 
 ```zoomdown
 ::: slide {#table-look}
@@ -47,8 +47,8 @@ table keeps only the lines between its rows and shades every second row:
 :::
 ```
 
-The block gives the table its other attributes too, such as a name, a `step` or a `font-size`.
-These change its look:
+Use the same block for the table’s ID, `step` or `font-size`. The following attributes control its
+appearance.
 
 | Attribute | What it changes |
 | --- | --- |
@@ -57,13 +57,12 @@ These change its look:
 | `header-color`, `header-opacity` | the shading of the header row |
 | `stripe-opacity` | the shading of every second row, from 0 (none) to 1 |
 
-The manual lists the others: the widths of the columns, the space inside the cells, lines of
-different colors for rows and columns, and more.
+See the manual for column widths, cell padding and separate colors for row and column lines.
 
 ## A bar, line or pie chart
 
-A block that starts with ```` ```chart ```` holds the numbers of a chart, one row per line, the
-values separated by commas:
+Start a fenced block with ```` ```chart ````. Enter one row per line and separate values with
+commas.
 
 ````zoomdown caption="A bar chart of visits and signups for three months, with a legend for the two series"
 ::: slide {#chart}
@@ -78,13 +77,14 @@ Mar, 15, 4
 :::
 ````
 
-The first row names the series, here `Visits` and `Signups`; its first cell is not used. Each
-other row is a category, here a month, followed by one value per series. Lines that start with `#`
-are comments. `width` and `height` set the size of the plot, and `font-size=36` makes its labels
-and legend larger than usual.
+Leave the first cell blank and use the rest of the first row to name the series, here `Visits` and
+`Signups`. Each remaining row gives a category (a month) and one value per series. ZoomDown ignores
+the first cell of the header and lines starting with `#`.
 
-Charts are bar charts unless `type` says otherwise. `type=line` draws lines. Here is the same
-data as lines, with the values shown:
+Set `width` and `height` to size the plot. Here, `font-size=36` enlarges the labels and legend.
+
+The default is a bar chart. Set `type=line` to plot the same data as lines. This example labels
+each point with its value.
 
 ````zoomdown caption="The same data as two lines, with each value written next to its point"
 ::: slide {#line-chart}
@@ -99,8 +99,8 @@ Mar, 15, 4
 :::
 ````
 
-`type=pie` draws a single series, the first, as the slices of a pie. With the data above, a pie
-would show the visits and silently leave out Signups. A pie suits the parts of a whole:
+Use `type=pie` to show parts of a whole. A pie chart uses only the first series. With the previous
+data, it would show visits and omit signups.
 
 ````zoomdown caption="A pie of three slices, search 55 %, links 30 % and direct 15 %"
 ::: slide {#pie-chart}
@@ -115,7 +115,7 @@ Direct, 15
 :::
 ````
 
-The attributes go on the opening line, after `chart`. These are the most useful:
+Put attributes after `chart` on the opening line. The table lists the most common ones.
 
 | Attribute | What it changes |
 | --- | --- |
@@ -130,34 +130,32 @@ The manual lists the other attributes, such as the range of the value axis and t
 
 ## Data from a spreadsheet
 
-A spreadsheet program saves a table as a CSV file: one row per line, the values separated by
-commas. Save it in the deck's folder, for instance as `data.csv`:
+Export data from a spreadsheet as a CSV file. Save it in your deck folder as `data.csv`, with one
+row per line and commas between values.
 
 ```text
 Month,Visits,Signups
 Jan,12,3
 ```
 
-Then name the file with `src`, and leave the chart block empty:
+Point `src` to the file and leave the body of the chart block empty.
 
 ````markdown
 ```chart {src=data.csv}
 ```
 ````
 
-The file is read as the rows of a block are: the first row names the series, and each other row
-is a category and its values. Values may also be separated by semicolons or tabs. `header=true` or
-`header=false` says whether the first row names the series, when a row of numbers there would be
-read the wrong way. A JSON file works too, in the shapes the manual lists under
-[Charts](manual-markup.html#charts), in the rows `src` and `header` of its table.
+The first row names the series. Each following row contains a category and its values. Semicolons
+and tabs also work as separators. If ZoomDown misinterprets a numeric first row, use `header=true`
+or `header=false` to indicate whether it contains names. For supported JSON formats, see `src` and
+`header` under [Charts](manual-markup.html#charts).
 
-Two things a row cannot hold:
+Watch for two common problems in data files.
 
-- **A missing value.** Every row needs a number for every series. `Feb,,5` is an error that names
-  the row and says `value 1 is not a number`. Write 0, or leave the row out.
-- **A comma inside a label.** Quotes are not understood, so `"North, East",3` is split at its
-  comma. Separate the values of such a file with semicolons or tabs instead: in the line
-  `North, East;3`, the label is `North, East`.
+- **Missing values.** Each row needs a number for every series. For `Feb,,5`, ZoomDown reports the
+  row and `value 1 is not a number`. Supply a value or omit the row.
+- **Commas in labels.** Quotes don’t protect commas, so `"North, East",3` splits the label. Use
+  semicolons or tabs as separators. In `North, East;3` the whole label is `North, East`.
 
 All the options: [Tables](manual-markup.html#tables), [::: element](manual-markup.html#element)
 and [Charts](manual-markup.html#charts) in the markup manual.

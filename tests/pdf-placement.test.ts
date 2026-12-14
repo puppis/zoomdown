@@ -31,8 +31,8 @@ describe('an ID that cannot be one', () => {
   });
 
   it('tells a duplicate from an invalid one, naming the first', () => {
-    expect(() => parse('::: slide {#s}\n# A\n:::\n::: slide {#s}\n# B\n:::')).toThrow(/Line 4: Two slides have the ID #s: this one and the one of line 1/);
-    expect(() => parse('::: slide {#s}\n[x]{#a}\n\n[y]{#a}\n:::')).toThrow(/Two elements of s have the ID #a: this one and the one of line 2/);
+    expect(() => parse('::: slide {#s}\n# A\n:::\n::: slide {#s}\n# B\n:::')).toThrow(/Line 4: Slide ID #s is already in use on line 1/);
+    expect(() => parse('::: slide {#s}\n[x]{#a}\n\n[y]{#a}\n:::')).toThrow(/Element ID #a is already in use on line 2 of slide #s/);
   });
 });
 

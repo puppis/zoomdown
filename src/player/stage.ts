@@ -34,10 +34,10 @@ export function drawingError(error: unknown): string {
   if (!/webgl/i.test(message)) return message;
   // Two causes in Chrome and Chromium: graphics acceleration turned off, or WebGL refused for the
   // graphics driver, as on a Linux computer that draws in software (Mesa's llvmpipe).
-  return `This browser cannot draw the deck: it does not let ZoomDown use WebGL (${message.replace(/\.$/, '')}). `
-    + 'In Chrome and Chromium, the page chrome://gpu says why. If graphics acceleration is off, turn on "Use graphics acceleration when available" in Settings, System, and restart the browser. '
-    + 'If WebGL is off for this graphics card or driver, as on a Linux computer without a graphics driver, set "Override software rendering list" to Enabled in chrome://flags and relaunch. '
-    + 'Another browser, or the ZoomDown app, may draw it where this one does not.';
+  return `ZoomDown can’t display this deck because the browser blocked WebGL (${message.replace(/\.$/, '')}). `
+    + 'In Chrome or Chromium, open chrome://gpu to check why. If graphics acceleration is off, go to Settings → System, turn on "Use graphics acceleration when available" and restart the browser. '
+    + 'If the browser blocks WebGL for your graphics card or driver, including on Linux without a graphics driver, open chrome://flags, enable "Override software rendering list" and relaunch. '
+    + 'You can also try another browser or the ZoomDown desktop app.';
 }
 
 export class Stage {

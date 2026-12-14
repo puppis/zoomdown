@@ -1,13 +1,12 @@
 ---
 title: Hand-drawn style
-description: Draw shapes, icons, arrows, braces, boxes, blobs, tables and charts as if by hand, with hatched or solid fills, more or less rough, and with handwritten text.
+description: Give diagrams, tables and charts a hand-drawn look. Adjust the outlines and hatching, and add handwritten labels.
 ---
 
 <a class="try" href="tour.html#slide=sketch">Open in the tour ↗</a>
 
-A diagram drawn by hand looks informal, like a sketch on a whiteboard. In ZoomDown any shape can be
-drawn that way: `sketch=true` gives it a slightly wobbly outline, and fills it with hatching
-instead of a flat color.
+Add `sketch=true` to give a shape an uneven outline and a hatched fill, like a sketch on a
+whiteboard.
 
 ```zoomdown caption="A rectangle and a circle drawn exactly, each followed by the same shape drawn by hand."
 ::: slide {#crisp-and-sketched width=16 height=3.3}
@@ -20,16 +19,14 @@ instead of a flat color.
 :::
 ```
 
-The first rectangle and the first circle are drawn exactly, the second ones by hand. Everything
-else stays the same: a hand-drawn shape is placed, joined by arrows and enclosed exactly like the
-exact one.
+Compare the clean outlines on the first rectangle and circle with the sketched outlines on the
+second pair. Both versions use the same positions, connections and enclosures.
 
 ## What can be drawn by hand
 
-`sketch=true` works on shapes, icons, arrows and lines, braces, boxes and blobs, and on tables and
-charts too. The drawing is made by the [Rough.js](https://roughjs.com/) library. Only the lines
-and the fills are drawn by hand. The text stays as it is: the label of a shape, the cells of a
-table, the numbers and names around a chart.
+ZoomDown uses [Rough.js](https://roughjs.com/) to sketch shapes, icons, arrows, lines, braces,
+boxes, blobs, tables and charts. The setting affects lines and fills. Labels, table text and chart
+numbers keep their usual fonts.
 
 ````zoomdown caption="The same chart twice: drawn exactly on the left, by hand on the right. The numbers and the months are the same text in both."
 ::: slide {#sketched-chart width=16 height=4.4}
@@ -51,17 +48,14 @@ Mar, 15
 :::
 ````
 
-On the chart, `sketch=true` goes with the other options of the fence. On a table, it goes on the
-`::: element` block around the table, seen in
-[Tables and charts](tables-charts.html#change-the-lines-and-shading-of-a-table): the lines between
-the cells are then drawn by hand. Bars, slices and the shading of a table keep a solid fill unless
-`fill-style`, below, asks for another.
+Add `sketch=true` to the opening line of a chart or the [`::: element` block around a
+table](tables-charts.html#change-the-lines-and-shading-of-a-table). This gives cell borders a
+hand-drawn look. Bars, pie slices and table shading keep a solid fill unless you set `fill-style`.
 
 ## Hatched and solid fills
 
-A hand-drawn shape is filled when it has a `fill-opacity`, as an exact one is. The fill is made of
-hatching lines, unless `fill-style` asks for another pattern: `solid`, `cross-hatch`, `zigzag`,
-`dots`, `dashed` or `zigzag-line`.
+Use `fill-opacity` to fill a shape. The default pattern is hatching. Other `fill-style` options
+include `solid`, `cross-hatch`, `zigzag`, `dots`, `dashed` and `zigzag-line`.
 
 ```zoomdown
 ::: styles
@@ -83,8 +77,9 @@ A dot is filled solid unless it says otherwise. `hachure-angle` turns the hatchi
 
 ## More or less rough
 
-`roughness` sets how much the lines wobble: 1 by default, 0 almost exact, 2 and more visibly
-careless. `bowing` sets how much straight lines bend (1 by default).
+Set `roughness` to control how irregular the lines look. Try 0 for nearly straight lines, 1 for the
+default or 2 for a rougher sketch. Use `bowing` to control how much straight lines curve (default
+1).
 
 ```zoomdown
 ::: slide {#roughness width=16 height=3.3}
@@ -96,15 +91,14 @@ careless. `bowing` sets how much straight lines bend (1 by default).
 :::
 ```
 
-A hand-drawn shape looks the same every time the deck opens. Its wobble depends on its name and on
-the line where it is written, so it changes when lines are added above it. `seed=7`, or any other
-whole number, keeps one drawing whatever happens around it.
+Each sketch stays the same when you reopen the deck. Its pattern depends on the element’s name and
+source line, so adding lines above it can change the drawing. To keep it fixed, set `seed=7` or use
+any other integer.
 
 ## Handwritten text
 
-ZoomDown comes with a handwriting font, Zeyada. `font=Zeyada` sets it on a paragraph, a heading,
-or the label of a shape, an arrow or a brace. Handwriting looks small, so give it a larger
-`font-size`:
+ZoomDown includes the handwriting font Zeyada. Use `font=Zeyada` for paragraphs, headings and
+labels on shapes, arrows or braces. Increase `font-size` to keep the handwriting easy to read.
 
 ```zoomdown
 ::: slide {#handwriting width=16 height=3}
@@ -114,8 +108,8 @@ or the label of a shape, an arrow or a brace. Handwriting looks small, so give i
 
 ## A whole deck by hand
 
-A style turns every element of a kind into a sketch at once. Five styles together reach
-everything that can be drawn by hand:
+Use styles to sketch all elements of a given type. Five styles cover every type that supports
+sketching.
 
 | Style | Reaches |
 | --- | --- |
@@ -125,7 +119,7 @@ everything that can be drawn by hand:
 | `table` | every table |
 | `chart` | every chart |
 
-So these lines at the top of a deck draw all of it by hand:
+Put these styles at the top of the deck to sketch all supported elements.
 
 ```markdown
 ::: styles
@@ -137,7 +131,8 @@ chart: sketch=true
 :::
 ```
 
-One element can still opt out with `sketch=false`. Here the deck uses the first two styles only:
+Use `sketch=false` on individual elements to keep clean outlines. This deck uses only the first two
+styles.
 
 ```zoomdown caption="A database, a box and a circle joined by arrows, all drawn by hand except the circle, which opts out."
 ::: styles
@@ -154,7 +149,7 @@ connection: sketch=true
 :::
 ```
 
-The icon, the rectangle and the arrows are drawn by hand, and the circle `log` is exact.
+The icon, rectangle and arrows are sketched. The circle named `log` keeps its smooth outline.
 
-A hand-drawn shape takes no gradient. All the attributes of the hand-drawn style are in the markup
-manual: [Hand-drawn rendering](manual-markup.html#hand-drawn-rendering-sketch).
+Sketched shapes don’t support gradients. See [Hand-drawn
+rendering](manual-markup.html#hand-drawn-rendering-sketch) for all options.

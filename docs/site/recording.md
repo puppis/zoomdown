@@ -1,129 +1,117 @@
 ---
 title: Recording a talk
-description: Record your voice, the camera and everything you do on the deck, pause and continue later, play the talk back on the deck, film another program during the talk, and turn the talk into a video file.
+description: Record a talk, pause or continue it later, include a screen demonstration and save the result as a video.
 ---
 
-ZoomDown can record a talk while you give it. A **recording**, or **talk**, is not a film of the
-screen. It keeps your voice, the camera if it is on, and a list of everything you did on the
-deck: each step, each stroke of the pen, the laser, the whiteboard. Played back, the recording
-does all of it again on the deck itself, so the slides stay as sharp as when you presented them,
-in a window of any size. A talk plays only in ZoomDown, with its deck. When you need a file to
-upload or to send, you **render** the talk: ZoomDown turns it into an ordinary video.
+ZoomDown records your voice, your camera feed if it’s on, and your actions on the deck. When you
+play the **talk** back, ZoomDown repeats each step, pen stroke, pointer movement and whiteboard
+action on the slides themselves. That keeps the slides sharp at any window size.
 
-A typical lecture goes like this:
+You need ZoomDown and the original deck to play a talk. To share a video that plays on its own,
+**render** the recording.
 
-1. Open the deck in the desktop app, press **R**, and give the lecture.
-2. Press **R** again to stop. The talk is saved in the deck's `recordings/` folder.
-3. If the program ffmpeg is installed, the app automatically turns the talk into an MP4 video in
-   the same folder. Otherwise, render it with the Export dialog, as a WebM video.
-4. Upload the video, or publish the deck with its talks (see Exporting, the next page).
+Here’s how to record a lecture in the desktop app.
+
+1. Open the deck, press **R** and confirm that you want to start recording.
+2. Give the lecture. Press **R** again to save it in the deck’s `recordings/` folder.
+3. If ffmpeg is installed, the app automatically creates an MP4 in the same folder. Otherwise, use
+   the Export dialog to create a WebM video.
+4. Upload the video or [publish the deck with its recordings](exporting.html).
 
 ## Record a talk
 
-Press **R**, or the **Record** button in the footer. A short dialog says what will be recorded and
-where it will be saved. Confirm, and the recording starts. Then present as usual. While it
-records, the button is red and the header shows the time.
+Press **R** or click **Record** in the footer. Check what the dialog says ZoomDown will record and
+where it will save the talk. Confirm to start. While you present, the button turns red and the
+header shows the elapsed time.
 
-- **Pause** stops the recording for a while; the pause is left out of the talk.
-- **R** again stops the recording.
+- **Pause** suspends recording. Playback skips the pause.
+- Press **R** again to stop recording.
 
-The browser asks for the microphone the first time. If you refuse, or the microphone is not
-available, the talk is recorded all the same, **without your voice**: the steps, the strokes and
-the camera are kept. So test the devices before an important talk: open the settings (the **,**
-key), choose **Recording**, then **Detect devices** to choose the microphone and the camera, and
-**Test the devices**, which shows the camera and a sound level that moves when you speak. A
-recording of a few seconds, played back with the Talk button, is the surest test.
+The browser asks for microphone access the first time. If you decline or the microphone is
+unavailable, ZoomDown still records your slides, pen strokes and camera, **without your voice**.
+
+Before an important talk, press **,** and choose **Recording**. Click **Detect devices**, select
+your microphone and camera, then choose **Test the devices**. Check the camera image and watch the
+sound level as you speak. For a final check, record a few seconds and play them back with **Talk**.
 
 ## Where a recording is saved
 
-With the desktop app or `zoomdown serve`, the talk is saved in the folder `recordings/` next to
-the deck, as one file named after the date and time, such as `talk-2026-12-10-1030.zip`. In the
-desktop app, **Reveal Deck Folder** opens the folder. The file is written while you talk, so the
-computer can be shut down the moment you stop. A talk cut short by a crash or a flat battery
-keeps what reached the disk: the sound and video up to the last second, and the list of what you
-did up to the last ten seconds. It is in the list of talks the next time you open the deck.
+The desktop app and `zoomdown serve` save each talk in the `recordings/` folder beside the deck.
+The filename includes the date and time, as in `talk-2026-12-10-1030.zip`. In the app, choose
+**Reveal Deck Folder** to find it.
 
-To take a deck and its talks to another computer, copy the deck's whole folder, with its
-`recordings/` folder inside: a talk plays only with its deck.
+ZoomDown writes to disk as you speak, so you can shut down as soon as recording stops. If the
+computer crashes or runs out of power, the saved part appears in the list of talks next time you
+open the deck. You may lose up to a second of audio and video and up to ten seconds of slide
+actions.
 
-A deck exported as a web page cannot write files, so there the talk is downloaded as a `.zip`
-file when you stop recording. To play it later, put the file, as it is, into a `recordings/`
-folder in the deck's folder, where its `.zd` file is, and open the deck in the desktop app or with
-`zoomdown serve`: the Talk button lists it.
+To play a talk on another computer, copy the whole deck folder, including `recordings/`.
+
+If you record from an exported web page, the browser downloads a `.zip` file when you stop. To play
+it later, put the unopened zip in a `recordings/` folder beside the `.zd` file. Open the deck in
+the desktop app or with `zoomdown serve` and click **Talk**.
 
 ## Continue a talk later
 
-A stopped recording can be continued later, even on another day: the Record dialog offers the
-saved talks to continue, and the new part is added at the end of the same talk. You may edit the
-deck in between, as long as the slides already shown stay where they were. Continuing needs the
-desktop app or `zoomdown serve`, which keep the talk with the deck; a talk downloaded from an
-exported deck cannot be continued.
+In the desktop app or `zoomdown serve`, open **Record** and choose a saved talk to continue.
+ZoomDown appends the new recording to the same talk, even if you return another day. You can edit
+the deck in between as long as you keep the slides you’ve already shown in place. You can’t
+continue a talk downloaded from an exported deck.
 
 ## Play a talk back
 
-Once a deck has recordings, the footer shows a **Talk** button. It plays the talk on the deck:
-the steps move as they did, the strokes appear as they were drawn, and you hear your voice and see
-the camera in its corner. The talk starts at the slide the deck is on, so you can go to a slide
-and hear what was said there.
+When a deck has recordings, **Talk** appears in the footer. Go to a slide and choose a talk to hear
+what you said there. Playback starts at that slide and reproduces your steps, pen strokes, voice
+and camera feed.
 
-While a talk plays, **Space** pauses and resumes, **←** and **→** jump five seconds, and **Esc**
-leaves. Your own pen, laser and keys are off meanwhile, so that nothing gets mixed with the
-recording.
+Press **Space** to pause or resume, **←** or **→** to jump five seconds, and **Esc** to exit
+playback. The player disables the live pen, laser and presentation shortcuts during playback.
 
-A talk still plays after you edit the deck, as long as the slides it showed are still there. If
-the deck changed since the talk was recorded, the player says so.
+You can still play a talk after editing the deck if the slides it used are still there. The player
+warns you if the deck has changed.
 
 ## Show another program during a talk
 
-A talk may leave the deck for a while, to show a program or a web page. To have that in the
-recording, press **S** (or the **Screen** button) once, and choose what to share in the dialog
-that opens (the browser's, or ZoomDown's own in the desktop app):
+To include another program or web page in the recording, press **S** or click **Screen**. Choose
+what to share in the browser or desktop dialog.
 
-- **the entire screen**, to film whatever you switch to, in any program;
-- **a window** or **a browser tab**, to film that one only, so that nothing else on the screen,
-  such as your e-mail, can appear in the talk.
+- Share **the entire screen** to capture any program you switch to.
+- Choose **a window** or **a browser tab** to keep everything else, such as email, out of the
+  recording.
 
-From then on, whenever you leave the deck, what you shared is filmed, and filming stops when you
-come back to the deck.
+ZoomDown records the shared screen, window or tab each time you leave the deck. It stops capturing
+it when you return to the slides.
 
-If the **camera** is on, it follows you: when you leave the deck it becomes a small floating window
-above every program. In the desktop app it opens every time you leave, on every workspace, in the
-usual corner of the screen; move the mouse over it and it steps aside, so that you can show and
-click what it covers. In a browser it opens only at some moments, such as when you switch tabs in
-Chrome, and you can drag it. The video shows the camera where the window was, over the filmed
-screen or window, leaves it out while it stepped aside, and never shows it twice.
+If the **camera** is on, the desktop app shows it in a floating window whenever you leave the deck,
+on any workspace. Move the pointer over the window to move it aside. In a browser, the floating
+window appears only in some cases, such as when you switch tabs in Chrome. You can drag it.
 
-The share can also carry the **computer's sound**, such as a video playing in another window.
-This is a sound of its own, recorded beside your voice from the microphone. Chrome offers it for
-an entire screen or a tab, with the "share system audio" box of its dialog ticked; the desktop app
-takes it on Windows and on macOS 13 and later, with "Include the computer's sound" ticked in its
-dialog. The
-[player manual](manual-player.html#recording-the-computer-s-sound) lists the other cases. Before
-the talk, record a few seconds while a video plays in another window, and play them back: you
-should hear both your voice and the video.
+The video shows the camera once, in the position you saw on screen. It disappears while the window
+moves aside.
+
+You can also record **the computer’s sound**, such as audio from a video, separately from your
+microphone. In Chrome, share an entire screen or tab and select “share system audio”. In the
+desktop app on Windows or macOS 13 and later, select “Include the computer’s sound”. See the
+[player manual](manual-player.html#recording-the-computer-s-sound) for other cases. Make a short
+test recording with a video playing and listen for both the video and your voice.
 
 ## Turn a talk into a video
 
-To get a video file that plays anywhere, open the list of talks (the **Talk** button) and choose
-**Render video**, or use the Export dialog (the **X** key). There are two ways to make the video,
-and ZoomDown chooses the first when it can:
+Click **Talk** and choose **Render video**, or press **X** to open Export. ZoomDown uses the first
+available method below.
 
-- **In the background, as MP4.** This needs the free program [ffmpeg](https://ffmpeg.org)
-  installed on the computer, and the deck shown by the desktop app or `zoomdown serve`. The video
-  is made faster than the talk lasted, in `recordings/`. The desktop app does this automatically
-  as soon as a recording stops; the setting "Make a video when recording stops", under
-  **Recording**, turns that off.
-- **In real time, as WebM.** Everywhere else, the page makes the video while the talk plays once.
-  Keep the window visible meanwhile.
+- **MP4 in the background.** Install [ffmpeg](https://ffmpeg.org) and open the deck in the desktop
+  app or with `zoomdown serve`. ZoomDown renders faster than real time and saves the video in
+  `recordings/`. By default, the desktop app starts rendering when recording stops. To disable
+  this, turn off “Make a video when recording stops” under **Recording**.
+- **WebM in real time.** The browser creates the video as it plays the talk once. Keep the window
+  visible until playback ends.
 
-To know whether ffmpeg was found, open the Export dialog on a talk: its **Made** choice offers
-"In the background, with ffmpeg (MP4)" only when it was. After installing ffmpeg, start the app
-or `zoomdown serve` again.
+After installing ffmpeg, restart the app or `zoomdown serve`. To check that ZoomDown found it, open
+Export for a talk and look for the MP4 option.
 
-The video shows the slides with your strokes and pointer, the camera in its corner, and the
-filmed screen where you left the deck. It is 1080 pixels high unless the settings (under
-**Recording**) or the Export dialog ask for more.
+The video includes your slides, pen strokes, pointer, camera and any screen demonstrations. The
+default height is 1080 pixels. Choose a higher resolution under **Recording** or in Export.
 
-The [player manual](manual-player.html#recording-a-talk) has every detail: the files inside a
-recording, the computer's sound, the size and shape of the video, and how recordings travel with
-an exported deck.
+See the [player manual](manual-player.html#recording-a-talk) for recording files, computer audio,
+video dimensions and how to include recordings in an exported deck.

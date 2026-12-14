@@ -1,14 +1,12 @@
 ---
 title: Arrows and lines
-description: Join two elements with an arrow or a line; where it starts and ends, a label on it, dashes and tips, curved and wavy arrows, loops, and lines that pass over others.
+description: Connect elements or points with lines and arrows. Add labels, dashes, bends, loops and bridges at crossings.
 ---
 
 <a class="try" href="tour.html#slide=shapes">Open in the tour ↗</a>
 
-An arrow joins two elements of a slide. You name the two elements, and ZoomDown draws the arrow
-from the edge of one to the edge of the other. If you place an element elsewhere, its arrows
-follow it. A line is the same without a tip. An arrow or a line may also start or end at a point
-of the slide, written `(x,y)`.
+Name two elements and ZoomDown draws an arrow between their edges. Move either element and the
+arrow follows. A line has no arrowhead. You can also use slide coordinates `(x,y)` at either end.
 
 ```zoomdown caption="An arrow from circle A to circle B, and a line between two points of the slide."
 ::: slide {#first-arrow width=16 height=3}
@@ -19,28 +17,24 @@ of the slide, written `(x,y)`.
 :::
 ```
 
-`[[arrow: #a -> #b]]` draws an arrow from the element named `a` to the element named `b`. It
-starts on the outline of the first circle and stops just short of the second, so that its tip
-does not touch it. `[[line: (11,0.5) -> (15,2.5)]]` draws a line from the point (11, 0.5) to the
-point (15, 2.5), whatever stands there.
+Use `[[arrow: #a -> #b]]` to draw an arrow from `a` to `b`. The tip stops just short of the second
+circle. To connect two fixed points, use `[[line: (11,0.5) -> (15,2.5)]]`. This line stays put when
+other elements move.
 
-If a name is misspelled, or names no element of the slide, the deck does not build: the preview
-shows a message that names the line. The markup manual lists such mistakes under
-[Errors](manual-markup.html#errors).
+If a name is missing or misspelled, the deck won’t build. The preview points to the line that needs
+fixing. See [Errors](manual-markup.html#errors).
 
 ## Draw an arrow or a line between two elements
 
-Every arrow and every line is written the same way:
+Use the same syntax for arrows and lines.
 
 ```markdown
 [[arrow: start -> end, attributes]]
 ```
 
-`start` and `end` are each the name of an element, such as `#a`, or a point, such as `(2,1)`.
-Between them comes `->`, for a line too. The attributes, if any, come after a comma, and so does
-the arrow's own name, when something refers to it: `[[arrow: #a -> #b, #link color=BLUE]]`. This
-comma is what sets arrows and lines apart from shapes, whose name and attributes follow the kind
-directly, as in `[[circle: #c radius=1]]`.
+Each endpoint can be an element ID such as `#a` or a point such as `(2,1)`. Separate the endpoints
+with `->`, even for a line. Add a comma before any attributes or ID, as in `[[arrow: #a -> #b,
+#link color=BLUE]]`. Shapes omit that comma, as in `[[circle: #c radius=1]]`.
 
 An arrow or a line can join any two elements: two shapes, a text and a formula, a picture and a
 shape.
@@ -58,19 +52,17 @@ $$ x^2 + y^2 $$ {#b right-of=#a buff=3}
 :::
 ```
 
-The arrow is blue and twice as thick as usual: `stroke-width` is 4 on an arrow unless it says
-otherwise, and 2 on a line. The line is gray. Without a `color`, both take the color of the
-text.
+The default `stroke-width` is 4 for arrows and 2 for lines. Here the blue arrow is twice its usual
+thickness. The gray line has its usual width. Both use the text color unless you set `color`.
 
-Arrows and lines are drawn once everything else on the slide is in place. So an arrow may name an
-element written after it. On the other hand, an arrow cannot serve to place other elements:
-`below=#arrow` does not work.
+ZoomDown draws connections after positioning the other elements. An arrow can therefore refer to
+elements later in the file. You can’t position an element relative to an arrow with `below=#arrow`.
 
 ## Where an arrow starts and ends
 
-An arrow aims from the center of one element to the center of the other, and meets each one on its
-edge: on the outline of a circle, a dot or an ellipse, and on the box around anything else. You
-can also choose the spot yourself:
+By default, an arrow follows the line between the centers of the elements. It meets the outline of
+a circle, dot or ellipse, or the bounding box of any other element. You can also choose either
+endpoint yourself.
 
 - a point of an element, written after its name with a dot: `#box.left`, `#box.top-right` (the
   points named in [Placing elements](positioning.html#choose-which-point-of-an-element-is-placed-anchor),
@@ -88,14 +80,14 @@ can also choose the spot yourself:
 The first arrow starts at the point (2, 2) and ends at the middle of the left side of the box. The
 second starts at the box's bottom-right corner and ends at a point.
 
-A line reaches its two ends exactly. An arrow stops a little short of each one, 0.08 units away.
-`buff` sets this space at both ends, and `buff-start` or `buff-end` at one end only:
-`buff-end=0` makes an arrow touch its target, and `buff=0.3` leaves a wider gap.
+A line reaches both endpoints. An arrow leaves a gap of 0.08 units at each end. Use `buff` for both
+gaps or `buff-start` and `buff-end` for individual gaps. For example, `buff-end=0` makes the tip
+touch its target. With `buff=0.3` both gaps grow.
 
 ## Put a label on an arrow
 
-`label` writes a text at the middle of an arrow or a line, above it. The text stays upright,
-whatever the direction of the arrow. `slanted=true` turns it along the arrow instead.
+Use `label` to place text above the midpoint of a line or arrow. Labels stay upright by default.
+Set `slanted=true` to align the text with the arrow.
 
 ```zoomdown
 ::: slide {#arrow-labels width=16 height=3.5}
@@ -108,13 +100,13 @@ whatever the direction of the arrow. `slanted=true` turns it along the arrow ins
 :::
 ```
 
-A label is text, so it may hold emphasis and formulas: `label="$m_1$"`. A few attributes move it
-or change its look:
+Labels support emphasis and formulas, as in `label="$m_1$"`. You can also adjust their position and
+appearance.
 
-- `label-side=below` puts it on the other side of the arrow;
-- `label-pos` moves it along the arrow, from its start (0) to its end (1): `label-pos=0.25` is a
-  quarter of the way;
-- `label-color` and `font-size` set its color and size.
+- `label-side=below` puts the label on the opposite side.
+- `label-pos` ranges from 0 at the start to 1 at the end. Use `label-pos=0.25` for a quarter of the
+  way along the arrow.
+- `label-color` and `font-size` set the text color and size.
 
 ## Dashed arrows and other tips
 
@@ -130,21 +122,21 @@ or change its look:
 :::
 ```
 
-A dashed arrow keeps a solid tip. The tip grows with `stroke-width`; `tip-length` and `tip-width`
-give it a size of their own.
+A dashed arrow keeps a solid tip. Its size increases with `stroke-width`. Use `tip-length` and
+`tip-width` to specify dimensions directly.
 
 ## Curved arrows
 
-An arrow or a line is straight unless it asks for a curve. There are four kinds of curves, and an
-arrow takes one of them at a time.
+Lines and arrows are straight by default. Choose one of four curve types for each connection.
 
 ### Bend an arrow, or loop back to the same element
 
-`bend=30` curves an arrow to its left, as seen from its start, in an arc. `bend` is in
-**degrees**, unlike the `angle` and `start-angle` of an arc or of a turn, which are in radians:
-`bend=30` is 30 degrees, a twelfth of a full turn, about 0.52 radians. The arrow leaves its start
-30 degrees away from the straight way, and arrives at its end at the same angle, from the other
-side. A negative `bend` curves it to the right.
+Imagine facing the destination from the start of the arrow. A positive `bend` curves left and a
+negative one curves right. With `bend=30`, the arrow leaves at 30 degrees to the straight path and
+arrives at the same angle from the opposite side.
+
+Measure `bend` in **degrees**. Arc angles and rotations use radians. A 30-degree bend is one
+twelfth of a turn, about 0.52 radians.
 
 ```zoomdown caption="An arrow with bend=30: the gray line shows the straight way, and the arrow leaves A 30 degrees above it."
 ::: slide {#bend-angle width=16 height=4}
@@ -160,7 +152,7 @@ side. A negative `bend` curves it to the right.
 :::
 ```
 
-The gray lines and the small arc only measure the angle: the arrow alone is the bent one.
+The gray lines and small arc mark the angle of the curved arrow.
 
 `loop=above` draws an arrow from an element back to itself, on the side named: `above`, `below`,
 `left` or `right`.
@@ -175,15 +167,14 @@ The gray lines and the small arc only measure the angle: the arrow alone is the 
 :::
 ```
 
-The two arrows between A and B each bend to their own left, so they do not cover each other.
-`looseness` makes a bend or a loop reach further (above 1) or less far (below 1).
+Each arrow bends to its own left, keeping the two paths apart. Increase `looseness` above 1 to
+widen a bend or loop, or set it below 1 to tighten it.
 
 ### Wavy arrows, and arrows through chosen points
 
-`wavy=3` draws three waves along the arrow, and `amplitude` sets how far they reach from the
-straight way (0.1 units by default). `via` makes the arrow pass through points: each `+(x,y)` is measured from
-the start of the arrow, so the curve moves with its elements, and a plain `(x,y)` is a point of the
-slide.
+Use `wavy=3` for three waves. The `amplitude` sets the distance from the straight path (default 0.1
+units). To choose points along a curve, use `via`. A point written `+(x,y)` moves with the start of
+the arrow. A point written `(x,y)` stays fixed on the slide.
 
 ```zoomdown
 ::: slide {#waves width=16 height=3.5}
@@ -199,9 +190,8 @@ downward, so -2 goes up.
 
 ## Let a line pass over another
 
-Where two lines cross, a small gap in one of them shows which one passes over. `halo-bridge=true`
-on an arrow or a line cuts such a gap in the arrows and lines written before it, wherever it
-crosses them.
+To show which line passes over another, add `halo-bridge=true` to the upper line or arrow. It
+creates a small gap in each earlier connection it crosses.
 
 ```zoomdown
 ::: slide {#bridges width=16 height=4}
@@ -212,9 +202,9 @@ crosses them.
 :::
 ```
 
-On the left, the two lines simply cross. On the right, the vertical line passes over the
-horizontal one. The gap is painted in the color of the slide's background; `halo-bridge=YELLOW`
-paints it yellow instead, for lines that cross on a yellow shape.
+The lines on the left cross without a gap. On the right, the vertical line passes over the
+horizontal one. The gap matches the slide background by default. For a crossing on a yellow shape,
+use `halo-bridge=YELLOW`.
 
 ## The same look for every arrow
 

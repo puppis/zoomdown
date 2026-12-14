@@ -79,7 +79,7 @@ function safeTarget(target, name) {
  */
 export async function unpackTour(zipPath, target) {
   const listing = await readDirectory(zipPath);
-  if (!listing || !listing.entries.length) throw new Error('the download is not a tour');
+  if (!listing || !listing.entries.length) throw new Error('the downloaded file is not a ZoomDown tour');
   let count = 0;
   for (const entry of listing.entries) {
     const path = safeTarget(target, entry.name);
@@ -90,7 +90,7 @@ export async function unpackTour(zipPath, target) {
     await fs.writeFile(path, data);
     count += 1;
   }
-  if (!existsSync(join(target, 'slides.zd'))) throw new Error('the download holds no slides.zd');
+  if (!existsSync(join(target, 'slides.zd'))) throw new Error('the downloaded tour is missing slides.zd');
   return count;
 }
 
@@ -107,7 +107,7 @@ export async function tourInfo({ site = TOUR_SITE, fetch = globalThis.fetch } = 
   const response = await fetch(new URL('tour.json', site).href, { cache: 'no-store' });
   if (!response.ok) throw new Error(`the site answered ${response.status}`);
   const info = await response.json();
-  if (!info || typeof info.version !== 'string' || typeof info.sha256 !== 'string') throw new Error('the site describes no tour');
+  if (!info || typeof info.version !== 'string' || typeof info.sha256 !== 'string') throw new Error('the website has no tour information');
   return info;
 }
 
@@ -125,7 +125,7 @@ export async function downloadTour(parent, { replace = false, info, scratch, sit
   const response = await fetch(new URL('tour.zip', site).href, { cache: 'no-store' });
   if (!response.ok) throw new Error(`the site answered ${response.status}`);
   const zip = Buffer.from(await response.arrayBuffer());
-  if (createHash('sha256').update(zip).digest('hex') !== described.sha256) throw new Error('the download is incomplete or damaged; try again');
+  if (createHash('sha256').update(zip).digest('hex') !== described.sha256) throw new Error('the download is incomplete or damaged. Try again');
   await fs.mkdir(scratch, { recursive: true });
   const zipPath = join(scratch, `tour-${process.pid}-${Date.now()}.zip`);
   await fs.writeFile(zipPath, zip);

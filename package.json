@@ -1,8 +1,8 @@
 {
   "name": "zoomdown",
   "desktopName": "zoomdown.desktop",
-  "version": "0.9.29",
-  "description": "Zooming presentations written in Markdown and played entirely in the browser: a tree of slides visited in pre-order with a zooming camera.",
+  "version": "0.9.30",
+  "description": "Write presentations in Markdown and zoom into nested slides in your browser.",
   "keywords": [
     "presentation",
     "slides",
@@ -162,7 +162,7 @@
         }
       ],
       "extendInfo": {
-        "NSCameraUsageDescription": "ZoomDown shows and records your camera while you present, when you turn it on.",
+        "NSCameraUsageDescription": "When you turn on the camera, ZoomDown shows your video during the presentation and includes it in any recording.",
         "NSMicrophoneUsageDescription": "ZoomDown records your voice when you record a talk.",
         "UTExportedTypeDeclarations": [
           {

@@ -80,7 +80,7 @@ describe('the app\'s setup: the command', () => {
     const link = join(home, '.local', 'bin', 'zoomdown');
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
     expect(readlinkSync(link)).toBe(join(ROOT, 'desktop', 'bin', 'zoomdown.sh'));
-    expect(lines.some((line) => line.kind === 'todo' && line.text.includes('not on your PATH'))).toBe(true);
+    expect(lines.some((line) => line.kind === 'todo' && line.text.includes('missing from your PATH'))).toBe(true);
     expect(commandState(context, plan).state).toBe('ours');
     setCommand(context, { remove: true });
     expect(existsSync(link)).toBe(false);

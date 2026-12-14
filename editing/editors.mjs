@@ -142,8 +142,8 @@ function vscodeLike(spec, context) {
       if (spec.cli === 'code' && !onPath('code', env)) {
         // The Command Palette installs the command on macOS only; elsewhere VS Code's installer puts it on the PATH.
         done.push(todo(context.platform === 'darwin'
-          ? 'for the E key of the preview, install the code command: Command Palette ▸ Shell Command: Install \'code\' command in PATH'
-          : 'for the E key of the preview, put VS Code\'s code command on the PATH (its installer\'s option "Add to PATH", then a new terminal)'));
+          ? 'To open source lines with E, open the Command Palette and choose Shell Command: Install \'code\' command in PATH'
+          : 'To open source lines with E, choose "Add to PATH" in the VS Code installer and open a new terminal'));
       }
       return done;
     },
@@ -202,7 +202,7 @@ function emacs(context) {
     },
     remove: () => {
       const removed = candidates.filter((file) => removeBlock(file, EMACS_BEGIN, EMACS_END) === 'removed');
-      return removed.length ? removed.map((file) => `removed the two lines from ${short(file, home)}`) : [plain('no lines of ZoomDown in the init file')];
+      return removed.length ? removed.map((file) => `removed the two lines from ${short(file, home)}`) : [plain('no ZoomDown settings in the init file')];
     },
   };
 }
@@ -303,9 +303,9 @@ function linkWords(result, home, what) {
     kept: `${what} is already linked: ${at}`,
     linked: `linked ${what}: ${at}`,
     relinked: `linked ${what}: ${at} (it pointed to ${short(result.from ?? '', home)})`,
-    moved: `linked ${what}: ${at}; the copy that was there is now ${short(result.from ?? '', home)}`,
-    copied: `copied ${what} to ${at}: this system made no link, so run this again after each update of ZoomDown`,
-    refreshed: `replaced the copy of ${what} at ${at} with ${what} as it is now: this system made no link, so run this again after each update of ZoomDown`,
+    moved: `linked ${what} at ${at}. Moved the previous copy to ${short(result.from ?? '', home)}`,
+    copied: `copied ${what} to ${at}. This system couldn’t create a link. Run setup again after each ZoomDown update.`,
+    refreshed: `updated ${what} at ${at}. This system couldn’t create a link. Run setup again after each ZoomDown update.`,
     removed: `removed the link ${at}`,
     absent: `nothing at ${at}`,
     left: `left ${at} in place: it is not a link to this copy of ZoomDown`,

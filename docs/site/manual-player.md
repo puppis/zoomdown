@@ -1,12 +1,11 @@
 ---
 title: Player manual
-description: Every key, setting and tool of the player, for looking things up: moving, the laser and the spotlight, the pen, the whiteboard, measuring, a tablet, the camera, recording a talk and its video, printing, exporting, rendering.
+description: Find keyboard shortcuts, settings and instructions for drawing, pairing a tablet, using the camera, recording, printing and exporting.
 ---
 
-This manual describes everything the player does, one tool per section, for looking things up
-with the search box. The guide pages [Presenting a deck](player.html),
-[Recording a talk](recording.html) and [Exporting: PDF, web pages and videos](exporting.html)
-introduce the same tools from the start.
+Each section covers one player tool. Use the search box to find a control or shortcut. For a
+walkthrough, see [Presenting a deck](player.html), [Recording a talk](recording.html) and
+[Exporting: PDF, web pages and videos](exporting.html).
 
 ## Keys and the footer
 
@@ -15,18 +14,18 @@ introduce the same tools from the start.
 | `→`, Space | next stop (plays its animations) |
 | `←` | previous stop, playing the current stop backwards |
 | Home | first stop |
-| A | replay the current stop (play it again) |
+| A | replay the current stop |
 | ⌘Z / Ctrl+Z | undo the last pen or highlighter stroke |
 | ⌘⇧Z / Ctrl+Shift+Z / Ctrl+Y | redo a stroke |
 | Delete, Backspace | clear all strokes on this slide |
-| D | drawing on or off: while on, a plain drag draws and the pointer shows the pen in its color |
-| 1 … 5 | pen color (Default, Red, Blue, Green, Yellow): drawing on in that color, or off again when it is the color in use |
+| D | toggle drawing. When drawing is on, drag to draw with the current pen color |
+| 1 … 5 | draw in Default, Red, Blue, Green or Yellow. Press the active color again to turn drawing off |
 | L | switch the pointer tool between laser and spotlight |
-| W | show or hide the whiteboard; while it is shown the arrows scroll it (their own entries in the settings) |
-| ⌘S / Ctrl+S | save the whiteboard beside the deck, which brings it back when the deck opens again ([The whiteboard](#the-whiteboard)) |
+| W | show or hide the whiteboard. While it’s open, the arrow keys scroll it |
+| ⌘S / Ctrl+S | save the whiteboard next to the deck and restore it next time you open the deck ([The whiteboard](#the-whiteboard)) |
 | C | camera: in a corner, then full frame, then off |
-| S | film the screen for the time spent in another application, or stop; the browser asks which screen the first time, and once shared the screen is filmed by itself whenever you leave the deck |
-| R | record the talk (a new one, or continuing a saved one), or stop recording |
+| S | start or stop screen sharing. Choose a screen when prompted. During recording, ZoomDown captures it whenever you leave the deck |
+| R | start a new recording, continue a saved talk or stop recording |
 | E | open the source line of this stop in the editor (preview server with `--editor`; see [Opening a source line from the player](manual-command.html#opening-a-source-line-from-the-player)) |
 | P, ⌘P / Ctrl+P | print the deck to a PDF, one page per stage |
 | X | export the deck as a web page, or a recorded talk as a video ([Exporting a deck](#exporting-a-deck-as-a-web-page)) |
@@ -34,158 +33,158 @@ introduce the same tools from the start.
 | O | toggle the slide outline |
 | , | open the settings |
 
-While a recorded talk plays, Space or K pause and resume it, `←` and `→` seek five seconds, Home returns to the start and Esc leaves the playback ([Recording a talk](#recording-a-talk)).
+During [playback](#recording-a-talk), press Space or K to pause or resume. Use `←` or `→` to go
+back or ahead five seconds, Home to return to the start and Esc to exit playback.
 
-The footer has four groups: the previous/next buttons with the stop counter; the pen colors and
-the Whiteboard button; the Camera, Screen, Record, Pause and Talk buttons; and, at the
-right, Print, Fullscreen, Export and the settings gear. A progress bar runs along its top edge. Camera,
-Screen and Record turn red while they are at work: Camera while the camera is on, Screen while a
-screen share is held, Record while a talk is recorded. The header shows the breadcrumb of the
-current slide and the state: the player's (Playing, Paused, Rewinding), then whatever is on, as in
-"Paused | Whiteboard | Camera | Recording". In fullscreen, header and footer are hidden and the
-player shows no sign of its own: the system's indicators of the camera, the microphone and a
-shared screen are the ones to watch.
+The footer groups the controls for navigation, drawing, recording and output. On the left, the
+previous and next buttons flank the stop counter. Next come the pen colors and Whiteboard, then
+Camera, Screen, Record, Pause and Talk. On the right you’ll find Print, Fullscreen, Export and the
+settings gear. A progress bar runs along the top of the footer.
+
+Camera, Screen and Record turn red when the camera is on, a screen is shared or a recording is in
+progress. The header shows the path to the current slide, the playback state (Playing, Paused or
+Rewinding) and any active tools, for example “Paused | Whiteboard | Camera | Recording”.
+
+In full screen, the player hides the header and footer. Check your system’s indicators to see
+whether the camera, microphone or screen sharing is active.
 
 ## Settings
 
-The gear button (or the `,` key) opens the settings dialog: six categories listed on the left, one shown at a time (the arrow keys move along the list, and the dialog reopens on the category last looked at):
+Click the gear or press `,` to open Settings. Use the arrow keys to move through the six categories
+on the left. The dialog remembers the last category you opened.
 
-- **Pointer**: the tool shown by the pointer gesture (laser or spotlight), how long the marks drawn
-  with it stay, and the five gestures: the pen, the laser/spotlight with its marks, click-to-advance, the click that opens an element's source in the
-  editor (⇧⌘ + click by default, Shift + Ctrl + click on Windows and Linux) and [measuring](#measuring-coordinates-on-a-slide) (Control held). "Set gesture" records
-  one: hold the keys you want, any of Shift, Control, Alt and ⌘/Win together, and click. The button
-  you click with counts for the two click gestures, so they can be a middle or a right click, with
-  or without keys (a right click set here opens no menu on the slides); the pen, the spotlight and
-  measuring take the main button only. For a gesture without keys, click "Set gesture" itself once
-  more; Esc, or a plain click elsewhere, leaves things as they were. Clicking a gesture removes it
-  ("Off"), and recording one already used by another action moves it.
-- **Pen**: how pressure and motion shape a stroke; see [The pen](#the-pen-and-the-look-of-strokes).
-- **Recording**: the microphone and camera, where the camera picture sits, whether a recording
-  asks for the screen when it starts, whether a talk is rendered as a video when its recording
-  stops, and the size and proportions of rendered and exported videos; see
-  [Recording a talk](#recording-a-talk).
-- **Tablet**: pairing a companion tablet, the tablets connected and the trusted ones; see
-  [A tablet as a drawing pad](#a-tablet-as-a-drawing-pad).
-- **Keyboard**: every action with its keys, in three groups: the keys while presenting, the keys
-  while the whiteboard is shown (the arrows that scroll it, which come before the first group
-  then), and the keys while a recorded talk plays (play or pause, seeking, leaving; only those
-  and fullscreen work then). Click a key to remove it, or choose "Add key" and press the new
-  combination, which may include modifiers; a combination already used in the same group moves to
-  the new action.
-- **Advanced**: the playback speed of the animations (0.5× to 2×), the four
-  [rendering options](#rendering-options) and the reverse-playback switch, on by default.
+- **Pointer** lets you choose the laser or spotlight, set how long marks last and configure five
+  gestures. Use these to draw, point, advance, open an element’s source or [measure
+  coordinates](#measuring-coordinates-on-a-slide).
+- **Pen** controls how pressure and movement affect a stroke. See [The
+  pen](#the-pen-and-the-look-of-strokes).
+- **Recording** lets you choose a microphone and camera, place the camera image, request screen
+  sharing at the start and render a video when recording ends. You can also set the size and aspect
+  ratio of rendered and exported videos. See [Recording a talk](#recording-a-talk).
+- **Tablet** lets you pair a tablet and manage connected and trusted devices. See [A tablet as a
+  drawing pad](#a-tablet-as-a-drawing-pad).
+- **Keyboard** lists shortcuts for presenting, scrolling the whiteboard and playing a recording.
+  The whiteboard takes priority over slide navigation while it’s open. During playback, only
+  playback and full screen shortcuts work.
+- **Advanced** controls animation speed (0.5× to 2×), four [rendering options](#rendering-options)
+  and reverse playback, which is on by default.
 
-Close at the bottom (or the × in the header, or Esc) closes the dialog; the settings are saved as
-they are changed.
+**To set a gesture**, click **Set gesture**, hold any combination of Shift, Control, Alt and ⌘/Win,
+then click. To use a plain click, click **Set gesture** again. Press Esc or click elsewhere without
+holding any keys to cancel. You can assign a middle or right click to advance or open the source,
+with or without keys. A right click assigned here won’t open a menu on slides. Drawing, pointing
+and measuring use the main button only.
 
-"Restore default gestures", "Restore the default pen" and "Restore default keys" undo the changes
-of their section. Settings are stored in the browser and apply to every deck you open there.
+Click a gesture to turn it off. Assigning an existing gesture to a new action removes it from the
+previous one. To change a keyboard shortcut, click a key to remove it or choose **Add key** and
+press the new combination. A shortcut already assigned in the same group moves to the new action.
+
+Settings take effect immediately. Click **Close** or **×**, or press Esc to return to the deck.
+
+Use **Restore default gestures**, **Restore the default pen** or **Restore default keys** to reset
+just that section. The browser remembers your settings for every deck you open in it.
 
 ## Moving through a deck
 
 ### The outline and links to a step
 
-The outline lists every slide; clicking one jumps to its first stop. The address bar follows the
-current stop as `#step=N`, which can be shared or bookmarked; `#slide=id` opens the first stop of a
-slide by its markup ID (or a slide by name). A URL without a hash opens at the first stop, and a
-hash typed into the address bar of an open deck moves it there; only the preview server's own
-reload after a save returns to the stop you were looking at.
+Click a slide in the outline to jump to its first stop. The address bar shows the current stop as
+`#step=N`. Share or bookmark that address to return to the same point. Use `#slide=id` to open a
+slide at its first stop by ID or name. You can also type a new fragment into the address bar while
+the deck is open.
+
+An address without a fragment opens at the beginning. When the preview server reloads the deck
+after a save, it returns to the stop you were viewing.
 
 ### Going back plays the animations in reverse
 
-Going back plays the stop's animations in reverse: fades, property animations, effects, morphs and
-camera moves retrace their path, including zooming back into a child you just left. Videos, loops
-and updater-driven waits cannot run backwards and are passed over. Pressing `←` again during a
-reverse settles it and steps back once more, so quick presses step through stops.
-`presenter: { reverse-playback: false }` in the front matter restores instant jumps.
+Going back reverses fades, property animations, effects, morphs and camera moves. You can even zoom
+back into a child you just left. The player skips videos, loops and waits driven by updaters
+because they can’t run backward. Press `←` again during a reverse animation to finish it
+immediately and step back once more. For instant jumps, put `presenter: { reverse-playback: false
+}` in the front matter.
 
 ### Cuts instead of zooms
 
-`presenter: { transition: cut }` in the front matter replaces the view at once when the camera
-moves between slides, like turning the pages of a PDF, while fragments and animations inside a
-slide still play; a slide's own `transition=` decides how the camera arrives at it. The rule is under
-[Cuts instead of zooms](slides.html#arrive-at-a-slide-without-zooming).
+Set `presenter: { transition: cut }` in the front matter to switch slides instantly, like turning
+pages in a PDF. Fragments and animations within each slide still play. Set `transition=` on a slide
+to choose how the camera enters it. See [Cuts instead of
+zooms](slides.html#arrive-at-a-slide-without-zooming).
 
 ### Steps that repeat or go on by themselves
 
-Looping stops (`play=loop`, `stop({ loop: true })`) repeat until the next click. Stops marked with
-`next` or `autoNext` advance by themselves once played; backward moves never trigger them.
+A loop (`play=loop` or `stop({ loop: true })`) repeats until the next click. Stops marked `next` or
+`autoNext` advance automatically when they finish. Going backward never triggers automatic advance.
 
 ## Laser, spotlight and the other pointer gestures
 
-With the default gestures:
+The following gestures are the defaults.
 
-- **Drag** draws with the pen while drawing is on; a click leaves a dot. `D` turns drawing on or
-  off: while on, the pointer over the slides is a pencil in the pen's color, the header says Pen,
-  and links and live pages under the pointer are inert, so that a stroke can cross them; while
-  off, the mouse only clicks and follows links, so that nothing is drawn by accident. Showing the
-  whiteboard turns drawing on for as long as it is shown, and hiding it brings back what was before.
-  The five colors in the footer (Default, which is the deck's text color, Red, Blue, Green and
-  Yellow) are toggle buttons for drawing: a color turns drawing on in that color, another color
-  changes it, and the color in use, shown pressed with a pencil on it, turns drawing off again. The
-  keys `1` to `5` do the same, which is how the color is changed in fullscreen. The tip size is in the
-  Pen section of the settings. A stylus always draws, whatever the drawing switch says.
-- Hold **Shift** for a red laser dot that follows the pointer, or a spotlight: the `L` key (or the
-  Pointer setting) switches between the two. Shift + scroll resizes either; **Shift + drag** draws a
-  mark, red with the laser (half as wide as its dot) and yellow with the spotlight. The marks stay while Shift is held, however many you draw, and fade out together three
-  seconds after it is released; holding Shift again before then keeps them, with the new ones.
-  The Pointer section of the settings sets that time (from one to ten seconds), or keeps the marks
-  as pen strokes are kept. A mark that has faded is gone for good: undo does not bring it back.
-- A click never moves between stops unless you ask for it: the "Click: next step" gesture is
-  off by default, and recording one in the settings (a key + click, or another mouse button) makes
-  it behave like the `→` key.
-- Hold **Control** to [measure](#measuring-coordinates-on-a-slide): the pointer is a crosshair with guides across the
-  stage, and its coordinates in the slide show beside it; **Control + drag** draws a rectangle and
-  gives its corner, width and height.
+- **Drag** to draw or click to leave a dot. Press **D** to turn drawing on or off. While drawing is
+  on, the header says Pen and the cursor shows a pencil in the current color. You can draw across
+  links and live pages without activating them. Turn drawing off to use them again. A stylus always
+  draws. Opening the whiteboard turns drawing on until you close it.
+- **Choose a color** in the footer or press **1** through **5**, even in full screen. The choices
+  are Default (the deck’s text color), Red, Blue, Green and Yellow. Choosing a color turns drawing
+  on. Choose another to switch colors, or select the active color again to turn drawing off. A
+  pencil marks the active color. Adjust tip size in Pen settings.
+- **Hold Shift** to use the red laser dot or the spotlight. Switch with **L** or in Pointer
+  settings. Use **Shift + scroll** to resize the tool. **Shift + drag** leaves a red mark half the
+  width of the laser dot or a yellow mark with the spotlight.
+- **Release Shift** to let all the marks fade together after three seconds. Hold Shift again before
+  they fade to keep them with your new marks. In Pointer settings, set the delay to one to ten
+  seconds or keep marks like pen strokes. Undo can’t restore a faded mark.
+- **Click to advance** is off by default. To give a click the same effect as `→`, assign a gesture
+  in Settings. You can use a key with a click or another mouse button.
+- **Hold Control** to [measure](#measuring-coordinates-on-a-slide). A crosshair and guides show the
+  pointer’s coordinates. **Control + drag** draws a rectangle and shows its corner coordinates,
+  width and height.
 
-- **⇧⌘ + click** (Shift + Ctrl + click on Windows and Linux) an element to open its source line in
-  your editor, when the deck is served by
-  `zoomdown serve --editor …` (the element nearest to the pointer counts, a text inside a tile
-  before the tile); the `E` key opens the line of the current stop. See
-  [Opening a source line from the player](manual-command.html#opening-a-source-line-from-the-player).
-- **Click** a link to follow it, that is a press and release without movement: a Markdown link, or
-  any element with `href=`, which is how the tour's front page and its "Back to the overview"
-  lines work. Targets inside the deck (`#slide=`, `#step=`) move to that stop; others open in a
-  new tab. The pointer turns into a hand over a link while drawing is off; while it is on, links
-  are inert and the pencil stays. A double-click also follows a link inside the deck. An include is not a link by itself: the
-  tour's front page lays an invisible rectangle with `href=` over each tile.
+- **⇧⌘ + click** (Shift + Ctrl + click on Windows and Linux) opens the nearest element’s source
+  line in your editor. Text inside a tile takes priority over the tile itself. Press **E** for the
+  current stop. For a command-line preview, use `zoomdown serve --editor …`. See [Opening a source
+  line from the player](manual-command.html#opening-a-source-line-from-the-player).
+- **Click** a Markdown link or any element with `href=` without moving the pointer. Links within
+  the deck (`#slide=`, `#step=`) jump to a stop. Other links open a new tab. A double-click also
+  follows an internal link. The pointer turns into a hand over a link unless drawing is on. While
+  drawing, the pencil stays visible and links are inactive. An include alone doesn’t create a link.
+  The tour makes its tiles clickable by placing an invisible rectangle with `href=` over each one.
 
-Strokes belong to the current slide and clear when the slide changes; undo, redo and clear act on
-the current slide's strokes (or on the whiteboard's while it is shown). Links and live pages keep
-working while drawing is off: clicking one opens it, and a stylus drag over one still draws; while
-drawing is on they are inert. On a touch screen a finger never draws, so a resting palm leaves no marks;
-drawing takes a pen, a stylus or the mouse. A **fingertip rubbed over a stroke erases it**, and
-undo brings it back where it was; two fingers scroll the whiteboard.
+Strokes clear when you change slides. Undo, redo and clear apply to the current slide or, when
+open, the whiteboard. With drawing off, you can still draw across an active link or live page with
+a stylus.
+
+On a touch screen, use a pen, stylus or mouse to draw. Resting your palm won’t leave marks. **Rub a
+fingertip over a stroke to erase it.** Undo restores the stroke. Use two fingers to scroll the
+whiteboard.
 
 ## Popups
 
-An element or words with `hover=` open a popup (see the [markup manual](manual-markup.html#popups)).
-With the mouse, a popup opens when the pointer comes over what opens it, and the pointer turns
-into a question mark there; it stays open while the pointer is over that element or over the popup,
-and closes when the pointer leaves both. Another element that opens the same popup takes it along.
-While a button is held (a stroke of the pen, say), nothing opens or closes.
+Hover over words or an element with `hover=` to open a [popup](manual-markup.html#popups). The
+pointer changes to a question mark. The popup stays open until you leave both it and the element.
+If several elements use the same popup, it follows you between them. While you hold a mouse button
+down, for instance to draw, popups stay as they are.
 
-A finger or a pen on the screen opens a popup with a tap (a press and release within half a
-second, moving less than 6 pixels) and closes it with another tap, or with a tap elsewhere but on
-the popup; the dot the tap would leave is taken back. A stroke draws, even when it starts on the
-element. A tablet paired as a drawing pad does the same: its taps open and close popups, its strokes draw,
-and its picture of the slide shows the popup.
+On a touch screen, tap with a finger or pen to open a popup. Tap the same element again or tap
+outside the popup to close it. A tap lasts at most half a second and moves less than 6 pixels. The
+player removes any dot left by the tap. A stroke still draws, even if it starts on the element. The
+same gestures work on a paired tablet, which also shows the popup.
 
-Popups open only on the slide the camera is on, while the player rests at a stop (not while a
-stop plays, nor at a stop that loops, such as an element that trembles), and not while a talk is
-played back or the whiteboard is shown. A click, or any move of the camera, closes the popup.
-Pictures of slides, printing and videos made from the deck leave popups out; a talk recorded
-while one opens keeps it, and its replay and its video show it at the same moments.
+Popups work only on the current slide, when the player is at rest. They’re unavailable during
+animations, looping steps such as a trembling element, playback and whiteboard use. A click or
+camera movement closes the popup.
+
+Slide images, printouts and videos generated directly from a deck omit popups. If you open a popup
+while recording a talk, it appears at the same time in the replay and the video of that talk.
 
 ## The pen and the look of strokes
 
-A stroke is a path of samples with pressure, drawn as a filled shape whose width varies along it,
-the way drawing applications render ink. A pen with a pressure sensor (Apple Pencil, a Wacom
-tablet, a pen-enabled laptop) shapes the line as you press; with a mouse or a basic stylus the width
-follows the speed of the hand instead, so a quick flick ends thin. Samples are taken from the
-browser's raw pointer stream, before the frame is painted, which keeps the line close to the tip.
+The player samples position and pressure directly from the browser before drawing each frame. It
+draws a filled shape of varying width so the ink stays close to the tip. With an Apple Pencil,
+Wacom tablet or pressure-sensitive laptop pen, pressing harder changes the stroke width. With a
+mouse or basic stylus, speed controls the width. A quick flick ends in a fine tip.
 
-The **Pen** section of the settings holds the look:
+Adjust the stroke in the **Pen** section of Settings.
 
 | Setting | Effect |
 | --- | --- |
@@ -199,250 +198,243 @@ The **Pen** section of the settings holds the look:
 | Taper the ends | thin the stroke in and out |
 | Vary the width with speed | pressure simulated from speed when the device reports none |
 
-Pencil strokes use half the steadying, since a pressure pen reports dense and precise positions,
-the line is extended with the browser's prediction of the pen's next positions so it stays under
-the tip, and fast strokes are drawn along a smooth curve through the samples, so quick handwriting
-keeps round curves. Changing a setting redraws the strokes already on screen, so you can tune the look
-against a line you just drew. The color stays in the footer.
-The highlighter always has a constant width.
+A pressure-sensitive pencil reports precise positions in quick succession, so the player applies
+half as much smoothing. It uses the browser’s predictions to keep the line under the tip and fits
+smooth curves through fast strokes.
+
+Draw a line and adjust the settings to see existing strokes change immediately. Choose the color in
+the footer. The highlighter always draws at a constant width.
 
 ## The whiteboard
 
-`W` (or the Whiteboard button in the footer) covers the slides with a blank page in the deck's
-background color, dotted to show where it scrolls. Draw on it as on a slide. It is a single page
-without edges: the **arrow keys** glide the view by a quarter of its width or height, the **mouse
-wheel** or a **two-finger scroll** on a trackpad moves it directly, and on a touch screen two
-fingers drag it. Space still moves the presentation underneath, so `W` again returns to the slides
-where you left them.
+Press **W** or click **Whiteboard** to cover the slides with a blank, dotted page in the deck’s
+background color. Draw just as you would on a slide. The dots help you track movement on the
+endless page.
 
-The whiteboard keeps its content while you move through the deck, and its undo, redo and clear are
-its own: nothing done there touches the strokes on slides.
+Use the **arrow keys** to scroll a quarter of the visible width or height. You can also use the
+**mouse wheel**, scroll with **two fingers** on a trackpad or drag with two fingers on a touch
+screen. Space still advances the deck underneath. Press **W** again to return to the slides.
+
+The board keeps its contents as you move through the deck. Undo, redo and clear on the board leave
+slide annotations alone.
 
 ### Saving the whiteboard
 
-⌘S (Ctrl+S on Windows and Linux) saves the whiteboard beside the deck, in a file
-named after it (`slides.whiteboard.json` for `slides.zd`), with the place it was scrolled to; marks
-of the pointer gesture still waiting to fade are left out. When the deck opens again, the
-whiteboard saved beside it comes back (a notice says so), as if it had just been drawn: undo takes
-its strokes back one by one, a finger erases them, and a paired tablet gets them too. Saving again
-replaces the file, and saving an empty whiteboard removes it. Saving and reading the file take the
-preview server (`zoomdown serve`, or the desktop app), which writes it without reloading the deck.
+Press ⌘S (Ctrl+S on Windows and Linux) to save the whiteboard and its scroll position next to the
+deck. For `slides.zd`, the file is `slides.whiteboard.json`. Temporary pointer marks are omitted.
+Saving again replaces the file. Saving an empty board removes it.
+
+When you reopen the deck, a notice confirms that the player restored the board. You can undo
+strokes individually, erase them with a finger and see them on a paired tablet. To save and restore
+the board, use `zoomdown serve` or the desktop app. Saving the board leaves the preview open at the
+current step.
 
 ## Measuring coordinates on a slide
 
-While a slide is laid out, the player reads its coordinates and lengths off the screen. Hold
-**Control** (the "Show coordinates while held" gesture of the [Pointer settings](#settings)):
-the pointer becomes a crosshair, light gray guides cross the whole stage through it, and a label
-beside it gives its `x` and `y` in the slide the camera is on, in that slide's own units, the ones
-`x=`, `y=`, `width=` and `at=(x,y)` take (from its top-left corner, `y` downward), with the
-slide's id above them. Press the main button and
-drag, still holding the key: a light gray rectangle spans from where the drag started to the
-pointer, and the label gives its top-left corner, its width and its height, as
-`{x=… y=… width=… height=…}` would place a block over it. Released, the rectangle
-stays until the pointer moves on; releasing the key hides it all. Nothing of it is recorded, printed or exported, and it is off while a recorded talk
-plays. With [`debug`](slides.html#see-the-frame-and-the-units-of-a-slide) on, the dots of the grid show the same
-coordinates.
+Hold **Control** to see a crosshair and guides. The label shows the current slide ID and the
+pointer’s `x` and `y` coordinates, measured from the top-left corner with `y` increasing downward.
+These are the units you use for `x=`, `y=`, `width=` and `at=(x,y)`. You can change the gesture in
+[Pointer settings](#settings).
 
-On a Mac, a browser that makes Control + click a right click is measured all the same, and the slides
-open no menu.
+Keep holding Control and drag with the main button. The label gives the top-left corner, width and
+height of the rectangle. Use `{x=… y=… width=… height=…}` to place a block there. Release the
+button to keep the rectangle visible until the pointer moves. Release Control to hide all guides.
+
+Measurements are unavailable during playback and never appear in recordings, printouts or exports.
+The [debug grid](slides.html#see-the-frame-and-the-units-of-a-slide) uses the same coordinates.
+
+On a Mac, Control + click still measures, even in browsers that normally open a context menu.
 
 ## A tablet as a drawing pad
 
-A tablet on the same network can show the current slide and let you draw on it with a pencil,
-mirroring the strokes on the presenting screen as they are drawn, in both directions. The tablet
-runs none of the engine: it shows a picture of the presenting screen's view, which the presenter
-sends again whenever a stop settles or the window is resized, and draws the strokes itself as
-vector ink on top. The page therefore loads at once on any tablet, answers the pencil
-immediately, and accepts no gesture other than drawing: a pencil or a finger never selects,
-scrolls or zooms anything.
+Use a tablet on the same network to draw on the current slide. Strokes appear on both screens as
+you draw. The computer sends a new image of the slide when a step finishes or the window changes
+size. The tablet draws the ink on top as vector graphics. It loads quickly because the computer
+runs the presentation. Touching the slide won’t select text, scroll the page or zoom in.
 
-1. Serve the deck so that other devices can reach it: `zoomdown serve talk/slides.zd --host`, or
-   `npm run dev -- --host` from the checkout. The desktop app does so from the start, unless it
-   was started with `--local` ([Who can reach the app](desktop.html#who-can-reach-the-app)).
-   Pairing needs this server; an exported HTML file
-   opened from disk cannot pair. The server answers to its addresses, to any `.local` name and
-   to the computer's own host name; a request under another name is refused, as a guard against
-   DNS rebinding.
-2. On the presenting computer, open the settings and, under **Tablet**, choose "Show the pairing
-   code". A QR code and its address appear, one at a time: a toggle above it picks the computer's
-   name on the network (`Name.local`, the default) or one of its network addresses (the Wi-Fi, the
-   cable, another network). The name finds the computer whatever its address, but it is looked up
-   with multicast DNS (Bonjour), which some networks do not pass between devices, eduroam for
-   instance; there, choose an address, which works wherever the two devices share a network. If
-   the tablet cannot open the page under the name, choose an address; if it cannot open it under
-   any address either, the network keeps its devices apart, and a USB cable is the way
-   ([Pairing over a USB cable](#pairing-over-a-usb-cable)). The toggle remembers the kind you chose. "Copy the link" puts the address on the clipboard, which
-   reaches Safari on an iPad signed in to the same Apple Account (Universal Clipboard).
-3. Scan the code with the tablet's camera (or type or paste the address): the pad page opens there, with the
-   current slide and a toolbar for the tool (pen or highlighter), color swatches, tip size, undo,
-   redo, clear and the whiteboard, and nothing else. A fingertip erases the stroke it touches. Adding it to the home screen gives it the whole
-   screen.
+1. **Start the preview.** Run `zoomdown serve talk/slides.zd --host` or, from the ZoomDown folder,
+   `npm run dev -- --host`. The desktop app accepts network connections by default unless you use
+   `--local`. See [Who can reach the app](desktop.html#who-can-reach-the-app). You can’t pair with
+   an exported HTML file opened from disk. To guard against DNS rebinding, the server accepts only
+   its own addresses, its host name and `.local` names.
+2. **Show the code.** On the computer, open **Settings ▸ Tablet** and choose **Show the pairing
+   code**. The player displays one QR code and address at a time. Use the switch above it to choose
+   the computer’s name (`Name.local` by default) or a Wi-Fi, cable or other network address. The
+   player remembers your choice.
+3. **Open the pad.** Scan the code with the tablet camera or enter the address. **Copy the link**
+   puts the address on the clipboard. With Universal Clipboard, you can paste it into Safari on an
+   iPad signed in to the same Apple Account. The tablet shows the slide and controls for the pen,
+   highlighter, colors, tip size, undo, redo, clear and whiteboard. Erase a stroke with a
+   fingertip. Add the page to the home screen to use the whole screen.
+
+A computer name keeps working when the IP address changes. Some networks, including eduroam, block
+the multicast DNS (Bonjour) requests that resolve names. If the page won’t open by name, try a
+numeric address. If none works, the network may isolate devices. Try [pairing over
+USB](#pairing-over-a-usb-cable).
 
 ### Strokes that go missing on an iPad
 
-With Scribble on (Settings → Apple Pencil → Scribble),
-iPadOS may take quick pencil strokes for handwriting and keep them from the page for a few
-seconds: the pencil then draws nothing, and the strokes of that moment are lost. Turning Scribble
-off while presenting avoids it.
+If iPadOS mistakes quick pencil strokes for handwriting, you may lose several seconds of drawing.
+Turn off **Settings → Apple Pencil → Scribble** while presenting to prevent this.
 
 ### Trusting a tablet so that it comes back without the code
 
-The code admits the tablet for the presenter's session: a
-temporary connection, for a borrowed tablet, say. A tablet of your own is better trusted: when
-it opens the pad page without a valid code, a small prompt on the deck says which tablet asks
-to draw, and offers "Allow once" or "Always allow"; the Tablet section of the settings lists
-the tablets connected, with a Trust button, and the trusted ones, with Forget. A trusted
-tablet comes back on its own: the pad page, opened from a bookmark or the home-screen icon,
-remembers the presenter and is let in without the code, for every deck shown in that browser.
-The pairing survives a change of the computer's network address when the tablet reached it
-by name; it needs the same port, so start the server with `--port` when the default one
-can be busy. Safari may forget the pad page's memory after a week without a visit, in which
-case the tablet scans the code once more and is recognized again.
+A code grants access for the current presentation session, which is useful for a borrowed tablet.
+If a tablet opens the pad without a valid code, the player identifies the device and offers **Allow
+once** or **Always allow**. Under **Settings ▸ Tablet**, use **Trust** for a connected tablet or
+**Forget** to remove a trusted one.
+
+A trusted tablet can reconnect from a bookmark or home-screen icon without scanning a code. This
+works for every deck you present in the same browser. If you paired by name, the computer’s address
+can change, but the port must stay the same. Specify it with `--port` if the default port may be
+busy. Safari may clear the page’s data after a week without a visit. If that happens, scan the
+pairing code again.
 
 ### Pairing over a USB cable
 
-The pairing needs a network between the two devices, not necessarily Wi-Fi: the
-iPad's USB cable can carry one, which helps where the Wi-Fi keeps devices apart. On a Mac, plug the
-iPad in, open System Settings → General → Sharing → Internet Sharing, share your connection "from"
-the interface you use (Wi-Fi) "to" iPad USB, and turn it on; the computer gets an address on the
-cable (192.168.2.1 as a rule). An iPad with a cellular plan can instead share its own connection
-to the computer over USB (Personal Hotspot), which works the same way. The deck notices the cable:
-when an iPad is plugged in and no tablet is connected, it offers to pair it, and "Show the code"
-opens the pairing code for the cable's address, which the iPad scans; when the cable carries no
-network yet, the offer says how to give it one. A computer cannot open a page on the iPad by
-itself, so the iPad still scans the code (or pastes the copied link). The cable link is private and
-steadier than a crowded Wi-Fi. When the cable is unplugged (or the Wi-Fi drops), the tablet's page
-clears and says the connection is lost; the cable plugged in again is a new network, so plug it
-back in and open the new address on the tablet, from the code the deck offers again (it forgets a
-tablet it has not heard from for a few seconds) or from **Show the pairing code**. macOS Internet
-Sharing often misses a tablet plugged in again: the deck then says so, and turning Internet Sharing
-off and on again brings the cable back. Telling that an iPad is plugged in works on macOS;
-elsewhere the offer appears once the cable carries a network.
+A USB cable can connect an iPad to a computer when Wi-Fi isolates devices. The connection is
+private and can be steadier than busy Wi-Fi.
+
+1. Connect the iPad to the Mac. Open **System Settings → General → Sharing → Internet Sharing**.
+   Share your current connection (for example Wi-Fi) with **iPad USB** and turn on sharing. The Mac
+   usually gets the address `192.168.2.1`. An iPad with a cellular plan can also share its own
+   connection over USB using Personal Hotspot.
+2. If no tablet is connected to the player, ZoomDown offers to pair the iPad. Choose **Show the
+   code**. Scan the code on the iPad or paste the link there. The computer can’t open the page for
+   you. On macOS, ZoomDown detects the cable and can explain how to enable sharing. On other
+   systems, the offer appears once the cable has a network connection.
+
+If you unplug the cable or lose Wi-Fi, the tablet clears the page and reports the lost connection.
+Plugging the cable back in creates a new network. Open the **new address** on the tablet. After a
+few seconds without a response, the player offers to pair again. You can also choose **Show the
+pairing code**. If macOS fails to resume sharing, turn Internet Sharing off and back on.
 
 ### Presenter notes on the tablet
 
-A slide's `::: notes` blocks ([Presenter notes](slides.html#presenter-notes))
-appear on the tablet under the picture whenever a stop settles: the slide's own notes, then the
-current step's, rendered from their Markdown. The Notes button on the tablet folds the panel
-away and brings it back; it is absent while the stop has no notes. The presenter decides whether
-notes go to the tablets at all, with a checkbox in the Tablet section of the settings, on by
-default. The notes are part of the deck, so an export meant for the audience is made with
-`zoomdown build --without-notes`.
+When a step finishes, the tablet displays the slide’s `::: notes` followed by the current step’s
+notes, formatted as Markdown. Tap **Notes** to hide or show the panel. The button appears only when
+there are notes. See [Presenter notes](slides.html#presenter-notes).
 
-The pad follows the presentation and cannot move it, so a stray touch never changes the slide.
-Strokes, undo, redo, clear, and the whiteboard with its scrolling are shared both ways; each
-page draws the shared strokes with its own pen style, so the presenting screen always shows them
-in the style chosen there. An Apple Pencil hovering over the tablet
-shows as a red dot on the presenting screen. A graphics tablet without a screen (a Wacom) needs no
-pairing: plugged into the computer, it drives the pointer and draws with pressure directly.
+To stop sending notes to tablets, clear the checkbox in Tablet settings. It’s on by default. Notes
+remain part of the deck. For an audience copy, use `zoomdown build --without-notes`.
 
-The tour's chapter <a href="tour.html#slide=tablet">Pen, whiteboard and tablet</a> is a test page
-for all of this: shapes to trace, a strip for the pressure, a box to write in with the palm resting,
-and the checklist to go through once the tablet is paired.
+The tablet follows the presentation. A stray touch can’t advance the slides. Drawing, undo, redo,
+clear and whiteboard scrolling work in both directions. Each screen uses its own pen style for all
+strokes. Hovering an Apple Pencil above the tablet shows a red dot on the presentation screen.
 
-The pad page needs almost no memory, since the deck itself stays on the computer. Opening the
-deck itself on a tablet, as a viewer, is also possible when it is small enough: Safari closes a page
-that uses too much memory ("A problem repeatedly occurred"), so text is rasterized at the same
-base density on every screen and only the lines in view are sharpened to the screen's density.
+A graphics tablet without a screen, such as a Wacom, needs no pairing. Connect it directly to the
+computer to control the pointer and draw with pressure.
+
+Try [Pen, whiteboard and tablet](tour.html#slide=tablet) in the tour. Trace the shapes, vary the
+pressure along the strip and write in the box with your palm resting on the screen. Use the
+checklist after pairing.
+
+The pad uses very little memory because the deck runs on the computer. You can also open a small
+deck directly on the tablet as a viewer. Safari may close large decks with “A problem repeatedly
+occurred”. To limit memory use, ZoomDown draws text at the same base resolution on all screens and
+sharpens only the visible lines to match the screen.
 
 ## The camera
 
-The camera is yours to turn on. **Camera** in the footer turns it on in a corner, or off again;
-`C` steps through the three states: in a corner, full frame in place of the slides or the
-whiteboard (a way to show a real blackboard, an object or yourself without leaving the deck),
-and off. The first step asks the browser for the camera chosen in the settings (Recording). While
-the deck has the focus the corner picture sits in its corner of the deck, exactly where playback
-and the rendered video put it. When you leave the deck for another application, another
-workspace, another tab or a live page, it becomes a small floating window, the size the settings
-give it, which stays in view over every application. Coming back to the deck closes the window
-and brings the corner picture back. **In the desktop app** the window opens every time you leave,
-whether or not a talk is being recorded, on every workspace, at the usual corner of the deck's
-screen: the corner and size the settings give the picture. Clicks pass through it to the program
-underneath, and while the mouse is over it the picture steps aside, as it does on the slides, so
-that what it covers shows; other programs that film the screen see it as you do. **In a browser**
-it is a picture-in-picture window, which a page may open only at certain moments: after a click
-into a live page of the deck, or, in Chrome, when you switch to another tab; switching to another
-application may therefore leave the camera without a window. The browser places it, usually at
-the bottom right, remembers where you drag it, and keeps a close button of its own on it, which
-turns the camera off. The picture is mirrored like a mirror,
-so that you can see yourself; the size and the mirroring are settings, and the corner setting
-places the picture in playback and in videos. Full frame closes the floating window and pauses
-the filming of the screen while it lasts.
+Use **Camera** in the footer to turn the corner picture on or off. Press **C** to cycle through a
+corner view, a full-frame view and off. Full frame replaces the slides or whiteboard, which is
+useful for showing a physical object or a blackboard. On first use, the browser requests access to
+the camera selected under **Settings ▸ Recording**.
+
+While you’re on the deck, the corner picture sits where it will appear in playback and video. When
+you switch to another app, workspace, tab or live page, a floating window can keep you in view.
+Returning to the deck closes that window and restores the corner picture.
+
+**In the desktop app**, the window opens whenever you leave the deck, even if you aren’t recording.
+It appears on every workspace, on the same display as the deck, in the corner and size you chose.
+Clicks pass through to the app underneath. By default, the picture hides when you point at it.
+Other screen recorders see these changes too.
+
+**In a browser**, the picture-in-picture window can open only at certain times. Clicking a live
+page inside a slide can open it. Chrome can also open it when you switch tabs. Switching to another
+app may leave the camera on without a floating window. The browser usually places the window at the
+bottom right and remembers where you drag it. Closing it turns the camera off.
+
+You can adjust the size and mirror your own view in Recording settings. The corner you choose also
+applies to playback and exported videos. Full frame closes the floating window and pauses screen
+capture until you leave full frame.
 
 ### Seeing the slide under the camera picture
 
-While the mouse is over the corner picture, the picture steps aside,
-so that the part of the slide it covers shows, and comes back when the mouse leaves; drawing,
-the spotlight and links work there as anywhere. A recording keeps those moments, so that
-playback and the video leave the picture out exactly when you did. "Hide the camera picture
-while the mouse is over it", under **Recording** in the settings, is on by default; the same
-happens over a recorded talk's picture during playback. The pen never draws on the camera: strokes
-belong to slides and to the whiteboard. A recording keeps the camera exactly while it is on, so
-you can record a talk without it even with a camera attached, or bring it in for some moments
-only. The camera is yours alone: filming the screen (see Filming the screen under
-[Recording a talk](#recording-a-talk)) leaves it as you set it, the floating window keeps it in
-view while you are away from the deck, and the recording keeps its picture all along.
+By default, moving the pointer over the corner picture hides it. Move away to bring it back. You
+can draw, use the spotlight or follow a link underneath. To change this behavior, go to **Settings
+▸ Recording ▸ Hide under the pointer**.
+
+The picture also hides under the pointer during playback. If you hid it during the original
+recording, the replay and exported video hide it at the same moments. Strokes always belong to the
+slides or whiteboard.
+
+You decide when to show the camera. Turn it on for part of a talk or leave it off for the entire
+recording. [Screen capture](#recording-a-talk) leaves the camera settings alone. The recording
+keeps the camera feed while it’s on, even when you leave the deck.
 
 ## Recording a talk
 
 ### What a recording keeps
 
-**Record** in the footer, or `R`, records the talk (a dialog first says what will be kept and where it goes, and offers to continue a saved talk instead of starting a new one): your voice through the microphone, the
-camera while it is on (see [The camera](#the-camera); recording never turns it on by itself),
-and everything you do on the deck, each on the same clock: the stops you move through and how
-(played forwards, backwards or jumped to), every pen and highlighter stroke as it is drawn (and
-the strokes already there when the recording starts), undo and clear, the whiteboard with its scrolling, the laser or spotlight while it is shown, the
-playback speed and the camera switches. The slides themselves are not filmed.
+Click **Record** or press **R**. The dialog explains what ZoomDown will save and where, and lets
+you start a new talk or continue a saved one. ZoomDown records your microphone and, when you turn
+it on, [your camera](#the-camera). Recording never turns on the camera for you.
 
-- **Without the microphone.** When the browser is not allowed the microphone, or none is there,
-  the talk is recorded all the same, without your voice: a silent track takes the microphone's
-  place, so the camera, the filmed screen and the computer's sound are kept as usual, and the list
-  of talks shows no microphone for it. "Hear a 3-second sample" ([Choosing the microphone and the
-  camera](#choosing-the-microphone-and-the-camera)) checks the voice before a talk.
+ZoomDown records the actions needed to replay the slides. It keeps track of which stops you visit
+and how you get there, including jumps and backward moves. It also records existing ink, new pen
+and highlighter strokes, undo and clear, whiteboard scrolling, the laser or spotlight, playback
+speed and camera changes. All tracks use the same clock. ZoomDown can then replay the slides
+without filming them.
 
-A recording is one *bundle*, a zip file `recordings/talk-2026-11-13-1030.zip` holding a few files: the
-sound or video from the microphone and camera (WebM, or MP4 in Safari; a further file each time
-the camera is turned on or off, since a picture cannot join a media file being written, and when
-the talk is continued after a stop), and a small *timeline* of what happened, naming each stop by
-its slide and step. The files are stored in the bundle as they are, not compressed, so any zip
-tool opens it. A talk plays back on the deck itself, as sharp as the live deck at any window size,
-and survives edits to the deck that leave its slides in place; the player warns when the deck
-changed since the talk was recorded.
+**Without a microphone**, or if you deny microphone access, the talk still records. A silent track
+replaces your voice. The camera, screen and computer audio work as usual. The list of talks shows
+no microphone for that recording. To check your voice before you start, choose [Hear a 3-second
+sample](#choosing-the-microphone-and-the-camera).
+
+Each recording is a single ZIP file, or *bundle*, such as `recordings/talk-2026-11-13-1030.zip`. It
+contains microphone and camera media (WebM, or MP4 in Safari) and a small *timeline* that
+identifies each stop by slide and step. Turning the camera on or off starts a new media file
+because the browser can’t add a video track to a file already in progress. Continuing a stopped
+recording also starts a new file.
+
+Any ZIP tool can open the bundle. The media files are stored without further compression. ZoomDown
+replays the talk on the original deck, so slides stay sharp at any window size. You can edit the
+deck as long as the slides remain in place. The player warns you if the deck has changed since the
+recording.
 
 ### Pausing, and where a recording is saved
 
-The header shows the running time while recording. **Pause** stops both the microphone and the
-clock, and resuming leaves the gap out of the talk. When the deck is served by `zoomdown serve`,
-the desktop app or the development page, the bundle is written in the `recordings/` folder next
-to the deck *while you talk*: each media file begins in it as its capture starts and receives its
-chunks second by second, and **Stop** only adds the timeline and the archive's directory, a few
-kilobytes, so that nothing is copied or compressed afterwards and the computer can be shut the
-moment the talk is over.
+The header shows the elapsed time. **Pause** pauses the microphone and the clock. When you resume,
+the talk skips the gap.
 
-- **After a crash.** A talk cut short by a crash, a dead battery or a closed laptop is closed from
-  what reached the disk the next time the deck is opened on this computer, and listed with the
-  other talks: the media up to the last second, and the timeline from its draft, kept every two
-  seconds in the first ten and every ten seconds after, so the last few seconds of what you did
-  on the deck may be missing. A talk that another ZoomDown on the same computer is still
-  recording is left alone.
-- **Without the server.** On a deck without the server (an exported deck, or one on a static
-  host, such as the online tour) the same bundle is built in memory and downloaded at Stop, to
-  put, as it is, into the deck's `recordings/` folder. It is the talk's only lasting copy,
-  and it cannot be continued, not even once it is in `recordings/` and the deck is served again:
-  a talk is continued only where it was recorded with the server.
+With `zoomdown serve`, the desktop app or the development page, ZoomDown writes the bundle to
+`recordings/` next to the deck as you speak. Each media file grows second by second. **Stop** adds
+only a few kilobytes for the timeline and ZIP directory. You can shut down as soon as the recording
+stops, without waiting for a copy or compression step.
 
- On such a deck, until the page closes, the talk also stays in the list of talks, to play back and
-export, and a panel offers to make a video of it at once (**Make the video now**): the page
-composes the recorded tracks into a WebM file while the talk plays once, in real time, and saves
-it where you choose (Chrome and Edge) or in the downloads. The zip keeps the tracks apart for
-ZoomDown; the video plays anywhere. The recording is named after the date and time,
-`talk-2026-11-13-1030`.
+- **After a crash**, power loss or unexpected shutdown, reopen the deck on the same computer.
+  ZoomDown recovers the media saved to disk and lists the talk with your other recordings. It saves
+  a draft timeline every two seconds for the first ten seconds, then every ten seconds. The last
+  few seconds of slide actions may be missing. ZoomDown leaves recordings in progress in other
+  instances alone.
+- **Without a server**, for example in an exported deck or the online tour, ZoomDown builds the
+  bundle in memory and downloads it when you press Stop. Keep that ZIP file. It’s your only
+  permanent copy. To play it later, put it intact in the deck’s `recordings/` folder. Only
+  recordings originally made with the server can be continued, even if you move a downloaded
+  recording into that folder.
+
+Until you close the page, the talk stays in the list for playback and export. Choose **Make the
+video now** to play it once in real time and combine its tracks into a WebM video. Chrome and Edge
+let you pick a location. Other browsers use Downloads. Keep the ZIP to retain separate tracks for
+ZoomDown. Use the video to play the talk in other players. Recordings take their names from the
+date and time, for example `talk-2026-11-13-1030`.
 
 ### Filming the screen
 
-Three things are easy to confuse: **holding a screen share** (the browser may capture a screen,
-after you chose one), **filming** the screen (its picture goes into the talk), and **recording**
-the talk. They combine as follows:
+**Sharing** gives ZoomDown access to a screen or window you choose. **Recording** saves your talk.
+While both are active, ZoomDown **captures the screen** when you leave the deck. The table shows
+what each combination records.
 
 | State | How it starts | What shows it | What a recording keeps meanwhile |
 | --- | --- | --- | --- |
@@ -451,331 +443,318 @@ the talk. They combine as follows:
 | recording, share held, away from the deck | leaving the deck | as above, and "Screen" in the header | the filmed screen, voice, and the computer's sound |
 | share held, no recording | S | Screen red; the system's sharing indicator | nothing is recorded |
 
-A talk may leave the deck for a while: a demonstration in another
-application, a terminal, a web page. **Screen** in the footer, or `S`, holds a screen share, or
-lets it go: the browser asks which screen or window to share, with a picker of its own that a
-page can neither skip, fill in nor confirm, though it opens on the kind of surface you chose
-last time (the entire screen at first; choose that to follow yourself across applications). The
-button is red exactly while the browser lets the page capture a screen, that is, while a share
-is held, and the small arrow beside it opens the picker again for another screen or window;
-ending the share from the browser's own bar (Chrome's "Stop sharing", Firefox's and Safari's
-sharing indicators) lets it go as well. The filming itself needs no hand: while a share is held,
-the screen is filmed exactly while you are away from the deck (see below), the header says
-Screen meanwhile, the button looks the same, and the camera stays as you set it. The screen is a
-lane of its own in the recording, overlapping the camera's files, so playback and the rendered
-video show it full frame with the camera over it. The camera is recorded without a break, in its
-own lane, and the video draws it from there, never from the filmed screen: while its floating
-window is open, the recording notes where the window is, and the camera goes there. With the
-entire screen filmed, it goes over the screen's picture exactly where the window was, covering
-the window's own image, so that the camera never appears twice; with a window or a tab filmed,
-which the floating window is not part of, it goes to the same place of the frame. Without a
-floating window it sits in its corner. To know where the window is, the deck needs the places of
-the screens: the desktop app has them; a browser on a computer with more than one screen asks
-once, as the first recording starts, to let the deck "manage windows on all your displays" (the
-Record dialog says so beforehand), and without that answer the place is estimated, possibly off
-by the height of a menu bar. While the picture steps aside under the mouse, the video leaves the
-camera out too, so that it shows what the picture covered. With the camera full frame the screen
-is not filmed, and the filming takes up again when the camera leaves full frame.
+To show another app, a terminal or a web page during a talk, click **Screen** or press **S**.
+Choose what to share in the browser’s picker. Only you can select and confirm a source. The picker
+opens on the type you last used, initially the entire screen. Choose the entire screen to follow
+your work across apps.
 
-**In the desktop app**, on macOS and Windows, Screen opens ZoomDown's own dialog: the entire
-screens and the windows, each with a picture (ZoomDown's own windows left out), and a box
-"Include the computer's sound", ticked when the setting asks for the sound. On Linux the app
-films the screen its window is on, whole. The computer's sound comes with the share, taken from
-the sound output where the platform allows it (Windows, macOS 13 and later, Linux with PulseAudio
-or PipeWire), without a virtual audio device; elsewhere the share carries the picture alone. On
-macOS the first recording asks for the microphone and the camera, filming the screen asks for
-Screen Recording in System Settings, after which the app must be started again, and the
-computer's sound may ask for System Audio Recording. As the app is not signed
-by a registered developer, macOS may ask again after an update.
+The Screen button stays red while sharing is active. Click the arrow beside it to choose another
+source. To stop sharing, click Screen, press **S** or use the browser’s sharing controls.
+
+During recording, ZoomDown captures the shared screen automatically when you leave the deck. The
+header says **Screen** during capture. Coming back stops capture and leaves sharing active. The
+camera keeps its own settings. Switching the camera to full frame pauses screen capture until you
+leave full frame.
+
+The screen and camera have separate tracks. Playback and exported videos show the screen at full
+size and place the camera over it. If the camera floats in a window, ZoomDown records its position.
+When you share the whole screen, the camera track covers the window’s image so you see the camera
+only once. When you share a window or tab, the camera appears in the corresponding position in the
+frame. Without a floating window, it appears in the chosen corner. When the picture hides under the
+pointer, it also disappears from the video.
+
+To place the camera accurately, ZoomDown needs the arrangement of your displays. The desktop app
+already has it. If you use multiple displays in a browser, the browser may ask to “manage windows
+on all your displays” when you first record. The Record dialog tells you in advance. Without
+permission, ZoomDown estimates the position, which may be off by the height of a menu bar.
+
+**In the desktop app on macOS and Windows**, choose **Screen** to see previews of available screens
+and windows. ZoomDown omits its own windows. The **Include the computer’s sound** checkbox follows
+your recording settings. On Linux, the app captures the whole screen containing its window.
+
+Windows, macOS 13 or later and Linux with PulseAudio or PipeWire can capture computer audio
+directly. On other platforms the shared screen carries only video.
+
+On macOS, the first recording requests microphone and camera access. For screen capture, allow
+Screen Recording in System Settings, then restart ZoomDown. You may also need to allow System Audio
+Recording. Since the app is unsigned, macOS may ask again after an update.
 
 ### Recording the computer's sound
 
-The share can carry the computer's own sound besides the picture:
-what a demonstration plays, a video inside a live page, another application's audio. Where the
-browser offers it (Chrome, for a whole screen or a tab, with the "share system audio" box of its
-dialog ticked; not for a window, and not in Firefox or Safari), the deck asks for it and records
-it in a third lane, `talk.part3.webm` say, from the moment the share is held to the moment it is
-let go, *all along*: unlike the screen, which is filmed only while you are away, the sound is
-kept also while the deck has the focus, since the clock is the same. In playback and in the
-flattened video it is mixed with your voice; the bundle keeps it apart. A slide's own videos
-that played while the sound was recorded are heard through it, so the flattened video does not
-add their sound from the files a second time. With headphones the microphone does not hear the
-speakers; without, your voice lane carries an echo of the computer's sound, as in any call. The
-Record dialog says when the share held carries no sound, and "Record the computer's sound with
-the screen share", under **Recording**, turns the whole thing off. Where the browser offers no
-system audio, a virtual loopback device (BlackHole on macOS, a "Stereo Mix" input on Windows)
-chosen as the microphone is the usual way around, at the cost of mixing the two at the source.
+You can include sound from other apps, a demonstration or a video inside a live page. In Chrome,
+share an entire screen or tab and check the option to share system audio. Chrome doesn’t offer it
+for a single window. Firefox and Safari don’t offer it either.
+
+During a recording, ZoomDown saves computer audio for the entire time you share, even when the deck
+has focus. Screen video is captured only when you leave the deck. The bundle keeps computer audio
+on a separate track such as `talk.part3.webm`. Playback and exported video mix it with your voice.
+If the audio already includes sound from a slide’s video, the export avoids adding it twice.
+
+Use headphones to keep your microphone from picking up an echo from the speakers. The Record dialog
+warns you if the current share has no sound. To turn off computer audio, clear **Record the
+computer's sound** under **Recording**. If your browser can’t share system audio, you can select a
+loopback device such as BlackHole on macOS or Stereo Mix on Windows as your microphone. This mixes
+the audio sources before ZoomDown records them.
 
 ### Leaving the deck during a recording
 
-While a share is held, the deck films it whenever you leave: switching to another tab,
-another application or another workspace starts the filming, and coming back to the deck stops
-it; the camera is not touched. Without a share, nothing outside the window and nothing inside a
-live page can be in the recording: the Record dialog says so when none is held, and the first
-time you leave the deck during a recording without one, a panel offers to share the screen (the
-browser's picker needs a click, so the deck cannot open it by itself); declining holds for the
-rest of the session. A live page inside
-a slide counts as leaving too: a click into it gives it the focus and starts the filming, a click
-back on the slides ends it, so that what you do in the page is part of the talk, since the
-timeline keeps the deck's own events only and no player could replay clicks made inside a page.
-"Ask for the screen when recording starts", under **Recording**, makes a recording ask for the
-share as it starts, so that the first leave is filmed without a press of `S`. A filmed
-stretch is a further media file of the talk; in playback and in the exported
-video it fills the frame, whole, and the deck stands still meanwhile. Your voice goes on through
-the microphone, and the computer's sound through the share's own lane when it carries one. The
-browser needs the system's permission to record the screen (macOS asks once), and screen files
-are larger than camera files, about twenty megabytes a minute.
+With screen sharing on, switching to another tab, app or workspace starts screen capture. Returning
+to the deck stops it. The same applies to a live page inside a slide. Click inside the page to
+start capture and back on the slides to stop it. The timeline alone can’t replay your interactions
+inside a web page.
+
+Without a shared screen, the recording misses those interactions and anything outside the deck. The
+Record dialog warns you. The first time you leave during a recording, ZoomDown offers to share the
+screen. The browser requires a click to open the picker. If you decline, ZoomDown won’t ask again
+in that session. To capture the first switch without pressing **S**, enable **Ask to share the
+screen when recording starts** under **Recording**.
+
+Each stretch of screen video becomes a separate file. During playback and export it fills the frame
+while the slide stays still. Your microphone and any shared computer audio continue throughout.
+Screen capture requires system permission, which macOS requests on first use. Expect about 20 MB
+per minute for screen video, more than for the camera.
 
 ### Continuing a talk
 
-A talk recorded with the server (`zoomdown serve`, the desktop app or the development page) can be
-taken up again later, even after closing the browser; a talk downloaded from a deck without the
-server cannot ([Pausing, and where a recording is saved](#pausing-and-where-a-recording-is-saved)).
-The Record dialog offers every saved talk to continue, and so does the **Continue recording**
-button in the list of talks. What follows is stamped after the end of the earlier part, with a cut
-marking the seam, and is kept as a further media file in the same bundle (`talk.part2.webm`,
-since a browser cannot append to a finished media file; the bundle itself only ever grows at its
-end, the earlier files are not touched); playback and the export run through the parts as one
-talk. The header counts from where the talk stood. Stop and Continue therefore
-also serve as a pause that outlives the page, and the deck may be edited in between, as long as
-the slides already visited stay.
+You can continue a talk recorded with `zoomdown serve`, the desktop app or the development page,
+even after closing the browser. [Downloaded recordings](#pausing-and-where-a-recording-is-saved)
+made without the server can’t be continued.
+
+Choose a saved talk in the Record dialog or select **Continue recording** in the list of talks. The
+timer resumes where you stopped. ZoomDown appends a new media file such as `talk.part2.webm` to the
+same bundle because browsers can’t append to a finished media file. It leaves earlier files intact
+and marks the join with a cut. Playback and export treat the parts as one talk.
+
+Use Stop and Continue for a break that lasts beyond the current session. You can edit the deck in
+between as long as you keep the slides you’ve already visited.
 
 ### Choosing the microphone and the camera
 
-Choose the devices first, in the settings under **Recording**: "Detect devices" asks the browser
-once for the microphone and camera, after which both lists show the devices by name ("None" for
-the camera leaves it out altogether). "Test the
-devices" opens the chosen ones as a recording would and shows what they capture: the camera
-picture, and a bar that follows the sound level as you speak; "Hear a 3-second sample" records
-three seconds from the microphone and plays them back, so you hear what the recording will keep:
-silence there means a talk without your voice, since a recording goes on without the microphone.
-Changing a device while the test runs switches to it, and the test ends when the dialog closes.
-The same section sets the corner (bottom right by default) and the size of the camera picture,
-which is where it appears while you present and in the exported video, and whether your own
-picture is mirrored while presenting (the recording is never mirrored).
+Open **Settings ▸ Recording** and choose **Detect devices**. After you grant access, the lists show
+your microphones and cameras by name. Choose **None** to leave out the camera.
+
+Choose **Test the devices** to see the picture and watch the sound level as you speak. **Hear a
+3-second sample** records and plays back your voice. If you hear silence, check your microphone
+before recording. ZoomDown will still record a talk without your voice. You can switch devices
+during the test. Close the dialog to end it.
+
+Set the size and corner of the camera picture for the presentation and exported video. The default
+corner is bottom right. Mirroring affects only your own view during the talk. Recordings keep the
+original image.
 
 ### Playing a recorded talk
 
-When the deck's folder holds recordings, the footer shows **Talk** (with
-their number when there are several); it opens the recording, or the list of talks to choose
-from. The list is a table, one row per talk: when it was recorded, how long it lasts, small icons
-for the tracks it holds (the deck's own, always there: the stops, ink, pointer and camera switches
-of the timeline; then your voice, the camera, a filmed screen and the computer's sound, each only
-when the talk has it), and its
-buttons on one line: **Play**; **Render video**, which makes the talk's video with the size and
-proportions of the Recording settings (off the clock by the server where it has ffmpeg, as below,
-the button following the progress; else in the page while the talk plays once), and which
-becomes **Rendered video** once there is one, to play it in a window of its own with a
-**Download** button; and **Continue recording** and **Delete** where the server keeps the talk. The same
-list opens from **Talks…** in the playback bar, so one recording can be continued or deleted as
-well. A talk opens at the moment
-it first reached the stop the deck stands on, so that moving to a slide and pressing **Talk**
-plays what was said there; from the first stop, or from a stop the talk never reached, it plays
-from its start, and the scrubber goes anywhere. During playback the deck follows the recording:
-stops play as they did, strokes appear as they were drawn, the whiteboard and the camera switch
-when they did, and the laser or spotlight moves where the presenter pointed. The footer gives way
-to a playback bar with play and pause (also Space or K), a scrubber (also `←` and `→`, five seconds
-at a time, and Home for the start), the time, **Talks…** and a way out (also Esc); these
-keys have their own group in the Keyboard settings. Seeking anywhere rebuilds the state at that
-moment. The recording's own sound plays, and its camera picture sits in the corner it was
-recorded with, or full frame where the presenter switched to it. Your keys, taps and clicks on the
-deck, the pen, the whiteboard, the spotlight, links and the outline are off until you leave the
-recording, so that nothing of yours gets mixed with what the timeline replays.
+When recordings are available, the footer shows **Talk** and, if there’s more than one, a count.
+Click it to open the recording or choose one from the list. You can also open the list with
+**Talks…** in the playback bar, even for a single recording.
+
+Each row shows the date, duration and tracks. Every talk has a timeline for slides, ink, the
+pointer and camera changes. Icons show which other tracks are present, including voice, camera,
+screen and computer audio.
+
+- **Play** opens the talk.
+- **Render video** uses the size and shape in Recording settings. With ffmpeg, the server renders
+  in the background and the button shows progress. Otherwise the page plays the talk once while
+  making the video.
+- **Rendered video** opens the finished video in a separate window with a **Download** button.
+- **Continue recording** and **Delete** are available for talks the server stores.
+
+To hear what you said at a particular stop, go there and choose **Talk**. Playback starts at the
+first time the recording reached that stop. From the first stop or a stop you never visited,
+playback starts at the beginning.
+
+The playback bar replaces the footer. Press Space or K to pause or resume, `←` or `→` to move by
+five seconds, Home to return to the start and Esc to exit. You can also drag the scrubber to any
+time. The bar shows the playback time. You can change these shortcuts in the playback group under
+Keyboard settings.
+
+As you play or seek, ZoomDown reconstructs the slides, ink, whiteboard, pointer and camera at that
+moment. It plays the recorded sound and shows the camera in its original corner or full frame.
+During playback, slide navigation, drawing tools, links and the outline are disabled so your
+actions can’t interfere with the recording.
 
 ### Rendering a video of a talk
 
-A talk is a bundle that only ZoomDown plays; a flat video file plays anywhere. Five choices make
-the video, in the Export dialog with the talk chosen (or **Render video** in the list of talks,
-with the choices of the settings):
+A recording bundle needs ZoomDown for playback. To share the talk with people who use other
+players, export a video. Choose the talk in **Export** or click **Render video** in the list of
+talks to use your saved settings.
 
-- **MP4 or WebM.** Where the deck is served by `zoomdown serve`, the desktop app or the
-  development page and the computer has [ffmpeg](https://ffmpeg.org), the video is made in the
-  background as `recordings/<name>.video.mp4` (H.264 and AAC, which every player, phone and site
-  reads), faster than the talk lasted. Elsewhere the page makes a WebM file while the talk plays
-  once, in real time.
-- **Where it goes.** The background render writes into `recordings/`; the page's own render saves
-  where you choose (Chrome, Edge and the desktop app) or in the downloads.
-- **Size.** 1080p by default, the size of lecture recordings everywhere: 1080 pixels tall for a
-  16:9 frame, and for other proportions the frame of the same height, 1440 by 1080 for 4:3. The
-  Export dialog offers 1440p and 2160p, for text-heavy decks watched full screen on sharp monitors
-  or for an archive, at about twice and four times the encoding time and file size, and the
-  display's own size for a frame exactly as the presenter's screen. The choices under
-  **Recording** in the settings hold for every render.
-- **Shape.** By default the frame has the proportions the deck was *presented* in: a recording
-  keeps the shape of the stage, the area of the window between header and footer or the whole
-  screen in fullscreen, at its start and after every resize, and the video takes the shape that
-  held for longest, so that everything the presenter saw is in it, drawings made in the margin
-  beyond the slides and the surroundings of a child slide included, as a window of that shape
-  shows them. The deck's own proportions and 16:9 are the other choices, for sites and players
-  that want a standard frame, with the warning that drawings made beyond the slides may then be
-  cropped; a recording made before the stage's shape was kept takes the deck's.
-- **Keeping a window open.** The desktop app renders in a hidden window of its own; a browser
-  opens a tab for the background render, which closes itself when the video is done. The page's
-  own render needs its window visible until the talk has played through.
+- **MP4 or WebM.** With [ffmpeg](https://ffmpeg.org) and `zoomdown serve`, the desktop app or the
+  development page, ZoomDown renders `recordings/<name>.video.mp4` in the background. MP4 with
+  H.264 video and AAC audio works on most devices and websites. Otherwise the page creates a WebM
+  video as the talk plays once in real time.
+- **Location.** Background renders go in `recordings/`. When the page renders the video, Chrome,
+  Edge and the desktop app let you choose a destination. Other browsers use Downloads.
+- **Size.** The default is 1080p, or 1080 pixels tall at any aspect ratio. A 4:3 video measures
+  1440 × 1080 pixels. For dense text or an archive, choose 1440p or 2160p. Expect roughly twice or
+  four times the encoding time and file size, respectively. You can also match the presenter’s
+  display. The choices in **Recording** settings apply to every render.
+- **Shape.** By default, the video uses the aspect ratio you presented in. ZoomDown records the
+  size of the stage at the start and after each resize, then uses the proportions you kept longest.
+  The stage is the area between the header and footer, or the whole screen in full screen mode.
+  This preserves the view at that shape, including ink in the margins and the area around a child
+  slide. You can choose the deck’s shape or 16:9 instead, but either may crop drawings outside the
+  slides. Older recordings without stage sizes use the deck’s shape.
+- **Window.** The desktop app uses a hidden window for background rendering. A browser opens a tab
+  that closes when the video is ready. If the page renders the video itself, keep it visible until
+  playback ends.
 
-By default a talk is rendered automatically when its recording stops, where ffmpeg is found: the
-desktop app starts at once, in the background, while a browser, which may not open a tab without a
-click, offers a button. Where ffmpeg is not found, the deck says so and offers to make the video
-in the page instead, as described in [Making the video in the page](#making-the-video-in-the-page).
-The setting "Make a video when recording stops", under **Recording**, turns this off. The list of talks shows the progress and then plays the video (**Rendered video**). A
-render interrupted by quitting the desktop app is taken up again when the deck is opened next;
-stopping the computer right after a talk is therefore safe at any time, since the bundle itself is
-complete the moment the recording stops.
+By default, ZoomDown offers to make a video when recording ends. With ffmpeg, the desktop app
+starts in the background automatically. A browser offers a button because opening a new tab may
+require a click. Without ffmpeg, you can [make the video in the
+page](#making-the-video-in-the-page). Turn off **Make a video when recording stops** in
+**Recording** settings to disable this behavior.
 
-**How the background render works.** A page of its own replays the timeline on a virtual clock,
-as fast as the machine draws rather than as long as the talk lasted, and sends the server a
-picture of the deck (the slides or the whiteboard with their ink and the pointer, in the deck's
-proportions) whenever it changes; the server then lays the camera, in its corner or full frame,
-and the filmed screen, whole, over those pictures with the recorded sound, straight from the
-bundle. A render takes a fraction of the talk's length, how small depending on how much moves in
-it, since ffmpeg's encoding of the frames takes most of the time. A video inside a slide is
-rendered frame by frame at the time it stood at, and one played with `muted=false` brings its
-sound into the file at its place in the talk. A live page cannot be drawn by the renderer (a
-browser never lets a page copy another page's pixels), so the rendered file shows its place as
-the deck shows it before the page is live; what happened inside it is in the talk only if the
-screen was filmed meanwhile, which a held share does by itself (see
-[Leaving the deck during a recording](#leaving-the-deck-during-a-recording)).
+The list of talks shows progress. Click **Rendered video** to watch the result. If you quit the
+desktop app during a render, it resumes when you reopen the deck. The recording bundle is complete
+as soon as recording stops, so you can shut down before the video is ready.
+
+**How background rendering works.** A separate page replays the timeline on a virtual clock, as
+fast as the computer can draw it. Whenever the view changes, the page sends the server an image of
+the slides or whiteboard with the ink and pointer, using the deck’s proportions. The server
+combines these images with camera, screen and audio tracks from the bundle. The camera appears in
+its corner or full frame. Screen video fills the frame.
+
+A render usually takes a fraction of the talk’s duration. Most of the time goes into encoding with
+ffmpeg, so the amount of motion matters. ZoomDown renders slide videos frame by frame and includes
+audio from videos played with `muted=false` at the right moment.
+
+A browser prevents the renderer from copying another page’s pixels. For an embedded page, the video
+shows the preview you see before the page goes live. To include your interactions, [share your
+screen while recording](#leaving-the-deck-during-a-recording).
 
 ### The Export dialog for a talk
 
-**Export** in the footer (X) opens one dialog for everything the player
-exports, with every choice: its first row, *What*, offers the deck as a web page
-([Exporting a deck](#exporting-a-deck-as-a-web-page)) and each recorded talk as a video. For a
-talk it asks, in separate rows, how the video is made and
-where the file goes. *Made*: in the background with ffmpeg, as above, where it can;
-or in this page, in real time. *Save to*: a place you choose through the browser's own save
-dialog (Chrome and Edge; the first choice where it exists), the `recordings/` folder next to the
-deck, or the browser's downloads. A video the server renders always lands in the `recordings/`
-folder, where the list of talks opens it; chosen for a folder of yours or the downloads, it is
-copied there by this page when the render ends, so the page must stay open until then. The *Size*
-and *Shape* rows are the size and proportions described above.
+Press **X** or click **Export**. Under **What**, choose a recorded talk to make a video or [export
+the deck as a web page](#exporting-a-deck-as-a-web-page). For a video, use **Format** to choose
+background rendering with ffmpeg, when available, or real-time rendering in this page. Choose
+**Size** and **Shape** as described above.
+
+Under **Save to**, choose the deck’s `recordings/` folder, your browser’s downloads or a location
+you select in the save dialog (the default in Chrome and Edge). Server renders always go to
+`recordings/` first, where you can open them from the list of talks. If you choose another
+destination, leave this page open until it copies the finished video there.
 
 ### Making the video in the page
 
-Without ffmpeg, the page itself renders the talk: the dialog opens
-it, when another or none is played, and the recording plays from the start while the frames are
-captured, so the export takes exactly as
-long as the talk, and the window must stay visible meanwhile (a hidden tab draws nothing); the
-playback controls and keys are off until it ends, so that nothing moves the talk while it is
-being filmed. The result is a WebM file (VP9 and Opus), `<name>.video.webm`; `ffmpeg -i
-talk.video.webm -c:v libx264 -c:a aac talk.mp4` turns it into an MP4 when a tool or a site wants
-one.
+Without ffmpeg, the page opens the selected recording and plays it from the start while capturing
+frames. The export takes as long as the talk. Keep the window visible because hidden tabs stop
+drawing. Playback controls and shortcuts are disabled until the export ends.
+
+The result is `<name>.video.webm` with VP9 video and Opus audio. If you need MP4 later, run `ffmpeg
+-i talk.video.webm -c:v libx264 -c:a aac talk.mp4`.
 
 ### Recordings in an exported deck
 
-The folder export (`zoomdown build … -o folder`) copies the `recordings/`
-folder, unpacking each bundle into its plain files, which a static host streams best, so a deck
-published that way shows its Talk button to viewers (a bundle copied as it is next to a deck
-plays too: the player reads it by byte ranges, fetching each media file whole); the single-file
-export leaves recordings out, since a talk's media would not fit in a page. Playback needs a browser that
-can play the recorded file: a WebM from Chrome or Firefox plays in those two, an MP4 from Safari
-plays everywhere.
+A folder export (`zoomdown build … -o folder`) copies `recordings/` and unpacks each bundle so a
+static web server can stream the files. Viewers can use the Talk button. An intact bundle next to a
+deck also works. The player reads byte ranges to fetch each media file in full. Single-file exports
+omit recordings because the media would make the page too large.
+
+Viewers need a browser that supports the recording format. Chrome and Firefox can play each other’s
+WebM files. Safari’s MP4 files work across browsers.
 
 ## Printing to PDF
 
-**Print** in the footer (or P, also ⌘P / Ctrl+P) writes the deck as a PDF file. The number of
-pages follows one rule:
+Click **Print** or press **P**, ⌘P or Ctrl+P to save the deck as a PDF. Choose how many stages to
+include.
 
-- **Every step** gives one page per stage: every stop the presentation passes through, in order,
-  as the screen shows it at that stop, with the camera where it rests. Returns to a parent slide
-  after its children, which show nothing new, and stops the presentation runs straight through
-  (automatic advancement, as before a looping movie), seen only as the start of the next, are left
-  out.
-- **Each slide once** keeps, of those pages, the last one of each slide: every slide once, as it
-  looks at its last step, in the order the slides are first shown. Anything hidden before a
-  slide's last step is not on its page.
+- **Every step** prints each stop in order, with the camera at rest. It skips returns to a parent
+  that show nothing new. It also skips stops that lead straight into the next step automatically,
+  such as the start of a looping movie.
+- **Each slide once** keeps the last of those pages for each slide, in the order you first see the
+  slides. Anything hidden before that final step won’t appear in the PDF.
 
-For a parent with one child that has two steps of its own, **Every step** prints four pages: the
-parent, the child as the camera arrives, the child at its first step and at its second; the way
-back to the parent is left out. **Each slide once** prints two: the parent as it last shows before
-the visit, then the child at its second step. The dialog offers two choices:
+Suppose a parent has one child with two steps. **Every step** prints four pages. You see the
+parent, the child on arrival, then the child at steps one and two. The return to the parent adds no
+page. **Each slide once** prints just the parent before the visit and the child at step two.
 
-- **Pages**: every step, or each slide once, as above. The page counts are shown next to each
-  choice.
-- **Sharpness**: the width of each page picture, 1920, 2560 or 3840 pixels; the height follows
-  the deck's proportions. A 16:9 deck prints on a 960 × 540 pt page (the size of a widescreen
-  slide), so 2560 pixels are about 190 dpi and 3840 about 290 dpi.
+- **Pages** shows the page count for each option.
+- **Sharpness** sets the width of the page image to 1920, 2560 or 3840 pixels. The height follows
+  the deck’s proportions. A 16:9 deck prints on a 960 × 540 pt page, so 2560 pixels gives about 190
+  dpi and 3840 gives about 290 dpi.
 
-The pages are drawn by the deck's own renderer at the chosen resolution, with the text
-rasterized at that density, so they are as sharp as the screen at rest, and stored losslessly
-(deflated, as PDF readers decode natively; a browser that cannot deflate gets fine JPEG pages
-instead). Formulas, shapes, images and code look as they do on screen; pen strokes, highlights,
-the whiteboard, the spotlight and the camera picture are not part of a page, and an embedded
-page (`iframe:`) prints as its frame with its poster or caption. The forest of slides becomes
-the bookmarks of the file, so a PDF reader's outline lists the slides.
+ZoomDown draws each page and its text at the selected resolution. It uses lossless compression
+where available and high-quality JPEG otherwise. Formulas, shapes, images and code look as they do
+on screen. The PDF omits pen strokes, highlights, the whiteboard, spotlight and camera. Embedded
+pages (`iframe:`) print as a frame with a poster or caption. PDF bookmarks follow the slide
+hierarchy.
 
-A stop whose animation leaves the picture as it was (an indication, a flash, a full turn along a path) prints as a page that looks like the one before it: it is a stage all the same.
+A flash, an emphasis effect or a full turn can end where it began. The stop still gets a page, even
+if it looks exactly like the previous one.
 
-While the pages are made the deck leafs through its stops in the window, at the pace of the
-renderer (a page takes a fraction of a second; a long deck at 4K, a minute or two); closing the
-dialog cancels, and the deck comes back to the stop you were at either way. The file is
-downloaded by the browser, named after the deck's title. Printing is not available while a talk
-is recorded or played back.
+The player steps through the deck as it creates the PDF. Each page takes a fraction of a second. A
+long deck at 4K may take a minute or two. Close the dialog to cancel. Either way, the player
+returns to your original stop. The browser uses the deck title for the downloaded file. Printing is
+unavailable during recording and playback.
 
 ## Exporting a deck as a web page
 
-**Export** in the footer, beside the settings gear (or X), opens the Export dialog. Its first
-row, *What*, offers this deck as a web page and each recorded talk as a video (see
-[Recording a talk](#recording-a-talk) for those); for the web page the rows are:
+Click **Export** beside the settings gear or press **X**. Under **What**, choose the deck to create
+a web page. You can also choose a [recorded talk](#recording-a-talk) to make a video. For a web
+page, use the following options.
 
-- **Name**: the file's or the folder's name: by default the deck's folder, and for a PDF the
-  PDF's own name (`paper.pdf` becomes `paper.html`, or a folder `paper/`).
-- **Form**: one HTML file, or a folder for a website, both described below.
-- **Contents**: **Leave out the presenter notes**, for a deck handed to the audience
-  (`--without-notes`), and **Leave out the recorded talks**, for the folder form only, which
-  otherwise takes along the talks recorded with the deck (`--without-talks`).
-- **Source**: **Include the markup the deck is written in** (`--with-source`), for others to
-  study it. Without it the page holds the deck already parsed: the slides, but neither the markup
-  nor its comments. A PDF or a deck written in code has no markup, and the box is off.
-- **Outline**: **Open the list of slides when the deck starts** (`--show-outline`).
-- **Save to**: a place you choose, through the browser's own dialog (Chrome, Edge and the
-  desktop app; the first choice where it exists): the file is saved where you say, the folder
-  form becomes a folder of that name inside the folder you pick. Or the deck's `build/` folder,
-  as `build/<name>.html` or `build/<name>/`. Or the browser's downloads, the folder
-  form as a zip.
+- **Name** defaults to the deck folder’s name or the PDF’s file name. For example, `paper.pdf`
+  becomes `paper.html` or a folder named `paper/`.
+- **Format** lets you choose a single HTML file or a folder for a website.
+- **Contents** lets you **Leave out the presenter notes** (`--without-notes`) for an audience copy.
+  For a folder export, you can also **Leave out the recorded talks** (`--without-talks`).
+- **Source** lets you **Include the source markup** (`--with-source`) for others to read. By
+  default, the page includes the parsed slides and omits the markup and comments. The option is
+  unavailable for PDFs and decks written in code.
+- **Outline** lets you **Open the outline at the start** (`--show-outline`).
+- **Save to** lets you choose a destination in Chrome, Edge and the desktop app. A folder export
+  creates a named subfolder there. You can also save to `build/<name>.html` or `build/<name>/` in
+  the deck folder, or use Downloads. A folder sent to Downloads arrives as a ZIP file.
 
-The frames and dots of slides marked [`debug`](slides.html#see-the-frame-and-the-units-of-a-slide) stay out of every
-export. The server builds the deck exactly as `zoomdown build` does, in some seconds for a small deck
-(the tour takes about ten), while the dialog counts the time; closing it abandons the export.
-An earlier export of the same name is replaced, at the place chosen or in `build/`, but a folder
-holding anything else is never touched: the dialog asks for another name instead. The `build/`
-folder is left out of later exports and does not make the preview reload. A deck opened from an
-export, or from a static host, has no server behind it: its Export dialog offers the recorded
-talks only.
+The server runs the equivalent of `zoomdown build` and omits the [debug frames and
+dots](slides.html#see-the-frame-and-the-units-of-a-slide). A small deck takes a few seconds. The
+tour takes about ten. The dialog shows the elapsed time. Close it to cancel.
+
+An export replaces a previous export of the same name at your chosen destination or in `build/`. If
+a folder contains anything else, the dialog asks for another name. Changes in `build/` don’t
+trigger a reload, and later exports omit that folder. When you open an exported deck or a deck on a
+static host, the Export dialog offers only recorded talks because no preview server is available.
 
 ## Rendering options
 
-The stage draws on a WebGL canvas whose context is created once, so the first two rendering
-options in the settings (Advanced) take effect when the page is loaded again; the dialog offers a
-reload. **Smooth edges** (antialiasing) smooths the edges of shapes and lines with multisampling; it is on by default and
-is the costliest option on Firefox, whose WebGL on macOS runs on an older graphics stack than
-Chrome's. **Pixels** (the render resolution) is the number of device pixels per CSS pixel: the screen's own
-(up to 2×) by default, 1× for fewer pixels and faster frames, or 2× to supersample a
-low-resolution screen, which sharpens text and lines there at the price of four times the pixels.
-The drawing buffer is not preserved between frames, which spares a copy per frame; printing and
-the video export read the canvas right after a render, so they are unaffected.
+Open **Settings ▸ Advanced** to change how the player draws the slides. The first two options
+require a reload because the player creates the WebGL context once. The dialog offers to reload the
+page.
 
-The other two options apply at once, and both help a slow computer keep up while the camera
-moves. **Fewer pixels while moving**, off by default, draws with half the pixels in each
-direction during a camera move: the picture is a little blurred until the camera stops, then
-sharp again. Printing and the videos always have every pixel.
+- **Smooth edges** uses multisampling to smooth shapes and lines. It’s on by default and can be
+  especially expensive in Firefox on macOS, where WebGL uses an older graphics system than
+  Chrome’s.
+- **Pixels** sets the number of device pixels per CSS pixel. By default, the player matches your
+  display up to 2×. Choose 1× for speed. On low-resolution screens, 2× sharpens text and lines by
+  drawing four times as many pixels.
 
-**Distant slides as pictures**, on by default, draws the slides around the one shown from
-pictures of themselves: one image per slide, with the slides inside it, instead of all their
-shapes and texts. The pictures are made in the background while the camera rests, and each one
-shows its slide as the talk shows it at that point, before or after its visit. At rest they
-match the screen pixel for pixel; while the camera moves, their text can look a little softer
-until it stops. The slide shown and the slides that hold it always draw themselves, as does a
-slide with a video, an animated image or a PDF page, and every slide while the deck is printed
-or a video is made. The pictures take at most about 200 MB of graphics memory.
+The player avoids copying the drawing buffer between frames. Printing and video export read the
+canvas immediately after drawing, so they’re unaffected.
+
+The other two options take effect immediately and help slower computers during camera moves.
+**Fewer pixels while moving** halves the resolution in each direction during a move. The picture
+may soften until the camera stops. This option is off by default. Printing and video always use
+full resolution.
+
+**Distant slides as pictures** is on by default. While the camera rests, ZoomDown prepares an image
+of each surrounding slide, including its children. The image reflects whether you’ve already
+visited that slide. It matches the screen at rest, though text may look softer while the camera
+moves.
+
+ZoomDown always draws the current slide and its ancestors directly. It also draws any slide
+containing a video, animated image or PDF page directly. Printing and video export draw every slide
+in full. Cached images use up to about 200 MB of graphics memory.
 
 ## The preview while you edit
 
-`zoomdown serve`, the desktop app and the dev page reload when the deck, or a file it loads, is
-saved, and return to the slide and step you were on, using a bookmark saved just before the
-reload; [what reloads](manual-command.html#what-reloads-the-preview) is under the command line. Parse and reference
-errors are shown with the offending line. The editor and the player also follow each other:
-`zoomdown jump <file> <line>` shows the stop of a source line, and `E` or ⇧⌘ + click opens the
-source of a stop or of an element in the editor named by `--editor`; [Opening a source line from the player](manual-command.html#opening-a-source-line-from-the-player)
-explains both and the ready-made setups. [Exporting: PDF, web pages and videos](exporting.html) makes the same
-player a static folder or one self-contained HTML file, settings and deep links included.
+When you save a deck or a file it uses, `zoomdown serve`, the desktop app and the development page
+bookmark your position, reload and return to the same slide and step. See [What reloads the
+preview](manual-command.html#what-reloads-the-preview). The player shows syntax and reference
+errors with the source line.
+
+Use `zoomdown jump <file> <line>` to show the corresponding stop. Press **E** or use **⇧⌘ + click**
+to open a stop or element in the editor specified by `--editor`. See [Opening a source line from
+the player](manual-command.html#opening-a-source-line-from-the-player) for setup instructions.
+[Export the presentation](exporting.html) as a static folder or a single HTML file to share the
+same player, including settings and links to specific stops.

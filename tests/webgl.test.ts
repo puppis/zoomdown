@@ -4,7 +4,7 @@ import { drawingError } from '../src/player/stage';
 describe('a browser that refuses WebGL', () => {
   it('is told why the deck does not draw and how to let it, other errors as they are', () => {
     const told = drawingError(new Error('Error creating WebGL context.'));
-    expect(told).toMatch(/cannot draw the deck/);
+    expect(told).toMatch(/can’t display this deck because the browser blocked WebGL/);
     expect(told).toMatch(/Error creating WebGL context\)/);
     expect(told).toMatch(/graphics acceleration/);
     expect(told).toMatch(/chrome:\/\/gpu/);

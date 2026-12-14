@@ -1,19 +1,18 @@
 ---
 title: Slides written in TypeScript
-description: A slide written as a TypeScript class with manim-web, the engine ZoomDown draws with; a first slide with its deck and what each click shows, when its two methods run, placing it in a markup deck, its coordinates and the color of its text, its own child slides, a whole deck written in code, and type checking in an editor.
+description: Write a slide in TypeScript with manim-web. Add it to a Markdown deck, control what each click does, or write the entire deck in code.
 ---
 
 <a class="try" href="tour.html#slide=code-slides">Open in the tour ↗</a>
 
-Markup covers most slides. Some slides need a program instead: a simulation, a drawing computed
-from data, an animation with many moving parts. Such a slide can be written in TypeScript, with
-**manim-web**, the drawing and animation engine ZoomDown is built on. A slide written in code
-sits in a markup deck like any child slide, and a whole deck can be written in code as well.
+For a simulation, a diagram drawn from data or a complex animation, you can write a slide in
+TypeScript. ZoomDown uses **manim-web** to draw and animate objects. Include your slide in a
+Markdown deck like any other child slide, or write the whole deck in code.
 
 ## A first slide in TypeScript
 
-A slide written in code is a class in a TypeScript file. A first example takes two files in one
-folder: the slide, and a deck in markup that shows it.
+Each slide is a TypeScript class. For this example, create two files in the same folder. One
+defines the class and the other includes it in a Markdown deck.
 
 ```text
 sky/
@@ -21,10 +20,9 @@ sky/
 └── code-slides.ts    the slide, in TypeScript
 ```
 
-One thing works differently in code: the coordinates. In markup, the point `x=0 y=0` is the
-top-left corner of the slide, and `y` grows downward. In code, as in manim-web, `(0, 0)` is the
-center of the slide, and `y` grows upward. Here are the same three points of a slide 16 units wide
-and 9 high in both:
+In markup, `x=0 y=0` is the top-left corner and `y` increases downward. In TypeScript, manim-web
+places `(0, 0)` at the center and `y` increases upward. Compare these three points on a slide 16
+units wide and 9 high.
 
 | Point | In markup | In code |
 | --- | --- | --- |
@@ -32,10 +30,10 @@ and 9 high in both:
 | the center | `x=8 y=4.5` | `[0, 0, 0]` |
 | the bottom-right corner | `x=16 y=9` | `[8, -4.5, 0]` |
 
-In code, a point is a list of three numbers, and the third is 0 on a slide.
+In code, each point has three coordinates. Set the third to 0 for points on the slide.
 
-This slide draws a circle around the center and a dot at its right end, `[2.5, 0, 0]`, and moves
-the dot once around the circle:
+This slide draws a circle around the origin, places a dot at the rightmost point `[2.5, 0, 0]` and
+moves the dot once around the circle.
 
 ```ts
 // code-slides.ts
@@ -59,7 +57,7 @@ export class Orbit extends Slide {
 }
 ```
 
-The deck names that file in its settings, and includes the class by its name, without `#`:
+Name the file in the deck settings. Include the class by name, without `#`.
 
 ```markdown
 ---
@@ -73,62 +71,60 @@ classes: code-slides.ts
 :::
 ```
 
-In the folder `sky`, run:
+Run the following command in the `sky` folder.
 
 ```bash
 zoomdown serve slides.zd
 ```
 
-The deck opens on the slide "The night sky". The tile of the orbit is still empty, as every tile is
-until its first visit. Then:
+The deck opens on “The night sky”. Like other tiles without a preview, the orbit tile is empty
+until the first visit.
 
-1. The first press of → zooms into the tile, and the circle and the dot fade in.
-2. The second press moves the dot once around the circle, in two seconds.
-3. The third press zooms back out to "The night sky". The circle and the dot stay in their tile.
+1. Press → to zoom in. The circle and dot fade in.
+2. Press → again. The dot travels once around the circle in two seconds.
+3. Press → to zoom back out to “The night sky”. The circle and dot stay visible in the tile.
 
-The two `import` lines need nothing installed. When the `zoomdown` command runs the deck, it
-provides `zoomdown` and `manim-web` itself, wherever the deck is on the disk. An editor may still
-mark the two names as unknown. Telling it where they are only helps while you write, and is
-optional: the last section of this page shows how.
+The `zoomdown` command supplies both modules, wherever you save the deck. You don’t need to install
+anything for the two `import` lines. If your editor flags the imports, the last section shows how
+to tell it where to find the modules.
 
 ## What the two methods do, and when
 
-The class has two methods:
+The class has two methods.
 
-- `build` makes what the slide shows. `ctx.add` puts objects on the slide.
-- `construct` is what the slide plays. `await ctx.play(...)` plays animations, all those of one
-  call at the same time. `await ctx.wait(1)` holds still for a second. `ctx.stop()` ends a step:
-  the presentation waits there for a click.
+- `build` creates the objects on the slide. Place them with `ctx.add`.
+- `construct` defines the steps. Animations in one `await ctx.play(...)` call run together. Use
+  `await ctx.wait(1)` to pause for a second and `ctx.stop()` to end the step and wait for a click
+  during the talk.
 
-Neither method runs during the talk. Both run once, when the deck opens, in three stages:
+ZoomDown runs both methods once when the deck opens. Here’s what happens from then on.
 
-1. **Build.** ZoomDown calls `build` on every slide. The objects are made and placed.
-2. **Prepare the steps.** ZoomDown runs `construct` on every slide, in the order of the
-   presentation, at once and without showing anything. It records what each `ctx.play` and
-   `ctx.wait` does, and each `ctx.stop()` cuts the recording into steps.
-3. **Present.** Each click plays the next recorded step, and ← goes back to the one before. The
-   programs do not run again.
+1. **Build.** ZoomDown calls `build` on each slide to create and position the objects.
+2. **Prepare the steps.** ZoomDown runs `construct` on each slide in presentation order, without
+   displaying the results or waiting for the animations. It records each `ctx.play` and `ctx.wait`.
+   Each `ctx.stop()` marks the end of a step.
+3. **Present.** Click to play the next recorded step or press ← to go back. ZoomDown reuses the
+   recording throughout the talk.
 
-In the example, `build` makes the circle and the dot. `construct` records two seconds of motion
-that end at `ctx.stop()`: that step is the second click.
+In this example, `build` creates the circle and dot. The motion that `construct` records up to
+`ctx.stop()` lasts two seconds and plays on the second click.
 
-A program runs every time the deck opens, and must then do the same thing. Random numbers need a
-fixed seed, and the clock must not decide anything.
+Your code must produce the same result every time the deck opens. Use a fixed seed for random
+numbers and avoid relying on the clock.
 
 ## Put a slide written in code in a markup deck
 
-The include of a class takes the same attributes as any include: a position, a size, a step. Each
-include makes a new slide of the class, so one class can be placed several times in a deck.
+You can set the position, size and step on `[[include: …]]` as usual. Each inclusion creates a new
+instance of the class, so you can use the same class several times.
 
-A folder `slides/` inside the deck's folder is the other way to hold classes: one file per class, named
-after it, such as `slides/Orbit.ts`. The include then finds the class without the `classes`
+You can also put each class in its own file under `slides/` next to the deck. Name the file after
+the class, for example `slides/Orbit.ts`. ZoomDown then finds the class without a `classes`
 setting.
 
 ## Coordinates in a slide written in code
 
-Every position in code uses the coordinates of the table above. A slide 16 units wide and 9 high
-goes from -8 to 8 across, and from -4.5 at the bottom to 4.5 at the top. This title goes near the
-top:
+On a 16-by-9 slide, `x` runs from −8 to 8 and `y` runs from −4.5 at the bottom to 4.5 at the top.
+This places a title near the top.
 
 ```ts
 // in build, with Text imported from 'manim-web'
@@ -137,8 +133,8 @@ title.moveTo([0, 3.5, 0]);   // the center of the title, 1 unit below the top ed
 ctx.add(title);
 ```
 
-A slide written in code is 16 by 9 units, like a slide written in markup. To change its size, pass
-one to the constructor of the class:
+Both Markdown and TypeScript slides measure 16 by 9 units by default. To change the size, pass the
+dimensions to the constructor.
 
 ```ts
 constructor() {
@@ -146,20 +142,18 @@ constructor() {
 }
 ```
 
-This slide goes from -10 to 10 across, and from -6 to 6 up.
+This slide spans −10 to 10 horizontally and −6 to 6 vertically.
 
 ## The color of text in code
 
-Text in manim-web is white unless it says otherwise, and a deck's background is white unless the
-deck settings change it. So text made in code without a color cannot be seen. Give it the deck's
-text color, `ctx.foreground`, as the title above does. In a markup deck, this is the text color of
-the deck settings (`color` under `layout:`), black unless they change it. Shapes take colors of
-their own, such as the `BLUE` of the circle.
+By default, manim-web draws white text and ZoomDown uses a white background. To keep text visible,
+use `ctx.foreground` as in the title above. In a Markdown deck, this reads `color` under `layout:`
+and defaults to black. You can give shapes their own colors, such as `BLUE` for the circle.
 
 ## Child slides of a slide written in code
 
-A slide written in code can show other slides inside it, as tiles. `build` places them with
-`addChild`, at a center and a width in the parent's coordinates:
+To place a child slide in a tile, call `addChild` in `build`. Specify the tile’s center and width
+in the parent’s coordinates.
 
 ```ts
 override build(ctx: SlideContext) {
@@ -167,15 +161,14 @@ override build(ctx: SlideContext) {
 }
 ```
 
-The camera visits the children after the program of the parent, in the order they were added. To
-visit a child in the middle of the program, write `construct` as `async *construct` and
-`yield ctx.visit(child)` where the visit should happen. The camera then visits the child there,
-and the program goes on after the `yield`.
+By default, the camera visits children in the order you added them, after the parent’s steps. To
+visit a child partway through, declare `async *construct` and insert `yield ctx.visit(child)` where
+you want the visit. The parent resumes just after the `yield`.
 
 ## A whole deck written in TypeScript
 
-A deck can be a module too. It exports what `defineDeck` makes: a title, and a function that
-returns the top slide.
+To write the entire deck in TypeScript, export the result of `defineDeck`. Give it a title and a
+function that returns the top slide.
 
 ```ts
 // sky.ts
@@ -192,17 +185,17 @@ export default defineDeck({
 });
 ```
 
-`zoomdown serve sky.ts` opens it like any deck, and `zoomdown build` exports it like any deck. A
-module may export several decks by name: `--scene Name` picks one.
+Run `zoomdown serve sky.ts` to preview the deck or `zoomdown build` to export it. If the module
+exports several named decks, select one with `--scene Name`.
 
-`defineDeck` also takes the colors of the deck: `foreground`, the text color that
-`ctx.foreground` gives, black by default, and `background`, white by default.
+You can also set `foreground` and `background` in `defineDeck`. The foreground color, available as
+`ctx.foreground`, defaults to black. The background defaults to white.
 
 ## Completion and type checking in an editor
 
-This is optional: a deck runs the same without it. The `zoomdown` command finds `zoomdown` and
-`manim-web` by itself, but an editor does not. For completion and type checking, put a
-`tsconfig.json` in the deck's folder that points both names at the ZoomDown folder:
+ZoomDown finds `zoomdown` and `manim-web` automatically. For code completion and type checking, add
+a `tsconfig.json` to the deck folder that points your editor to both modules in the ZoomDown
+folder. This step is optional.
 
 ```json
 {
@@ -219,13 +212,13 @@ This is optional: a deck runs the same without it. The `zoomdown` command finds 
 
 ## Objects and animations to use in code
 
-manim-web has text and formulas, shapes, images, groups, and many animations: `FadeIn`,
-`Transform`, `Rotate`, `MoveAlongPath`, `Indicate`, `Write`, and `Succession` to chain them, among
-others. ZoomDown adds a few of its own, such as `PropertyAnimation`, which moves, turns, scales and
-recolors in one go, and `sketch`, which draws shapes in the hand-drawn style.
+manim-web provides text, formulas, shapes, images and groups. Its animations include `FadeIn`,
+`Transform`, `Rotate`, `MoveAlongPath`, `Indicate` and `Write`. Use `Succession` to play them in
+sequence. ZoomDown adds `PropertyAnimation` to move, rotate, resize and recolor an object at once,
+and `sketch` for hand-drawn shapes.
 
 ## All the details
 
-The [API manual](api.html) describes every member of [Slide](api.html#slide) and of
-[SlideContext](api.html#slidecontext), the options of [addChild](api.html#addchildoptions), and
-[defineDeck](api.html#definedeck).
+See [Slide](api.html#slide), [SlideContext](api.html#slidecontext), [addChild
+options](api.html#addchildoptions) and [defineDeck](api.html#definedeck) in the [API
+manual](api.html).

@@ -4,7 +4,7 @@
  *
  *   npm run setup            the three steps below, one after the other
  *   npm run setup:command    install the dependencies and link the zoomdown command
- *   npm run setup:editors    find the text editors and set them up
+ *   npm run setup:editors    find and configure your text editors
  *   npm run setup:ai         find the AI assistants and set up the design skill
  *
  * After `--`, each takes `--list` (what is installed and set up, changing nothing) and `--remove`
@@ -123,8 +123,8 @@ export function setupCommand({ list = false, remove = false, log = console.log, 
     if (done.status !== 0) {
       if (/EACCES|EPERM|permission denied/i.test(done.output)) {
         const prefix = npm(['prefix', '-g'], { quiet: true }).output.trim();
-        log(`  ${todoText(`npm may not write to its global folder, ${prefix || 'unknown'}. Either run "sudo npm link" in this folder,`, color)}`);
-        log(`  ${todoText('or give npm a folder of your own: "npm config set prefix ~/.local", add ~/.local/bin to your PATH,', color)}`);
+        log(`  ${todoText(`npm can’t write to its global folder (${prefix || 'unknown'}). Run "sudo npm link" here,`, color)}`);
+        log(`  ${todoText('or run "npm config set prefix ~/.local" and add ~/.local/bin to your PATH. Then', color)}`);
         log(`  ${todoText('open a new terminal and run npm run setup:command again.', color)}`);
       } else log(done.output.trim().split('\n').slice(-15).join('\n') || `  npm link failed (status ${done.status})`);
       return false;
@@ -136,18 +136,18 @@ export function setupCommand({ list = false, remove = false, log = console.log, 
     return true;
   }
   if (after.found) {
-    log(`  ${todoText(`another zoomdown comes first on your PATH: ${after.found}. Remove that one, or put ${globalBin()} before it.`, color)}`);
+    log(`  ${todoText(`Your PATH lists ${after.found} first. Remove that command or put ${globalBin()} before it.`, color)}`);
     return false;
   }
-  log(`  ${todoText(`the command is in ${globalBin()}, which is not on your PATH: add that folder to PATH in your shell's settings, then open a new terminal.`, color)}`);
+  log(`  ${todoText(`The command is in ${globalBin()}. Add this folder to PATH in your shell settings, then open a new terminal.`, color)}`);
   return false;
 }
 
-const HELP = `The setup of a full copy of ZoomDown.
+const HELP = `Set up ZoomDown from source.
 
-  npm run setup            all of the three below
+  npm run setup            run all three steps below
   npm run setup:command    install the dependencies and link the zoomdown command
-  npm run setup:editors    find the text editors and set them up
+  npm run setup:editors    find and configure your text editors
   npm run setup:ai         find the AI assistants and set up the design skill
 
 After --, each takes --list (show, change nothing) and --remove (undo):
@@ -186,10 +186,10 @@ async function main(argv) {
   }
   if (step === 'all' && !list && !remove) {
     // What is left to the user: the apps that keep their skills online, which no setup can reach.
-    const left = apps.length ? ` Left to you: the steps for ${joinNames(apps)}, under "To do by hand" above.` : '';
+    const left = apps.length ? ` For ${joinNames(apps)}, follow the steps under "To do by hand" above.` : '';
     console.log(ok
       ? `\n${doneText('Done.', color)} Open a .zd file in your editor and press Ctrl+Alt+B (⌘⌥B on macOS) to start the preview.${left}`
-      : `\n${todoText('The zoomdown command is not ready: see above. The editors use it, so fix that first and run npm run setup again.', color)}`);
+      : `\n${todoText('Your editors need the zoomdown command. Fix the problem shown above, then run npm run setup again.', color)}`);
   }
   if (!ok) process.exitCode = 1;
 }

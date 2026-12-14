@@ -39,22 +39,24 @@ function usage(message) {
   if (message) console.error(`error: ${message}\n`);
   console.error(`usage:
   zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--scene Name] [--watch PATH]...
-      --host also listens on the network, so a tablet can pair with the player; other devices
-             can watch the deck, but only this computer can save, delete or open files through it
-      --editor opens the source of a stop from the player (inverse search): a name such as
-               emacs, sublime, code, vim or jetbrains, or a command with {file} and {line}
+      --host lets tablets pair and other devices on your network view the deck.
+             Only this computer can save, delete or open files through the preview.
+      --editor opens the source for the current step. Give an editor name (emacs, sublime,
+               code, vim or jetbrains) or a command with {file} and {line}.
   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--without-talks] [--with-source] [--all-files] [--scene Name]
-      --without-notes leaves the presenter's ::: notes out of the export, for a deck handed to the audience
-      --without-talks leaves the recorded talks out of a folder (a single file never holds them)
-      --with-source keeps the deck's markup readable in the export, comments and all; without it the
-                    export carries the deck already parsed
-      --all-files carries every file of the deck's folder, not only those the deck names (its markup only with --with-source)
-  zoomdown jump <file> <line>          move the running preview to the stop that shows the line
+      --without-notes omits presenter notes (::: notes) from the export.
+      --without-talks omits recordings from a folder export. Single files always omit them.
+      --with-source includes readable markup and comments. By default, ZoomDown exports
+                    the parsed deck.
+      --all-files includes even unused files in the deck folder. To include the markup,
+                  also use --with-source.
+  zoomdown jump <file> <line>          show the step for this line in the running preview
   zoomdown migrate <file>... [--from VERSION] [--no-check]
-      rewrite decks, their parts and components and the YAML they extend in the current dialect; each
-      deck is read before and after, and nothing is written unless every deck reads the same.
-      --from names the release the decks were written for, so that what changed meaning since is
-      rewritten too (coordinates from the top-left corner in 0.9.0); run it once per deck`);
+      Update decks, included files, components and inherited YAML settings to the current syntax.
+      By default, ZoomDown compares each deck before and after the update. It writes the files
+      only if every deck still parses to the same result.
+      --from specifies the original release. This also converts syntax whose meaning changed,
+             such as coordinates in 0.9.0. Use this option only once per deck.`);
   process.exit(message ? 2 : 0);
 }
 

@@ -1,17 +1,15 @@
 ---
 title: Reusing markup and extending a deck
-description: Components for markup you write again and again, and the folders next to a deck that add fonts, themes, colors for listings, artworks and small programs of its own (directives, effects, camera transitions, chart types, slide classes), shared between several talks.
+description: Reuse markup with components. Add your own fonts, themes, artwork, code highlighting and TypeScript extensions, and share them across decks.
 ---
 
-As a deck grows, the same pieces come back: the same box around a definition, the same layout of
-a slide. Sometimes a deck also needs something ZoomDown does not have: a font, colors for the
-listings of a language, a new kind of drawing. This page shows how to write a piece of markup once
-and use it many times, and how a deck adds what it needs, without changing ZoomDown.
+If you use the same layout for every definition, write it once as a component. You can also add
+fonts, syntax highlighting and drawings to a deck without changing ZoomDown.
 
 ## Write a piece of markup once: components
 
-A **component** is a piece of markup with a name and a few blanks to fill. It is defined once,
-in a `::: component` block, and used as often as needed. Each use fills the blanks in its own way:
+A **component** is a named block of markup with placeholders. Define it once with `::: component`.
+Each time you use it, supply the values for that particular example.
 
 ```markdown
 ::: component definition
@@ -31,15 +29,15 @@ A graph that is connected and has no cycles.
 :::
 ```
 
-The blanks are written in double braces. `{{term}}` takes the value the use gives, `term="tree"`,
-and `{{content}}` takes the lines the use holds. The other attributes of a use, such as `step=1`,
-a name (`#id`) or a place, go on the element the component makes. When the component makes
-several elements, a group holds them all and takes these attributes.
+Write placeholders in double braces. Here, `term="tree"` supplies the value of `{{term}}`, and the
+lines inside the block replace `{{content}}`. Other attributes, such as `step=1`, an ID (`#id`) or
+a position, apply to the resulting element. If the component produces several elements, ZoomDown
+groups them and applies the attributes to the group.
 
-So the two uses become two paragraphs, and `step=1` goes on the second one. Written out by hand,
-the slide above is this one:
+In this example, the component produces two paragraphs. The second gets `step=1`. Here’s the same
+slide written out in full.
 
-```zoomdown caption="What the two uses make: two definitions, the second one at the first click."
+```zoomdown caption="The second definition appears on the first click."
 ::: slide {#graphs}
 ## Graphs
 
@@ -49,28 +47,25 @@ the slide above is this one:
 :::
 ```
 
-The deck with the component and its two uses shows exactly this slide.
+Both versions give the same result.
 
-- A use can also be one line, like a directive: `[[definition: term="tree" content="A connected
-  graph without cycles."]]`.
-- A blank can have a default, given in braces after the name: `::: component definition
-  {term="Term"}`. A use that gives no value and has no default is a mistake that the preview
-  points out.
-- A component may hold whole slides as well as a few elements.
+- You can use a component on one line, as in `[[definition: term="tree" content="A connected graph
+  without cycles."]]`.
+- Give a placeholder a default value in the definition, as in `::: component definition
+  {term="Term"}`. The preview reports an error if you omit a value that has no default.
+- A component can contain entire slides.
 
-A component block can stand anywhere in the deck, before or between the slides. To share
-components between several decks, put each one in a file of its own, `components/definition.zd`,
-in a folder next to the deck.
+Define components before the first slide or between slides. To share them across decks, save each
+one in a separate file such as `components/definition.zd` next to the deck.
 
 ## Add files of your own in folders next to the deck
 
-That `components/` folder is one of several. Next to its `.zd` file, a deck can have folders that
-add to what ZoomDown offers. Each folder holds one kind of thing, one file per name, and the deck
-uses it by that name. Nothing needs to be registered: when the deck uses a name that ZoomDown does
-not know, it looks for a file of that name in the folder of that kind.
+ZoomDown looks for extensions in folders next to your `.zd` file. Each folder holds one kind of
+extension, with one file per name. When ZoomDown encounters a name it doesn’t recognize, it looks
+for a matching file in the corresponding folder. You don’t need to register it.
 
-These folders hold plain files, which need no programming: markup, fonts, settings and pictures.
-Each line shows a folder, a file in it, and how the deck uses that file:
+The first set of folders holds markup, fonts, settings and images. Each row shows a file and how to
+use it in a deck.
 
 ```text
 talk/
@@ -83,7 +78,7 @@ talk/
 └── artworks/     rocket.svg          [[artwork: rocket #r]]
 ```
 
-These folders hold small programs, written in TypeScript and explained further down:
+The remaining folders hold TypeScript programs. We’ll look at those below.
 
 ```text
 talk/
@@ -94,15 +89,15 @@ talk/
 └── slides/       Orbit.ts            [[include: Orbit]]
 ```
 
-A name that no folder has is a mistake, and the preview names the folders it looked in. A font is
-the exception: it is then looked for on the computer. The preview reloads when a file in these
-folders changes, and the exports take the files along.
+If ZoomDown can’t find a file, the preview lists the folders it searched. For fonts, it also checks
+your computer. The preview reloads when you change a file, and exports include the files your deck
+uses.
 
 ## Use a font that is not installed
 
-Put the font files in `fonts/`, named after the family: `Inter.woff2`, and for the variants
-`Inter-Bold.woff2`, `Inter-Italic.woff2` and `Inter-BoldItalic.woff2` if you have them
-(`.woff`, `.ttf` and `.otf` files work too). Then name the family in the deck settings:
+Put your font files in `fonts/`. Name them after the family, for example `Inter.woff2`. If you have
+other weights or styles, add `Inter-Bold.woff2`, `Inter-Italic.woff2` and `Inter-BoldItalic.woff2`.
+You can also use `.woff`, `.ttf` and `.otf` files. Set the family in the deck settings.
 
 ```markdown
 ---
@@ -111,14 +106,14 @@ layout:
 ---
 ```
 
-`font=Inter` on one element uses it there only, and `code-font` under `layout:` sets the font of
-listings. The exports carry the files, so the deck keeps its look on a computer that never
-installed the font.
+Use `font=Inter` on a single element or set `code-font` under `layout:` for code listings. ZoomDown
+includes the fonts in exports, so the deck looks the same on computers that don’t have them
+installed.
 
 ## Change the look of a whole deck with a theme
 
-A **theme** holds the look of a deck apart from its slides: colors, sizes and fonts. It is a file
-in `themes/` with a `::: styles` block, written as in a deck:
+A **theme** defines colors, sizes and fonts separately from your slides. Save it in `themes/` and
+use the same `::: styles` block you’d use in a deck.
 
 ```markdown
 ::: styles
@@ -128,40 +123,36 @@ layout: font=Inter font-size=30
 :::
 ```
 
-With this file saved as `themes/lecture.zd`, the line `theme: lecture` in the deck settings
-applies it. Every heading of the deck turns blue, and the class `.footnote` becomes small and
-gray. A line `layout:` sets what `layout:` sets in the deck settings, here the font and the size
-of the text. What the deck sets itself wins over its theme, so one deck can still differ from the
-others.
+Save this file as `themes/lecture.zd` and add `theme: lecture` to the deck settings. Headings turn
+blue and text with the class `.footnote` becomes small and gray. The theme’s `layout:` section sets
+the font and text size. Any settings you specify in the deck override the theme.
 
 ## Colors for code listings: new languages and code themes
 
-A file in `languages/` adds a language that ZoomDown does not color, such as the pseudocode of a
-course: [Pseudocode with keywords of your own](code.html#pseudocode-with-keywords-of-your-own)
-showed one. Every key such a file may hold is in the markup manual, under
-[Library folders](manual-markup.html#library-folders).
+To highlight a language ZoomDown doesn’t recognize, add a file to `languages/`. See [Pseudocode
+with keywords of your own](code.html#pseudocode-with-keywords-of-your-own) for an example and
+[Library folders](manual-markup.html#library-folders) for the full list of keys.
 
-The colors of listings can change too. A file in `code-themes/` gives a color to each kind of word:
+To change the colors in code listings, assign a color to each kind of token in a file under
+`code-themes/`.
 
 ```json
 { "keyword": "#884400", "string": "#A0522D", "comment": "#8B8378" }
 ```
 
-Saved as `code-themes/sepia.json`, it applies to every listing of a deck with `code-theme: sepia`
-under `layout:` in the deck settings.
+Save the file as `code-themes/sepia.json`. Set `code-theme: sepia` under `layout:` to apply it to
+every listing in the deck.
 
 ## Pictures of your own as artworks
 
-An SVG file in `artworks/`, such as `artworks/rocket.svg`, is placed like an icon with
-`[[artwork: rocket #r size=2]]`, as [Symbols of your own](icons.html#symbols-of-your-own) showed.
-A file `artworks/rocket.ts` instead draws the symbol with a small program, of the kind the next
-section describes.
+Save an SVG as `artworks/rocket.svg` and place it like an icon with `[[artwork: rocket #r
+size=2]]`. See [Symbols of your own](icons.html#symbols-of-your-own). You can also draw the symbol
+in code by writing `artworks/rocket.ts`.
 
 ## Small programs: directives, effects, camera transitions, chart types
 
-Some things cannot be written in markup: a new kind of drawing, a new way of moving the camera.
-For these, a deck can hold small programs, written in TypeScript (or JavaScript). Each is a file
-with one function in it. ZoomDown calls the function when the deck uses its name.
+To add a new kind of drawing or camera movement, write a function in TypeScript or JavaScript. Put
+each function in its own file. ZoomDown calls it when you use its name in the deck.
 
 | File | The deck writes | The function |
 | --- | --- | --- |
@@ -171,7 +162,7 @@ with one function in it. ZoomDown calls the function when the deck uses its name
 | `charts/donut.ts` | `type=donut` on a chart | draws a chart from its rows |
 | `slides/Orbit.ts` | `[[include: Orbit]]` | a whole slide written in code |
 
-Here is the effect `pulse`, which makes an element swell and shrink back:
+The `pulse` effect enlarges an element and then shrinks it back to its original size.
 
 ```ts
 // effects/pulse.ts
@@ -184,23 +175,23 @@ export default function pulse(target: Mobject, options: EffectOptions) {
 }
 ```
 
-The function receives the element and the options of the line (`scale=`, `color=`, the length),
-and returns an animation made with manim-web, the drawing and animation engine ZoomDown is built
-on. The next page, Slides written in TypeScript, introduces that engine. An effect also serves as
-a way to appear or to go: `enter=pulse` plays it when the element appears.
+The function takes the element and its options, including `scale=`, `color=` and duration. It
+returns an animation built with manim-web, the engine introduced on the next page. You can also use
+an effect when an element appears or disappears. For example, `enter=pulse` plays the effect when
+the element appears.
 
-The element a directive draws is an element like any other: it takes a name, a place, a step
-and animations. The programs need no installation of their own: `manim-web` and `zoomdown` come
-from ZoomDown itself. The exports bundle them with the deck.
+You can name, position and animate the result of a directive or assign it to a step, just like any
+other element. ZoomDown provides `manim-web` and `zoomdown` and bundles them with exported decks.
+You don’t need to install them separately.
 
-What each function receives and returns is in the API manual: [directives](api.html#directiveoptions),
-[effects](api.html#effectoptions), [camera transitions](api.html#cameratransition),
-[chart types](api.html#chartmodule) and [artworks](api.html#artworkmodule).
+The API manual lists the arguments and return values for [directives](api.html#directiveoptions),
+[effects](api.html#effectoptions), [camera transitions](api.html#cameratransition), [chart
+types](api.html#chartmodule) and [artworks](api.html#artworkmodule).
 
 ## Share one library between several talks
 
-The folders do not have to sit next to the deck. In the deck settings, a key with the name of the
-kind lists other folders to search, relative to the deck:
+To search other folders, list them in the deck settings under the corresponding key. Paths are
+relative to the deck.
 
 ```markdown
 ---
@@ -209,15 +200,13 @@ fonts: ../shared/fonts
 ---
 ```
 
-The keys are `components`, `fonts`, `themes`, `languages`, `code-themes`, `artworks`,
-`directives`, `effects`, `transitions`, `charts` and `slides`. Written in a settings file that
-several decks extend, as in
-[Share settings between several decks](configuration.html#share-settings-between-several-decks),
-the same lines serve a whole course.
+Use the keys `components`, `fonts`, `themes`, `languages`, `code-themes`, `artworks`, `directives`,
+`effects`, `transitions`, `charts` and `slides`. To use the same folders for an entire course,
+[share settings between several decks](configuration.html#share-settings-between-several-decks).
 
 ## All the details
 
-The markup manual describes the folders in [Library folders](manual-markup.html#library-folders),
-themes in [Theme files](manual-markup.html#theme-files) and components in [::: component and its
-uses](manual-markup.html#component-and-its-uses). The [API manual](api.html) has the functions
-that the programs of a deck export.
+See [Library folders](manual-markup.html#library-folders), [Theme
+files](manual-markup.html#theme-files) and [::: component and its
+uses](manual-markup.html#component-and-its-uses) in the markup manual. The [API manual](api.html)
+describes the functions each extension exports.

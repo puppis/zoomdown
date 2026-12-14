@@ -1,13 +1,12 @@
 ---
 title: Shapes
-description: Rectangles, circles, ellipses, dots, polygons, broken lines and arcs on a slide; their sizes, outline and fill colors, gradients, and text written in or beside them.
+description: Draw and label shapes. Set their dimensions, outlines, fills and gradients.
 ---
 
 <a class="try" href="tour.html#slide=shapes">Open in the tour ↗</a>
 
-A shape is a simple figure on a slide: a rectangle, a circle, a dot, a triangle. Shapes are the
-building blocks of diagrams. Each shape is a directive: a line in double brackets, like
-`[[include: …]]`. Its size and its colors are attributes.
+Build diagrams from rectangles, circles, dots and other shapes. Each shape starts with a directive
+in double brackets. Its attributes set the size and colors.
 
 ```zoomdown caption="A rectangle, a circle and an ellipse, side by side in a grid."
 ::: slide {#three-shapes width=16 height=3.3}
@@ -19,9 +18,8 @@ building blocks of diagrams. Each shape is a directive: a line in double bracket
 :::
 ```
 
-A rectangle needs its `width` and `height`, a circle its `radius`, and an ellipse its `width` and
-`height` too. Sizes are in units, like everything else on a slide. Here a grid puts the three
-shapes side by side, each in the middle of its column.
+Set `width` and `height` for rectangles and ellipses, or `radius` for circles. All three use slide
+units. The grid below centers each shape in its own column.
 
 ## The kinds of shapes
 
@@ -39,8 +37,8 @@ Like any element, a shape needs a name (`#name`) only when something else refers
 
 ## Rounded corners and dots
 
-`corner-radius` rounds the corners of a rectangle. A dot needs no size: it is a small filled
-circle, and `radius` makes it larger.
+Use `corner-radius` to round a rectangle’s corners. A dot is a small filled circle with a default
+size. Increase its `radius` to make it larger.
 
 ```zoomdown
 ::: slide {#corners-dots width=16 height=2.8}
@@ -57,11 +55,9 @@ The second rectangle has rounded corners, and the second dot is larger than the 
 
 ## Where a shape goes
 
-Shapes are placed like any other element. Without a position, a shape follows the elements
-before it, as a paragraph does. With `x` and `y`, the top-left corner of the box around it goes
-to that point; an arc is the one exception, seen below. In a diagram the center is often handier:
-`at=center:(4,2)` puts the shape's center at (4, 2). `angle` turns a shape, as it turns any
-element, except an arc.
+Shapes follow the flow by default. Use `x` and `y` to place the top-left corner of the shape’s
+bounding box. In a diagram it’s often easier to position the center, as in `at=center:(4,2)`. Set
+`angle` to rotate the shape. Arcs use different rules for position and angle, explained below.
 
 ```zoomdown
 ::: slide {#place-shapes width=16 height=4}
@@ -75,8 +71,8 @@ as `right-of` places any element.
 
 ## Polygons and broken lines
 
-A polygon joins points in order and closes the figure. A polyline joins them without closing it.
-The points are written in quotes, each one `(x,y)` in the coordinates of the slide.
+List the points in quotes, using `(x,y)` for each pair of slide coordinates. A polyline connects
+them in order. A polygon also connects the last point to the first.
 
 ```zoomdown
 ::: slide {#points width=16 height=4}
@@ -85,20 +81,20 @@ The points are written in quotes, each one `(x,y)` in the coordinates of the sli
 :::
 ```
 
-These two shapes stand where their points are. A position (`at=`, `right-of=`, …) moves the whole
-figure there instead, keeping its form.
+The points determine the position of each drawing. Use `at=` or `right-of=` to move the whole
+figure without changing its shape.
 
 ## Arcs
 
-An arc is a piece of a circle, and it breaks two rules of the other shapes:
+An arc is part of a circle. Two attributes work differently for arcs.
 
-- Its `x` and `y` are the center of that circle, not a corner of the box around the arc. The
-  point of `at=(x,y)` and the anchor `center` are the center of the circle too.
-- Its `angle` is how much of the circle the arc covers, not a turn.
+- `x` and `y` locate the center of the full circle. The same applies to `at=(x,y)` and the `center`
+  anchor.
+- `angle` controls how much of the circle to draw.
 
-`radius` is the size of the circle. `angle` and `start-angle` are in radians, as for turning an
-element: 3.14 is half a circle and 1.57 a quarter. The arc starts on the right of the circle and
-goes counterclockwise. `start-angle` makes it start elsewhere, and a negative `angle` goes
+Set `radius` to size the circle. Both `angle` and `start-angle` use radians. A half circle is about
+3.14 radians and a quarter circle about 1.57. By default, the arc starts at the rightmost point and
+runs counterclockwise. Use `start-angle` to change the starting point or a negative `angle` to draw
 clockwise.
 
 ```zoomdown caption="Two arcs: gray dots mark the centers of their circles, green dots where they start, red dots where they end."
@@ -115,18 +111,17 @@ clockwise.
 :::
 ```
 
-The left arc is the top half of its circle: it starts on the right and ends on the left. The
-right one starts at the top (`start-angle=1.57`) and covers a quarter, the top-left one. The dots
-are there only to show these points: the arcs are the two lines.
+The left arc traces the top half of a circle from right to left. The right arc starts at the top
+(`start-angle=1.57`) and traces the upper-left quarter. The dots mark the endpoints.
 
 ## Outline and fill colors
 
-A shape is drawn as an outline in the color of the text. These attributes change its look:
+By default, a shape has an outline in the text color and no fill.
 
-- `color` is the color of the outline;
-- `stroke-width` is how thick the outline is: 2 by default, so 4 is twice as thick;
-- `fill-opacity` fills the inside: 0 (the default) leaves it empty, 1 fills it fully;
-- `fill-color` is the color of the fill, the outline's color unless it says otherwise.
+- `color` sets the outline color.
+- `stroke-width` sets the line thickness. Use 4 for twice the default thickness of 2.
+- `fill-opacity` ranges from 0 (transparent, the default) to 1 (opaque).
+- `fill-color` defaults to the outline color.
 
 ```zoomdown
 ::: slide {#fills width=16 height=3.3}
@@ -138,13 +133,13 @@ A shape is drawn as an outline in the color of the text. These attributes change
 :::
 ```
 
-The first circle is an outline only, the second is filled with its own blue, lightly, and the
-third with solid yellow. `opacity` makes the whole shape see-through, outline and fill.
+The first circle has no fill, the second has a light blue fill and the third has a solid yellow
+fill. Use `opacity` to adjust the transparency of both the outline and the fill.
 
 ## Fill a shape with a gradient
 
-`fill-gradient` fills a shape with colors that blend into one another, from the first to the last.
-They run from left to right, or the way `gradient-direction` says: `right`, `left`, `up` or `down`.
+Use `fill-gradient` to blend colors from left to right. Set `gradient-direction` to `right`,
+`left`, `up` or `down` to choose the direction.
 
 ```zoomdown
 ::: slide {#gradients width=16 height=3.3}
@@ -155,14 +150,13 @@ They run from left to right, or the way `gradient-direction` says: `right`, `lef
 :::
 ```
 
-The colors may be see-through: in `#ffffff00`, the last two digits `00` make the white invisible.
-A gradient from `#ffffff00` to white, over the bottom of a picture, makes the picture fade out; the
-manual has the example.
+The final two digits of `#ffffff00` make the white fully transparent. To fade the bottom of an
+image to white, cover it with a gradient from `#ffffff00` to white. See the example in the manual.
 
 ## Write text in or beside a shape
 
-A shape takes a `label`, written in its middle, and a `sublabel`, written below it. Both are
-text, so they may hold emphasis and formulas.
+Use `label` for text in the center of a shape and `sublabel` for text below it. Both support
+emphasis and formulas.
 
 ```zoomdown caption="A circle with a letter inside and a name below; a rectangle with a formula inside and a text on its right."
 ::: slide {#labels width=16 height=3}
@@ -173,20 +167,17 @@ text, so they may hold emphasis and formulas.
 :::
 ```
 
-`label-side` and `sublabel-side` move them: `center` (the default for a label), `above`, `below`
-(the default for a sublabel), `left` or `right`. The texts take the shape's color unless
-`label-color` or `sublabel-color` say otherwise, and `font-size` sets their size.
+Set `label-side` or `sublabel-side` to `center`, `above`, `below`, `left` or `right`. Labels
+inherit the shape’s color. Override it with `label-color` or `sublabel-color` and adjust the size
+with `font-size`.
 
 ### Where the labels count
 
-The labels belong to the shape: they move with it. Whether they count depends on how the shape
-is placed:
+Labels move with the shape. How you position the shape determines whether the layout makes room for
+them.
 
-- `x`, `y` and `at=` place the shape itself, as if it had no labels. Two labeled shapes placed
-  this way close together may have their texts overlap.
-- Beside another element (`right-of=`, `below=`), in the flow and in a grid, the shape takes the
-  room of its labels too, so its neighbors keep clear of the texts.
-- An arrow, the subject of the next page, meets the shape itself, not its labels.
+- `x`, `y` and `at=` position the shape alone. Labels on nearby shapes can overlap.
+- Relative placement (`right-of=`, `below=`), the flow and grids all leave room for labels.
 
 ```zoomdown caption="Left: two circles placed at points, their names overlap. Right: the second circle is placed with right-of, and the names keep apart."
 ::: slide {#label-room width=16 height=2.8}
@@ -198,13 +189,13 @@ is placed:
 :::
 ```
 
-On the right, `right-of=#c buff=0.4` leaves 0.4 units between the two shapes with their names,
-so the circles stand further apart than the 0.4 units alone.
+On the right, `right-of=#c buff=0.4` leaves 0.4 units between the labeled shapes. The circles
+themselves are farther apart.
 
 ## The same look for many shapes
 
-Styles and classes work on shapes as on text. A style named after a kind of shape applies to every
-shape of that kind, and the style `shape` to all shapes:
+Use a style named `shape` for all shapes, or name the style after a specific shape to change only
+that type.
 
 ```zoomdown
 ::: styles
@@ -220,8 +211,7 @@ circle: color=BLUE fill-opacity=0.2
 :::
 ```
 
-The two circles take the blue fill of the style. The rectangle is not a circle, so it keeps the
-default look.
+Both circles inherit the blue fill. The rectangle keeps its default appearance.
 
 All the attributes of every shape, with their defaults, are in the markup manual:
 [Shapes](manual-markup.html#shapes).

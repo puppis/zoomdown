@@ -3,12 +3,12 @@
  * Sets up the design skill `zoomdown-slide-design` for the AI assistants of this computer. Run it
  * as `npm run setup:ai` from the folder ZoomDown (or `node editing/skills/install.mjs`):
  *
- *   npm run setup:ai                      Claude Code and Codex, the ones installed
- *   npm run setup:ai -- --list            what is installed and set up, changing nothing
+ *   npm run setup:ai                      set up the assistants you have installed
+ *   npm run setup:ai -- --list            show installed assistants and their setup status
  *   npm run setup:ai -- --only claude     only Claude Code (or codex)
  *   npm run setup:ai -- --zip [FILE]      also the zip to upload to the Claude and ChatGPT apps
  *   npm run setup:ai -- --no-instruction  leave CLAUDE.md and AGENTS.md alone
- *   npm run setup:ai -- --remove          undo: the links and the instruction go
+ *   npm run setup:ai -- --remove          remove the links and the instruction
  *
  * For each assistant it links the skill's folder into the assistant's skills, so that `git pull`
  * updates the skill (where no link can be made, it copies the folder, and replaces that copy on
@@ -219,12 +219,12 @@ const SKILL_WORDS = {
   kept: (r, h) => `already linked: ${short(r.target, h)}`,
   linked: (r, h) => `linked ${short(r.target, h)} to this copy of ZoomDown`,
   relinked: (r, h) => `linked ${short(r.target, h)} to this copy of ZoomDown (it pointed to ${short(r.from, h)})`,
-  moved: (r, h) => `linked ${short(r.target, h)} to this copy of ZoomDown; the copy that was there is now ${short(r.from, h)}`,
-  copied: (r, h) => `copied the skill to ${short(r.target, h)}: this system made no link, so run this again after each update of ZoomDown`,
-  refreshed: (r, h) => `replaced the copy of the skill at ${short(r.target, h)} with the skill as it is now: this system made no link, so run this again after each update of ZoomDown`,
+  moved: (r, h) => `linked ${short(r.target, h)} to this copy of ZoomDown. Moved the previous copy to ${short(r.from, h)}`,
+  copied: (r, h) => `copied the skill to ${short(r.target, h)}. This system couldn’t create a link. Run setup again after each ZoomDown update.`,
+  refreshed: (r, h) => `updated the skill at ${short(r.target, h)}. This system couldn’t create a link. Run setup again after each ZoomDown update.`,
   removed: (r, h) => `removed the link ${short(r.target, h)}`,
   absent: (r, h) => `nothing at ${short(r.target, h)}`,
-  left: (r, h) => `left ${short(r.target, h)} in place: it is not a link to this copy of ZoomDown, remove it yourself if you want`,
+  left: (r, h) => `left ${short(r.target, h)} in place because it doesn’t point to this copy of ZoomDown. You can remove it manually.`,
 };
 
 /** The link steps that leave something to the user: a copy to refresh, a folder to remove by hand. */
@@ -250,17 +250,17 @@ export function appSteps(found, kept = null, home = homedir()) {
   const zip = kept ? short(kept.zip, home) : null;
   if (kept?.changed) {
     return [
-      `To do by hand: the skill changed since the last setup, and ${names} ${many ? 'keep' : 'keeps'} the zip uploaded before`,
-      `  If you added the skill to ${many ? 'one of these apps' : 'this app'}, remove it there and upload the new zip, made now:`,
+      `To do by hand: update the skill in ${names}. The uploaded copy is out of date.`,
+      `  If you installed it in ${many ? 'either app' : 'this app'}, remove the old version and upload the new ZIP file below.`,
       `  ${zip}`,
       `  Steps: ${DOCS_PAGE}#when-the-skill-changes`,
     ];
   }
   return [
     `To do by hand (optional): ${names}`,
-    `  ${many ? 'These apps keep their' : 'This app keeps its'} skills in your account online, not in files on this computer, so this setup cannot add the skill to ${many ? 'them' : 'it'}. In ${many ? 'each app' : 'the app'}:`,
-    zip ? `  1. upload the skill's zip: ${zip}` : '  1. upload the skill\'s zip (npm run setup:ai -- --zip makes it);',
-    '  2. paste the standing instruction (editing/skills/instruction.md) into the app\'s settings.',
+    `  ${many ? 'These apps store' : 'This app stores'} skills in your online account. Setup can’t upload files for you. Follow these steps in ${many ? 'each app' : 'the app'}.`,
+    zip ? `  1. Upload this ZIP file: ${zip}` : '  1. Run npm run setup:ai -- --zip and upload the ZIP file it creates.',
+    '  2. Paste the text from editing/skills/instruction.md into the app\'s settings.',
     `  Steps: ${DOCS_PAGE}#set-up-the-skill`,
   ];
 }
@@ -340,14 +340,14 @@ export function parseOptions(argv, home = homedir()) {
   return options;
 }
 
-export const HELP = `Sets up the ZoomDown design skill for Claude Code and Codex.
+export const HELP = `Set up the ZoomDown design skill for Claude Code and Codex.
 
-  npm run setup:ai                      Claude Code and Codex, the ones installed
-  npm run setup:ai -- --list            what is installed and set up, changing nothing
+  npm run setup:ai                      set up the assistants you have installed
+  npm run setup:ai -- --list            show installed assistants and their setup status
   npm run setup:ai -- --only claude     only Claude Code (or codex)
-  npm run setup:ai -- --zip [FILE]      also the zip for the Claude and ChatGPT apps
+  npm run setup:ai -- --zip [FILE]      also create a ZIP file for Claude and ChatGPT
   npm run setup:ai -- --no-instruction  leave CLAUDE.md and AGENTS.md alone
-  npm run setup:ai -- --remove          undo: the links and the instruction go
+  npm run setup:ai -- --remove          remove the links and the instruction
 
 Explained step by step in ${DOCS_PAGE}`;
 

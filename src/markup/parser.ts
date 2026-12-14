@@ -138,10 +138,10 @@ function coloredSpan(state: StateInline, silent: boolean): boolean {
   const inline = (key: string) => key === 'color' || key === 'underline' || key === 'hover';
   if (Object.keys(attrs).some((key) => !inline(key))) {
     const block = Object.keys(attrs).filter((key) => !inline(key)).map((key) => (key === 'id' ? '#id' : key === 'class' ? '.class' : `${key}=`));
-    throw new MarkupError(`A span inside text takes color, underline and hover only, not ${block.join(', ')}: a block's attributes go at its end, after a space (Some text {#id x=1}), or on a span that is the whole paragraph ([Some text]{#id x=1}); lines with no blank line between them are one paragraph`, line);
+    throw new MarkupError(`Inline text supports only color, underline and hover. Move ${block.join(', ')} to the end of the paragraph after a space (Some text {#id x=1}), or wrap the whole paragraph ([Some text]{#id x=1}). Separate paragraphs with a blank line`, line);
   }
   if ('underline' in attrs && !['true', 'false'].includes(attrs.underline)) throw new MarkupError('underline must be true or false', line);
-  if ('hover' in attrs && !attrs.hover.trim()) throw new MarkupError('hover names a popup (hover=#id) or gives its text (hover="…"), not nothing', line);
+  if ('hover' in attrs && !attrs.hover.trim()) throw new MarkupError('hover cannot be empty. Use hover=#id for a popup or hover="…" for text', line);
   if (!silent) {
     const token = state.push('styled_span', 'span', 0);
     token.meta = attrs;
@@ -577,10 +577,10 @@ export class MarkupParser {
   private _directiveNode(directive: string, id: string, own: Attributes, block: Attributes, at: number): ElementSpec {
     const made = this._body([directive], at, `${id}.`).filter((item): item is ElementSpec => item instanceof ElementSpec);
     if (made.length !== 1 || CONNECTIONS.has(made[0].kind) || ATTACHMENTS.has(made[0].kind)) {
-      throw new MarkupError('A node is drawn by one directive that makes an element: [[icon: …]], [[circle: …]], a directive of the deck', at);
+      throw new MarkupError('Use a single element directive to draw a node, such as [[icon: …]], [[circle: …]] or a custom directive', at);
     }
     const element = made[0];
-    if ('id' in element.attributes) throw new MarkupError('A node is named by its line, A (x,y) [[…]], not by an #id in its directive', at);
+    if ('id' in element.attributes) throw new MarkupError('Name the node at the start of the line, as in A (x,y) [[…]]. Remove the #id from the directive', at);
     const placed = Object.keys(element.attributes).some((key) => key === 'x' || key === 'y' || key === 'at' || POSITION_REFERENCES.has(key));
     const { at: point, class: words, ...rest } = own;
     const attrs: Attributes = { ...element.attributes, ...rest };
@@ -644,7 +644,7 @@ export class MarkupParser {
     for (const member of spec.members) {
       LAYOUT_HOLDER.set(member, spec);
       if (kind === 'columns' && !(member instanceof LayoutSpec && member.kind === 'column')) {
-        throw new MarkupError('A ::: columns holds ::: column containers only', lineOf(member));
+        throw new MarkupError('Only ::: column blocks can go directly inside ::: columns', lineOf(member));
       }
       const placed = member instanceof IncludeSpec || member instanceof CodeSlideSpec
         || (member instanceof ElementSpec && member.verdictOf === null && !CONNECTIONS.has(member.kind) && !ATTACHMENTS.has(member.kind));
@@ -653,12 +653,12 @@ export class MarkupParser {
       if (kind !== 'column') {
         for (const key of Object.keys(attributes)) {
           if (PLACED_BY_LAYOUT.has(key) || (key === 'buff' && (kind === 'grid' || kind === 'columns'))) {
-            throw new MarkupError(`A ::: ${kind} places what it holds: give the position (${shownName(key)}=) to the ${kind}`, lineOf(member));
+            throw new MarkupError(`Set the position (${shownName(key)}=) on the ::: ${kind} block. It positions its own contents`, lineOf(member));
           }
         }
       }
       if ('span' in attributes) {
-        if (kind !== 'grid') throw new MarkupError('span= is for what a ::: grid holds: the columns of the grid it takes', lineOf(member));
+        if (kind !== 'grid') throw new MarkupError('Use span= only inside ::: grid to set how many columns a cell occupies', lineOf(member));
         const span = Number(attributes.span);
         if (!Number.isInteger(span) || span < 1) throw new MarkupError('span must be a positive integer', lineOf(member));
         spec.columnSpans.set(member, span);
@@ -666,7 +666,7 @@ export class MarkupParser {
       }
     }
     if (!spec.members.some((member) => !(member instanceof EventSpec || member instanceof ActionSpec || member instanceof NextSpec || member instanceof SkipNextSpec))) {
-      throw new MarkupError(`A ::: ${kind} holds at least one element`, line);
+      throw new MarkupError(`A ::: ${kind} block needs at least one element`, line);
     }
     if (kind === 'grid') {
       // What the grid passes to the verdicts of the includes it holds, under what each include passes.
@@ -979,7 +979,7 @@ export class MarkupParser {
     const gaps = (attrs.spacing ?? '1').trim().split(/[\s,]+/).map(Number);
     if (gaps.some((gap) => !Number.isFinite(gap) || gap < 0)) throw new MarkupError('spacing takes nonnegative numbers', line);
     if (gaps.length !== 1 && gaps.length !== processes.length - 1) {
-      throw new MarkupError(`spacing takes one gap, or one between each two lifelines (${processes.length - 1} here)`, line);
+      throw new MarkupError(`Set spacing to a single gap or give one gap per pair of adjacent lifelines (${processes.length - 1} here)`, line);
     }
     const offsets = processes.map((_, i) => (gaps.length === 1 ? i * gaps[0] : gaps.slice(0, i).reduce((sum, gap) => sum + gap, 0)));
     const number = (value: number) => String(Number(value.toFixed(9)));
@@ -1845,7 +1845,7 @@ export class ASTTransformer {
       const problem = idProblem(slide.id);
       if (problem) throw new MarkupError(`#${slide.id} cannot be the ID of a slide: ${problem}`, slide.line);
       const twin = slides.get(slide.id);
-      if (twin) throw new MarkupError(`Two slides have the ID #${slide.id}: this one and the one of line ${twin.line}`, slide.line);
+      if (twin) throw new MarkupError(`Slide ID #${slide.id} is already in use on line ${twin.line}`, slide.line);
       if (slide.id === 'LAST') throw new MarkupError(RESERVED_LAST, slide.line);
       if (SLIDE_EDGES.has(slide.id)) throw new MarkupError(reservedEdge(slide.id), slide.line);
       slides.set(slide.id, slide);
@@ -1922,7 +1922,7 @@ export class ASTTransformer {
             const problem = idProblem(item.id);
             if (problem) throw new MarkupError(`#${item.id} cannot be an ID: ${problem}`, item.line);
             const twin = elements.get(item.id);
-            if (twin) throw new MarkupError(`Two elements of ${slide.id} have the ID #${item.id}: this one and the one of line ${twin.line}`, item.line);
+            if (twin) throw new MarkupError(`Element ID #${item.id} is already in use on line ${twin.line} of slide #${slide.id}`, item.line);
             const takes = ASTTransformer.allowedAttributes(item);
             const handed = { ...inherited, ...(fromLayouts.get(item) ?? {}) };
             for (const [key, value] of Object.entries(handed)) {
@@ -1987,7 +1987,7 @@ export class ASTTransformer {
       for (const [id, rows] of alignBlocks(slide.items)) {
         if (id === 'LAST') throw new MarkupError(RESERVED_LAST, ALIGN_BLOCK.get(rows[0])?.line ?? slide.line);
         if (SLIDE_EDGES.has(id)) throw new MarkupError(reservedEdge(id), ALIGN_BLOCK.get(rows[0])?.line ?? slide.line);
-        if (elements.has(id)) throw new MarkupError(`Two elements of ${slide.id} have the ID #${id}: an align block and the element of line ${(elements.get(id) as ElementSpec).line}`, ALIGN_BLOCK.get(rows[0])?.line ?? slide.line);
+        if (elements.has(id)) throw new MarkupError(`The align block on slide #${slide.id} uses the same ID #${id} as the element on line ${(elements.get(id) as ElementSpec).line}`, ALIGN_BLOCK.get(rows[0])?.line ?? slide.line);
         named.set(id, rows[0]);
       }
       const scopeCheck = (ownerScope: string, target: ElementSpec, what: string, line: number): void => {
@@ -2043,7 +2043,7 @@ export class ASTTransformer {
         }
         const aimed = item instanceof EventSpec || item instanceof ActionSpec ? elements.get(item.target) : undefined;
         if (aimed instanceof LayoutSpec) {
-          throw new MarkupError(`#${aimed.id} is a ::: ${aimed.kind}, which places what it holds and is not drawn itself: give it a step (or hide) for all it holds, or name what it holds`, item.line);
+          throw new MarkupError(`#${aimed.id} is a ::: ${aimed.kind} layout. Target an element inside it or set step or hide on the layout to affect all its contents`, item.line);
         }
         if (item instanceof EventSpec && elements.has(item.target)) {
           const target = elements.get(item.target) as ElementSpec;
@@ -2243,7 +2243,7 @@ export class ASTTransformer {
       if (value === undefined) return;
       const id = span ? value : value.trim().replace(/^#/, '');
       if (!span && !value.trim().startsWith('#')) throw new MarkupError('hover names a popup by its id, hover=#id, or gives its text, hover="…"', line);
-      if (!id) throw new MarkupError('hover names a popup (hover=#id) or gives its text (hover="…"), not nothing', line);
+      if (!id) throw new MarkupError('hover cannot be empty. Use hover=#id for a popup or hover="…" for text', line);
       if (!named.has(id)) named.set(id, line);
     };
     const scan = (items: readonly SlideItem[]): void => {

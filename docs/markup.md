@@ -1,14 +1,15 @@
 # The Markdown dialect
 
-A deck is a `.zd` file, Markdown made of **slides**, each a `::: slide {#id} … :::` container with
-its own logical canvas. The extension tells the system to open the file with the desktop app and
-tells editors that it is a deck rather than any Markdown; a deck saved as `.md` or `.markdown`,
-the extensions before `.zd`, opens as before, and so do imported files, components and themes kept
-that way. Slides reference each other with `[[include: #id …]]` directives, which form a
-forest, most often a single tree, whose trees the player walks in pre-order while zooming and
-whose roots it visits first to last with cuts between them. The tour deck in `examples/tour/` shows
-every construct of this page live, each next to the listing that produced it; open it with
-`npm run dev` (it is the default deck) and keep it beside this reference.
+A ZoomDown deck is a Markdown file with the extension `.zd`. Each **slide** has its own canvas
+inside a `::: slide {#id} … :::` block. The extension lets the desktop app and editors recognize
+a deck. Older decks, imported files, components and themes saved as `.md` or `.markdown` still work.
+
+Place one slide inside another with `[[include: #id …]]`. These links form a tree or a collection
+of trees (a forest). The player visits each tree in pre-order, zooming into its children, then
+cuts to the next root. Most decks have a single root.
+
+Run `npm run dev` to open the tour in `examples/tour/`. Follow along with this reference to see
+each example beside the markup that produced it.
 
 ## Slides and the forest
 
@@ -24,38 +25,36 @@ every construct of this page live, each next to the listing that produced it; op
 :::
 ```
 
-- IDs start with a letter or underscore and continue with letters, digits, `_`, `.` or `-`; they
-  are unique in the document.
-- Names are written with hyphens: attributes (`font-size`, `fill-color`, `only-this`, `right-of`),
-  directives (`move-along`), values (`ease-in-out`) and settings (`font-size:` under `layout:`); every
-  attribute is `key=value` (`below=#a`), and targets are `#id`s. Former spellings (`font_size`,
-  `below:#a`, `[[subslide: …]]`) are refused with a message giving the new one, and `zoomdown migrate`
-  rewrites a deck; `--from VERSION`, the release it was written for, rewrites what changed meaning
-  too (coordinates from the top-left corner since 0.9.0). Containers open with fences of three colons or more and close with as many.
-  Definition order and heading levels never determine nesting.
-- A deck is a forest: the slides that nothing includes are its roots, visited first to last with
-  cuts between them, and every other slide belongs to the tree of one root. Most decks are a
-  single tree; a deck whose slides include none of the others is a flat document, as a PDF opened
-  in the player is. Unknown references, cycles and including the same slide twice are errors. To
-  repeat a component, define it again under a fresh ID.
-- `width` / `height` on a **slide** set its canvas (default 16 × 9, or `layout.default-slide-size`).
-  One dimension infers the other from the default proportions; two choose a different aspect.
-- A slide's coordinates start at its top-left corner, `x` to the right and `y` downward: a 16 × 9
-  slide spans (0, 0) to (16, 9).
-- `flow-top` / `flow-left` on a **slide** set where its flow starts: the `y` of the top of the first
-  flowing block and the `x` of the flow's left edge (both `layout.margin` by default, nonnegative
-  and less than the slide's height and width). Paragraphs wrap between `flow-left` and the right
-  margin; the slide's coordinates do not change.
-- On an **include**, `x`, `y` place the viewport's top-left corner, `width` / `height` size it
-  (one dimension keeps the child's aspect, two letterbox it), `angle` rotates it in radians.
-  Without `width` and `height` the viewport is at most six units wide. `[[include: #id]]` is the
-  same as `[[include: #id]]`; with a class name it places a code-authored child.
-- An include written after another include, with nothing that flows between them (a label placed
-  by a point does not count, a paragraph without a position does), without a position, goes right of it,
-  top-aligned, `buff` apart (`layout.gap` by default) and as wide; `::: tiles {cols=N}` places its
-  includes as a grid from the container's position, `width` and `buff`. `verdict="…"` on an
-  include writes a line under its tile (`#child-verdict`, the `verdict` style), wrapped at the
-  tile's width and shown at the click after the visit.
+- Give every slide a unique ID. Start with a letter or underscore, then use letters, digits, `_`,
+  `.` or `-`.
+- Use hyphens in attributes (`font-size`, `fill-color`, `only-this`, `right-of`), directives
+  (`move-along`), values (`ease-in-out`) and settings (`font-size:` under `layout:`). Write
+  `key=value` and refer to targets with `#id`, as in `below=#a`.
+- The parser suggests replacements for old syntax such as `font_size`, `below:#a` and
+  `[[subslide: …]]`. Use `zoomdown migrate` to update a deck. Add `--from VERSION` for changes in
+  meaning, such as the shift to top-left coordinates in 0.9.0.
+- Open a container with at least three colons and close it with the same number. Includes
+  determine the slide hierarchy, independently of heading levels and definition order.
+- Slides that no other slide includes are roots. The player visits them in order, cutting
+  between roots. Without includes, the deck reads like a PDF. Each child has one parent.
+  Cycles and duplicate inclusions are errors. To repeat a slide, give the copy a new ID.
+- Set `width` and `height` on a **slide** to choose its canvas size. The default is 16 × 9
+  (`layout.default-slide-size`). Set one dimension to keep the default aspect ratio or both to
+  change it.
+- Measure `x` to the right and `y` down from the top-left corner. A 16 × 9 slide spans (0, 0)
+  to (16, 9).
+- Set `flow-top` and `flow-left` to move the start of the first block in the flow. Both default
+  to `layout.margin` and must be nonnegative and smaller than the corresponding slide dimension.
+  Paragraphs wrap between `flow-left` and the right margin. Slide coordinates stay the same.
+- On an **include**, `x` and `y` place the top-left corner of the viewport. Set `width` or
+  `height` to keep the child’s proportions. Set both to fit the child inside that rectangle
+  with extra space as needed. The default width is at most six units. `angle` rotates the
+  viewport in radians. Use a class name without `#` to include a slide written in code.
+- Consecutive includes without positions form a row. A paragraph in the flow breaks the row.
+  A label placed at a point doesn’t. Tiles align at the top and use `buff` for the gap
+  (`layout.gap` by default). For several rows, use `::: grid {columns=N}`. Set `verdict="…"`
+  to add a line under the tile after the visit. It wraps to the tile’s width, uses the `verdict`
+  style and has the ID `#child-verdict`.
 - `title="…"` names the slide in the outline; otherwise its first heading, then its ID, is used.
 - An include referring to an undefined slide draws a red placeholder rather than failing; the
   placeholder is never a stop, so the deck keeps running while the slide is still unwritten.
@@ -68,7 +67,7 @@ every construct of this page live, each next to the listing that produced it; op
   after it even when a sibling follows at once; `skip-return` leaves it straight for the next stop
   even when the parent plays first or it is the last one. They are written bare and cannot both be
   given; `=false` changes nothing (`skip-return=false` leaves the default, it does not force the
-  way back). They say how the parent is left, so `::: slide` refuses them; `force-return` is
+  way back). They say how the parent is left, so `::: slide` refuses them; `return-to-parent` is
   the former name of `force-return`.
 - `preview=true` on a slide, include or subslide shows its content before its first visit instead of
   fading it in on entry.

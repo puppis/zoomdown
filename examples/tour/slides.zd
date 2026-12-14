@@ -81,15 +81,15 @@ bigskip: buff=0.7
 ::: slide {#tour width=32}
 # ZoomDown {#tour-title .maptitle font-size=150}
 
-Slides inside slides: the camera zooms into each one and back out, so the audience always sees where a detail belongs. {#tour-lead .lead .medskip}
+Zoom in to explain a detail. Zoom back out to show how it fits into the talk. {#tour-lead .lead .medskip}
 
-Two ways in: [open a PDF you already have](#slide=feat-pdf), or [write a deck as text](#slide=feat-plain). {#tour-ways .lead font-size=34 .medskip}
+[Open an existing PDF](#slide=feat-pdf) or [write your slides in Markdown](#slide=feat-plain). {#tour-ways .lead font-size=34 .medskip}
 
-**Press →** for the short tour, chapters 1 to 7, or click a chapter. **O** lists every slide. {#tour-start .mapcue .medskip hide=8}
+**Press →** for the short tour (chapters 1–7), or click a chapter. Press **O** for the outline. {#tour-start .mapcue .medskip hide=8}
 
-**That was the short tour.** Press → for the feature reference, chapter 8, or click any slide. {#tour-mid .mapcue at=top-left:#tour-start.top-left step=8 hide=10}
+**End of the short tour.** Press → for the feature reference or click a slide. {#tour-mid .mapcue at=top-left:#tour-start.top-left step=8 hide=10}
 
-**That was the tour.** Next: [install ZoomDown and write your first deck ↗](https://puppis.github.io/zoomdown/getting-started.html) {#tour-end .mapcue at=top-left:#tour-start.top-left step=10}
+**Ready to try it?** [Install ZoomDown and write your first deck ↗](https://puppis.github.io/zoomdown/getting-started.html) {#tour-end .mapcue at=top-left:#tour-start.top-left step=10}
 
 ::: grid {#tour-map columns=4 column-gap=0.6 row-gap=1.1 width=30.4 buff=1.1}
 [[include: #feat-pdf step=1 skip-return preview=true href=#slide=feat-pdf]]
@@ -116,9 +116,9 @@ Two ways in: [open a PDF you already have](#slide=feat-pdf), or [write a deck as
 
 :::: columns {gap=1}
 ::: column {width=8.75}
-**Open a PDF as it is**: in the desktop app, File ▸ Open Deck. Slides made in PowerPoint or Keynote open once exported as a PDF. {#feat-pdf-open .key}
+**Open a PDF** with File ▸ Open Deck in the desktop app. For PowerPoint or Keynote slides, export a PDF first. {#feat-pdf-open .key}
 
-In a terminal, in the folder of the PDF: {#feat-pdf-term .footnote .medskip}
+Run these commands in the PDF’s folder. {#feat-pdf-term .footnote .medskip}
 
 [[box: #feat-pdf-cmd, .panel]]
 
@@ -129,20 +129,20 @@ zoomdown serve lecture.pdf
 zoomdown build lecture.pdf -o out
 ```
 
-**Or put a PDF inside a slide** of a deck, as on the right: {#feat-pdf-inside .key .bigskip left-aligned=#feat-pdf-term}
+**Embed a PDF in a slide** as shown on the right. {#feat-pdf-inside .key .bigskip left-aligned=#feat-pdf-term}
 
 `[[pdf: assets/slides.pdf #paper]]` {#feat-pdf-line .key .smallskip}
 
-Its first page shows before the camera visits it. {.footnote .smallskip}
+The first page is visible before you zoom in. {.footnote .smallskip}
 :::
 ::: column
-A PDF of three pages, inside this slide {#feat-pdf-label .footnote}
+A three-page PDF inside this slide {#feat-pdf-label .footnote}
 
 [[pdf: assets/slides.pdf #feat-paper width=8.95 color=GRAY stroke-width=1 buff=0.2]]
 :::
 ::::
 
-→ zooms into the PDF, turns its three pages, zooms back out, and the tour goes on. {.next above-right-of=#BOTTOMLEFT}
+Press → to zoom in, turn the pages and return to the tour. {.next above-right-of=#BOTTOMLEFT}
 
 [[docs: id=feat-pdf page=existing-slides.html]]
 :::
@@ -152,7 +152,7 @@ A PDF of three pages, inside this slide {#feat-pdf-label .footnote}
 
 :::: columns {gap=1}
 ::: column {width=8.75}
-The text, in a file talk.zd {#feat-plain-src-label .footnote}
+Source file (talk.zd) {#feat-plain-src-label .footnote}
 
 [[box: #feat-plain-source, #feat-plain-panel, .panel]]
 
@@ -163,33 +163,33 @@ The text, in a file talk.zd {#feat-plain-src-label .footnote}
 
 ::: slide {#evidence}
 # What we see
-- the green fades in autumn
-- the red is made then, in sugar
+- Green fades in autumn.
+- Leaves use sugars to make red pigment.
 :::
 
 ::: slide {#takeaway}
-# So
-Red is a new pigment, not an old one.
+# Why red?
+Leaves make the red pigment in autumn.
 :::
 ```
 :::
 ::: column
-The slides it makes {#feat-plain-res-label .footnote}
+Resulting slides {#feat-plain-res-label .footnote}
 :::
 ::::
 
 <!-- Level with the listing's panel, in the right column. -->
 [[include: #feat-one, #feat-plain-frame, width=8.95 preview=true color=GRAY stroke-width=1 top-aligned=#feat-plain-panel left-aligned=#feat-plain-res-label]]
 
-`{#question}` names the slide in the file; `# Why do leaves turn red?` is the heading the audience sees. The rest is Markdown: headings, lists, emphasis, formulas. {#feat-plain-key .small .medskip below=#feat-plain-frame left-aligned=#feat-plain-res-label width=8.95}
+`{#question}` is the slide ID. The audience sees the heading `# Why do leaves turn red?`. Use Markdown for lists, emphasis and formulas. {#feat-plain-key .small .medskip below=#feat-plain-frame left-aligned=#feat-plain-res-label width=8.95}
 
-[Copy this deck: samples/talk.zd ↗]{#feat-plain-copy .footnote color=BLUE_E .smallskip below=#feat-plain-key left-aligned=#feat-plain-res-label href=https://github.com/puppis/zoomdown/blob/main/examples/tour/samples/talk.zd}
+[Copy samples/talk.zd ↗]{#feat-plain-copy .footnote color=BLUE_E .smallskip below=#feat-plain-key left-aligned=#feat-plain-res-label href=https://github.com/puppis/zoomdown/blob/main/examples/tour/samples/talk.zd}
 
 [[include: #feat-two at=center:#feat-plain-frame.center width=8.95 transition=cut]]
 
 [[include: #feat-three at=center:#feat-plain-frame.center width=8.95 transition=cut]]
 
-→ once per slide: the camera zooms in, cuts from slide to slide, and zooms back out. {.next above-right-of=#BOTTOMLEFT}
+Press → to zoom in, advance one slide at a time and zoom back out. {.next above-right-of=#BOTTOMLEFT}
 
 [[docs: id=feat-plain page=getting-started.html#write-your-first-deck]]
 :::
@@ -206,16 +206,16 @@ The slides it makes {#feat-plain-res-label .footnote}
 
 # What we see
 
-- the green fades in autumn
-- the red is made then, in sugar
+- Green fades in autumn.
+- Leaves use sugars to make red pigment.
 :::
 
 ::: slide {#feat-three width=8 flow-top=0.65}
 [[rectangle: #feat-three-sheet at=center:(4,2.25) width=8 height=4.5 color=WHITE fill-color=WHITE fill-opacity=1]]
 
-# So
+# Why red?
 
-Red is a new pigment, not an old one.
+Leaves make the red pigment in autumn.
 :::
 
 ::: slide {#feat-tree width=20}
@@ -223,7 +223,7 @@ Red is a new pigment, not an old one.
 
 :::: columns {gap=1}
 ::: column {width=4.6}
-[The full text: samples/tree.zd ↗]{#feat-tree-src-label .footnote href=https://github.com/puppis/zoomdown/blob/main/examples/tour/samples/tree.zd}
+[Open samples/tree.zd ↗]{#feat-tree-src-label .footnote href=https://github.com/puppis/zoomdown/blob/main/examples/tour/samples/tree.zd}
 
 [[box: #feat-tree-source, .panel]]
 
@@ -246,7 +246,7 @@ Red is a new pigment, not an old one.
 ```
 :::
 ::: column
-`[[include: #name preview]]` shows a slide inside another, as a tile: here, the two children of this chapter. {#feat-tree-key .key}
+`[[include: #name preview]]` displays a child slide as a tile. This slide has two children. {#feat-tree-key .key}
 
 ::: grid {#feat-tree-tiles columns=2 gap=0.6 buff=0.9}
 [[include: #feat-first preview=true color=BLUE_E stroke-width=2]]
@@ -255,7 +255,7 @@ Red is a new pigment, not an old one.
 :::
 ::::
 
-→ visits ①, goes straight on to its sibling ②, into ②'s own detail ③, then back out to ② and to this slide. {.next above-right-of=#BOTTOMLEFT}
+Press → to visit ①, then ② and its child ③. The camera returns to ② and then to this slide. {.next above-right-of=#BOTTOMLEFT}
 
 [[docs: id=feat-tree page=concepts.html#a-slide-can-show-other-slides-inside-it]]
 :::
@@ -263,7 +263,7 @@ Red is a new pigment, not an old one.
 ::: slide {#feat-first width=20}
 # ① First child {.title color=BLUE_E step=-1}
 
-The next → goes straight on to its sibling, without zooming back out. {.medskip}
+Press → to go straight to the second child. {.medskip}
 :::
 
 ::: slide {#feat-second width=20}
@@ -271,7 +271,7 @@ The next → goes straight on to its sibling, without zooming back out. {.medski
 
 :::: columns {gap=1 .medskip}
 ::: column {width=7}
-This one has a child of its own, ③.
+This slide has a child of its own, ③.
 :::
 ::: column
 [[include: #feat-detail width=10 preview=true color=ORANGE stroke-width=3]]
@@ -282,7 +282,7 @@ This one has a child of its own, ③.
 ::: slide {#feat-detail width=8 flow-top=1.4}
 # ③ A detail {.leaftitle color=ORANGE step=-1}
 
-The last stop here: the camera now zooms back out to ②, then to the chapter. {.small}
+Press → to return to ②, then again to return to the chapter. {.small}
 :::
 
 <!-- Six demos in three columns and two rows, each labeled in orange where its click acts. The formula
@@ -305,7 +305,7 @@ The last stop here: the camera now zooms back out to ②, then to the chapter. {
 
 [[arrow: #feat-hr -> #feat-hc, #feat-ha, sketch=true]]
 
-[→ 1: a box, → 2: a blob]{#feat-art-cue .next left-aligned=#feat-art below=#feat-art buff=0.75}
+[→ 1 adds a box, → 2 a blob]{#feat-art-cue .next left-aligned=#feat-art below=#feat-art buff=0.75}
 
 [Gaussian integral]{#feat-glabel left-aligned=#feat-gauss dx=0.8 baseline-aligned=#feat-art-cue font-size=22 color=TEAL_E}
 
@@ -333,13 +333,13 @@ The last stop here: the camera now zooms back out to ②, then to the chapter. {
 
 [Written by hand]{#feat-written left-aligned=#feat-hr baseline-aligned=#feat-mover font=Zeyada font-size=40 enter=write step=5}
 
-[→ 4: a word turns into another]{#feat-word-cue .next below=#feat-written left-aligned=#feat-before buff=0.15}
+[→ 4 changes the word]{#feat-word-cue .next below=#feat-written left-aligned=#feat-before buff=0.15}
 
-[→ 3: it moves]{.next left-aligned=#feat-mover baseline-aligned=#feat-word-cue}
+[→ 3 moves the point]{.next left-aligned=#feat-mover baseline-aligned=#feat-word-cue}
 
-[→ 5: written by hand]{.next left-aligned=#feat-written baseline-aligned=#feat-word-cue}
+[→ 5 writes the text]{.next left-aligned=#feat-written baseline-aligned=#feat-word-cue}
 
-Formulas are written in LaTeX; arrows, boxes and blobs connect and surround elements; shapes can look hand-drawn. Each → shows, moves or changes one thing, where its orange label says. {#feat-math-key .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Write formulas in LaTeX. Connect elements with arrows or highlight them with boxes and blobs. Try a hand-drawn style. The orange labels show what changes with each click. {#feat-math-key .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
 [[docs: id=feat-math page=arrows.html]]
 :::
@@ -349,12 +349,12 @@ Formulas are written in LaTeX; arrows, boxes and blobs connect and surround elem
 
 :::: columns {gap=1}
 ::: column {width=8.75}
-1. Hold **Shift** and point at the tallest bar: a red dot follows the mouse. {#feat-spot-1 .key}
-2. **Shift + drag** to circle the bar, then let go of Shift: the mark fades. {.key}
-3. Press **L**, then hold **Shift**: a spotlight darkens all but a circle, and **Shift + scroll** sizes it. **L** again brings the laser back. {.key}
+1. Hold **Shift** and point at the tallest bar. A red dot follows the pointer. {#feat-spot-1 .key}
+2. **Shift + drag** to circle the bar. Release Shift to let the mark fade. {.key}
+3. Press **L** and hold **Shift** for a spotlight. Use **Shift + scroll** to resize it. Press **L** again for the laser. {.key}
 :::
 ::: column
-Visitors to a course page, one week {#feat-spot-cap .footnote}
+Visits to a course page in one week {#feat-spot-cap .footnote}
 
 ```chart {#feat-spot-chart width=8.4 height=4.6 colors="BLUE_E" values=true .medskip}
 Day, Visitors
@@ -369,7 +369,7 @@ Sun, 85
 :::
 ::::
 
-Both work on any deck, a PDF included. A plain click on a slide never moves the tour, but links still work, such as the chapters on the first slide. {.footnote above-right-of=#BOTTOMLEFT width=18.75}
+Both tools work on PDFs too. Clicking a slide won’t advance the tour. You can still follow links, like the chapters on the first slide. {.footnote above-right-of=#BOTTOMLEFT width=18.75}
 
 [[docs: id=feat-spotlight page=player.html#point-with-the-laser-or-the-spotlight]]
 :::
@@ -379,10 +379,10 @@ Both work on any deck, a PDF included. A plain click on a slide never moves the 
 
 :::: columns {gap=1}
 ::: column {width=8.75}
-**On the slide.** Press **D**, then mark the radius. **1** to **5** change the color; ⌘Z or Ctrl+Z takes a stroke back. The ink stays until you move to another slide. {#feat-pen-slide .key}
+**On a slide**, press **D** and trace the radius. Use **1** to **5** for colors and ⌘Z or Ctrl+Z to undo. The ink clears when you leave the slide. {#feat-pen-slide .key}
 :::
 ::: column
-**On the whiteboard.** Press **W**: a blank page without edges, for notes that stay through the talk; **W** again comes back here. {#feat-pen-board-text .key}
+**On the whiteboard**, your notes stay throughout the talk. Press **W** to open it and **W** again to return here. {#feat-pen-board-text .key}
 :::
 ::::
 
@@ -397,10 +397,10 @@ Both work on any deck, a PDF included. A plain click on a slide never moves the 
 [[rectangle: #feat-pen-board at=top-left:(0,0) width=7 height=3.9 corner-radius=0.15 color=GRAY fill-color=WHITE fill-opacity=1 stroke-width=1]]
 [[polyline: #feat-pen-scribble points="(0.75,1.65) (1.35,0.85) (1.95,1.85) (2.55,0.95) (3.15,1.75)" color=BLUE_E sketch=true]]
 [[circle: #feat-pen-note at=center:(5.15,2.65) radius=0.65 color=RED sketch=true]]
-[whiteboard notes, kept through the talk]{.footnote font-size=15 at=top:#feat-pen-board.bottom dy=0.15}
+[whiteboard notes stay visible on return]{.footnote font-size=15 at=top:#feat-pen-board.bottom dy=0.15}
 :::
 
-**Saving.** ⌘S, or Ctrl+S on Windows and Linux, saves the whiteboard in the desktop app or with `zoomdown serve`; this tour, on the web, cannot save files. To draw with a tablet, see Presenting, in the feature reference. {.footnote above-right-of=#BOTTOMLEFT width=18.75}
+**Save the whiteboard** with ⌘S or Ctrl+S in the desktop app or `zoomdown serve`. The online tour can’t save files. For tablet drawing, see Presenting in chapter 8. {.footnote above-right-of=#BOTTOMLEFT width=18.75}
 
 [[docs: id=feat-pen page=player.html#draw-on-a-slide-with-the-pen]]
 :::
@@ -408,36 +408,36 @@ Both work on any deck, a PDF included. A plain click on a slide never moves the 
 <!-- What a recording keeps (left), the one file it makes (middle), its two uses (right): a drawing
      in its own frame; under it, the web against the desktop app, side by side. -->
 ::: slide {#feat-recording width=20}
-# 7 · Record the talk {.title step=-1}
+# 7 · Record your talk {.title step=-1}
 
-What a recording keeps {.footnote}
+What gets recorded {.footnote}
 
 ::: group {#feat-rec-diagram .medskip}
 [[icon: user #feat-rec-voice at=center:(0.75,0.55) size=1.1 color=BLUE_E]]
 [your voice]{.small at=left:(1.6,0.55)}
 [[icon: desktop #feat-rec-deck at=center:(0.75,1.9) size=1.1 color=BLUE_E]]
-[steps, ink and laser on the deck]{.small at=left:(1.6,1.9)}
+[steps, drawings and laser marks]{.small at=left:(1.6,1.9)}
 [[rectangle: #feat-rec-cam at=center:(0.75,3.25) width=1.1 height=0.78 corner-radius=0.12 color=GRAY]]
 [[circle: #feat-rec-lens at=center:(0.75,3.25) radius=0.24 color=GRAY]]
-[the camera, while it is on (C)]{.small color=muted at=left:(1.6,3.25)}
+[camera when active (C)]{.small color=muted at=left:(1.6,3.25)}
 [[icon: client #feat-rec-screen at=center:(0.75,4.6) size=1.1 color=GRAY]]
-[another program, if shared (S)]{.small color=muted at=left:(1.6,4.6)}
-[[icon: document #feat-rec-file at=center:(9.1,2.575) size=1.6 color=GOLD_E label="a talk: one .zip file" label-side=below]]
+[shared screen or window (S)]{.small color=muted at=left:(1.6,4.6)}
+[[icon: document #feat-rec-file at=center:(9.1,2.575) size=1.6 color=GOLD_E label="one talk per .zip file" label-side=below]]
 [[arrow: (6.5,2.575) -> #feat-rec-file, #feat-rec-in, color=GRAY]]
 [[icon: desktop #feat-rec-replay at=center:(12.75,1.2) size=1.3 color=GREEN_E]]
-[**Replay in ZoomDown** with ▶ Talk: on the deck itself, sharp at any size]{.small width=4.6 at=left:(13.65,1.2)}
+[**Replay with ▶ Talk.** Slides stay sharp at any size.]{.small width=4.6 at=left:(13.65,1.2)}
 [[icon: download #feat-rec-video at=center:(12.75,3.95) size=1.3 color=ORANGE]]
-[**Render a video**: an ordinary MP4 or WebM file to upload]{.small width=4.6 at=left:(13.65,3.95)}
+[**Export a video** in MP4 or WebM format.]{.small width=4.6 at=left:(13.65,3.95)}
 [[arrow: #feat-rec-file -> #feat-rec-replay, #feat-rec-out1, color=GRAY]]
 [[arrow: #feat-rec-file -> #feat-rec-video, #feat-rec-out2, color=GRAY]]
 :::
 
 :::: columns {#feat-rec-where gap=1 width=18.75 above-right-of=#BOTTOMLEFT}
 ::: column {width=8.75}
-**Here, on the web**: R records (the browser asks for the microphone first), the talk is downloaded when you stop, and ▶ Talk plays it back. {.small}
+**In the online tour**, press R and allow microphone access. Press R again to download the talk. Click ▶ Talk to play it. {.small}
 :::
 ::: column
-**In the desktop app or with `zoomdown serve`**: the talk is saved with the deck, a video is made if ffmpeg is installed, and X also exports the deck as a web page. {.small}
+**The app and `zoomdown serve`** save talks with the deck. Use ffmpeg to create an MP4. Press X to export the deck as a web page. {.small}
 :::
 ::::
 
@@ -449,7 +449,7 @@ What a recording keeps {.footnote}
 ::: slide {#sections width=32 flow-top=3 flow-left=0.8}
 # 8 · Feature reference {#sections-title .maptitle step=-1}
 
-Selected examples from the guide, in its order: on every slide, the text that writes an example stands next to its result. {#sections-lead .lead}
+Each example pairs the source with the result. The six sections follow the guide. {#sections-lead .lead}
 
 ::: grid {columns=3 column-gap=0.6 row-gap=1.1 width=30.4 buff=1.1}
 [[include: #sec-presenting skip-return preview=true href=#slide=sec-presenting]]
@@ -466,7 +466,7 @@ Selected examples from the guide, in its order: on every slide, the text that wr
 ::: slide {#sec-presenting width=32 flow-top=3 flow-left=0.8}
 # 1 · Presenting {.maptitle step=-1}
 
-The keys and tools of the player, a page to try a pen or a tablet, recording a talk, and popups. {#sec-presenting-lead .lead}
+Try the player controls, draw with a mouse or tablet, record a talk and open popups. {#sec-presenting-lead .lead}
 
 ::: grid {columns=4 column-gap=0.6 width=30.4 at=center:#CENTER dy=1.3}
 [[include: #player skip-return preview=true href=#slide=player]]
@@ -485,7 +485,7 @@ The keys and tools of the player, a page to try a pen or a tablet, recording a t
 ::: slide {#sec-content width=32 flow-top=3 flow-left=0.8}
 # 2 · Writing slides {.maptitle step=-1}
 
-What a slide can hold: other slides, text, formulas, pictures, code and tables. {#sec-content-lead .lead}
+Add child slides, text, formulas, pictures, code and tables. {#sec-content-lead .lead}
 
 ::: grid {columns=3 column-gap=0.6 row-gap=1.1 width=30.4 buff=1.1}
 [[include: #tree skip-return preview=true href=#slide=tree]]
@@ -506,7 +506,7 @@ What a slide can hold: other slides, text, formulas, pictures, code and tables. 
 ::: slide {#sec-layout width=32 flow-top=3 flow-left=0.8}
 # 3 · Placing elements {.maptitle step=-1}
 
-Where elements go and how they look: placing, anchors, styles, groups, rows and grids, settings. {#sec-layout-lead .lead}
+Arrange elements with anchors, groups, rows and grids. Reuse styles and settings. {#sec-layout-lead .lead}
 
 ::: grid {columns=3 column-gap=0.6 row-gap=1.1 width=30.4 buff=1.1}
 [[include: #layout skip-return preview=true href=#slide=layout]]
@@ -527,7 +527,7 @@ Where elements go and how they look: placing, anchors, styles, groups, rows and 
 ::: slide {#sec-diagrams width=32 flow-top=3 flow-left=0.8}
 # 4 · Diagrams {.maptitle step=-1}
 
-Shapes and arrows, icons, braces, boxes and blobs, drawn crisply or by hand. {#sec-diagrams-lead .lead}
+Connect shapes and icons. Add braces, boxes and blobs. Try a hand-drawn style. {#sec-diagrams-lead .lead}
 
 ::: grid {#sec-diagrams-row1 columns=3 column-gap=0.6 width=30.4 buff=1.1}
 [[include: #shapes skip-return preview=true href=#slide=shapes]]
@@ -551,7 +551,7 @@ Shapes and arrows, icons, braces, boxes and blobs, drawn crisply or by hand. {#s
 ::: slide {#sec-motion width=32 flow-top=3 flow-left=0.8}
 # 5 · Steps and animation {.maptitle step=-1}
 
-What happens at each click: what appears, the order of visits, animations, a long slide, videos and web pages. {#sec-motion-lead .lead}
+Reveal elements, visit child slides, animate diagrams, scroll through a proof and embed videos or web pages. {#sec-motion-lead .lead}
 
 ::: grid {columns=3 column-gap=0.6 row-gap=1.1 width=30.4 justify=center buff=1.1}
 [[include: #fragments skip-return preview=true href=#slide=fragments]]
@@ -572,7 +572,7 @@ What happens at each click: what appears, the order of visits, animations, a lon
 ::: slide {#sec-structure width=32 flow-top=3 flow-left=0.8}
 # 6 · Going further {.maptitle step=-1}
 
-Larger decks: split a deck into files, reuse its parts and, optionally, write slides in TypeScript. {#sec-structure-lead .lead width=30.4}
+Split a deck across files, reuse markup and write slides in TypeScript. {#sec-structure-lead .lead width=30.4}
 
 ::: grid {#sec-structure-row columns=2 column-gap=0.8 width=24.8 at=center:#CENTER dy=1.3}
 [[include: #imports skip-return preview=true href=#slide=imports]]
@@ -589,26 +589,26 @@ Larger decks: split a deck into files, reuse its parts and, optionally, write sl
 <!-- ============================ 1 · Presenting ============================ -->
 
 ::: slide {#player width=20}
-# The keys of the player {.title step=-1}
+# Player shortcuts {.title step=-1}
 
 ::: element {#player-keys width=18.75 rules=rows header=true font-size=18}
-| To | Press |
+| Action | Shortcut |
 | :--- | :--- |
-| go on, or back | → or `Space`, and ←; without a keyboard, the arrows under the slide |
-| start again, or list the slides | `Home`; `O` for the outline, then click a slide |
-| show the slides on the whole screen | `F`; `Esc` leaves |
-| point | hold `Shift` for a laser; `L` turns it into a spotlight |
-| draw | `D`, then drag; `1` to `5` choose the color; `⌘Z` or `Ctrl+Z` takes a stroke back |
-| write on a blank page | `W`, the whiteboard |
-| show yourself, or another program | `C` for the camera; `S` to share a screen |
-| record a talk, and replay it | `R`; then ▶ Talk, in the footer |
-| print a PDF | `P`, here too |
-| export a web page | `X`, in the desktop app or with `zoomdown serve` |
-| draw from a tablet | settings, Tablet, in the desktop app or with `zoomdown serve --host` |
-| change a key or a setting | `,` or the gear ⚙ at the right of the footer |
+| Go forward or back | → or `Space` to advance, ← to go back, or use the arrows below the slide |
+| Restart or jump to a slide | `Home` to restart, `O` to open the outline and select a slide |
+| Enter or leave full screen | `F` to enter, `Esc` to leave |
+| Point | Hold `Shift` for the laser. Press `L` to switch to the spotlight. |
+| Draw | Press `D` and drag. Choose a color with `1` to `5`. Undo with `⌘Z` or `Ctrl+Z`. |
+| Open the whiteboard | `W` |
+| Show the camera or share a screen | `C` for the camera, `S` for screen sharing |
+| Record and replay a talk | `R` to start or stop, then ▶ Talk to replay |
+| Print to PDF | `P`, even in this tour |
+| Export a web page | `X` in the desktop app or `zoomdown serve` |
+| Pair a tablet | Settings ▸ Tablet in the app or `zoomdown serve --host` |
+| Change a shortcut or setting | `,` or the gear ⚙ in the footer |
 :::
 
-Any element can link to a slide of the deck, as the chapters of the first slide do. The page's address names the current step, as in `#step=12`: send it or bookmark it, on a deck published on the web. {.footnote above-right-of=#BOTTOMLEFT width=18.75}
+Link any element to a slide, as on the tour’s opening slide. To share a step in a published deck, copy or bookmark its address, including the ending such as `#step=12`. {.footnote above-right-of=#BOTTOMLEFT width=18.75}
 
 [[docs: id=player page=player.html]]
 :::
@@ -625,33 +625,33 @@ Any element can link to a slide of the deck, as the chapters of the first slide 
 [[circle: #tablet-circle at=center:(1.75,4.175) radius=1.2 color=muted stroke-width=2]]
 [②]{.small color=cue at=bottom-right:#tablet-circle.top-left}
 [[rectangle: #tablet-box at=center:(5.95,4.175) width=5 height=2.4 corner-radius=0.25 color=muted stroke-width=2]]
-[③ write a word here]{#tablet-word .small color=muted at=center:#tablet-box.center}
+[③ Write a word here]{#tablet-word .small color=muted at=center:#tablet-box.center}
 
-[④ Light, then harder: one stroke along the strip]{#tablet-cap-press .small color=cue below=#tablet-circle left-aligned=#tablet-cap-trace buff=0.5}
+[④ Press harder as you draw along the line]{#tablet-cap-press .small color=cue below=#tablet-circle left-aligned=#tablet-cap-trace buff=0.5}
 [[line: (0.15,6.975) -> (8.35,6.975), #tablet-strip, color=muted, stroke-width=1]]
 [[arrow: (0.15,7.475) -> (8.35,7.475), #tablet-arrow, color=muted, stroke-width=1]]
 :::
 :::
 ::: column
-**With the mouse, here:** press **D**, then trace ① and ②, and write in ③. A fast stroke draws thinner. **W** opens the whiteboard. {#tablet-mouse .small}
+**With a mouse**, press **D**. Trace ① and ②, then write in ③. Faster strokes are thinner. Press **W** for the whiteboard. {#tablet-mouse .small}
 
-**With a tablet as the pen**, which needs a preview on the computer, on the tablet's network; this tour on the web cannot pair one: {#tablet-pair .small .medskip}
+**With a tablet**, use a preview on the same network. The online tour can’t pair with a tablet. {#tablet-pair .small .medskip}
 
-1. Start the preview so that the tablet can reach it: the desktop app, or `zoomdown serve slides.zd --host` (`--host` opens it to the network). {#tablet-1 .small .smallskip}
-2. Open the settings (`,`), choose Tablet, then Show the pairing code, and scan it. {.small}
-3. Trace ① and ②: the lines appear here. Along ④, press harder: the line gets thicker. {.small}
-4. Write in ③ with your palm on the glass: a finger never draws, and rubbing a stroke with a fingertip erases it. {.small}
-5. Hover the pencil: a red dot follows it here. The notes of this slide show on the tablet only. {.small}
+1. Open the deck in the app or run `zoomdown serve slides.zd --host` to share the preview on your network. {#tablet-1 .small .smallskip}
+2. Press `,` and choose Tablet ▸ Show the pairing code. Scan it. {.small}
+3. Trace ① and ②. Watch your strokes appear here. Press harder along ④ for a thicker line. {.small}
+4. Rest your palm on the screen as you write in ③. Fingers leave no marks. Rub a stroke with a fingertip to erase it. {.small}
+5. Hover the pencil to see a red dot here. Only the tablet shows your notes. {.small}
 :::
 ::::
 
 [[docs: id=tablet page=player.html#draw-from-a-tablet]]
 
 ::: notes
-These are the notes of this slide, written in a `::: notes` block. They appear on the tablet, never on the main screen.
+These presenter notes come from a `::: notes` block. They appear only on the tablet.
 
-- A printout never shows them either.
-- `zoomdown build --without-notes` leaves them out of an export.
+- Printed slides omit notes.
+- Use `zoomdown build --without-notes` to omit them from an export.
 :::
 :::
 
@@ -661,15 +661,15 @@ These are the notes of this slide, written in a `::: notes` block. They appear o
 
 :::: columns {gap=1}
 ::: column {width=8.75}
-1. **Set up** once: the settings (`,`), Recording, Detect devices; choose the microphone and the camera. {#rec-1 .small}
-2. **Check**: Hear a 3-second sample plays your voice back; silence means no voice in the talk. {.small}
-3. **Record** with `R`: the Record button turns red, and the header shows the time. Present as usual. {.small}
-4. **Stop** with `R`. The desktop app and `zoomdown serve` save the talk in the deck's `recordings/` folder; this tour, on the web, downloads it as a `.zip` file. {.small}
-5. **Replay** with ▶ Talk, in the footer: `Space` pauses, ← and → jump, `Esc` leaves. {.small}
-6. **Render a video** from the list of talks: an MP4 file where ffmpeg is installed, else a WebM file made while the talk plays once, as in this browser. {.small}
+1. **Set up.** Press `,` and choose Recording ▸ Detect devices. Select your microphone and camera. {#rec-1 .small}
+2. **Check the sound.** Choose Hear a 3-second sample. If it’s silent, check your microphone. {.small}
+3. **Record.** Press `R` and confirm. The Record button turns red and the timer starts. {.small}
+4. **Stop.** Press `R` again. The app and `zoomdown serve` save the talk in `recordings/`. The online tour downloads a `.zip` file. {.small}
+5. **Replay.** Choose ▶ Talk. Use `Space` to pause, ← or → to skip five seconds and `Esc` to exit. {.small}
+6. **Render a video.** Choose MP4 with ffmpeg when available. Otherwise, the browser creates a WebM as the talk plays once. {.small}
 :::
 ::: column
-What ▶ Talk replays, on one clock {.footnote}
+How ▶ Talk stays in sync {.footnote}
 
 ::: group {#rec-clock-figure .medskip}
 [[polyline: #rec-wave points="(1.4,0.6) (1.7,0.3) (2.0,0.9) (2.3,0.4) (2.6,0.8) (2.9,0.6) (4.0,0.6) (4.3,0.2) (4.6,1.0) (4.9,0.3) (5.2,0.9) (5.5,0.5) (5.8,0.7) (6.8,0.6) (7.1,0.3) (7.4,0.9) (7.7,0.6) (8.6,0.6)" color=BLUE_E stroke-width=2]]
@@ -696,11 +696,11 @@ What ▶ Talk replays, on one clock {.footnote}
 [1:10 laser]{font-size=13 color=muted at=top:(7.3,3.55)}
 :::
 
-Replay moves the steps, draws the strokes and shows the laser on the deck itself, as sharp as when you presented, while your voice plays. {.small .bigskip}
+As you listen, ZoomDown replays each step, stroke and laser movement on the original slides. They stay sharp at any size. {.small .bigskip}
 :::
 ::::
 
-Try it on this slide: record a few seconds, draw, stop, then ▶ Talk. {.next above-right-of=#BOTTOMLEFT}
+Try it here. Record a few seconds, draw, stop and choose ▶ Talk. {.next above-right-of=#BOTTOMLEFT}
 
 [[docs: id=recording page=recording.html]]
 :::
@@ -729,7 +729,7 @@ No two lines cross. {#flat-note}
 ::: column
 **The Four Color Theorem.** Every [planar]{hover=#popups-flat} [graph]{hover="dots joined by lines"} is [4-colorable]{hover=#popups-painted}. {#popups-result}
 
-→ Rest the pointer on *planar*, *graph* or *4-colorable*; on a tablet, tap them. {.next .medskip}
+→ Hover over *planar*, *graph* or *4-colorable*. On a tablet, tap the word. {.next .medskip}
 :::
 ::::
 
@@ -764,12 +764,12 @@ d -- a
 d -- b
 d -- c
 :::
-Dots joined by a line differ in color. {#popups-painted-note .small below=#popups-painted-graph buff=0.3}
+Connected dots have different colors. {#popups-painted-note .small below=#popups-painted-graph buff=0.3}
 :::
 
-A popup shows on a slide at rest and stays while the pointer is over it; a recorded talk keeps it. `right-of=#HOVERED` places it against what opens it. {#popups-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Popups stay open while you hover over them on a stationary slide. Recordings include them too. Use `right-of=#HOVERED` to place a popup beside its trigger. {#popups-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-`hover=#id` shows another element of the slide, here a group, while the pointer rests on the words; `hover="…"` shows a text in a box. {#popups-key .key above=#popups-more left-aligned=#popups-more buff=0.2 width=18.75}
+Use `hover=#id` to show another element, such as a group, or `hover="…"` to show a short message. {#popups-key .key above=#popups-more left-aligned=#popups-more buff=0.2 width=18.75}
 
 [[docs: id=popups page=popups.html]]
 :::
@@ -802,13 +802,13 @@ A popup shows on a slide at rest and stays while the pointer is over it; a recor
 ::: column
 [[include: #branch width=8.95 preview=true color=GRAY stroke-width=1 buff=0.2]]
 
-→ `step=-1` shows the leaf's heading in its empty tile one click before the visit, and it stays when the camera zooms in. {.next .medskip}
+→ With `step=-1` the title appears one click before the visit and stays visible as you zoom in. {.next .medskip}
 :::
 ::::
 
-`preview` shows a child from the start; without it, the tile stays empty until the first visit. {#tree-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Add `preview` to show the child from the start. Otherwise, its tile starts empty. {#tree-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-Every slide has a canvas of its own, 16 units by 9 unless it says otherwise; `[[include: #name]]` shows it as a tile, which the camera zooms into. {#tree-key .key above=#tree-more left-aligned=#tree-more buff=0.2 width=18.75}
+Each slide has its own canvas, 16 × 9 units by default. Use `[[include: #name]]` to create a tile you can zoom into. {#tree-key .key above=#tree-more left-aligned=#tree-more buff=0.2 width=18.75}
 
 [[docs: id=tree page=slides.html#a-slide-inside-another-slide]]
 :::
@@ -816,17 +816,17 @@ Every slide has a canvas of its own, 16 units by 9 unless it says otherwise; `[[
 ::: slide {#branch flow-top=0.65}
 ## A branch
 
-A child has a canvas of its own and may include children in turn. {font-size=22}
+A child has its own canvas and can include other slides. {font-size=22}
 
 [[include: #leaf, #branch-tile, width=6 color=ORANGE stroke-width=2 above-left-of=#BOTTOMRIGHT buff=0.8]]
 
-[a tile 6 units wide, in this slide]{.footnote color=ORANGE at=bottom-left:#branch-tile.top-left dy=-0.12}
+[This tile is 6 units wide]{.footnote color=ORANGE at=bottom-left:#branch-tile.top-left dy=-0.12}
 :::
 
 ::: slide {#leaf width=8 flow-top=0.65}
 ## A leaf: an 8 × 4.5 canvas {font-size=26 step=-1}
 
-Its text is laid out on its own canvas, so it grows as the camera zooms in. Returning zooms back out to the parent. {font-size=17 .smallskip}
+The text scales with the canvas as you zoom in. Press → to return to the parent. {font-size=17 .smallskip}
 
 [[line: (0.65,3.3) -> (7.35,3.3), #leaf-ruler, color=ORANGE, stroke-width=2]]
 
@@ -834,7 +834,7 @@ Its text is laid out on its own canvas, so it grows as the camera zooms in. Retu
 
 [[line: (7.35,3.1) -> (7.35,3.5), #leaf-r1, color=ORANGE, stroke-width=2]]
 
-[the canvas is 8 units wide, whatever the size of its tile]{font-size=15 color=ORANGE at=top:(4,3.55)}
+[The canvas stays 8 units wide at any tile size]{font-size=15 color=ORANGE at=top:(4,3.55)}
 :::
 
 ::: slide {#prose width=20}
@@ -848,12 +848,12 @@ Its text is laid out on its own canvas, so it grows as the camera zooms in. Retu
 Paragraphs wrap to `width`. Use **bold**, *italic*,
 `inline code` and math $e^{i\pi}+1=0$.
 
-[Named colors]{color=ORANGE} such as ORANGE,
-[hex colors]{color=#15803D} such as #15803D,
-[around **emphasis** and $\sqrt{2}$]{color=GOLD_E}.
+Use [names]{color=ORANGE} such as ORANGE or
+[hex codes]{color=#15803D} such as #15803D.
+[Color **bold** text and $\sqrt{2}$]{color=GOLD_E}.
 
-- Bullet items are prose with a marker
-  - Nested items indent
+- Start a list with a dash
+  - Indent to start a sublist
     1. Numbered lists nest too
 
 Links like [this one](https://vite.dev) are clickable.
@@ -866,10 +866,10 @@ longer && *italic*  && `y`
 ::: group {#prose-column font-size=23 x=0 dy=0.25}
 Paragraphs wrap to `width`. Use **bold**, *italic*, `inline code` and math $e^{i\pi}+1=0$.
 
-[Named colors]{color=ORANGE} such as ORANGE, [hex colors]{color=#15803D} such as #15803D, [around **emphasis** and $\sqrt{2}$]{color=GOLD_E}.
+Use [names]{color=ORANGE} such as ORANGE or [hex codes]{color=#15803D} such as #15803D. [Color **bold** text and $\sqrt{2}$]{color=GOLD_E}.
 
-- Bullet items are prose with a marker
-  - Nested items indent
+- Start a list with a dash
+  - Indent to start a sublist
     1. Numbered lists nest too
 
 Links like [this one](https://vite.dev) are clickable.
@@ -883,9 +883,9 @@ longer && *italic*  && `y`
 
 [[brace: #prose-columns, #prose-brace, side=right, color=cue, label="`&&` lines the cells up in columns", label-color=cue]]
 
-Headings, `#` to `######`, style text within a slide: they never start a new slide, and the first one names the slide in the outline. `\\` breaks a line. {#prose-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Use `#` through `######` for headings within a slide. The first heading names the slide in the outline. Use `\\` for a line break. {#prose-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-Blank lines separate paragraphs. Settings in braces at the end of a paragraph apply to it: `{#name font-size=30 color=RED}`. {#prose-key .key above=#prose-more left-aligned=#prose-more buff=0.2 width=18.75}
+Separate paragraphs with blank lines. Add settings at the end of a paragraph, as in `{#name font-size=30 color=RED}`. {#prose-key .key above=#prose-more left-aligned=#prose-more buff=0.2 width=18.75}
 
 [[docs: id=prose page=text.html]]
 :::
@@ -928,11 +928,11 @@ $\N \subset \R$ and $\pair{x}{y} \in \R^2$
 macros: { N: '\mathbb{N}', R: '\mathbb{R}', pair: ['\langle #1, #2 \rangle', 2] }
 ```
 
-[← in the deck's settings, for the line above]{#math-macros-note .small color=cue right-of=#math-macros-panel buff=0.35}
+[← Define these commands in the deck settings]{#math-macros-note .small color=cue right-of=#math-macros-panel buff=0.35}
 
-Each line on the left writes the formula on its right. Commands of your own, such as `\N`, go in the deck's settings, as in the last block. {#math-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Compare each formula with its source on the left. Define commands such as `\N` in the deck settings, as in the last block. {#math-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-Formulas are written in LaTeX: between single dollars inside a sentence, between `$$` on a line of their own. `\textcolor` and `\color` color parts of a formula. {#math-key .key above=#math-more left-aligned=#math-more buff=0.2 width=18.75}
+Enclose inline math in single dollar signs and display math in `$$`. Use `\textcolor` and `\color` to color parts of a formula. {#math-key .key above=#math-more left-aligned=#math-more buff=0.2 width=18.75}
 
 [[docs: id=math page=math.html]]
 :::
@@ -953,9 +953,9 @@ Formulas are written in LaTeX: between single dollars inside a sentence, between
 ::: grid {#images-results columns=3 width=18.75 row-gap=0.3 justify=center align=center .bigskip}
 an SVG drawing {.footnote}
 
-→ 1: an animated PNG, plays once {.next}
+→ 1 plays the animated PNG once {.next}
 
-→ 2: the same file, loops; → 3: `hide=3` removes it {.next}
+→ 2 loops it until `hide=3` hides it {.next}
 
 ![A slide drawn as a vector picture](assets/slides.svg){#svg width=4}
 
@@ -964,9 +964,9 @@ an SVG drawing {.footnote}
 ![The same animation](assets/orbit.png){#loop width=2.5 play=loop step=2 hide=3}
 :::
 
-PNG, JPEG, GIF, WebP and SVG pictures work, and SVG drawings stay sharp at any zoom. `play=once` plays an animated picture once at its click, `play=loop` until it is hidden. {#images-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Use PNG, JPEG, GIF, WebP or SVG. SVG stays sharp as you zoom. Set `play=once` to play an animation once or `play=loop` to repeat it. {#images-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A picture is written as in Markdown, `![a description](file)`, and `width` sets its size. The description is for those who cannot see the picture; it is not shown. {#images-key .key above=#images-more left-aligned=#images-more buff=0.2 width=18.75}
+Add an image with `![a description](file)` and set its `width`. The description stays off the slide. {#images-key .key above=#images-more left-aligned=#images-more buff=0.2 width=18.75}
 
 [[docs: id=images page=images.html]]
 :::
@@ -976,7 +976,7 @@ A picture is written as in Markdown, `![a description](file)`, and `width` sets 
 
 :::: columns {gap=1}
 ::: column {width=8.75}
-The text {#listings-text-label .footnote}
+Source {#listings-text-label .footnote}
 
 [[box: #listings-source, .panel]]
 
@@ -991,7 +991,7 @@ procedure gcd(a, b)
 ```
 ````
 
-languages/pseudo.json defines pseudo: {#listings-json-label .footnote .bigskip left-aligned=#listings-text-label}
+Define pseudo in languages/pseudo.json {#listings-json-label .footnote .bigskip left-aligned=#listings-text-label}
 
 [[box: #listings-json, .panel]]
 
@@ -1021,9 +1021,9 @@ procedure gcd(a, b)
 :::
 ::::
 
-Python, JavaScript, TypeScript, Java, C, Rust, Go, shell, JSON, LaTeX, HTML and Markdown are colored. A language of your own is a file in `languages/`: its keywords, comments and strings. {#listings-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+ZoomDown highlights Python, JavaScript, TypeScript, Java, C, Rust, Go, shell, JSON, LaTeX, HTML and Markdown. Define custom keywords, comments and strings in `languages/`. {#listings-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A code block names its language after the three backquotes and takes settings like any element: `step`, `width`, `font-size`. A block wider than its `width` shrinks to fit. {#listings-key .key above=#listings-more left-aligned=#listings-more buff=0.2 width=18.75}
+Name the language after the opening backticks. Use `step`, `width` and `font-size` as usual. Long lines shrink the entire block to fit. {#listings-key .key above=#listings-more left-aligned=#listings-more buff=0.2 width=18.75}
 
 [[docs: id=listings page=code.html]]
 :::
@@ -1051,7 +1051,7 @@ South, 2.1, 3.1
 ````
 :::
 ::: column
-Sales in millions, example values {.footnote}
+Sample sales figures in millions {.footnote}
 
 ::: element {#sales rules=rows stripe-opacity=0.08 .medskip}
 | Region | 2023 | 2024 | Change |
@@ -1068,9 +1068,9 @@ South, 2.1, 3.1
 :::
 ::::
 
-`rules`, `stripe-opacity` and colors change a table's look. `type=line` or `type=pie` changes a chart, and `src=` reads its numbers from a file. {#tables-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Style a table with `rules`, `stripe-opacity` and colors. Use `type=line` or `type=pie` to change the chart type, or `src=` to load data from a file. {#tables-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A table is written as in Markdown, with `|` between cells, which hold text, **bold** or formulas. A `chart` block holds rows of numbers, the first row naming the series. {#tables-key .key above=#tables-more left-aligned=#tables-more buff=0.2 width=18.75}
+Separate table cells with `|`. They can contain text, **bold** or formulas. In a `chart` block, name the series in the first row and list the data below. {#tables-key .key above=#tables-more left-aligned=#tables-more buff=0.2 width=18.75}
 
 [[docs: id=tables page=tables-charts.html]]
 :::
@@ -1114,9 +1114,9 @@ A table is written as in Markdown, with `|` between cells, which hold text, **bo
 
 [Centered on a point]{x=15 y=7.725 anchor=center color=ORANGE}
 
-`x` and `y` place an element at a point by its top-left corner, or by the point `anchor=` names: the orange text stands by its center, at (15, 7.725) on this 20-unit-wide slide. Dashed lines are guides drawn for this tour. {#layout-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Use `x` and `y` to place the top-left corner, or choose another point with `anchor=`. The guides mark the center of the orange label at (15, 7.725) on this 20-unit slide. {#layout-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-Without a position, elements follow one another from the top. `below=#h` or `right-of=#p` places an element next to another, and `left-aligned=#h` lines it up with it. {#layout-key .key above=#layout-more left-aligned=#layout-more buff=0.2 width=18.75}
+Elements flow down the slide by default. Use `below=#h` or `right-of=#p` to position one beside another. Use `left-aligned=#h` to align left edges. {#layout-key .key above=#layout-more left-aligned=#layout-more buff=0.2 width=18.75}
 
 [[docs: id=layout page=positioning.html]]
 :::
@@ -1150,15 +1150,15 @@ Without a position, elements follow one another from the top. `below=#h` or `rig
 
 [Starts when the first has faded in]{#later below=#slow left-aligned=#slow step=1 lag=1.5 color=GREEN_E}
 
-`dx` and `dy` shift an element a little. On a click, `run-time` makes an element appear more slowly, and `lag` delays its start, counted from the click. {#anchors-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Use `dx` and `dy` to shift an element. Set the duration with `run-time` and the delay from the click with `lag`. {#anchors-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-`anchor` chooses the point that `x` and `y` place: the center, a side, a corner, or a text's baseline. The red dots mark the points placed: the picture's top-left corner, the orange text's right end. {#anchors-key .key above=#anchors-more left-aligned=#anchors-more buff=0.2 width=18.75}
+The `anchor` can be a center, edge, corner or text baseline. Red dots mark the image’s top-left corner and the right end of the orange text. {#anchors-key .key above=#anchors-more left-aligned=#anchors-more buff=0.2 width=18.75}
 
 [[docs: id=anchors page=positioning.html#choose-which-point-of-an-element-is-placed-anchor]]
 :::
 
 ::: slide {#styles width=20}
-# Styles, points on points {.title step=-1}
+# Styles and anchors {.title step=-1}
 
 [[box: #styles-source, #styles-panel, .panel]]
 
@@ -1195,9 +1195,9 @@ heading: color=BLUE_E
 
 [Styled by .callout]{#co .callout at=center:(15,8.05)}
 
-A style names a set of settings once, in the deck's settings or a `::: styles` block, and `.callout` applies it. A style named after a role, such as `heading`, applies by itself: every heading of this tour is blue that way. {#styles-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Define a style in the deck settings or a `::: styles` block. Apply it with a class such as `.callout`. A role style applies automatically. The `heading` style makes every heading in this tour blue. {#styles-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-`at=` puts a point of an element on a point of another: here the yellow text's top-left corner on the rectangle's bottom-right corner, the red dot. {#styles-key .key above=#styles-more left-aligned=#styles-more buff=0.2 width=18.75}
+Use `at=` to align two anchors. The red dot marks where the yellow text’s top-left corner meets the rectangle’s bottom-right corner. {#styles-key .key above=#styles-more left-aligned=#styles-more buff=0.2 width=18.75}
 
 [[docs: id=styles page=styles.html]]
 :::
@@ -1233,13 +1233,13 @@ A style names a set of settings once, in the deck's settings or a `::: styles` b
 
 [[animate: #automaton, step=2, dx=-1.5, dy=1]]
 
-[the group's origin, (0, 0)]{.footnote font-size=15 color=RED left-of=#origin buff=0.3 hide=2}
+[Group origin (0, 0)]{.footnote font-size=15 color=RED left-of=#origin buff=0.3 hide=2}
 
-[→ 1: a box around two members; → 2: the whole group moves]{.next x=10.4 top-aligned=#groups-panel}
+[→ 1 frames two elements, → 2 moves the group]{.next x=10.4 top-aligned=#groups-panel}
 
-A group is placed like any element, next to another or at a point, and arrows, braces and boxes can point at it. {#groups-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Position a group like any other element. Connect it with arrows or surround it with braces and boxes. {#groups-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A `::: group` makes several elements into one, with coordinates of its own from its origin, the red dot. It appears, moves and is boxed as a whole: here the box is a member, so it moves with the rest. {#groups-key .key above=#groups-more left-aligned=#groups-more buff=0.2 width=18.75}
+A `::: group` has its own coordinates. The red dot marks its origin. The box here belongs to the group, so it moves with the other elements. {#groups-key .key above=#groups-more left-aligned=#groups-more buff=0.2 width=18.75}
 
 [[docs: id=groups page=groups.html]]
 :::
@@ -1250,7 +1250,7 @@ A `::: group` makes several elements into one, with coordinates of its own from 
 
 :::: columns {gap=0.6}
 ::: column
-grid: cells filled row by row {#layouts-grid-label .footnote}
+Grid cells fill row by row {#layouts-grid-label .footnote}
 
 [[box: #layouts-grid-source, .panel]]
 
@@ -1277,7 +1277,7 @@ grid: cells filled row by row {#layouts-grid-label .footnote}
 :::
 :::
 ::: column
-stack: one after another {#layouts-stack-label .footnote}
+Stack elements in sequence {#layouts-stack-label .footnote}
 
 [[box: #layouts-stack-source, .panel]]
 
@@ -1291,7 +1291,7 @@ in a row
 
 :::
 ::: column
-multicol: one list over columns {#layouts-multicol-label .footnote}
+Flow a list across columns {#layouts-multicol-label .footnote}
 
 [[box: #layouts-multicol-source, .panel]]
 
@@ -1321,19 +1321,19 @@ in a row
 - gray
 :::
 
-`columns="2fr 1fr"` makes a wide column and a narrow one, and `::: columns` sets columns of text side by side. Each element inside keeps its own name and its own click. {#layouts-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Use `columns="2fr 1fr"` for a 2:1 split. Use `::: columns` for independent columns of text. Each element can have its own ID and step. {#layouts-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A `::: grid` fills its cells row by row, a `::: stack` lines elements up, a `::: multicol` flows one text over columns. {#layouts-key .key above=#layouts-more left-aligned=#layouts-more buff=0.2 width=18.75}
+A `::: grid` fills rows, a `::: stack` lines up elements and `::: multicol` flows text across columns. {#layouts-key .key above=#layouts-more left-aligned=#layouts-more buff=0.2 width=18.75}
 
 [[docs: id=layouts page=layouts.html]]
 :::
 
 ::: slide {#config width=20}
-# Deck settings and the command {.title step=-1}
+# Deck settings and commands {.title step=-1}
 
 :::: columns {gap=1}
 ::: column {width=8.75}
-The settings, at the top of the deck's file {.footnote}
+Settings at the top of the deck file {.footnote}
 
 [[box: #front-matter, .panel]]
 
@@ -1352,7 +1352,7 @@ macros:
 ```
 :::
 ::: column
-In a terminal, in the folder that holds talk.zd {#config-cli-label .footnote}
+Run in the folder containing talk.zd {#config-cli-label .footnote}
 :::
 ::::
 
@@ -1367,11 +1367,11 @@ zoomdown serve talk.zd
 zoomdown build talk.zd -o out --one-file
 ```
 
-`zoomdown serve` shows a deck and reloads it at every save; `zoomdown build` exports it as a folder or, with `--one-file`, as one file. The same lines work in a macOS or Linux shell and in PowerShell. {.small .medskip below=#cli-panel left-aligned=#config-cli-label width=8.95}
+Preview with `zoomdown serve`. Save to refresh. Export a folder with `zoomdown build` or a single file with `--one-file`. The commands work in macOS and Linux shells and in PowerShell. {.small .medskip below=#cli-panel left-aligned=#config-cli-label width=8.95}
 
-`viewport` is the shape of the player's frame; a slide's own canvas is 16 × 9 units unless the slide says `width=` or `height=`, or `layout.default-slide-size` changes it. {#config-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+The `viewport` sets the player’s proportions. Slides default to 16 × 9 units. Change one with `width=` or `height=`, or set `layout.default-slide-size` for the deck. {#config-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-The block between `---` lines at the top of a deck holds its settings: the title, text sizes, commands for formulas, styles. {#config-key .key above=#config-more left-aligned=#config-more buff=0.2 width=18.75}
+Put the title, text sizes, math commands and styles between `---` lines at the start of the deck. {#config-key .key above=#config-more left-aligned=#config-more buff=0.2 width=18.75}
 
 [[docs: id=config page=configuration.html]]
 :::
@@ -1403,11 +1403,11 @@ The block between `---` lines at the top of a deck holds its settings: the title
 
 [a rectangle, #box]{.footnote font-size=16 below=#box buff=0.2}
 
-[click the circle: the guide opens ↗]{#shapes-link .footnote font-size=16 color=BLUE_E below=#disk buff=0.25 href=https://puppis.github.io/zoomdown/}
+[Click the circle to open the guide ↗]{#shapes-link .footnote font-size=16 color=BLUE_E below=#disk buff=0.25 href=https://puppis.github.io/zoomdown/}
 
-`bend` curves an arrow, `loop` brings it back to the same element, and `dashed=true` dashes a line. Any element with `href=` is a link, as the circle is. {#shapes-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Use `bend` for a curve, `loop` for a self-loop and `dashed=true` for a dashed line. Add `href=` to make any element a link, like the circle. {#shapes-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A shape is a directive such as `[[rectangle: …]]`, named after `#`; `color` and `fill-opacity` give its look. `[[arrow: #box -> #disk]]` joins two shapes, with a label if you like. {#shapes-key .key above=#shapes-more left-aligned=#shapes-more buff=0.2 width=18.75}
+Draw a shape with `[[rectangle: …]]`. Give it an ID after `#` and set `color` and `fill-opacity`. Connect shapes with `[[arrow: #box -> #disk]]` and add a label if needed. {#shapes-key .key above=#shapes-more left-aligned=#shapes-more buff=0.2 width=18.75}
 
 [[docs: id=shapes page=shapes.html]]
 :::
@@ -1442,9 +1442,9 @@ A shape is a directive such as `[[rectangle: …]]`, named after `#`; `color` an
 
 [an arc, 2.4 radians]{.footnote font-size=16 left-aligned=#a baseline-aligned=#more-shapes-cue}
 
-`opacity` makes any element see-through, `corner-radius` rounds a box, and `side` puts a brace on any side. {#more-shapes-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Set `opacity` for transparency, `corner-radius` for rounded corners and `side` to position a brace. {#more-shapes-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-Dots, ellipses, polygons and arcs are shapes too. A brace or a box is drawn around an element, and can appear on a click of its own. {#more-shapes-key .key above=#more-shapes-more left-aligned=#more-shapes-more buff=0.2 width=18.75}
+You can also draw dots, ellipses, polygons and arcs. Give a brace or box its own step to reveal it after the element it surrounds. {#more-shapes-key .key above=#more-shapes-more left-aligned=#more-shapes-more buff=0.2 width=18.75}
 
 [[docs: id=more-shapes page=enclosures.html]]
 :::
@@ -1486,9 +1486,9 @@ Dots, ellipses, polygons and arcs are shapes too. A brace or a box is drawn arou
 
 [[brace: #h1 #h3 #sketch-l3 #sketch-l5, #sketch-b2, side=bottom, color=muted, label="fill-style, with sketch=true", label-color=muted]]
 
-`roughness` makes the outline wilder, and a style can draw a whole deck by hand. {#sketch-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Increase `roughness` for more irregular lines. Use a style to sketch the whole deck. {#sketch-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-`sketch=true` draws a shape, an icon, an arrow or a box as if by hand: a wobbly outline, and a hatched fill. `fill-style` changes the fill. {#sketch-key .key above=#sketch-more left-aligned=#sketch-more buff=0.2 width=18.75}
+Add `sketch=true` to a shape, icon, arrow or box for a hand-drawn outline and hatched fill. Use `fill-style` to change the pattern. {#sketch-key .key above=#sketch-more left-aligned=#sketch-more buff=0.2 width=18.75}
 
 [[docs: id=sketch page=sketch.html]]
 :::
@@ -1524,13 +1524,13 @@ Dots, ellipses, polygons and arcs are shapes too. A brace or a box is drawn arou
 
 [[artwork: rocket #rocket at=center:(17.6,7.25) size=1.4 color=BLUE_E font-size=20 label="artworks/rocket.svg"]]
 
-[Built-in icons; → 1: the second arrow]{#icons-l1 .footnote left-aligned=#icons-panel below=#icons-panel buff=0.3}
+[Press → to add the second arrow]{#icons-l1 .footnote left-aligned=#icons-panel below=#icons-panel buff=0.3}
 
-[Artworks of this deck]{#icons-l2 .footnote left-aligned=#light baseline-aligned=#icons-l1 dx=-0.6}
+[Custom artwork]{#icons-l2 .footnote left-aligned=#light baseline-aligned=#icons-l1 dx=-0.6}
 
-Icons are placed, connected and drawn by hand like shapes. {#icons-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Position, connect and sketch icons just like shapes. {#icons-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-`[[icon: name]]` draws one of 39 built-in symbols, with a `label` if you like: people and machines, files, marks, actions. `[[artwork: name]]` draws a picture of the deck's own, from its `artworks/` folder: a program (`.ts`) or an SVG drawing. {#icons-key .key above=#icons-more left-aligned=#icons-more buff=0.2 width=18.75}
+Choose one of 39 symbols with `[[icon: name]]` and add an optional `label`. Use `[[artwork: name]]` for an SVG or TypeScript drawing in the deck’s `artworks/` folder. {#icons-key .key above=#icons-more left-aligned=#icons-more buff=0.2 width=18.75}
 
 [[docs: id=icons page=icons.html]]
 :::
@@ -1565,16 +1565,16 @@ Icons are placed, connected and drawn by hand like shapes. {#icons-more .footnot
 [overloaded]{.small color=RED below=#attention step=3}
 
 ::: group {#enclosures-cues x=10.4 top-aligned=#web}
-Press → three times: {.next}
+Press → three times. {.next}
 
-1. a gray box around the two servers {.small}
-2. a green blob around the servers and the store {.small}
-3. a red outline around the store, which trembles: overloaded {.small}
+1. A gray box frames the two servers. {.small}
+2. A green blob encloses the servers and the store. {.small}
+3. The overloaded store shakes inside a red outline. {.small}
 :::
 
-`smoothness` sets how round a blob is, and `tremble=3` makes an element shake from the third click on, here the store. {#enclosures-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Set `smoothness` to round the blob’s outline. Here `tremble=3` makes the store shake from step 3 onward. {#enclosures-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A box or a blob surrounds the elements named first; its own name follows. A box is a rectangle, a blob a smooth outline around them. {#enclosures-key .key above=#enclosures-more left-aligned=#enclosures-more buff=0.2 width=18.75}
+A box draws a rectangle around the elements. A blob follows their contours. List the elements first, then name the box or blob. {#enclosures-key .key above=#enclosures-more left-aligned=#enclosures-more buff=0.2 width=18.75}
 
 [[docs: id=enclosures page=enclosures.html]]
 :::
@@ -1588,17 +1588,17 @@ A box or a blob surrounds the elements named first; its own name follows. A box 
 
 ```markdown {#fragments-source width=8.5 font-size=16 .boxed}
 ::: stack {#demo below=#stages left-aligned=#stages buff=0.75 gap=0.3}
-[On entry; hidden at click 3]{#hint hide=3}
+[Visible until step 3]{#hint hide=3}
 
-[Click 1 shows this]{#one step=1 color=GREEN_E}
+[Step 1 reveals this line]{#one step=1 color=GREEN_E}
 
-[Click 2 shows this, then goes on]{#two step=2 color=GOLD_E}
+[Step 2 advances automatically]{#two step=2 color=GOLD_E}
 
-[Click 3 shows this]{#three step=3}
+[Step 3 needs no click]{#three step=3}
 
-[Never shown: click 5 is skipped]{#five step=5}
+[Step 5 is skipped]{#five step=5}
 
-[Click 6 follows click 4]{#six step=6 color=RED}
+[Step 6 follows step 4]{#six step=6 color=RED}
 :::
 [[next: step=2]]
 [[show: #hint step=4]]
@@ -1607,17 +1607,17 @@ A box or a blob surrounds the elements named first; its own name follows. A box 
 ```
 
 ::: stack {#demo below=#stages left-aligned=#stages buff=0.75 gap=0.3}
-[On entry; hidden at click 3]{#hint hide=3}
+[Visible until step 3]{#hint hide=3}
 
-[Click 1 shows this]{#one step=1 color=GREEN_E}
+[Step 1 reveals this line]{#one step=1 color=GREEN_E}
 
-[Click 2 shows this, then goes on]{#two step=2 color=GOLD_E}
+[Step 2 advances automatically]{#two step=2 color=GOLD_E}
 
-[Click 3 shows this]{#three step=3}
+[Step 3 needs no click]{#three step=3}
 
-[Never shown: click 5 is skipped]{#five step=5}
+[Step 5 is skipped]{#five step=5}
 
-[Click 6 follows click 4]{#six step=6 color=RED}
+[Step 6 follows step 4]{#six step=6 color=RED}
 :::
 
 [[next: step=2]]
@@ -1628,7 +1628,7 @@ A box or a blob surrounds the elements named first; its own name follows. A box 
 
 [[skip-next: step=4]]
 
-[The clicks of this slide, the current one marked:]{#stage-label .footnote x=10.4 top-aligned=#fragments-panel}
+[The marker tracks the current step.]{#stage-label .footnote x=10.4 top-aligned=#fragments-panel}
 
 ::: stack {#stages direction=right gap=0.55 below=#stage-label left-aligned=#stage-label buff=0.3}
 [entry]{#stage-0 .small}
@@ -1656,9 +1656,9 @@ A box or a blob surrounds the elements named first; its own name follows. A box 
 
 [[animate: #stage-marker, step=6, at=top:#stage-6.bottom, dy=0.12, run-time=0.3]]
 
-`[[next: step=2]]` goes on to step 3 without a click; `[[skip-next: step=4]]` leaves out the click after click 4. {#fragments-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+`[[next: step=2]]` starts step 3 automatically. `[[skip-next: step=4]]` skips step 5. {#fragments-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-`step=1` shows an element at the first click, `hide=3` hides it at the third; `[[show: …]]` and `[[hide: …]]` change it again later. Everything with the same number happens together. {#fragments-key .key above=#fragments-more left-aligned=#fragments-more buff=0.2 width=18.75}
+Reveal an element with `step=1` and hide it with `hide=3`. Use `[[show: …]]` and `[[hide: …]]` for later changes. Actions with the same step number run together. {#fragments-key .key above=#fragments-more left-aligned=#fragments-more buff=0.2 width=18.75}
 
 [[docs: id=fragments page=fragments.html]]
 :::
@@ -1673,7 +1673,7 @@ A box or a blob surrounds the elements named first; its own name follows. A box 
 [[include: #visited-second at=center:(17.05,6.8) width=4.6 step=2 skip-return]]
 [[include: #visited-first at=center:(2.95,6.8) width=4.6 step=1 transition=cut force-return]]
 
-[Click 1 shows this, then visits the left child]{#between at=left-baseline:(0.65,5.0) step=1}
+[Step 1 reveals this line, then visits the left child]{#between at=left-baseline:(0.65,5.0) step=1}
 
 [[include: #missing at=center:(17.35,3.225) width=4]]
 ```
@@ -1682,15 +1682,15 @@ A box or a blob surrounds the elements named first; its own name follows. A box 
 
 [[include: #visited-first at=center:(2.95,6.8) width=4.6 step=1 transition=cut force-return color=BLUE_E stroke-width=2]]
 
-[Click 1 shows this, then visits the left child]{#between at=left-baseline:(0.65,5.0) step=1}
+[Step 1 reveals this line, then visits the left child]{#between at=left-baseline:(0.65,5.0) step=1}
 
 [[include: #missing, #missing-tile, at=center:(17.35,3.225) width=4]]
 
-[a slide that does not exist, on purpose →]{.footnote font-size=15 color=RED left-of=#missing-tile buff=0.25}
+[An intentionally missing slide →]{.footnote font-size=15 color=RED left-of=#missing-tile buff=0.25}
 
-After a child, `force-return` always zooms back out to the parent and `skip-return` never does; `transition=cut` cuts instead of zooming. A slide that does not exist shows as a red box and is passed over. {#children-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+`force-return` brings you back to the parent. `skip-return` skips that stop. Use `transition=cut` for an instant cut. Missing slides appear as red boxes and are skipped. {#children-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A slide shows its own clicks, then visits its children in the order of the include lines, not of the slides in the file. `step` on an include visits it at that click: here the left tile at click 1, though written second. {#children-key .key above=#children-more left-aligned=#children-more buff=0.2 width=18.75}
+By default, the parent plays its own steps, then visits children in include order. Here `step=1` visits the left tile on the first click even though its include comes second. {#children-key .key above=#children-more left-aligned=#children-more buff=0.2 width=18.75}
 
 [[docs: id=children page=slides.html#change-the-order-of-visits]]
 :::
@@ -1700,7 +1700,7 @@ A slide shows its own clicks, then visits its children in the order of the inclu
 
 # 1 · Visited first, at click 1 {.title color=BLUE_E step=-1}
 
-Its include says `force-return`: the next → zooms back out to the parent, although the second child comes next. {.medskip width=17}
+Press → to return to the parent. The first include uses `force-return`, so you see the parent between visits. {.medskip width=17}
 :::
 
 ::: slide {#visited-second width=20}
@@ -1708,7 +1708,7 @@ Its include says `force-return`: the next → zooms back out to the parent, alth
 
 # 2 · Visited second, at click 2 {.title color=GREEN_E step=-1}
 
-Its include says `skip-return`: although it is the last child, the next → does not zoom back out, and the tour goes on from here. {.medskip width=17}
+Press → to continue the tour from here. The last include uses `skip-return` to skip the return to the parent. {.medskip width=17}
 :::
 
 ::: slide {#focus width=20}
@@ -1720,17 +1720,17 @@ Its include says `skip-return`: although it is the last child, the next → does
 
 ```markdown {#focus-source width=18.25 font-size=17 .boxed}
 [[rectangle: #paper at=center:(10,5.625) width=20 height=11.25 fill-color="#E2E8F0" fill-opacity=1 stroke-width=0 focus-only=true]]
-[A detail for whoever zooms in: the overview stays clean]{#caption at=left-baseline:(0.65,5.6) width=11 focus-only=true color=BLUE_E}
+[This caption appears only when you zoom in]{#caption at=left-baseline:(0.65,5.6) width=11 focus-only=true color=BLUE_E}
 [[icon: search #lens at=center:(15.5,5.8) size=2 color=BLUE_E focus-only=true label="the close-up"]]
 ```
 
-[A detail for whoever zooms in: the overview stays clean]{#caption at=left-baseline:(0.65,5.6) width=11 focus-only=true color=BLUE_E}
+[This caption appears only when you zoom in]{#caption at=left-baseline:(0.65,5.6) width=11 focus-only=true color=BLUE_E}
 
 [[icon: search #lens at=center:(15.5,5.8) size=2 color=BLUE_E focus-only=true label="the close-up"]]
 
-[See this slide from its parent, without them ↗]{#focus-parent .footnote color=BLUE_E above-right-of=#BOTTOMLEFT href=#slide=sec-motion}
+[See the parent’s view ↗]{#focus-parent .footnote color=BLUE_E above-right-of=#BOTTOMLEFT href=#slide=sec-motion}
 
-`focus-only=true` makes such decorations: they appear when the camera zooms in, and fade when it leaves. Here the gray panel, the blue caption and the magnifier are focus-only; this text is not. {#focus-key .key above=#focus-parent left-aligned=#focus-parent buff=0.35 width=18.75}
+The gray panel, blue caption and magnifier use `focus-only=true`. They appear when you zoom in and fade when you leave. This explanation stays visible in the tile. {#focus-key .key above=#focus-parent left-aligned=#focus-parent buff=0.35 width=18.75}
 
 [[docs: id=focus page=fragments.html#show-something-only-when-its-slide-fills-the-screen]]
 :::
@@ -1787,9 +1787,9 @@ Its include says `skip-return`: although it is the last child, the next → does
 
 [[include: #satellite at=center:(12.3,8.75) width=4 step=7 preview=true]]
 
-Each happens at a click (`step`) and takes the time you give it (`run-time`); even a child slide can move before it is visited. `pulse` is an effect of this deck's own, in its `effects/` folder. {#animations-more .footnote above-right-of=#BOTTOMLEFT width=9.1}
+Choose the step with `step` and the duration with `run-time`. Even a child tile can move before its visit. The custom `pulse` effect lives in this deck’s `effects/` folder. {#animations-more .footnote above-right-of=#BOTTOMLEFT width=9.1}
 
-`animate` moves, turns, scales, recolors or fades an element; `effect` draws attention to it; `transform` turns one element into another; `move-along` makes it follow a shape, from its first point. {#animations-key .key above=#animations-more left-aligned=#animations-more buff=0.25 width=9.1}
+Use `animate` to move, rotate, resize, recolor or fade an element. Use `effect` to highlight it, `transform` to change its shape or `move-along` to follow a path from its start. {#animations-key .key above=#animations-more left-aligned=#animations-more buff=0.25 width=9.1}
 
 [Next →: the ball moves right]{#anim-cue-0 .next above-left-of=#BOTTOMRIGHT hide=1}
 
@@ -1799,7 +1799,7 @@ Each happens at a click (`step`) and takes the time you give it (`run-time`); ev
 
 [Next →: the words turn into the circle's equation]{.next at=bottom-right:#anim-cue-0.bottom-right step=3 hide=4}
 
-[Next →: the ball goes back along the arc, from its start]{.next at=bottom-right:#anim-cue-0.bottom-right step=4 hide=5}
+[Next → follows the arc back to the start]{.next at=bottom-right:#anim-cue-0.bottom-right step=4 hide=5}
 
 [Next →: the child tile below moves to the right]{.next at=bottom-right:#anim-cue-0.bottom-right step=5 hide=6}
 
@@ -1813,7 +1813,7 @@ Each happens at a click (`step`) and takes the time you give it (`run-time`); ev
 
 # A moving child {.title color=ORANGE step=-1}
 
-Its parent moved this tile with `[[animate: #satellite …]]` before the camera came in. `preview` on the include showed the tile from the start, so you could watch it move. {#satellite-text .medskip width=11}
+The parent moved this tile with `[[animate: #satellite …]]`. You could see the movement because the include used `preview`. {#satellite-text .medskip width=11}
 
 [[icon: star #satellite-star right-of=#satellite-text buff=1.5 size=3.6 color=GOLD_E]]
 :::
@@ -1844,17 +1844,17 @@ Halve: … {step=6}
 ::: stack {#long-slide-thread gap=0.9 x=0 dy=0.25}
 **Claim.** $1 + 2 + \dots + n = \dfrac{n(n+1)}{2}$
 
-Write the sum twice, the second time backwards: {step=1}
+Write the sum twice, reversing the second row. {step=1}
 
 $$ \begin{aligned} S &= 1 + 2 + \dots + n \\ S &= n + (n-1) + \dots + 1 \end{aligned} $$ {step=2}
 
-Add them column by column: each column sums to $n+1$. {#long-slide-add step=3}
+Add them column by column. Each pair sums to $n+1$. {#long-slide-add step=3}
 
 $$ 2S = (n+1) + (n+1) + \dots + (n+1) $$ {step=4}
 
 There are $n$ columns, so $2S = n(n+1)$. {step=5}
 
-Halve: $S = \dfrac{n(n+1)}{2}$. {step=6}
+Divide by two to get $S = \dfrac{n(n+1)}{2}$. {step=6}
 
 The same trick sums any arithmetic sequence. {step=7}
 :::
@@ -1863,11 +1863,11 @@ The same trick sums any arithmetic sequence. {step=7}
 
 [[move-viewport: top-aligned=#long-slide-add dy=-0.65 step=5]]
 
-The proof on the right goes on past the bottom edge of the slide. At a click, `[[move-viewport]]` moves what the camera shows down along it. {#long-slide-key .key left-aligned=#long-slide-panel top-aligned=#long-slide-add width=8.75}
+The proof extends below the slide. Press → to scroll through it with `[[move-viewport]]`. {#long-slide-key .key left-aligned=#long-slide-panel top-aligned=#long-slide-add width=8.75}
 
-`top-aligned=#add dy=-0.65`: the view moved down until *Add them* stood near its top, its size unchanged, so the end of the proof stays above what is new. `#BOTTOMLEFT` now names the corner of this view: the link below stands there. {.key below=#long-slide-key left-aligned=#long-slide-key buff=0.7 width=8.75 step=5}
+`top-aligned=#add dy=-0.65` brings *Add them* near the top without changing the scale. Part of the proof stays in view. The link below uses `#BOTTOMLEFT`, the corner of the current view. {.key below=#long-slide-key left-aligned=#long-slide-key buff=0.7 width=8.75 step=5}
 
-[From its parent, this slide is one tall tile ↗]{.footnote color=BLUE_E above-right-of=#BOTTOMLEFT href=#slide=sec-motion step=7}
+[See the whole proof in one tall tile ↗]{.footnote color=BLUE_E above-right-of=#BOTTOMLEFT href=#slide=sec-motion step=7}
 
 [Next →: the proof, line by line]{.next above-right-of=#BOTTOMLEFT hide=1}
 
@@ -1892,11 +1892,11 @@ The proof on the right goes on past the bottom edge of the slide. At a click, `[
 
 [[iframe: assets/embedded.html, #page, at=center:(14.9,6.2), width=6.8, height=3.825, step=2, poster=assets/page.png]]
 
-[→ 2: a live web page; try its button]{.next left-aligned=#page baseline-aligned=#movie-cue}
+[→ 2 opens a page. Try the button.]{.next left-aligned=#page baseline-aligned=#movie-cue}
 
-← goes back by playing the last click backwards; videos jump back instead. After a click inside the page, the page has the keys: click the slide outside it, or use the ← button under the slide. {#media-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Press ← to reverse a step. Videos jump back. After using the web page, click outside it to return keyboard control to the slide, or use the ← button below. {#media-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
-A video is written like a picture; `play=once` plays it at a click. `[[iframe: …]]` puts a live web page on the slide, with a still picture, its `poster`, until the camera stops there. All three are files of `assets/`, which an export takes along. {#media-key .key above=#media-more left-aligned=#media-more buff=0.2 width=18.75}
+Embed a video like an image and set `play=once`. Use `[[iframe: …]]` for a web page. Its `poster` appears until the camera stops. The export includes all three files from `assets/`. {#media-key .key above=#media-more left-aligned=#media-more buff=0.2 width=18.75}
 
 [[docs: id=media page=live-pages.html]]
 :::
@@ -1922,7 +1922,7 @@ slides.zd {#imports-src-label .footnote}
 [[import: parts/appendix.zd]]
 ```
 
-① `[[import: parts/footer.zd]]` inside a slide puts the lines of that file in its place: the footer at the bottom of this slide. ② Between slides, `[[import: parts/appendix.zd]]` brings in the slides that file defines, and `[[include: #appendix]]` places one here, as a tile. {#imports-key .small .bigskip left-aligned=#imports-src-label}
+① Inside a slide, `[[import: parts/footer.zd]]` inserts the footer below. ② Between slides, `[[import: parts/appendix.zd]]` adds slide definitions. Use `[[include: #appendix]]` to show one as a tile. {#imports-key .small .bigskip left-aligned=#imports-src-label}
 :::
 ::: column
 parts/footer.zd {#imports-footer-label .footnote}
@@ -1953,7 +1953,7 @@ parts/appendix.zd {#imports-appendix-label .footnote .medskip below=#imports-foo
 
 [② #appendix, from parts/appendix.zd]{.footnote font-size=15 color=cue below=#imports-tile buff=0.15}
 
-An import inserts the contents of another file. A component is markup written once that takes values: the Documentation link at the top right of each slide is the component `docs`, used as `[[docs: id=… page=…]]`. {#imports-more .footnote above=#footer left-aligned=#footer buff=0.25 width=18.75}
+An import inserts a file. A component reuses markup with different values. The Documentation link on each slide uses the `docs` component with `[[docs: id=… page=…]]`. {#imports-more .footnote above=#footer left-aligned=#footer buff=0.25 width=18.75}
 
 [[docs: id=imports page=slides.html#splitting-a-deck-into-files]]
 :::
@@ -1963,11 +1963,11 @@ An import inserts the contents of another file. A component is markup written on
 ::: slide {#code-slides width=20}
 # Slides written in TypeScript {.title step=-1}
 
-Optional, for content that comes from data or needs logic: a slide can be a TypeScript class. Here a loop places twelve marks on a circle, and a dot runs once around them. {#code-slides-why .key}
+For slides that depend on data or logic, you can write a TypeScript class. Here a loop places twelve marks on a circle and a dot travels around it once. {#code-slides-why .key}
 
 :::: columns {gap=1 .medskip}
 ::: column {width=8.75}
-[code-slides.ts, shortened; the whole file ↗]{.footnote color=BLUE_E href=https://github.com/puppis/zoomdown/blob/main/examples/tour/code-slides.ts}
+[Excerpt from code-slides.ts · Full file ↗]{.footnote color=BLUE_E href=https://github.com/puppis/zoomdown/blob/main/examples/tour/code-slides.ts}
 
 [[box: #orbit-source, .panel]]
 
@@ -1986,7 +1986,7 @@ export class Orbit extends Slide {
 ```
 :::
 ::: column
-slides.zd: the settings, then a slide {#code-slides-label .footnote}
+Deck settings and slide in slides.zd {#code-slides-label .footnote}
 :::
 ::::
 
@@ -2002,9 +2002,9 @@ classes: code-slides.ts
 
 [[include: Orbit at=center:(14.1,8.15) width=5.4 step=1 preview]]
 
-[→ 1: enter the example; inside, → runs one orbit]{.next .medskip below=#code-slides-panel left-aligned=#code-slides-label}
+[Press → to enter, then → to start the orbit]{.next .medskip below=#code-slides-panel left-aligned=#code-slides-label}
 
-`build` creates the objects once, and `construct` plays the animations, with the whole animation engine at hand. {#code-slides-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Use `build` to create objects once and `construct` to run animations. Both have access to the animation engine. {#code-slides-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
 [[docs: id=code-slides page=code-slides.html]]
 :::

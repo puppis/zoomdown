@@ -1,7 +1,7 @@
 ::: slide {#appendix width=20}
 # An appendix {.title step=-1}
 
-This slide is written in a file of its own. `[[import: parts/appendix.zd]]` brings its definition into the deck, and `[[include: #appendix]]` places it inside another slide, as any slide.
+This slide lives in a separate file. Use `[[import: parts/appendix.zd]]` to load it, then `[[include: #appendix]]` to place it inside another slide.
 
 [from the file parts/appendix.zd]{.footnote above-right-of=#BOTTOMLEFT}
 :::

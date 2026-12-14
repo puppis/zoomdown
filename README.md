@@ -1,61 +1,57 @@
 # ZoomDown
 
-Repository: <https://github.com/puppis/zoomdown> · Documentation and tour: <https://puppis.github.io/zoomdown/>
+[Documentation](https://puppis.github.io/zoomdown/) · [Tour](https://puppis.github.io/zoomdown/tour.html) · [Downloads](https://github.com/puppis/zoomdown/releases) · [Source code](https://github.com/puppis/zoomdown)
 
-ZoomDown is inspired by [Slajdomat](https://github.com/bojanczyk/slajdomat), Mikołaj Bojańczyk’s program for zooming slides, which I used for many years and which gave me the idea of a talk as a tree of slides that the camera zooms through. ZoomDown takes a different direction though: its slides are written mainly in a markup language, whereas Slajdomat draws them in a graphical editor (Figma).
+ZoomDown lets you put slides inside other slides. Start with an overview, zoom in to explain a
+detail, then zoom back out so your audience can see how it fits into the talk.
 
-## What ZoomDown does
+- **Write slides in Markdown.** Add LaTeX formulas, images, videos, code, tables, charts and
+  animations. Draw shapes and arrows with clean lines or a hand-drawn look.
+- **Use slides you already have.** Open a PDF, combine several PDFs into one talk, or present
+  slides you made with Slajdomat.
+- **Present and record your talk.** Use a laser pointer, spotlight, pressure-sensitive pen or
+  whiteboard. Draw on a tablet, show your camera feed and record the presentation.
+- **Share your work.** Export a PDF, a single HTML file or a folder you can put on a website.
+  You can also turn a recording into a video.
 
-ZoomDown makes presentations in which slides can sit inside other slides. While you present,
-the camera zooms into a slide inside another one, shows it, and zooms back out, so the audience
-always sees where a detail belongs in the whole talk.
+ZoomDown runs in a browser or in the desktop app. You don’t need to install LaTeX or Python.
+For MP4 video, install the free program ffmpeg. Without it, the browser saves video as WebM.
 
-- **Write slides as text.** A deck is a text file in Markdown with a few additions: headings,
-  lists, LaTeX formulas, pictures and videos, code, tables and charts, shapes and arrows (crisp or
-  hand-drawn), animations, and slides inside slides.
-- **Or present slides you already have.** A PDF opens as it is, and several PDFs can become the
-  chapters of one talk. Presentations made with Slajdomat open too.
-- **Present with the tools you need.** A laser pointer or a spotlight, a pen with pressure, a
-  whiteboard, a tablet as a drawing pad, your camera, and the recording of the whole talk.
-- **Share the result.** A deck becomes a PDF, a single HTML file that opens anywhere, a folder for
-  a website, or a video of a recorded talk.
+I used Mikołaj Bojańczyk’s [Slajdomat](https://github.com/bojanczyk/slajdomat) for many years.
+It inspired the idea of a talk as a tree of slides you can zoom through. In Slajdomat you draw
+slides in Figma. In ZoomDown you write them in a text editor.
 
-Everything runs in the browser or in the desktop app: no LaTeX, no Python. Only an MP4 video of a
-talk needs the free program ffmpeg; without it, the browser makes a WebM video.
+## Take the tour
 
-## See it
+The **[tour](https://puppis.github.io/zoomdown/tour.html)** is itself a ZoomDown presentation.
+Each slide demonstrates a feature alongside the markup that produces it. Follow the
+[guide](https://puppis.github.io/zoomdown/) to try it in your own deck.
 
-The **[tour](https://puppis.github.io/zoomdown/tour.html)** is a presentation about ZoomDown, made
-with ZoomDown: each slide shows a feature next to the text that writes it. The
-**[documentation](https://puppis.github.io/zoomdown/)** goes from installing ZoomDown to writing
-your own slides, and ends with reference manuals to look things up.
+## Install ZoomDown
 
-## Get it
+Download the **[desktop app](https://github.com/puppis/zoomdown/releases)** for macOS, Windows
+or Linux. It can also set up the `zoomdown` command, your text editors and AI assistants.
+The app offers updates as they become available. Since the app is unsigned, you may see a
+[warning the first time you open it](https://puppis.github.io/zoomdown/getting-started.html#install-the-desktop-app).
 
-**The desktop app** is the simplest way: download it for macOS, Windows or Linux from the
-[releases](https://github.com/puppis/zoomdown/releases). It updates itself when a new version is
-out. As it is not signed by a registered developer, the system warns the first time:
-[The desktop app](https://puppis.github.io/zoomdown/desktop.html) says what to click.
-
-The app is ZoomDown's engine: it opens, presents and previews decks. **A full copy** of ZoomDown
-adds the tools for writing them: the `zoomdown` command, which shows decks in your usual browser,
-setups for text editors (`editing/`), and a skill for AI assistants. It needs Git and
-[Node.js](https://nodejs.org) 22.12 or newer, or 20.19 or newer on the 20 line:
+To work from the **source code**, install Git and [Node.js](https://nodejs.org) with npm.
+Use Node.js 22.12 or later, or 20.19 or later in the 20.x series. Then run these commands.
 
 ```bash
 git clone https://github.com/puppis/zoomdown.git ZoomDown
 cd ZoomDown
-npm run setup   # the zoomdown command, then the editors and AI assistants it finds
+npm run setup   # Set up the command, editors and AI assistants.
 ```
 
-`npm run setup:command`, `setup:editors` and `setup:ai` run one step each, and `npm run build:app`
-builds the desktop app for this computer;
-[Install ZoomDown](https://puppis.github.io/zoomdown/getting-started.html#or-get-a-full-copy-of-zoomdown)
-explains them.
+To run just one part of setup, use `npm run setup:command`, `npm run setup:editors` or
+`npm run setup:ai`. To build the desktop app for your computer, use `npm run build:app`.
+See [Install ZoomDown](https://puppis.github.io/zoomdown/getting-started.html#or-get-a-full-copy-of-zoomdown)
+for details.
 
-## A first deck
+## Your first deck
 
-Write a text file `talk/slides.zd`:
+A presentation is called a **deck**. Create a folder called `talk` and save this text as
+`talk/slides.zd`.
 
 ```markdown
 ::: slide {#hello}
@@ -71,48 +67,54 @@ It comes after the first one.
 :::
 ```
 
-and open it, in the desktop app (File ▸ Open Deck) or with the command:
+In the desktop app, choose **File ▸ Open Deck** and select `slides.zd`. To open it in your
+browser, run the following command from the folder that contains `talk`.
 
 ```bash
 zoomdown serve talk/slides.zd
 ```
 
-The presentation opens and reloads every time you save the file, at the slide you were looking at.
-→ and ← move through it, O shows the list of slides, F goes full screen. A slide shows another
-slide inside it with `[[include: #name]]`, and a PDF with `[[pdf: chapter.pdf #name]]`. The
-[documentation](https://puppis.github.io/zoomdown/) goes on from here, and the
-[editor setups](https://puppis.github.io/zoomdown/editors.html) for VS Code, Sublime Text, Emacs,
-Vim and JetBrains IDEs add highlighting and keys for the preview.
+Each time you save, the preview updates and stays on the current slide. Press **→** or **←**
+to move through the deck, **O** to see the outline and **F** for full screen.
 
-## What a deck can become
+Try adding `[[include: #details]]` just above the first closing `:::`. Press **→** on the
+first slide to zoom into the second. To include a PDF, put `chapter.pdf` in the same folder
+as `slides.zd` and use `[[pdf: chapter.pdf #chapter]]`.
 
-| Output | How |
+[Set up your editor](https://puppis.github.io/zoomdown/editors.html) for syntax highlighting
+and preview shortcuts in VS Code, Sublime Text, Emacs, Vim or a JetBrains IDE.
+
+## Export and share
+
+| Output | How to create it |
 | --- | --- |
-| a PDF, one page per step or per slide | **P** in the player |
-| one HTML file that opens anywhere | **X** in the player, or `zoomdown build talk/slides.zd -o out --one-file` |
-| a folder for a website, recorded talks included | **X** in the player, or `zoomdown build talk/slides.zd -o out` |
-| a video of a recorded talk | **R** records the talk, then **Render video** or **X** |
+| PDF with one page per step or slide | Press **P** in the player. |
+| Single HTML file | Press **X** or run `zoomdown build talk/slides.zd -o out --one-file`. |
+| Website folder, including recorded talks | Press **X** or run `zoomdown build talk/slides.zd -o out`. |
+| Video | Press **R** to record your talk, then choose **Render video** or press **X**. |
 
-[Exporting](https://puppis.github.io/zoomdown/exporting.html) says which tool makes what.
+See [Exporting](https://puppis.github.io/zoomdown/exporting.html) for details.
 
 ## Documentation
 
-The documentation is published at <https://puppis.github.io/zoomdown/>. Its guide covers
-getting started (with PDFs and Slajdomat slides you already have), presenting and
-exporting, writing slides, placing elements, diagrams, steps and animation, and going further
-(extending a deck, slides written in TypeScript, a deck inside a web page). Four reference manuals
-follow, to look things up with the search box: the
-[markup](https://puppis.github.io/zoomdown/manual-markup.html), the
-[player](https://puppis.github.io/zoomdown/manual-player.html), the
-[command line](https://puppis.github.io/zoomdown/manual-command.html) and the
+The [guide](https://puppis.github.io/zoomdown/) covers presenting existing slides, recording and
+exporting talks, and writing slides with diagrams and animations. It also explains how to extend a
+deck, write slides in TypeScript and embed a deck in a web page.
+
+To look up a specific option, search the reference manuals for the
+[markup](https://puppis.github.io/zoomdown/manual-markup.html),
+[player](https://puppis.github.io/zoomdown/manual-player.html),
+[command line](https://puppis.github.io/zoomdown/manual-command.html) or
 [API](https://puppis.github.io/zoomdown/api.html).
 
-The sources are the pages and notebooks in `docs/site/`. `npm install` builds them into
-`docs/html/` (not committed), with the tour as one self-contained file, and `npm run docs` builds
-them again; open `docs/html/index.html` in a browser. Live decks in the pages run in the
-self-contained player, `dist/standalone/`. `npm run docs:lite` adds the notebooks as an editable
-lab in the browser (it needs JupyterLite, a Python tool). `docs/markup.md` is a compact reference
-of the markup, and `docs/roadmap.md` the plan of the remaining work.
+The pages and notebooks live in `docs/site/`. Running `npm install` builds the site in
+`docs/html/`, including the tour as a single HTML file. To rebuild it, run `npm run docs`
+and open `docs/html/index.html`. Git ignores the generated files. The live examples use the
+standalone player in `dist/standalone/`. To make the notebooks editable in the browser,
+install JupyterLite (a Python tool) and run `npm run docs:lite`.
+
+See [the markup reference](docs/markup.md) for a quick overview and the
+[roadmap](docs/roadmap.md) for planned work.
 
 ## Working on ZoomDown
 
@@ -122,12 +124,12 @@ npm test             # the unit tests
 npm run typecheck    # the TypeScript check
 ```
 
-The development page, `http://localhost:5173/`, opens the tour deck (`examples/tour/`) and reloads
-when a file changes. `?deck=` opens another one: `?deck=path/to/slides.zd`,
-`?deck=path/to/paper.pdf`, or `?deck=examples/tree-deck&scene=Demo` for a deck written in code.
+The development server opens the tour (`examples/tour/`) at `http://localhost:5173/` and reloads
+it when a file changes. To open another deck, append `?deck=path/to/slides.zd`,
+`?deck=path/to/paper.pdf` or, for a deck written in code, `?deck=examples/tree-deck&scene=Demo`.
 
-The desktop app (`desktop/`) is an Electron shell around the same player and preview, built with
-electron-builder:
+The desktop app (`desktop/`) wraps the same player and preview in Electron. Use these commands
+to run it or build it with electron-builder.
 
 ```bash
 npm run desktop -- examples/tour/slides.zd   # run the app from the checkout, with a deck
@@ -135,21 +137,22 @@ npm run desktop:dir                          # an unpacked build, for a quick tr
 npm run desktop:build                        # the installers for this system, in release/
 ```
 
-Each system builds its own installers. The repository's "Desktop app" workflow builds the three
-on a version tag and attaches them to the release, where the installed app finds its updates. The
-[command line manual](https://puppis.github.io/zoomdown/manual-command.html) has every option of
-`zoomdown serve`, `build`, `jump` and `migrate`.
+Each platform builds its own installers. When you push a version tag, the **Desktop app**
+workflow builds installers for all three platforms and attaches them to the GitHub release.
+The app checks these releases for updates. The
+[command line manual](https://puppis.github.io/zoomdown/manual-command.html) lists every
+option for `zoomdown serve`, `build`, `jump` and `migrate`.
 
 ```text
 ZoomDown/
-├── bin/          the zoomdown command (serve, build, jump, migrate) and the preview's server parts
-├── src/          the engine of slides and the player
+├── bin/          the zoomdown command (serve, build, jump, migrate) and the preview server
+├── src/          slide engine and player
 │   ├── markup/   the Markdown dialect: parser, layout, renderer, deck loader
 │   ├── player/   the player: stage, keys, pen, recorder, printing, exports
-│   └── pad/      the page of a tablet paired as a drawing pad
-├── docs/         site/ (the documentation's sources), markup.md, roadmap.md, design/
-├── examples/     the tour deck, a flat document, a deck inside a page, a deck written in code
-├── editing/      setups for VS Code, Sublime Text, Emacs, Vim and JetBrains IDEs, and a skill for AI assistants
+│   └── pad/      tablet drawing pad
+├── docs/         site/ (documentation sources), markup.md, roadmap.md, design/
+├── examples/     the tour deck, a flat document, an embedded deck and a TypeScript deck
+├── editing/      editor integrations and a skill for AI assistants
 ├── desktop/      the desktop app
 ├── scripts/      the documentation build, the sample PDFs and their LaTeX sources
 └── tests/        the unit tests, one file per area
@@ -157,7 +160,7 @@ ZoomDown/
 
 ## Using ZoomDown in your own project
 
-The package ships a compiled ES module with type declarations:
+The npm package includes a compiled ES module and TypeScript declarations.
 
 ```bash
 npm install zoomdown
@@ -169,7 +172,7 @@ import { runDeck, loadMarkupDeck } from 'zoomdown';
 runDeck(await loadMarkupDeck({ url: '/decks/lecture/slides.zd', title: 'Lecture 1' }));
 ```
 
-A deck can also be one part of a larger page, driven by the page's own script:
+You can also embed a deck in a web page and control it from JavaScript.
 
 ```ts
 import { mountDeck } from 'zoomdown';
@@ -180,25 +183,24 @@ const deck = await mountDeck(document.querySelector('#lecture'), '/decks/lecture
 await deck.goTo('Results');
 ```
 
-Without a bundler, a page loads the self-contained player (`npm run build:standalone` writes it to
-`dist/standalone/`) and writes `<zoom-down src="talk/slides.zd"></zoom-down>`.
-[A deck inside a web page or a notebook](https://puppis.github.io/zoomdown/embedding.html) explains
-both, and `examples/embed/index.html` shows them in use.
+If you don’t use a bundler, run `npm run build:standalone`. Load the player from
+`dist/standalone/` and add `<zoom-down src="talk/slides.zd"></zoom-down>` to your page.
+See [the embedding guide](https://puppis.github.io/zoomdown/embedding.html) and
+[the working example](examples/embed/index.html).
 
 ## Limitations
 
-- Text is drawn again at the resolution of the screen whenever the camera comes to rest: it is
-  sharp once the camera stops, and may soften for a moment during a zoom. Formulas, drawings and
-  shapes stay sharp throughout.
-- A deck is prepared when it opens, which takes a few seconds for a large one (a 46-slide lecture
-  takes about three seconds on a laptop).
-- Presenter notes appear on a paired tablet only: the presenting screen has no notes panel.
-- The loop count written in an animated GIF is not read: the deck says whether it plays once or
-  loops until the next click.
+- Text may blur briefly during a zoom. Once the camera stops, ZoomDown redraws it at screen
+  resolution. Formulas, drawings and shapes stay sharp throughout.
+- Large decks can take a few seconds to open. For example, a 46-slide lecture takes about
+  three seconds on a laptop.
+- Presenter notes appear only on a paired tablet.
+- ZoomDown ignores the loop count in animated GIFs. The deck determines whether a GIF plays
+  once or loops until the next click.
 
 ## License
 
 MIT, see [LICENSE](LICENSE). The bundled Latin Modern fonts are distributed under the GUST Font
 License (`src/fonts/GUST-FONT-LICENSE.txt`) and the bundled Zeyada handwriting font under the SIL
-Open Font License (`src/fonts/ZEYADA-OFL.txt`); the rendering engine `manim-web` and the other
+Open Font License (`src/fonts/ZEYADA-OFL.txt`). The rendering engine `manim-web` and the other
 dependencies are MIT-licensed npm packages.

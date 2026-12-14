@@ -229,7 +229,7 @@ async function resumePendingRenders(deckPath) {
  */
 const givenEditor = options.editor;
 const EDITOR_RECORD = () => join(app.getPath('userData'), 'editor.json');
-const NO_EDITOR = 'No editor to open the source in: choose one in the menu, File ▸ Open Source Lines In';
+const NO_EDITOR = 'Choose an editor under File ▸ Open Source Lines In.';
 let editorList = null;
 let editorSearch = null;
 
@@ -275,7 +275,7 @@ function sourceEditor() {
 }
 
 function editorMenu() {
-  if (givenEditor) return [{ label: `Named when ZoomDown started: ${givenEditor}`, enabled: false }];
+  if (givenEditor) return [{ label: `Selected at startup: ${givenEditor}`, enabled: false }];
   if (!editorList) return [{ label: 'Looking for editors…', enabled: false }];
   const saved = savedEditor();
   const pick = (key) => {
@@ -291,7 +291,7 @@ function editorMenu() {
   // One group of radio items: a separator would start another, which Linux checks by itself.
   return [
     // The editor open when E is pressed, so that the one you write in answers.
-    { label: 'Automatic (the editor that is open)', type: 'radio', checked: !known && saved !== 'none', click: () => pick(null) },
+    { label: 'Automatic (use the open editor)', type: 'radio', checked: !known && saved !== 'none', click: () => pick(null) },
     ...editorList.map((choice) => ({ label: choice.name, type: 'radio', checked: saved === choice.key, click: () => pick(choice.key) })),
     { label: 'None', type: 'radio', checked: saved === 'none', click: () => pick('none') },
   ];
@@ -342,7 +342,7 @@ async function openDeck(deckPath) {
     return;
   }
   if (!existsSync(target) || !deckKind(target)) {
-    dialog.showErrorBox('ZoomDown', `Not a deck: ${deckPath}\nOpen a ZoomDown deck (.zd, or .md), a PDF, a slide module, a Slajdomat presentation (its index.html), or a web page exported by ZoomDown (its folder).`);
+    dialog.showErrorBox('ZoomDown', `ZoomDown can’t open ${deckPath} as a deck.\nChoose a .zd or .md file, a PDF, a slide module, a Slajdomat index.html file or a website folder exported by ZoomDown.`);
     return;
   }
   const previous = preview;
@@ -362,7 +362,7 @@ async function openDeck(deckPath) {
       openRenderPage,
     });
   } catch (error) {
-    dialog.showErrorBox('ZoomDown', `The deck could not be served:\n${error.message}`);
+    dialog.showErrorBox('ZoomDown', `Couldn’t start the deck preview.\n${error.message}`);
     return;
   }
   current = target;
@@ -451,14 +451,14 @@ async function offerSetup({ automatic }) {
     rows = await setupRows(context, record?.chosen ?? null);
   } catch (error) {
     console.error('Setup:', error);
-    if (!automatic) dialog.showErrorBox('ZoomDown', `The setup could not look at this computer:\n${error.message}`);
+    if (!automatic) dialog.showErrorBox('ZoomDown', `Couldn’t check which tools are installed.\n${error.message}`);
     return;
   }
   const intro = !automatic
-    ? 'Tick what to set up and untick what to take out. Set Up makes it so.'
+    ? 'Select the tools you want to keep or add. Clear a checkbox to remove a setup. Then click Set Up.'
     : !record
-      ? 'ZoomDown can also set up what a full copy of it sets up: the zoomdown command for terminals and editors, your text editors (the keys to preview and build a deck), and the design skill for your AI assistants. Tick what you want; this asks again after each update.'
-      : `ZoomDown is now ${VERSION}. Here is what is set up, ticked: keep it, add to it or take some out. Set Up brings what you keep to this version.`;
+      ? 'Choose the tools you want to use. You can add the zoomdown command, editor shortcuts for previewing and building decks, and a slide design skill for AI assistants. You can change these choices after each update.'
+      : `Your current tools are selected. Check any you want to add and clear any you want to remove. Click Set Up to update the selected tools for ZoomDown ${VERSION}.`;
   openDialogs += 1;
   let chosen = null;
   try {
@@ -571,7 +571,7 @@ async function chooseDeck(folder = readStore().folder) {
 async function offerTour() {
   const chosen = await modal(dialog.showOpenDialog(win ?? undefined, {
     title: 'Choose a folder for the tour deck',
-    message: `The tour and its examples are downloaded from the ZoomDown website into a "${TOUR_FOLDER}" folder inside the one you choose, where you can read and edit them and record talks.`,
+    message: `ZoomDown will download the tour and examples into a new “${TOUR_FOLDER}” folder here. You can edit the slides and record talks in that folder.`,
     defaultPath: app.getPath('documents'),
     properties: ['openDirectory', 'createDirectory'],
     buttonLabel: 'Download Here',
@@ -583,9 +583,9 @@ async function offerTour() {
   if (existsSync(target)) {
     const { response } = await modal(dialog.showMessageBox(win ?? undefined, {
       type: 'question',
-      message: 'A copy of the tour is there already',
-      detail: `${target}\n\nOpen it as it is, or download the deck's files afresh over it? Talks recorded in it stay either way.`,
-      buttons: ['Open It', 'Download Afresh', 'Cancel'],
+      message: 'This folder already contains a copy of the tour',
+      detail: `${target}\n\nOpen your copy or download the tour again. Downloading again overwrites the tour files, including your edits. Your recordings are safe either way.`,
+      buttons: ['Open Existing Tour', 'Download Again', 'Cancel'],
       defaultId: 0,
       cancelId: 2,
     }));
@@ -597,7 +597,7 @@ async function offerTour() {
     replace = true;
   }
   const fetch = (url, init) => net.fetch(url, init);
-  const failed = (error) => dialog.showErrorBox('ZoomDown', `The tour could not be downloaded:\n${error.message}\n\nCheck the internet connection and try again.`);
+  const failed = (error) => dialog.showErrorBox('ZoomDown', `Couldn’t download the tour.\n${error.message}\n\nCheck your internet connection and try again.`);
   let info;
   try {
     info = await tourInfo({ site: TOUR_FROM, fetch });
@@ -609,8 +609,8 @@ async function offerTour() {
     const update = Boolean(updater?.enabled);
     const { response } = await modal(dialog.showMessageBox(win ?? undefined, {
       type: 'warning',
-      message: 'The tour is newer than this app',
-      detail: `The tour is written for ZoomDown ${info.version}, and this app is ZoomDown ${VERSION}: parts of it may not show. Update the app first, or download the tour anyway.`,
+      message: 'This tour uses a newer version of ZoomDown',
+      detail: `The tour uses ZoomDown ${info.version}. You have ${VERSION}, so some slides may look incomplete. Update ZoomDown first or download the tour anyway.`,
       buttons: update ? ['Check for Updates', 'Download Anyway', 'Cancel'] : ['Download Anyway', 'Cancel'],
       defaultId: 0,
       cancelId: update ? 2 : 1,
@@ -645,7 +645,7 @@ async function start() {
     const { response } = await modal(dialog.showMessageBox({
       type: 'none',
       message: 'Welcome to ZoomDown',
-      detail: 'Open a deck of yours (a .zd file, a PDF or a slide module), or download the tour deck with its examples into a folder of yours and start from there.',
+      detail: 'Open a .zd file, PDF or slide module. To try the examples, download an editable copy of the tour.',
       buttons: ['Open a Deck…', 'Download the Tour…', 'Quit'],
       defaultId: 1,
       cancelId: 2,

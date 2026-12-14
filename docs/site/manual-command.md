@@ -1,13 +1,11 @@
 ---
 title: Command line manual
-description: The zoomdown command with every option, for looking things up: installing it, serve and what the preview reloads, build and the two forms of export, jump, migrate, the development page and the package scripts.
+description: Install the zoomdown command, preview and export decks, jump to a source line or update older files. Look up options and package scripts.
 ---
 
-This manual describes the `zoomdown` command, one command per section, for looking things up
-with the search box. The guide pages [Install ZoomDown and open a deck](getting-started.html) and
-[Exporting: PDF, web pages and videos](exporting.html) introduce it from the start. The desktop
-app runs the same preview inside its window and accepts the same options
-([The desktop app](desktop.html)).
+Use the search box to find a command or option. For a walkthrough, see [Install ZoomDown and open a
+deck](getting-started.html) and [Exporting: PDF, web pages and videos](exporting.html). The
+[desktop app](desktop.html) uses the same preview and accepts the same options.
 
 ```bash
 zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--scene Name] [--watch PATH]...
@@ -18,14 +16,14 @@ zoomdown migrate <file>... [--from VERSION] [--no-check]
 
 ## Installing the command
 
-The command comes with the sources of ZoomDown. It needs Git, npm, and Node.js 22.12 or any
-later release; 20.19 or a later 20 also works. Node 21, and any release older than 20.19, fail
-inside the build with `crypto.hash is not a function`. The current LTS release of Node.js is the
-simplest choice. Showing a deck needs a browser with WebGL 2. Nothing else is needed to write,
-present and export decks: no Python, no LaTeX. Rendering a recorded talk as an MP4 video uses
-[ffmpeg](https://ffmpeg.org) when it is installed; without it the browser makes a WebM video.
+To run ZoomDown from source, install Git, npm and Node.js. The current LTS release of Node.js is
+the easiest choice. Use 22.12 or later, or 20.19 or later in the 20.x series. Node 21 and versions
+older than 20.19 fail during the build with `crypto.hash is not a function`.
 
-One set of checks, before and after installing:
+To show a deck, use a browser with WebGL 2. You can write, present and export decks without Python
+or LaTeX. Install [ffmpeg](https://ffmpeg.org) for MP4 video. Otherwise the browser produces WebM.
+
+Run these checks before and after installation.
 
 ```bash
 git --version          # any version
@@ -43,35 +41,36 @@ npm run setup:command   # the dependencies, this documentation into docs/html/, 
 zoomdown --help        # lists the commands: the command is found
 ```
 
-`npm run setup:command` runs `npm install`, then `npm link`, which puts a `zoomdown` command on
-your path that runs the checkout as it is, so `git pull` updates it;
-`npm run setup:command -- --remove` removes it. (`npm run setup` does the same, and sets up the
-editors and AI assistants too.) Without the link, `node bin/zoomdown.mjs` from the checkout does
-the same. When npm may not write to its global folder, as with a Node.js installed by the system's
-packages on Linux, the command says so and what to do. If `zoomdown --help` answers `command not found` in a terminal, npm's
-global `bin` folder is not on the terminal's `PATH`: `npm prefix -g` prints the folder that holds
-it (its `bin` subfolder on macOS and Linux, the folder itself on Windows), which your shell's
-configuration should add to `PATH`. An editor started from the Dock or a menu may not see the
-command although a terminal does: [When something does not work](editors.html#when-something-does-not-work)
-says how to give it the command's full path.
+`npm run setup:command` runs `npm install` and then `npm link`. The link gives you a `zoomdown`
+command that runs your local copy, so `git pull` also updates the command. Remove the link with
+`npm run setup:command -- --remove`. The full `npm run setup` also configures editors and AI
+assistants. Without a link, you can run `node bin/zoomdown.mjs` from the ZoomDown folder.
+
+If npm can’t write to its global folder, the command explains what to do. This can happen on Linux
+when you install Node.js through the system package manager.
+
+If `zoomdown --help` returns `command not found`, run `npm prefix -g`. On macOS and Linux, add the
+`bin` subfolder of the path it prints to your shell’s `PATH`. On Windows, add the printed path
+itself. If an editor started from the Dock or a menu still can’t find the command, [give it the
+full path](editors.html#when-something-does-not-work).
 
 ## What a deck can be
 
-The `<deck>` of `serve` and `build` is one of:
+Both `serve` and `build` accept the following inputs as `<deck>`, subject to the export
+restrictions below.
 
-- a `.zd` file, with its settings in the block at its top (a deck saved as `.md` before the `.zd`
-  extension existed works too);
-- a PDF, whose pages become the slides;
-- a [Slajdomat presentation](existing-slides.html), by its folder, its `index.html` or its
-  `manifest.json` (another `.json` file is refused, with a message saying to move its settings
-  into the deck). ZoomDown plays it with its own player; Slajdomat's `animate` events are not played,
-  its comments, search, stopwatch and sound recordings are not read, and it cannot be exported
-  as a web page (printing it to a PDF works);
-- a JavaScript or TypeScript module that exports a deck written in code
-  ([Slides written in TypeScript](code-slides.html)); `--scene Name` picks a named export instead
-  of the default one.
+- A `.zd` file with settings at the top. Older decks saved as `.md` also work.
+- A PDF. Each page becomes a slide.
+- A [Slajdomat presentation](existing-slides.html). Give its folder, `index.html` or
+  `manifest.json`. ZoomDown rejects other `.json` files and asks you to move the settings into the
+  deck. Its player skips Slajdomat’s `animate` events, comments, search, stopwatch and recordings.
+  You can print to PDF but can’t export a Slajdomat presentation as a web page.
+- A JavaScript or TypeScript module that exports a deck. Use `--scene Name` to select a named
+  export in place of the default. See [Slides written in TypeScript](code-slides.html).
 
-Both commands read the deck's settings, with the files they extend. A `deck.json` beside a deck is no longer read: its settings belong in the block at the top of the deck, where `imports` is now called `classes`.
+Both commands read the deck settings and any files they extend. If you have an old `deck.json` next
+to the deck, move its settings to the top of the deck and rename `imports` to `classes`. ZoomDown
+no longer reads `deck.json`.
 
 ## zoomdown serve: the preview
 
@@ -79,10 +78,10 @@ Both commands read the deck's settings, with the files they extend. A `deck.json
 zoomdown serve talk/slides.zd
 ```
 
-Serves the deck at `http://127.0.0.1:8000/` (or the next free port, printed in the terminal),
-opens it in the browser, and reloads it every time the deck or a file it loads is saved, coming
-back to the slide and step you were on. Ctrl+C stops the server; it also stops by itself when the
-program that started it ends, an editor's build panel say.
+The command opens the deck in your browser at `http://127.0.0.1:8000/`. If port 8000 is busy, it
+prints the next available port in the terminal. Save the deck or a file it uses to reload the
+preview at the same slide and step. Press Ctrl+C to stop the server. It also stops when the program
+that launched it closes, for example when you close an editor’s build panel.
 
 | Option | Effect |
 | --- | --- |
@@ -93,35 +92,36 @@ program that started it ends, an editor's build panel say.
 | `--scene Name` | for a deck written in code, a named export instead of the default one |
 | `--watch PATH` | also reload when this file or folder changes; may be given several times |
 
-With `--host` the server answers to the computer's addresses, to any `.local` name and to the
-computer's own host name; a request under another name is refused, as a guard against DNS
-rebinding.
+With `--host`, the server accepts requests addressed to the computer’s own host name, its IP
+addresses or any `.local` name. It rejects other names to guard against DNS rebinding.
 
-Other devices on the network can then open the deck, watch it and play its recorded talks. Only
-this computer can change anything through the preview: save a recorded talk or the whiteboard,
-delete or render a talk, export the deck, or open a source line in the editor. The server refuses
-these requests when they come from another device, and when they come from a page of another
-site that is open in a browser on this computer. On another device the player records and exports
-as an exported deck does, by downloads.
+Other devices on the network can view the deck and play recordings. Only the local preview can save
+recordings or the whiteboard to the deck folder, delete or render a talk, export to disk or open a
+source line in your editor. The server rejects those requests from other devices and from other
+websites open on this computer. On other devices, the player saves recordings and exports as
+downloads, just as it does in an exported deck.
 
 ### What reloads the preview
 
-The preview serves the deck's folder, the folders its settings name and those of the files it
-extends. It reloads for what the deck loads, not for everything in those folders: the deck and the
-whole chain of files it extends, every file its pages open or look for (imports, components,
-themes, images, directives, fonts), anything in its library folders (`artworks/`, `fonts/`,
-`directives/`, …), and any `--watch` path. The list is read anew at each reload. Another deck
-beside a shared settings file, a README or a stray file reloads nothing.
+The preview serves the deck folder, the folders named in its settings and the folders of any
+settings files it extends. It watches the deck, the full chain of settings files and anything the
+deck loads or looks for, including imports, components, themes, images, directives and fonts. It
+also watches every file in library folders such as `artworks/`, `fonts/` and `directives/`, plus
+any `--watch` paths.
 
-A reload follows a save, whether the editor writes the file in place, renames a new copy over it
-or moves the old one away as a backup; what is not saved is not shown. What a program writes
-rather than you reloads nothing: exports (any `build` or `dist` folder below the deck's or another
-served folder), `node_modules`, `.git`, `recordings/` and the saved whiteboard; nor does anything
-reload while the player is writing an export. The deck itself and the files it extends reload
-wherever they are kept, also below folders of those names. Settings saved half-written leave the
-preview watching the files the deck extended before, so the next save of any of them reloads it.
+The preview updates this list on every reload. Saving an unrelated README or another deck next to a
+shared settings file won’t trigger a reload.
 
-Errors in the deck are shown on the page with the line they come from.
+Save your changes to see them. The preview detects saves even if the editor replaces a file or
+moves the old version to a backup.
+
+By default, the preview ignores `build` and `dist` directories under any served folder, along with
+`node_modules`, `.git`, `recordings/` and the saved whiteboard. It pauses reloads while the player
+writes an export. The deck and its inherited settings files still trigger reloads wherever you
+store them. If a settings file is incomplete when you save it, the preview keeps watching the
+previous set of files so the next save can fix the problem.
+
+If the deck contains an error, the preview shows the message and the source line.
 
 ## zoomdown build: exporting a deck
 
@@ -130,11 +130,11 @@ zoomdown build talk/slides.zd -o out/talk              # a folder
 zoomdown build talk/slides.zd -o out/talk --one-file   # one HTML file
 ```
 
-Exports the deck as last saved, in one of two forms. Both play the deck with the same player as the
-preview, with the outline, the keys, the settings, the pen, the laser, going back and links to a
-step (`#step=`, `#slide=`). Neither records anything in advance: like the preview, the exported
-player prepares the deck when it opens, so a changed deck needs a new export, while settings such
-as key bindings stay with the viewer's browser.
+Export the last saved version of your deck as a single file or a folder. Both use the same player
+as the preview, including its outline, shortcuts, settings, pen, laser, backward navigation and
+links to specific steps or slides (`#step=` and `#slide=`). The player prepares the deck when you
+open it. Export again after changing the deck. Personal settings such as keyboard shortcuts stay in
+each viewer’s browser.
 
 | Option | Effect |
 | --- | --- |
@@ -147,71 +147,69 @@ as key bindings stay with the viewer's browser.
 | `--all-files` | carry every file of the deck's folder, not only those the deck names |
 | `--scene Name` | for a deck written in code, a named export instead of the default one |
 
-The frames and dots of slides marked `debug` stay out of every export.
+Exports always omit the frames and dots that `debug` adds.
 
-**The deck travels parsed.** A build parses the deck, so a deck with an error is not exported:
-the command reports the error with its file and line. The page then gets the parsed deck, not
-the markup: neither the text of the deck nor its comments, nor the files it imports, its
-components or its themes. With `--with-source` the markup travels as it is written, and the page
-parses it when it opens.
+**Source files.** ZoomDown parses the deck before exporting it. If it finds an error, it stops and
+reports the file and line. By default, the export contains the parsed deck and omits the original
+markup, comments, imports, components and themes. Use `--with-source` to include the original
+markup and let the player parse it when the page opens.
 
-**Only the files the deck names.** A picture, a video, a page, a data file or a document travels
-when the deck names it by its path; an artwork, a font, a language profile or a code theme when
-the deck names it by its name. So does a file that a travelling page, style sheet or drawing
-names, and every file of a folder that the deck's code writes in a path. The other files of the
-deck's folder (a README, a draft, a stray PDF) stay behind, and the command lists them;
-`--all-files` carries them too, for a deck whose code makes up file names the build cannot see.
-Markup files travel only with `--with-source`.
+**Included files.** ZoomDown copies the images, videos, pages, data files and documents you
+reference by path. It also copies artwork, fonts, language profiles and code themes you reference
+by name. It follows references in pages, style sheets and drawings, and includes the contents of
+folders that appear in paths in your code.
 
-**What `-o` overwrites.** A build writes its files over those of the same name and deletes
-nothing. `--one-file` writes `offline.html` alone. A folder export writes `index.html`, the
-player's pieces in `assets/` and the deck's files in `deck/`; the player's pieces have names that
-change with each release, and a file removed from the deck stays in `deck/`, so an earlier export
-into the same folder leaves files behind that nothing uses. Export into an empty folder, or
-delete the old one first, before publishing it.
+The command lists files it leaves out, such as a README, draft or unrelated PDF. If your code
+generates file names at runtime, use `--all-files` to include files the build can’t detect. Markup
+still requires `--with-source`.
+
+**What `-o` overwrites.** ZoomDown replaces files with matching names and leaves all others in
+place. A single-file export writes only `offline.html`. A folder export writes `index.html`, the
+player in `assets/` and the deck files in `deck/`. Player file names can change with each release,
+and old deck files may remain even after you remove them from the presentation. To avoid publishing
+obsolete files, export to an empty folder.
 
 ### One self-contained file
 
-With `--one-file`, the folder gets `offline.html`: the player, the bundled fonts, the deck and
-every file it names (images, animated images, videos, embedded pages) in a single HTML file;
-files that code loads by itself while it runs are not collected, as the list below says. It
-opens with a double-click and runs from disk, from an e-mail attachment or from any web server.
-The tour linked from this documentation is such a file.
+With `--one-file`, ZoomDown creates `offline.html`. It includes the player, bundled fonts, deck and
+referenced files such as images, animations, videos and embedded pages. Files loaded dynamically by
+code may need separate handling. Double-click the file to open it from disk, share it as an email
+attachment or put it on a web server. The tour in this guide uses this format.
 
-- **Size.** The player weighs about 15 MB before your files, most of it the formula renderer,
-  which the file carries as plain text and starts only when a formula needs it. Your files are
-  embedded and add their own size, so long videos belong in a folder export.
-- **Decks written in code** embed their code too, but images they load by themselves while they
-  run are not collected: put such images next to the exported file, or use the Markdown image
-  syntax.
-- **Recorded talks** are left out: their sound and video would not fit in a page.
+- **Size.** The player alone takes about 15 MB. Most of that is the formula renderer, stored as
+  text and started only when needed. Your files add to the total. For long videos, use a folder
+  export.
+- **Decks written in code.** The export includes your code. Put any images it loads at runtime next
+  to the exported file or reference them with Markdown image syntax.
+- **Recorded talks.** Single-file exports omit recordings because the audio and video would make
+  the page too large.
 
 ### A folder for a web server
 
-Without `--one-file`, the folder gets `index.html`, `assets/` (the player and the parsed deck,
-split into pieces loaded when needed) and `deck/` (the files your deck names, as they are). Host or copy the whole
-folder. Browsers need it served over HTTP rather than opened from disk, since the player loads as
-JavaScript modules. `zoomdown serve out/talk`, or the desktop app, shows the exported folder as
-it is (the page carries a mark that tells them it is an export, not a deck); any static server
-works too, for example:
+Without `--one-file`, ZoomDown writes `index.html`, `assets/` and `deck/`. The player loads modules
+and parts of the parsed deck from `assets/` as needed. The `deck/` folder contains the referenced
+files in their original form.
+
+Copy the whole folder and serve it over HTTP so the browser can load JavaScript modules. Both
+`zoomdown serve out/talk` and the desktop app recognize the export and open it directly. You can
+also use any static web server, for example the following command.
 
 ```bash
 cd out/talk && python3 -m http.server 8000
 ```
 
-Links in the deck's folder are followed, to folders too, so a deck may link a folder it shares
-with others (`animations -> ../../animations`) and the export holds real files. The deck's own
-scripts and `dist` and `build` folders stay behind, except the files an embedded web page loads by
-a relative path, including the paths its scripts try (`'../dist/library.js'`): those travel with
-the page. A PDF deck is copied into `deck/` beside `index.html`.
+ZoomDown follows symbolic links to files and folders, so you can share a folder such as `animations
+-> ../../animations` across decks. The export contains the actual files. It normally omits the
+deck’s scripts and the `dist` and `build` folders. Embedded pages keep files they load through
+relative paths, including paths in scripts such as `'../dist/library.js'`. For a PDF deck, the PDF
+goes into `deck/` next to `index.html`.
 
-The folder export also copies the deck's `recordings/` folder, unpacking each talk into its media
-files and its timeline, so a published deck shows its Talk button and plays its recorded talks;
-a web server serves them like any other file.
+A folder export also copies `recordings/`. ZoomDown unpacks each talk into media files and a
+timeline that any web server can serve. Viewers can play the recordings with the Talk button.
 
 ### Exporting from a script
 
-The same entry points serve a page of your own around the player:
+To put the player in your own page, use the same entry points.
 
 ```ts
 import { runDeck, loadMarkupDeck } from 'zoomdown';
@@ -228,42 +226,39 @@ one part of a larger page, see [A deck inside a web page or a notebook](embeddin
 zoomdown jump talk/slides.zd 42
 ```
 
-Moves the running preview to the step that shows line 42 of the file, as last saved (also
-written `slides.zd:42`). The [editor setups](editors.html) bind it to a key.
+Show the step for line 42 of the last saved file in the running preview. You can also write
+`slides.zd:42`. The [editor setups](editors.html) give this command a keyboard shortcut.
 
-The step chosen is the one at which everything written up to that line has appeared: a line
-inside a slide's text goes to the slide, the line of an element with `step=3` to its third step,
-a line after an `[[include: …]]` to the return from that child, and a line of an imported file to
-the slide it belongs to. The line is looked up in the deck as it was last saved, so lines added or
-removed since shift it. The command finds the preview by itself: every preview registers where
-it runs and which folders it serves, and the jump goes to the preview of the file's folder (to
-every running preview when none matches, since a file may be imported from elsewhere). A jump
-sent while the preview reloads is picked up when the page is back.
+ZoomDown goes to the step where everything up to the chosen line has appeared. A line of ordinary
+text takes you to its slide. An element with `step=3` takes you to that step. A line after
+`[[include: …]]` takes you to the return from that child. A line in an imported file takes you to
+the slide that uses it. Save first, since unsaved edits can shift the line numbers.
 
-When a jump does nothing, check in this order:
+Each preview registers its address and the folders it serves. The command finds the preview for
+your file’s folder automatically. If none matches, it tries all running previews because another
+deck may import the file. A jump sent during a reload takes effect when the page is ready.
 
-1. **A preview shows the deck.** Start one with `zoomdown serve` or the desktop app, and open the
-   deck in it.
-2. **The file is saved.** The preview knows the deck as it was last saved, so the line must be in
-   the saved file.
-3. **The preview serves the file's folder.** Run the jump in a terminal: it says whether it found
-   a preview. "No preview is running" means that no preview serves this file's folder, or that
-   the preview runs an older `zoomdown`.
-4. **The versions match.** A preview started before an update keeps running the old code until it
-   is restarted; "unknown command" means the `zoomdown` the editor runs is outdated.
+If the preview doesn’t move, check the following in order.
 
-An editor that can send an HTTP request needs no command: `POST /__zoomdown/sync/jump` on the
-preview's address with a JSON body `{"file": "/absolute/path.zd", "line": 42}` (or the same as
-`?file=…&line=…` on a GET) does what `zoomdown jump` does, and `GET /__zoomdown/sync` answers with
-the editor the preview was started with.
+1. **Open a preview.** Start `zoomdown serve` or the desktop app and open the deck.
+2. **Save the file.** The preview uses the last saved line numbers.
+3. **Check the folder.** Run the jump in a terminal to see whether it found a preview. “No preview
+   is running” can mean that no preview serves this folder or that the preview uses an older
+   version of ZoomDown.
+4. **Check the version.** Restart the preview after an update. If you see “unknown command”, your
+   editor is running an outdated copy of `zoomdown`.
+
+Editors can also send HTTP requests to the preview address. To jump to a line, send `POST
+/__zoomdown/sync/jump` with the JSON body `{"file": "/absolute/path.zd", "line": 42}` or send a GET
+request with `?file=…&line=…`. Use `GET /__zoomdown/sync` to find out which editor launched the
+preview.
 
 ### Opening a source line from the player
 
-The other way round, the player's **E** key opens the source line of the current step, and
-**⇧⌘ + click** (Shift + Ctrl + click on Windows and Linux) the line of the element under the
-pointer: the text, formula, image, shape or listing clicked, also inside a child slide's tile, or
-the `[[include: …]]` line for a click on a tile's empty area. The gesture can be changed in the
-player's settings ([Player manual](manual-player.html#settings)).
+Press **E** in the player to open the source line for the current step. Use **⇧⌘ + click** (Shift +
+Ctrl + click on Windows and Linux) to open the line for a text block, formula, image, shape or
+listing, even inside a child tile. Click an empty part of the tile with the same keys to open its
+`[[include: …]]` line. You can change this gesture in [Settings](manual-player.html#settings).
 
 For this the preview must know your editor: `zoomdown serve … --editor NAME`, where `NAME` is
 `emacs`, `sublime`, `code` (also `codium`, `cursor`), `vim`, `gvim`, `mvim`, `textmate`, `zed`,
@@ -274,46 +269,46 @@ For this the preview must know your editor: `zoomdown serve … --editor NAME`, 
 preview, and the server prints what it will run. Without an editor, the player says so in its
 header when you press E.
 
-The desktop app, which nothing passes an editor to when it is started from the Dock, the Finder or
-a desktop menu, looks for one itself. It knows Sublime Text, VS Code (and VS Code Insiders,
-VSCodium, Cursor), Emacs (through `emacsclient`, so Emacs must run a server), MacVim or gvim, and
-the JetBrains IDEs, and finds their programs where they are installed or on the `PATH` of your
-login shell. Each time E is pressed it takes the one that is open, those that the setup gave
-ZoomDown's keys first. **File ▸ Open Source Lines In** shows what it found and keeps another
-choice: one editor, or None. `--editor` and `ZOOMDOWN_EDITOR` still win over both.
+When you start the desktop app from the Dock, Finder or a menu, it looks for editors in their
+installation folders and on your login shell’s `PATH`. It recognizes Sublime Text, VS Code, VS Code
+Insiders, VSCodium, Cursor, Emacs (with a running server for `emacsclient`), MacVim, gvim and
+JetBrains IDEs.
+
+Each time you press E, the app looks for an open editor and gives priority to those with ZoomDown
+shortcuts. Use **File ▸ Open Source Lines In** to see the list and save a specific choice or select
+None. The `--editor` option and `ZOOMDOWN_EDITOR` override this choice and automatic detection.
 
 ## zoomdown migrate: updating a deck written for an earlier release
 
-A deck written in an earlier spelling of the markup is refused, each former spelling with a
-message that gives the new one ([Former spellings](manual-markup.html#former-spellings)). The
-command rewrites it:
+When a deck uses outdated syntax, ZoomDown reports the error and suggests the [current
+spelling](manual-markup.html#former-spellings). Use the following command to update the files.
 
 ```bash
 zoomdown migrate talk/slides.zd talk/parts/*.zd ../course.yaml --from 0.8.22
 ```
 
-Two things to know before running it:
+Before you run the command, take these precautions.
 
-- **It edits the files in place.** Try it on a copy first (copy the deck's folder), or commit the
-  deck to Git, so that you can compare and go back.
-- **Run it once on a deck.** It cannot tell a deck it already rewrote from one it did not, and
-  with `--from` a second run would move the coordinates again.
+- **Back up the files.** The command edits them in place. Try it on a copy of the deck folder or
+  commit the files to Git first so you can review or undo the changes.
+- **Run the migration only once.** ZoomDown can’t tell whether you’ve already migrated a deck.
+  Running `--from` a second time would convert the coordinates again.
 
-Name every file that belongs to the deck: the deck, the parts it imports (`[[import: …]]`), the
-components it uses from `components/`, and the settings file it extends (`extends:`). Migrate the
-decks that share a part or a settings file in one command, naming the shared file once: a second
-run with `--from` would rewrite it again.
+List the deck, all files it imports with `[[import: …]]`, the components it uses from `components/`
+and every settings file it extends with `extends:`. If several decks share a file, migrate them
+together in one command and list the shared file only once.
 
-It reads every deck before and after, and writes nothing unless each one makes the same document.
-`--from` names the release the deck was written for, so that what changed meaning since is
-rewritten too: since 0.9.0, coordinates start at the slide's top-left corner with `y` downward, and
-the points a graph's or a timeline's lines give are in its own frame. `--no-check` writes the
-rewritten files without comparing them.
+By default, ZoomDown parses each deck before and after migration. It writes the files only if every
+comparison gives the same document. Use `--no-check` to skip the comparisons.
+
+Use `--from` to specify the version you wrote the deck for. This also converts syntax whose meaning
+has changed. Since 0.9.0, coordinates start at the slide’s top-left corner, `y` increases downward,
+and graphs and timelines use their own coordinate systems for points.
 
 ## Editor setups copied from an earlier version
 
-Up to version 0.8.12 the [editor setups](editors.html) saved decks by themselves. Where you copied
-one, replace it:
+Through version 0.8.12, the [editor setups](editors.html) saved decks automatically. If you copied
+one of those setups, update it as follows.
 
 - **Sublime Text**: copy the whole `editing/sublime/ZoomDown/` folder over `Packages/ZoomDown`, its
   `Preferences.sublime-settings` included, which turns the earlier `save_on_focus_lost` off.
@@ -326,41 +321,42 @@ one, replace it:
 
 ## The desktop app's options and updates
 
-The [desktop app](desktop.html) takes the options of `zoomdown serve` after the deck, and one of
-its own. Unlike `zoomdown serve`, it listens on the network from the start, so that a tablet can
-pair without `--host`; `--local` keeps it to this computer. It takes port 8765 when that is free,
-so that a trusted tablet finds the deck again at the same address, and the next free port
-otherwise; `--port` insists on one. The first time, macOS may ask whether ZoomDown may accept
-incoming connections: answer Allow for a tablet to reach it. The server's address is in the Help
-menu, and `zoomdown jump` reaches it like any preview.
+The [desktop app](desktop.html) accepts `zoomdown serve` options after the deck name. It listens on
+the network by default so tablets can pair. Use `--local` to restrict access to this computer. The
+app prefers port 8765 so trusted tablets can reconnect at the same address. If that port is busy,
+it uses the next available port. Use `--port` to require a specific port.
 
-Updates come from the GitHub releases. Once a deck is open, and every hour after while the app
-runs, the app checks for a newer release and offers it; the download (about 200 MB) runs in the
-background, and every download is checked against the digest GitHub publishes for it. The app
-offers an update only while a deck is shown, never over another of its dialogs, a deck shown full
-screen or a talk being recorded; a version put off with Later is offered again at the next start,
-or from Check for Updates. How the new version is put in place
-depends on how the app was installed:
+If macOS asks about incoming connections, choose Allow to use a tablet. The Help menu shows the
+server address. The app also accepts `zoomdown jump` like any other preview.
 
-- **macOS**: an app in Applications, or in any folder you can write to, replaces itself. Run from
-  the disk image, or from Downloads without being moved, it cannot: the new disk image is
-  downloaded to your Downloads folder and opened, for you to drag ZoomDown to Applications. macOS
-  may ask again for the camera, the microphone and Screen Recording after an update.
-- **Windows**: the installed app runs the new installer silently over the old version, which takes
-  a minute or so without a window, and starts again. The portable `.exe` cannot replace itself
-  while it runs: the new one is downloaded to your Downloads folder.
-- **Linux**: an AppImage in a folder you can write to is replaced by the new one. For the `.deb`,
-  the new package is downloaded to your Downloads folder and opened with the system's software
-  installer, which asks for your password.
+The app checks GitHub for updates when you open a deck and every hour after that. It downloads
+updates in the background (about 200 MB) and checks each download against the digest GitHub
+publishes.
+
+The app offers updates only while a deck is open. It waits until you close other dialogs, leave
+full screen or finish recording. Choose Later to see the offer again at the next launch, or select
+Check for Updates at any time. Installation depends on your platform and how you installed the app.
+
+- **macOS.** The app replaces itself in Applications or any other folder where you can write. If
+  you run it from a disk image or directly from Downloads, it opens a new disk image in Downloads.
+  Drag ZoomDown to Applications. After an update, macOS may ask again for access to the camera,
+  microphone and Screen Recording.
+- **Windows.** The installed app runs the installer silently and restarts. You may see no window
+  for about a minute. If you use the portable `.exe`, you’ll find the new copy in Downloads because
+  the running program can’t replace itself.
+- **Linux.** The app replaces an AppImage if you can write to its folder. For a `.deb`
+  installation, the app saves the package in Downloads and opens your system’s installer, which
+  asks for your password.
 
 ## The development page
 
-From the checkout, `npm run dev` serves `http://localhost:5173/`, which opens the tour deck.
-`?deck=` selects another: a `.zd` or `.md` file, a PDF or a module path, also
-`/@fs/absolute/path`, as in `/?deck=path/to/slides.zd`; `&scene=` picks a named export of a deck
-written in code. Files under `examples/` reload the page when they change, and `zoomdown jump`
-and the editor's inverse search work there too (set `ZOOMDOWN_EDITOR` before `npm run dev`).
-`npm run dev -- --host` makes it reachable from a tablet.
+Run `npm run dev` from the ZoomDown folder to open the tour at `http://localhost:5173/`. Choose
+another deck with `?deck=`, for example `/?deck=path/to/slides.zd`. You can specify a `.zd` or
+`.md` file, a PDF or a module path, including `/@fs/absolute/path`. Use `&scene=` for a named
+export.
+
+Changes under `examples/` reload the page. You can also use `zoomdown jump` and inverse search. Set
+`ZOOMDOWN_EDITOR` before running `npm run dev`. Use `npm run dev -- --host` to connect a tablet.
 
 ## Package scripts
 
@@ -373,7 +369,7 @@ and the editor's inverse search work there too (set `ZOOMDOWN_EDITOR` before `np
 
 ## Building the desktop app
 
-The app lives in `desktop/` of the repository and is packaged with electron-builder:
+The desktop app is in `desktop/`. Use electron-builder to package it.
 
 ```bash
 npm install
@@ -382,14 +378,17 @@ npm run desktop:dir             # an unpacked build in release/, for a quick che
 npm run desktop:build           # the installers for this system, in release/
 ```
 
-Each system builds its own installers: run `npm run desktop:build` on a Mac for the macOS ones,
-on Linux for the AppImage and the `.deb`, on Windows for the installer and the portable program.
-The repository's **Desktop app** workflow does the three at once: it runs when a version tag
-(`v1.2.3`) is pushed, builds on macOS, Linux and Windows and attaches the installers to the
-GitHub release of that tag; a manual run of the workflow keeps them as artifacts instead. Run from
-a checkout (`npm run desktop`), the app does not look for updates. Every downloaded update is
-checked against the digest GitHub publishes for it.
+Each operating system builds its own installers. Run `npm run desktop:build` on macOS for Mac
+installers, on Linux for the AppImage and `.deb`, or on Windows for the installer and portable
+program.
 
-The app finds ffmpeg on the `PATH`, in Homebrew's folders or in `/usr/local/bin`, or where
-`ZOOMDOWN_FFMPEG` names it.
+Pushing a version tag such as `v1.2.3` starts the **Desktop app** workflow. It builds on all three
+systems and attaches the installers to the GitHub release for that tag. A manual run saves the
+installers as workflow artifacts.
+
+When you run the app from a checkout with `npm run desktop`, it skips update checks. Packaged
+versions verify each update against the digest published by GitHub.
+
+The app looks for ffmpeg on the `PATH`, in Homebrew’s folders, in `/usr/local/bin` and at the path
+specified by `ZOOMDOWN_FFMPEG`.
 

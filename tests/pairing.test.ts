@@ -64,7 +64,7 @@ describe('a tablet plugged in by cable', () => {
     ui._cableChanged({ links: [], devices: [] });
     ui._cableChanged({ links: [], devices: ['iPad'] });
     expect(ui._cableOffer.hidden).toBe(false);
-    expect(ui._cableOffer.textContent).toMatch(/Internet Sharing to iPad USB/);
+    expect(ui._cableOffer.textContent).toMatch(/Internet Sharing for iPad USB/);
     // A network shared over Wi-Fi with nothing plugged in is no cable.
     ui._cableChanged({ links: [SHARED], devices: [] });
     expect(ui._cableOffer.hidden).toBe(true);
@@ -85,7 +85,7 @@ describe('the pairing panel', () => {
     buttons[0].click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(panel.querySelector('.url')?.textContent).toMatch(/^http:\/\/laptop\.local:8765\//i);
-    expect(panel.textContent).toMatch(/multicast DNS.*eduroam/);
+    expect(panel.textContent).toMatch(/eduroam.*multicast DNS/);
     expect(localStorage.getItem('zoomdown:pairing-choice')).toBe('name');
   });
 
@@ -139,6 +139,6 @@ describe('a tablet that went away without a goodbye', () => {
     const ui = player({ addresses: [], port: 8000, lan: true }) as unknown as Internals;
     ui._cableChanged({ links: [SHARED], devices: ['iPad'], unshared: ['en9'] });
     expect(ui._cableOffer.hidden).toBe(false);
-    expect(ui._cableOffer.textContent).toMatch(/Internet Sharing does not reach it.*off and on again/);
+    expect(ui._cableOffer.textContent).toMatch(/Internet Sharing isn’t working over the cable.*off and on again/);
   });
 });

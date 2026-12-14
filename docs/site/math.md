@@ -1,23 +1,22 @@
 ---
 title: Formulas
-description: Formulas inside a sentence and on a line of their own, written in TeX as in LaTeX, with colors, sizes and commands of your own.
+description: Write inline and display formulas in TeX, adjust their size and color, and define your own commands.
 ---
 
 <a class="try" href="tour.html#slide=math">Open in the tour ↗</a>
 
-Formulas are written in TeX, the language of formulas in LaTeX, between dollar signs.
-ZoomDown typesets them with MathJax and draws them as shapes, so they stay sharp at any zoom.
+Write TeX formulas between dollar signs. ZoomDown uses MathJax to draw them as shapes, so they stay
+sharp as you zoom.
 
-A formula is not a LaTeX document: it has no preamble and no `\usepackage`. It may use the
-commands and environments of LaTeX's math mode and of the `amsmath` package, which MathJax's
-base and `ams` packages provide. [MathJax's list of commands](https://docs.mathjax.org/en/latest/input/tex/macros/index.html)
-names the package of each one: the commands of other packages, such as `\cancel`, are not
-available.
+You can use LaTeX math commands and environments from the MathJax `base` and `ams` packages.
+Formulas have no preamble or `\usepackage`. Check [MathJax’s list of
+commands](https://docs.mathjax.org/en/latest/input/tex/macros/index.html) to see which package
+provides a command. Commands from other packages, such as `\cancel`, are unavailable.
 
 ## A formula inside a sentence or on its own line
 
-`$…$` puts a formula inside a sentence. `$$…$$` puts it on a line of its own. Here is the same
-formula both ways:
+Use `$…$` for a formula inside a sentence and `$$…$$` to give it a line of its own. Compare the two
+versions of Euler’s identity.
 
 ```zoomdown caption="Euler's identity inside a sentence, then on a line of its own"
 ::: slide {#formulas}
@@ -31,12 +30,11 @@ $$ e^{i\pi} + 1 = 0 $$
 :::
 ```
 
-A formula inside a sentence sits on the line of the text, takes its size and its color, and
-wraps with the paragraph. To write a dollar sign in text, write `\$`.
+An inline formula inherits the surrounding text’s size and color and wraps with the paragraph. To
+display a dollar sign, write `\$`.
 
-A formula on its own line is an element of the slide, below the element before it. `$$` may also
-stand on lines of their own around a longer formula. Its attributes go right after the closing
-`$$`, on the same line:
+A display formula is a separate element. For a long formula, put each `$$` on a line of its own.
+Place any attributes on the same line as the closing `$$`.
 
 ```markdown
 $$ E = mc^2 $$ {font-size=40}
@@ -53,8 +51,8 @@ The environments of LaTeX's `amsmath` package, such as `aligned` and `cases`, ar
 
 ## Colors in a formula
 
-`color` on a formula colors all of it. Inside the formula, `\textcolor{name}{…}` and
-`{\color{name} …}` color a part:
+Set `color` to change the entire formula. To color just one part, use `\textcolor{name}{…}` or
+`{\color{name} …}`.
 
 ```zoomdown caption="A formula all in blue, then the same formula with a in red and b squared in blue"
 ::: slide {#math-colors}
@@ -69,20 +67,19 @@ $$ \textcolor{BrickRed}{a}^2 + {\color{RoyalBlue} b^2} = c^2 $$ {font-size=56}
 Inside a formula, the color names are those of LaTeX's `dvipsnames` (`BrickRed`, `RoyalBlue`,
 `OliveGreen`, …) and the color names of web pages.
 
-`\colorbox{yellow}{5}` puts a part on a colored background, and `\fcolorbox{red}{yellow}{5}`
-frames it too; `\fbox{5}` only frames it. As in LaTeX, what they hold is set as text.
+Use `\colorbox{yellow}{5}` for a colored background, `\fbox{5}` for a frame or
+`\fcolorbox{red}{yellow}{5}` for both. As in LaTeX, these commands set their contents as text.
 
 ## The size of a formula
 
-A formula has the size of the text it sits in: `$x$` in a paragraph of 28 points is as large as
-the letters around it. `font-size` gives a formula on its own line a size of its own, as
-`font-size=56` does in the example above. A formula
-wider than the slide shrinks to fit, and `width=6` keeps it at most 6 units wide.
+In a 28-point paragraph, `$x$` matches the surrounding letters. For a display formula, set
+`font-size` directly, as in `font-size=56` above. A formula that’s too wide shrinks to fit. Use
+`width=6` to limit its width to 6 units.
 
 ## Commands of your own
 
-A deck can define commands of its own for all its formulas. They go in the deck settings, the
-block between two `---` lines at the very top of the deck file, under `macros`:
+To reuse commands throughout a deck, define them under `macros` in the settings between the two
+`---` lines at the top of the file.
 
 ```markdown
 ---
@@ -97,18 +94,17 @@ $\N \subset \R$ and $\pair{x}{y} \in \R^2$.
 :::
 ```
 
-A command is its name and what it stands for. One that takes arguments is a list: what it stands
-for, with `#1`, `#2`, … for the arguments, and how many arguments it takes. The single quotes keep
-the backslashes as they are written. `\newcommand` inside a formula works too, but only in that
-formula.
+Map each command name to its replacement. For a command with arguments, supply a list containing
+the replacement (with `#1`, `#2` and so on) and the number of arguments. Single quotes preserve
+backslashes. A `\newcommand` inside a formula applies only to that formula.
 
 This is also where the commands of an existing LaTeX preamble go. `\newcommand{\R}{\mathbb{R}}`
 becomes `R: '\mathbb{R}'`, and `\DeclareMathOperator{\rank}{rank}` becomes
 `rank: '\operatorname{rank}'`. A command that needs a package MathJax lacks must be rewritten
 with commands it has.
 
-A formula that MathJax cannot read is an error. The preview shows its line and MathJax's own
-message, such as `Undefined control sequence \cancel` for a command it does not know.
+If MathJax can’t read a formula, the preview shows the line and the error message. For example,
+`Undefined control sequence \cancel` means that MathJax doesn’t recognize `\cancel`.
 
 All the options: [Display math](manual-markup.html#display-math),
 [Inline markup](manual-markup.html#inline-markup) and the `macros` setting under
