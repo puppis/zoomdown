@@ -2,6 +2,10 @@
 
 [Documentation](https://puppis.github.io/zoomdown/) · [Tour](https://puppis.github.io/zoomdown/tour.html) · [Downloads](https://github.com/puppis/zoomdown/releases) · [Source code](https://github.com/puppis/zoomdown)
 
+ZoomDown is inspired by [Slajdomat](https://github.com/bojanczyk/slajdomat), Mikołaj Bojańczyk’s program for zooming slides, which I used for many years and which gave me the idea of a talk as a tree of slides that the camera zooms through. ZoomDown takes a different direction though: its slides are written mainly in a markup language, whereas Slajdomat draws them in a graphical editor (Figma).
+
+## What ZoomDown does
+
 ZoomDown lets you put slides inside other slides. Start with an overview, zoom in to explain a
 detail, then zoom back out so your audience can see how it fits into the talk.
 
@@ -16,10 +20,6 @@ detail, then zoom back out so your audience can see how it fits into the talk.
 
 ZoomDown runs in a browser or in the desktop app. You don’t need to install LaTeX or Python.
 For MP4 video, install the free program ffmpeg. Without it, the browser saves video as WebM.
-
-I used Mikołaj Bojańczyk’s [Slajdomat](https://github.com/bojanczyk/slajdomat) for many years.
-It inspired the idea of a talk as a tree of slides you can zoom through. In Slajdomat you draw
-slides in Figma. In ZoomDown you write them in a text editor.
 
 ## Take the tour
 
