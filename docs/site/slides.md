@@ -351,6 +351,9 @@ cutting.
 [[include: #proof transition=cut]]
 ```
 
+The same works on a PDF placed in a slide: `[[pdf: paper.pdf #paper transition=cut]]` shows its
+first page at once instead of zooming into it. Its pages always follow one another at once.
+
 A deck can also use cuts everywhere. Deck settings, later in this guide, explains how.
 
 ## Presenter notes

@@ -128,6 +128,36 @@ describe('a PDF placed in a slide without a size', () => {
   });
 });
 
+describe('the move into a PDF', () => {
+  /** The camera's moves while a deck with the PDF #doc plays, as `from>to:seconds`. */
+  async function moves(source: string, config: ConstructorParameters<typeof PresenterConfig>[0] = {}) {
+    const loaded = new Map([['doc', documentOf(16, 9)]]);
+    const root = new SlideBuilder().build(parse(source), { documents: loaded }) as MarkupSlide;
+    const presenter = new Presenter({ config: new PresenterConfig(config) });
+    const seen: string[] = [];
+    const time = presenter.transitionTime.bind(presenter);
+    presenter.transitionTime = (from: Slide, to: Slide) => {
+      const seconds = time(from, to);
+      seen.push(`${from.name}>${to.name}:${seconds}`);
+      return seconds;
+    };
+    await presenter.play(root);
+    return { seen, zoom: presenter.config.transitionTime };
+  }
+
+  it('zooms from the slide into its first page and cuts between its pages, as written in the docs', async () => {
+    const { seen, zoom } = await moves('::: slide {#s}\n[[pdf: a.pdf #doc]]\n:::');
+    expect(seen).toEqual([`s>Page 1:${zoom}`, 'Page 1>Page 2:0', 'Page 2>Page 3:0', `Page 3>s:${zoom}`]);
+  });
+
+  it('follows its transition=, as an include does', async () => {
+    expect((await moves('::: slide {#s}\n[[pdf: a.pdf #doc transition=cut]]\n:::')).seen.slice(0, 2)).toEqual(['s>Page 1:0', 'Page 1>Page 2:0']);
+    // A zoom in a deck that cuts.
+    const { seen, zoom } = await moves('::: slide {#s}\n[[pdf: a.pdf #doc transition=zoom]]\n:::', { transition: 'cut' });
+    expect(seen.slice(0, 2)).toEqual([`s>Page 1:${zoom}`, 'Page 1>Page 2:0']);
+  });
+});
+
 /** A picture that draws a canvas of the size asked, and counts its drawings. */
 class Counted extends DensityImage {
   drawings = 0;

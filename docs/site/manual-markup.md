@@ -298,7 +298,9 @@ appearing over the previous when it is visited. The file comes first, relative t
 and then searched in the `paths` folders; `#id` is required and must not name a slide of the
 document; the other attributes are those of an include, except `preview`: the first page shows
 from the start anyway. The camera zooms into the first page, cuts from each page to the next, and
-zooms back out after the last, the slide then showing the last page; the outline lists the
+zooms back out after the last, the slide then showing the last page; `transition=cut` on the PDF
+puts the camera on its first page at once instead, and with `presenter.transition` set to `cut`,
+`transition=zoom` brings the zoom back for that PDF. The outline lists the
 pages, by the document's bookmarks when it has them. The exports copy or embed the file.
 
 - Without `width` or `height`, a PDF is as wide as the flow, the PDFs of a row sharing it, and

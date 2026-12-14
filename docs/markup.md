@@ -77,14 +77,15 @@ every construct of this page live, each next to the listing that produced it; op
   does so for every slide and `debug=false` leaves one out. Only the slide the camera is on shows its
   dots, its frame and its children's frames. Exports, printouts and videos never
   draw them.
-- `transition=cut` on a slide, include or subslide replaces the view at once when the camera moves
-  into that slide, like turning a PDF page (the move out of it follows the next destination);
+- `transition=cut` on a slide, include, subslide or `[[pdf]]` replaces the view at once when the
+  camera moves into that slide (a PDF's first page), like turning a PDF page (the move out of it follows the next destination);
   `transition=zoom` restores the animation for one slide when `presenter.transition` is `cut` for
   the whole deck, and any other name is a camera transition of the deck's own.
 - Includes and subslides accept `.class` styles, `anchor=`, `at=` and `dx`/`dy` like elements.
 - `[[pdf: file.pdf #id …]]` places a PDF inside a slide as a document is read: a child of a
-  page's size, zoomed into once and then turned page by page with cuts (docs/site/existing-slides.md).
-  Its first page shows from the start, so it takes no `preview`.
+  page's size, zoomed into once (or cut into, with `transition=cut`) and then turned page by page
+  with cuts (docs/site/existing-slides.md). Its first page shows from the start, so it takes no
+  `preview`.
   Without a size it fills the flow's width, sharing it with the PDFs of its row, and no lower than
   a margin above the bottom edge; `#slide=id` links to its first page.
 - `::: notes … :::` inside a slide, or `::: notes {step=N}`, holds the presenter's notes in

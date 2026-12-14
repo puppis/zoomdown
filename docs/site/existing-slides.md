@@ -71,7 +71,9 @@ and open `course.zd` as you would open a PDF. What the file says:
 - PDFs written one after another stand side by side, sharing the width of the slide; a PDF
   alone takes the whole width. Either way they are made smaller when needed to fit in the slide
   below its heading.
-- Each chapter shows its first page from the start, and the presentation turns the others.
+- Each chapter shows its first page from the start. The presentation zooms into it, then turns
+  the pages one after another. Write `transition=cut` after a chapter's ID, and the presentation
+  shows its first page at once instead of zooming.
 - A link to a chapter is written with its ID: `[Chapter 2](#slide=chapter-2)` goes to its first
   page.
 

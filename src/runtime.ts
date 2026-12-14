@@ -1190,6 +1190,8 @@ export class Presenter {
   camera: CameraState = { center: [0, 0, 0], width: 16 };
   active: SlideContext | null = null;
   focused: SlideContext | null = null;
+  /** The last slide the camera went to: the focus without the hidden slides it passes through. */
+  private _shown: Slide | null = null;
   /**
    * @internal What the scene shows: the state recorded after stop `sceneStop`, or, while
    * `sceneClip` is set, that clip being played from the stop before it (or back to it). Both are
@@ -1415,18 +1417,19 @@ export class Presenter {
 
   /**
    * How the camera moves into `to`: the destination's own `transition` when it has one. Else
-   * every move follows the deck's `transition`, a zoom by default, with one exception: a root of
+   * every move follows the deck's `transition`, a zoom by default, with two exceptions. A root of
    * the forest (a page of a document, a slide nothing includes) is reached with a cut from
-   * outside its own tree, as the next page is. Zooming back out to a root from its own children
-   * is a move like any other. The slide being left has no say.
+   * outside its own tree, as the next page is; zooming back out to a root from its own children
+   * is a move like any other. A page of a document placed inside a slide (`[[pdf]]`) is reached
+   * with a cut from the page before, and from outside the document as the document's own
+   * `transition` says, when it has one. The slide being left has no say.
    */
   transitionMode(from: Slide, to: Slide): TransitionMode {
     if (to.transition) return to.transition;
     if (to.parent?.hidden) {
-      // The roots of the deck: a cut from anywhere outside the root's own tree. The pages of a
-      // document placed inside a slide: a cut from one page to the next, a zoom in from the slide.
       const common = commonAncestor(from, to);
       if (to.parent.parent === null ? common !== to : common === to.parent) return 'cut';
+      if (to.parent.parent !== null && to.parent.transition) return to.parent.transition;
     }
     return this.config.transition;
   }
@@ -1467,14 +1470,18 @@ export class Presenter {
       if (!this.focused) throw new Error('Presentation focus must be initialized before moving');
       const needsFade =
         ctx.display.contentOpacity < 1 || ctx.display.backgrounds.length > 0 || this.focused.display.gridOpacity > 0;
-      const time = this.transitionTime(this.focused.slide, ctx.slide);
+      // The move starts where the camera is: at the last slide shown, not at a hidden one passed
+      // through (a PDF's document, entered on the way from its slide to its first page).
+      const origin = this._shown ?? this.focused.slide;
+      const time = this.transitionTime(origin, ctx.slide);
       if (time > 0 || needsFade) {
-        this.history.record(new FocusOp(this, this.focused, ctx, target, time, this.transitionPath(this.focused.slide, ctx.slide)));
+        this.history.record(new FocusOp(this, this.focused, ctx, target, time, this.transitionPath(origin, ctx.slide)));
       } else {
         this.camera = target;
       }
     }
     this.focused = ctx;
+    this._shown = ctx.slide;
     const startEntry = ctx.slide === this.startSlide && !returning;
     if (startEntry || (returning ? this.config.pauseOnReturn : this.config.pauseOnEntry)) {
       // The clip ending at this stop shows the slide's own notes on the tablet.

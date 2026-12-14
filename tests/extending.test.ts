@@ -253,6 +253,13 @@ describe('camera transitions of the deck\'s own', () => {
     expect(presenter.transitionMode(holder, p1)).toBe('swoop');
     expect(presenter.transitionMode(p1, p2)).toBe('cut');
     expect(presenter.transitionMode(p2, holder)).toBe('swoop');
+    // Its own transition, which [[pdf: … transition=…]] gives it, says how the camera goes into it; between pages it cuts.
+    pages.transition = 'zoom';
+    expect(presenter.transitionMode(holder, p1)).toBe('zoom');
+    expect(presenter.transitionMode(p1, p2)).toBe('cut');
+    pages.transition = 'cut';
+    expect(presenter.transitionMode(holder, p1)).toBe('cut');
+    expect(presenter.transitionMode(p2, holder)).toBe('swoop');
   });
 });
 

@@ -22,7 +22,7 @@ directive, the attributes after its first part may also be separated by commas:
 | `::: slide {#id attrs} … :::` | a slide; attrs: `title`, `width`, `height`, `flow-top`, `flow-left`, `start-here`, `only-this`, `transition`, `preview`, `debug` |
 | `[[include: #slide, placement, step, verdict, start-here, only-this, force-return, skip-return, transition, preview, debug]]` | a child slide placed in this one (`[[subslide: …]]` is a former spelling, refused with a message: [Former spellings](manual-markup.html#former-spellings)); without a position, right after another include, it goes on its row; `verdict="…"` writes a line under the tile ([Rows and grids of tiles](slides.html#rows-and-grids-of-tiles)) |
 | `[[include: ClassName, placement, step, …]]` | a code-authored child ([Slides written in TypeScript](code-slides.html)) |
-| `[[pdf: file.pdf #id, placement, step, …]]` | a PDF placed in the slide: its pages as children, cut through one after the other ([Presenting slides you already have](existing-slides.html#put-several-pdfs-together-in-one-talk)) |
+| `[[pdf: file.pdf #id, placement, step, transition, …]]` | a PDF placed in the slide: its pages as children, cut through one after the other ([Presenting slides you already have](existing-slides.html#put-several-pdfs-together-in-one-talk)) |
 | `[[import: path.zd]]` | splices a Markdown file in, between slides or inside one |
 | `[[name: key=value …]]`, `::: name {…} … :::`, `::: component name {key=default} … :::` | uses a component, markup defined once in a block or in `components/name.zd`, filling its `{{key}}` placeholders, `{{content}}` and slots ([Reusing markup and extending a deck](extending.html#write-a-piece-of-markup-once-components)) |
 | `::: styles … :::` | style definitions, `name: attributes` per line; outside the slides, before them or between two of them |
@@ -151,7 +151,7 @@ commas; `(x,y)` tuples stay whole; `#id` sets the ID; `.name` applies a style.
 | `tremble`, `tremble-amplitude`, `tremble-rate` | shapes, icons, connections, attachments, math, groups, tables, charts | `true`, `N` or `N-M`: vibration over a range of steps, its size and frequency |
 | `focus-only` | static elements | visible only while the slide is focused |
 | `debug` | slides, includes, subslides; `slide: debug` in the styles for all | a frame around the slide and faint dots at its coordinates, while it is being designed; never in an export |
-| `start-here`, `only-this`, `transition`, `preview` | slides, includes, subslides | opening stop, partial rendering, `zoom`, `cut` or a camera transition of the deck's own, content shown before the first visit; written bare, a flag means `=true` ([Flags of slides and children](manual-markup.html#flags-of-slides-and-children)) |
+| `start-here`, `only-this`, `transition`, `preview` | slides, includes, subslides (`transition` on PDFs too) | opening stop, partial rendering, `zoom`, `cut` or a camera transition of the deck's own, content shown before the first visit; written bare, a flag means `=true` ([Flags of slides and children](manual-markup.html#flags-of-slides-and-children)) |
 | `force-return`, `skip-return` | includes, subslides | zooming back to the parent after this child, or leaving it straight for the next stop (by default a child returns only before a step of the parent and after the last child); written bare, `=false` changes nothing ([Leaving a child](slides.html#go-straight-on-or-zoom-back-out-after-a-child)) |
 
 ## Names
