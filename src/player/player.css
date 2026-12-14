@@ -105,6 +105,8 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 .zd-stage .camera[data-corner=bottom-left] { left: 1.5%; bottom: 1.5%; }
 .zd-stage .camera[data-corner=top-right] { right: 1.5%; top: 1.5%; }
 .zd-stage .camera[data-corner=top-left] { left: 1.5%; top: 1.5%; }
+/* At the place of the presenter's floating window over a filmed screen, as the video puts it: the box comes from the recording. */
+.zd-stage .camera.placed { right: auto; bottom: auto; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
 .zd-stage .camera.full { inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; z-index: 4; }
 .zd-stage .camera.screen { object-fit: contain; }
 .zd-stage.camera-on .highlights, .zd-stage.camera-on .whiteboard, .zd-stage.camera-on .links, .zd-stage.camera-on .iframes { visibility: hidden; }

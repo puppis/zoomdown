@@ -57,6 +57,24 @@ export type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 export type PointerKind = 'spotlight' | 'laser';
 
+/**
+ * The place of the camera's floating window while a screen is filmed, as fractions of the screen
+ * the window is on (its left and top edges, its width and height). Playback and the videos draw the
+ * camera there from its own track: over the filmed screen's picture when a whole screen is filmed
+ * (`within: 'screen'`), so that it covers the window's own image where the screen shows it, and
+ * over the whole frame when a window or a tab is filmed (`within: 'frame'`), which the floating
+ * window is never part of.
+ */
+export interface CameraPlace {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  within: 'screen' | 'frame';
+  /** The filmed screen's width over its height, for a video made without its picture at hand. */
+  aspect?: number;
+}
+
 /** One thing the presenter did, `t` milliseconds into the recording (pauses removed). */
 export type TimelineEvent =
   /** Show a stop; with `autoplay` its animations play, else its settled end state appears. */
@@ -71,8 +89,10 @@ export type TimelineEvent =
   | { t: number; type: 'camera'; on: boolean }
   /** The camera's corner picture set aside while the pointer was over it, so that what it covers showed, and back. */
   | { t: number; type: 'corner'; hidden: boolean }
-  /** The camera's floating window filmed with the whole screen, which shows the camera already: no corner picture laid over it then. */
+  /** Recordings made before 0.9.24: the camera's floating window filmed with the whole screen, which showed the camera already, so no corner picture was laid over it. */
   | { t: number; type: 'camera-in-screen'; on: boolean }
+  /** Where the camera goes over the filmed screen from now on: the place of its floating window, or null for its corner. */
+  | { t: number; type: 'camera-place'; place: CameraPlace | null }
   /** The spotlight or laser at a point of the slide viewport (surface units, 1000 tall), with its radius. */
   | { t: number; type: 'pointer'; mode: PointerKind; x: number; y: number; r: number }
   | { t: number; type: 'pointer-off' }
@@ -218,8 +238,10 @@ export interface TimelineState {
   camera: boolean;
   /** Whether the camera's corner picture is set aside (the pointer over it). */
   cornerHidden: boolean;
-  /** Whether the filmed screen shows the camera's floating window, so that the corner picture is left out. */
+  /** Recordings made before 0.9.24: whether the filmed screen shows the camera's floating window, so that the corner picture is left out. */
   cameraInScreen: boolean;
+  /** Where the camera goes over the filmed screen, or null for its corner. */
+  cameraPlace: CameraPlace | null;
   pointer: { mode: PointerKind; x: number; y: number; r: number } | null;
   /** The popup open: its slide and the key of its trigger. */
   popup: { slide: string; trigger: string } | null;
@@ -227,7 +249,7 @@ export interface TimelineState {
 
 /** Fold the events at or before `t` into the state they leave behind. */
 export function stateAt(events: TimelineEvent[], t: number): TimelineState {
-  const state: TimelineState = { stop: null, animated: false, speed: 1, board: false, pan: { x: 0, y: 0 }, camera: false, cornerHidden: false, cameraInScreen: false, pointer: null, popup: null };
+  const state: TimelineState = { stop: null, animated: false, speed: 1, board: false, pan: { x: 0, y: 0 }, camera: false, cornerHidden: false, cameraInScreen: false, cameraPlace: null, pointer: null, popup: null };
   for (const event of events) {
     if (event.t > t) break;
     switch (event.type) {
@@ -240,6 +262,7 @@ export function stateAt(events: TimelineEvent[], t: number): TimelineState {
       case 'camera': state.camera = event.on; break;
       case 'corner': state.cornerHidden = event.hidden; break;
       case 'camera-in-screen': state.cameraInScreen = event.on; break;
+      case 'camera-place': state.cameraPlace = event.place; break;
       case 'pointer': state.pointer = { mode: event.mode, x: event.x, y: event.y, r: event.r }; break;
       case 'pointer-off': state.pointer = null; break;
       case 'ink': case 'cut': case 'stage': break;

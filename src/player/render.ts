@@ -14,7 +14,8 @@ import { VideoClip } from '../video';
 import type { Playback } from './playback';
 import type { Player } from './player';
 import type { Stage } from './stage';
-import { presentedAspect, screenIntervals, type Corner, type Timeline, type TimelineEvent } from './timeline';
+import { placeBox, placeKey, type Box } from './camera-place';
+import { presentedAspect, screenIntervals, type CameraPlace, type Corner, type Timeline, type TimelineEvent } from './timeline';
 
 /** The page's clock under the renderer's control. */
 export interface VirtualClock {
@@ -238,6 +239,37 @@ export function cornerHiddenIntervals(events: TimelineEvent[], duration: number)
   return intervals;
 }
 
+/** The stretches of a talk during which the camera goes at its floating window's place over the filmed screen, each with that place, in milliseconds. */
+export function cameraPlaceIntervals(events: TimelineEvent[], duration: number): Array<{ from: number; to: number; place: CameraPlace }> {
+  const stretches: Array<{ from: number; to: number; place: CameraPlace }> = [];
+  let open: { from: number; place: CameraPlace } | null = null;
+  for (const event of events) {
+    if (event.type !== 'camera-place') continue;
+    if (open && event.t > open.from) stretches.push({ from: open.from, to: event.t, place: open.place });
+    open = event.place ? { from: event.t, place: event.place } : null;
+  }
+  if (open && duration > open.from) stretches.push({ from: open.from, to: duration, place: open.place });
+  return stretches;
+}
+
+/**
+ * The camera's boxes over the filmed screen in a frame `width` by `height`, in whole even pixels as
+ * the video's encoder wants them, each with the stretches it holds; stretches with one box join.
+ */
+export function placedBoxes(events: TimelineEvent[], duration: number, width: number, height: number): Array<{ box: Box; intervals: Array<[number, number]> }> {
+  const byKey = new Map<string, { box: Box; intervals: Array<[number, number]> }>();
+  const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
+  for (const { from, to, place } of cameraPlaceIntervals(events, duration)) {
+    const exact = placeBox(place, width, height);
+    const box = { x: Math.round(exact.x), y: Math.round(exact.y), width: even(exact.width), height: even(exact.height) };
+    const key = `${placeKey(place)} ${box.x} ${box.y} ${box.width} ${box.height}`;
+    const entry = byKey.get(key) ?? { box, intervals: [] };
+    entry.intervals.push([from, to]);
+    byKey.set(key, entry);
+  }
+  return [...byKey.values()];
+}
+
 /** The stretches of a talk during which the camera fills the frame, in milliseconds. */
 export function cameraIntervals(events: TimelineEvent[], duration: number): Array<[number, number]> {
   const intervals: Array<[number, number]> = [];
@@ -288,22 +320,26 @@ export interface RenderPlan {
   full: Array<[number, number]>;
   /** When the corner picture was set aside, the pointer over it: the camera is not laid over the frame then. */
   cornerHidden?: Array<[number, number]>;
+  /** When the camera goes at its floating window's place over the filmed screen, not in its corner: its box in the frame's pixels and the stretches. */
+  places?: Array<{ box: Box; intervals: Array<[number, number]> }>;
   /** The slides' own videos that played unmuted, for their sound. */
   clips: RenderPlanClip[];
 }
 
 /** The plan for a timeline rendered at `width` pixels and `fps` frames a second. */
 export function renderPlan(timeline: Timeline, aspect: number, width: number, fps: number, clips: RenderPlanClip[] = []): RenderPlan {
+  const height = Math.round(width / aspect / 2) * 2;
   return {
     fps,
     width,
-    height: Math.round(width / aspect / 2) * 2,
+    height,
     duration: timeline.duration,
     pip: timeline.pip,
     media: timeline.media.map((part) => ({ file: part.file, start: part.start, duration: part.duration, video: part.video, source: part.source ?? 'camera', ...(part.lane === 'screen' || part.lane === 'system' ? { lane: part.lane } : {}) })),
     // While the screen is filmed it fills the frame; the camera keeps its corner over it, never the frame.
     full: subtractIntervals(cameraIntervals(timeline.events, timeline.duration), screenIntervals(timeline.media)),
     cornerHidden: cornerHiddenIntervals(timeline.events, timeline.duration),
+    places: placedBoxes(timeline.events, timeline.duration, width, height),
     clips,
   };
 }

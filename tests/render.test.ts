@@ -157,6 +157,7 @@ describe('render plans', () => {
       // The camera filled the frame from 3000 to 4000 and from 6500 on, but the screen had the frame from 7000.
       full: [[3000, 4000], [6500, 7000]],
       cornerHidden: [],
+      places: [],
       clips: [],
     });
     // The height is even, as the encoder wants, whatever the proportions.

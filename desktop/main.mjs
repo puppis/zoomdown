@@ -271,6 +271,42 @@ async function openDeck(deckPath) {
   }
 }
 
+/** The name the deck gives the camera's floating window when it opens it. */
+const CAMERA_WINDOW = 'zoomdown-camera';
+
+/**
+ * The camera's floating window, which the deck opens while it is left with the camera on: no
+ * frame (the deck's page lets it be dragged by its picture and gives it a close button), shown
+ * without taking the focus from the application the presenter went to.
+ */
+const CAMERA_WINDOW_OPTIONS = {
+  show: false,
+  frame: false,
+  // On macOS a panel floats above full-screen applications too, and stays on every workspace.
+  ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
+  alwaysOnTop: true,
+  resizable: false,
+  minimizable: false,
+  maximizable: false,
+  fullscreenable: false,
+  skipTaskbar: true,
+  hasShadow: false,
+  backgroundColor: '#000000',
+  title: 'Camera',
+};
+
+/**
+ * Keep the camera's window above every application and on every workspace, and leave it out of
+ * screen captures where the system allows it (macOS, Windows): a recording draws the camera at
+ * the window's place from its own lane, so a filmed screen never needs to show it.
+ */
+function cameraWindow(child) {
+  child.setAlwaysOnTop(true, 'floating');
+  if (process.platform !== 'win32') child.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+  child.setContentProtection(true);
+  child.showInactive();
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1280,
@@ -286,10 +322,15 @@ function createWindow() {
     deckShown = false;
   });
   win.on('leave-full-screen', freeChanged);
-  // Links to other pages open in the browser, not in the deck's window.
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  // Links to other pages open in the browser, not in the deck's window. The one window the deck
+  // opens itself is the camera's floating window (see cameraWindow).
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    if (frameName === CAMERA_WINDOW && url === 'about:blank') return { action: 'allow', overrideBrowserWindowOptions: CAMERA_WINDOW_OPTIONS };
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+  win.webContents.on('did-create-window', (child, { frameName }) => {
+    if (frameName === CAMERA_WINDOW) cameraWindow(child);
   });
   // ZOOMDOWN_SMOKE=<file.png>: wait for the deck to be ready, capture the window to the file and quit.
   if (smokeShot) {
@@ -525,7 +566,8 @@ function allowMedia() {
       })();
       return;
     }
-    callback(['display-capture', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write'].includes(permission));
+    // The screens' places (the Window Management API) let a recording note where the camera's floating window is.
+    callback(['display-capture', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write', 'window-management'].includes(permission));
   });
   // Filming the screen: the system's own picker where there is one (macOS 15 and later),
   // else the screen the window is on, whole, which is what a talk that leaves the deck needs.

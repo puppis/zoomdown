@@ -86,6 +86,12 @@ dialog:
 From then on, whenever you leave the deck, what you shared is filmed, and filming stops when you
 come back to the deck.
 
+If the **camera** is on, it follows you: when you leave the deck it becomes a small floating window
+above every program, which you can drag where it hides nothing important. The video shows the
+camera at that place, over the filmed screen or window, and the camera never appears twice. The
+desktop app opens this window every time you leave; a browser only at some moments, such as when
+you switch tabs in Chrome, and otherwise the video shows the camera in its usual corner.
+
 The share can also carry the **computer's sound**, such as a video playing in another window.
 This is a sound of its own, recorded beside your voice from the microphone. Chrome offers it for
 an entire screen or a tab, with the "share system audio" box of its dialog ticked; the desktop app

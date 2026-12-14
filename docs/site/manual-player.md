@@ -352,20 +352,20 @@ The camera is yours to turn on. **Camera** in the footer turns it on in a corner
 whiteboard (a way to show a real blackboard, an object or yourself without leaving the deck),
 and off. The first step asks the browser for the camera chosen in the settings (Recording). While
 the deck has the focus the corner picture sits in its corner of the deck, exactly where playback
-and the rendered video put it. When you leave the deck for another application, another tab or
-a live page, it becomes a small floating window of the page's own, the size the settings give
-it, which stays in view over every application, so that a filmed screen shows it too; coming
-back to the deck closes the window and brings the corner picture back. The frame in the page is
-hidden whenever the window is open, so that the camera never appears twice on a filmed screen.
-A browser lets a page open such a window only at certain moments: after a click into a live page
-of the deck, or, in Chrome, when it leaves the tab itself; switching to another application may
-therefore leave the camera without a window, and then the recording keeps it in its own track,
-which the video lays over the filmed screen as usual. The browser places the window, usually at
-the bottom right, remembers where you drag it, and keeps a close button of its own on it, which
-turns the camera off. The picture is mirrored like a mirror, so that you can see yourself; the
-size and the mirroring are settings, and the corner setting places the picture in playback and
-in videos. Full frame closes the floating window and pauses the filming of the screen while it
-lasts.
+and the rendered video put it. When you leave the deck for another application, another
+workspace, another tab or a live page, it becomes a small floating window, the size the settings
+give it, which stays in view over every application; put it where it hides nothing that matters.
+Coming back to the deck closes the window and brings the corner picture back. **In the desktop
+app** the window opens every time you leave, on every workspace, where you last put it (at first
+in the bottom right corner); drag it by its picture, and the × that shows under the mouse turns
+the camera off. **In a browser** it is a picture-in-picture window, which a page may open only at
+certain moments: after a click into a live page of the deck, or, in Chrome, when you switch to
+another tab; switching to another application may therefore leave the camera without a window.
+The browser places it, usually at the bottom right, remembers where you drag it, and keeps a
+close button of its own on it, which turns the camera off. The picture is mirrored like a mirror,
+so that you can see yourself; the size and the mirroring are settings, and the corner setting
+places the picture in playback and in videos. Full frame closes the floating window and pauses
+the filming of the screen while it lasts.
 
 ### Seeing the slide under the camera picture
 
@@ -378,8 +378,8 @@ happens over a recorded talk's picture during playback. The pen never draws on t
 belong to slides and to the whiteboard. A recording keeps the camera exactly while it is on, so
 you can record a talk without it even with a camera attached, or bring it in for some moments
 only. The camera is yours alone: filming the screen (see Filming the screen under
-[Recording a talk](#recording-a-talk)) leaves it as you set it, and the floating window keeps it
-in view while you are away from the deck.
+[Recording a talk](#recording-a-talk)) leaves it as you set it, the floating window keeps it in
+view while you are away from the deck, and the recording keeps its picture all along.
 
 ## Recording a talk
 
@@ -461,11 +461,15 @@ sharing indicators) lets it go as well. The filming itself needs no hand: while 
 the screen is filmed exactly while you are away from the deck (see below), the header says
 Screen meanwhile, the button looks the same, and the camera stays as you set it. The screen is a
 lane of its own in the recording, overlapping the camera's files, so playback and the rendered
-video show it full frame with the camera in its corner over it; when the entire screen is filmed
-and the camera's floating window is on it, the recording marks that stretch, and playback and the
-video leave the corner picture out meanwhile, since the filmed screen shows the camera already
-(the camera itself is recorded without a break, so that its picture never restarts); with the camera full frame the screen is not filmed, and
-the filming takes up again when the camera leaves full frame.
+video show it full frame with the camera over it. The camera is recorded without a break, in its
+own lane, and the video draws it from there, never from the filmed screen: while its floating
+window is open, the recording notes where the window is, and the camera goes there. With the
+entire screen filmed, it goes over the screen's picture exactly where the window was, covering
+the window's own image, so that the camera never appears twice; with a window or a tab filmed,
+which the floating window is not part of, it goes to the same place of the frame. Without a
+floating window it sits in its corner. In the desktop app the floating window is also left out
+of the filmed screen where the system allows it (macOS and Windows). With the camera full frame
+the screen is not filmed, and the filming takes up again when the camera leaves full frame.
 
 **In the desktop app**, filming the screen uses the system's own picker on macOS 15 and later;
 elsewhere the app films the screen its window is on, whole. The computer's sound comes with it,

@@ -169,19 +169,21 @@ export function ffmpegArguments(plan, frames, parts, output, clips = []) {
       return;
     }
     const { inside: full, outside: corner } = splitInterval(from, to, plan.full);
+    // While a screen is filmed with the camera floating, the camera goes at its window's place, not in its corner.
+    const placed = (plan.places ?? []).map(({ box, intervals }) => ({ box, intervals: splitInterval(from, to, intervals).inside })).filter(({ intervals }) => intervals.length);
     // The corner picture set aside by the pointer, so that what it covered showed, stays off the frame then.
-    const pip = subtract(corner, plan.cornerHidden ?? []);
-    if (full.length && pip.length) {
-      const a = next();
-      const b = next();
-      filters.push(`[${shifted}]split[${a}][${b}]`);
-      current = overlayPip(filters, current, a, pip);
-      current = overlayFull(filters, current, b, full);
-    } else if (full.length) {
-      current = overlayFull(filters, current, shifted, full);
-    } else if (pip.length) {
-      current = overlayPip(filters, current, shifted, pip);
-    }
+    const pip = subtract(subtract(corner, plan.cornerHidden ?? []), placed.flatMap(({ intervals }) => intervals));
+    const uses = [
+      ...(pip.length ? [(source) => overlayPip(filters, current, source, pip)] : []),
+      ...(full.length ? [(source) => overlayFull(filters, current, source, full)] : []),
+      ...placed.map(({ box, intervals }) => (source) => overlayBox(filters, current, source, box, intervals)),
+    ];
+    // One output per use: a split with an output nobody takes would stall the graph.
+    const sources = uses.length > 1 ? uses.map(() => next()) : [shifted];
+    if (uses.length > 1) filters.push(`[${shifted}]split=${uses.length}${sources.map((source) => `[${source}]`).join('')}`);
+    uses.forEach((use, k) => {
+      current = use(sources[k]);
+    });
   });
   // Each overlay holds its file's last frame until its stretch ends: a screen recording writes frames only when
   // something changes, and a file just begun may hold a few frames only, so a stream can end before its stretch does.
@@ -190,6 +192,14 @@ export function ffmpegArguments(plan, frames, parts, output, clips = []) {
     list.push(`[${source}]scale=${pipWidth}:-2[${scaled}]`);
     const out = next();
     list.push(`[${base}][${scaled}]overlay=${pipX}:${pipY}:eof_action=repeat:enable='${enableExpression(intervals)}'[${out}]`);
+    return out;
+  }
+  // The camera at its floating window's place: covering the box, cropped rather than letterboxed, as the window shows it.
+  function overlayBox(list, base, source, box, intervals) {
+    const scaled = next();
+    list.push(`[${source}]scale=${box.width}:${box.height}:force_original_aspect_ratio=increase,crop=${box.width}:${box.height}[${scaled}]`);
+    const out = next();
+    list.push(`[${base}][${scaled}]overlay=${box.x}:${box.y}:eof_action=repeat:enable='${enableExpression(intervals)}'[${out}]`);
     return out;
   }
   function overlayFull(list, base, source, intervals) {

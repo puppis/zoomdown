@@ -5,6 +5,7 @@
  * sound, into a WebM file. This runs in real time, as long as the talk; the timeline would
  * also allow rendering frame by frame off the clock, which a later version can add.
  */
+import { placeBox } from './camera-place';
 import { strokeOpacity, strokeOutline, type InkStroke, type PenStyle } from './ink';
 import type { Playback } from './playback';
 import type { InkSurfaceName } from './pad';
@@ -85,8 +86,16 @@ export function drawFrame(context: CanvasRenderingContext2D, width: number, heig
     context.fillStyle = '#000';
     context.fillRect(0, 0, width, height);
     context.drawImage(screen, Math.round((width - w) / 2), Math.round((height - h) / 2), w, h);
-    // The filmed screen may show the camera's floating window already: no second camera over it then.
-    if (cameraReady && camera !== screen && !state.cornerHidden && !state.cameraInScreen) drawPip(context, width, height, camera as HTMLVideoElement, source);
+    // The camera at its floating window's place, which covers the window's own image where the screen shows it; else
+    // in its corner. A recording made before 0.9.24 may say that the screen shows the camera already: none over it then.
+    if (cameraReady && camera !== screen && !state.cornerHidden && !state.cameraInScreen) {
+      if (state.cameraPlace) {
+        const box = placeBox(state.cameraPlace, width, height, { width: screen.videoWidth, height: screen.videoHeight });
+        drawVideo(context, camera as HTMLVideoElement, Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height), source.mirror);
+      } else {
+        drawPip(context, width, height, camera as HTMLVideoElement, source);
+      }
+    }
     return;
   }
   if (state.camera && cameraReady) {
