@@ -37,10 +37,11 @@ The skill is the folder `editing/skills/zoomdown-slide-design` of ZoomDown
 ([on GitHub](https://github.com/puppis/zoomdown/tree/main/editing/skills/zoomdown-slide-design)).
 How it gets to your assistant depends on where the assistant runs:
 
-- **Claude Code and Codex** run on your computer. With a
-  [full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown), one command sets
-  them up.
-- **The Claude and ChatGPT apps** take the skill as a zip file that you upload.
+- **Claude Code and Codex** run on your computer. The desktop app's setup sets them up
+  ([Set up the command, editors and AI assistants](desktop.html#set-up-the-command-editors-and-ai-assistants)),
+  and so does one command of a [full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown).
+- **The Claude and ChatGPT apps** take the skill as a zip file that you upload; the desktop app's
+  setup makes the zip and shows you where it is.
 
 Either way, the setup has two parts: the skill, and a **standing instruction**, a sentence that
 the assistant reads at the start of every conversation. An assistant picks a skill by its

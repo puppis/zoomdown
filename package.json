@@ -118,6 +118,7 @@
     "files": [
       "desktop/**/*",
       "bin/**/*",
+      "editing/**/*",
       "src/**/*",
       "index.html",
       "pad.html",

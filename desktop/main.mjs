@@ -15,6 +15,7 @@
  */
 import { app, BrowserWindow, Menu, dialog, nativeImage, net, shell, session, desktopCapturer, screen, systemPreferences } from 'electron';
 import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
 import { dirname, join, resolve, basename } from 'node:path';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { startPreview, parseArgs, resolveDeckPath, deckKind } from '../bin/zoomdown.mjs';
@@ -23,6 +24,8 @@ import { listJobs, resumeRenders } from '../bin/render.mjs';
 import { compareVersions, downloadTour, tourDeck, tourInfo, TOUR_FOLDER, TOUR_SITE } from './tour.mjs';
 import { Updater, LATEST_RELEASE, probeInstall } from './update.mjs';
 import { pickSource } from './picker.mjs';
+import { appContext, applySetup, keepSetUp, readRecord, setupDue, setupRows, writeRecord } from './setup.mjs';
+import { showSetup } from './setup-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, '..');
@@ -289,6 +292,10 @@ async function openDeck(deckPath) {
   deckShown = true;
   freeChanged();
   void resumePendingRenders(target);
+  if (!setupOffered) {
+    setupOffered = true;
+    void offerSetup({ automatic: true });
+  }
   if (updater && !checkedForUpdates) {
     checkedForUpdates = true;
     setTimeout(() => void updater.check(), 4000);
@@ -336,6 +343,58 @@ function cameraWindow(child) {
   if (process.platform !== 'win32') child.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
   if (process.platform !== 'linux') child.setIgnoreMouseEvents(true, { forward: true });
   child.showInactive();
+}
+
+/**
+ * The setup of the zoomdown command, the text editors and the AI assistants (setup.mjs), which a
+ * full copy of ZoomDown makes with npm run setup. The app offers it by itself once a deck is shown
+ * the first time, and again after each update, with what it set up ticked; the menu offers it at
+ * any time. An offer of its own waits until the app is free, as an update's does, and an update's
+ * offer waits for it.
+ */
+let setupOffered = false;
+const SETUP_RECORD = () => join(app.getPath('userData'), 'setup.json');
+
+function setupContext() {
+  // Node's home folder, as the editors' and the skill's setups use ($HOME on macOS and Linux, the profile folder on Windows).
+  return appContext({ version: VERSION, appPath: app.getAppPath(), install: app.isPackaged ? probeInstall() : null, home: homedir() });
+}
+
+async function offerSetup({ automatic }) {
+  const record = readRecord(SETUP_RECORD());
+  if (automatic && !setupDue(record, VERSION)) return;
+  if (automatic) await whenFreeForUpdate('prompt');
+  const context = setupContext();
+  let rows;
+  try {
+    rows = await setupRows(context, record?.chosen ?? null);
+  } catch (error) {
+    console.error('Setup:', error);
+    if (!automatic) dialog.showErrorBox('ZoomDown', `The setup could not look at this computer:\n${error.message}`);
+    return;
+  }
+  const intro = !automatic
+    ? 'Tick what to set up and untick what to take out. Set Up makes it so.'
+    : !record
+      ? 'ZoomDown can also set up what a full copy of it sets up: the zoomdown command for terminals and editors, your text editors (the keys to preview and build a deck), and the design skill for your AI assistants. Tick what you want; this asks again after each update.'
+      : `ZoomDown is now ${VERSION}. Here is what is set up, ticked: keep it, add to it or take some out. Set Up brings what you keep to this version.`;
+  openDialogs += 1;
+  let chosen = null;
+  try {
+    ({ chosen } = await showSetup({
+      parent: win,
+      rows,
+      intro,
+      heading: automatic && record ? `ZoomDown ${VERSION}: your setup` : 'Set up ZoomDown',
+      apply: (ids) => applySetup(context, rows, ids),
+      reveal: (zip) => shell.showItemInFolder(zip),
+    }));
+  } finally {
+    openDialogs -= 1;
+    freeChanged();
+  }
+  // Put off (Not Now) or done, the question waits for the next version; what was chosen is offered then.
+  writeRecord(SETUP_RECORD(), { version: VERSION, chosen: chosen ?? record?.chosen ?? rows.filter((row) => row.on).map((row) => row.id), answered: Boolean(chosen) || Boolean(record?.answered) });
 }
 
 function createWindow() {
@@ -519,9 +578,10 @@ async function start() {
 function buildMenu() {
   const recent = readRecent();
   const isMac = process.platform === 'darwin';
-  const updates = updater
-    ? [{ label: updater.label, enabled: updater.enabled, click: () => void updater.check({ manual: true }) }]
-    : [];
+  const updates = [
+    ...(updater ? [{ label: updater.label, enabled: updater.enabled, click: () => void updater.check({ manual: true }) }] : []),
+    { label: 'Set Up the Command, Editors and AI Assistants…', click: () => void offerSetup({ automatic: false }) },
+  ];
   const template = [
     ...(isMac
       ? [{
@@ -664,6 +724,11 @@ if (!lock) {
     else pendingFile = path;
   });
   app.whenReady().then(async () => {
+    try {
+      keepSetUp(setupContext());
+    } catch (error) {
+      console.error('Setup:', error);
+    }
     allowMedia();
     buildMenu();
     const deck = pendingFile ?? options.positional[0];

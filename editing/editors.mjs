@@ -9,7 +9,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameS
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { colorEnabled, doneText, freeName, hasBlock, linksTo, onPath, placeLink, removeBlock, removeLink, short, todoText, writeBlock } from './files.mjs';
+import { colorEnabled, doneText, freeName, hasBlock, linkedElsewhere, linksTo, onPath, placeLink, removeBlock, removeLink, short, todoText, writeBlock } from './files.mjs';
 
 /** A line of a setup that leaves something to the user: shown in bold yellow. Other lines are done (green) or plain. */
 const todo = (text) => ({ text, todo: true });
@@ -123,6 +123,7 @@ function vscodeLike(spec, context) {
     name: spec.name,
     found,
     state: () => (linksTo(VSCODE_EXTENSION, target) && registered(folder, target) ? 'set up' : 'not set up'),
+    elsewhere: () => [target, ...others()].map((path) => linkedElsewhere(VSCODE_EXTENSION, path)).find(Boolean) ?? null,
     setup: () => {
       const done = [];
       for (const other of others()) {
@@ -167,6 +168,7 @@ function sublime(context) {
     name: 'Sublime Text',
     found,
     state: () => (linksTo(SUBLIME_PACKAGE, target) ? 'set up' : 'not set up'),
+    elsewhere: () => linkedElsewhere(SUBLIME_PACKAGE, target),
     setup: () => [linkWords(placeLink(SUBLIME_PACKAGE, target, { ours: (folder) => existsSync(join(folder, 'ZoomDown.sublime-syntax')), aside: join(base, 'ZoomDown.previous') }), home, 'the package')],
     remove: () => [linkWords(removeLink(SUBLIME_PACKAGE, target), home, 'the package')],
   };
@@ -186,6 +188,14 @@ function emacs(context) {
     name: 'Emacs',
     found,
     state: () => (candidates.some((file) => hasBlock(file, EMACS_BEGIN)) ? 'set up' : 'not set up'),
+    // The lines name the folder they load: another copy's, when it is not this one.
+    elsewhere: () => {
+      for (const file of candidates.filter((candidate) => hasBlock(candidate, EMACS_BEGIN))) {
+        const named = /\(add-to-list 'load-path "([^"]*)"\)/.exec(readFileSync(file, 'utf8').split(EMACS_BEGIN)[1] ?? '')?.[1];
+        if (named && named !== folder) return named;
+      }
+      return null;
+    },
     setup: () => {
       const done = writeBlock(init, body, EMACS_BEGIN, EMACS_END);
       return [`${{ added: 'added the two lines to', updated: 'updated the two lines in', kept: 'the two lines are already in' }[done]} ${short(init, home)}`];
@@ -227,6 +237,7 @@ function vimLike(kind, context) {
     found,
     absent,
     state: () => (linksTo(VIM_PACKAGE, target) ? 'set up' : 'not set up'),
+    elsewhere: () => linkedElsewhere(VIM_PACKAGE, target),
     setup: () => [linkWords(placeLink(VIM_PACKAGE, target, { ours: (folder) => existsSync(join(folder, 'plugin', 'zoomdown.vim')), aside }), home, 'the plugin'), ...notes],
     remove: () => [linkWords(removeLink(VIM_PACKAGE, target), home, 'the plugin')],
   };
@@ -259,6 +270,8 @@ function jetbrains(ide, context) {
     name: ide.name.replace(/(\d{4}\.\d+)$/, ' $1'),
     found: true,
     state: () => (existsSync(target) && readFileSync(target, 'utf8') === readFileSync(JETBRAINS_TOOLS, 'utf8') ? 'set up' : 'not set up'),
+    // A copied file: any copy of ZoomDown's tools may replace it.
+    elsewhere: () => null,
     setup: () => {
       const done = [];
       if (ours(older) && (readFileSync(older, 'utf8').match(/<toolSet /g) ?? []).length === 1) {
@@ -302,7 +315,9 @@ function linkWords(result, home, what) {
 
 /**
  * Every editor this script knows, found or not, in a fixed order. `found` says whether it looks
- * installed; `state()`, `setup()` and `remove()` describe, make and undo its setup.
+ * installed; `state()`, `setup()` and `remove()` describe, make and undo its setup, and
+ * `elsewhere()` names another copy of ZoomDown that set it up (null when none did): setting it up
+ * from this copy takes it over.
  */
 export function editors({ env = process.env, home = homedir(), platform = process.platform } = {}) {
   const context = { env, home, platform };
@@ -313,7 +328,7 @@ export function editors({ env = process.env, home = homedir(), platform = proces
     emacs(context),
     vimLike('vim', context),
     vimLike('nvim', context),
-    ...(ides.length ? ides : [{ key: 'jetbrains', name: 'JetBrains IDEs', found: false, state: () => 'not set up', setup: () => [], remove: () => [] }]),
+    ...(ides.length ? ides : [{ key: 'jetbrains', name: 'JetBrains IDEs', found: false, state: () => 'not set up', elsewhere: () => null, setup: () => [], remove: () => [] }]),
   ];
 }
 

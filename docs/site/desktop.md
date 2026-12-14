@@ -9,12 +9,12 @@ of the player works in it. What the app adds is what a program is expected to ha
 double-click, a File menu with recent decks, and nothing else to install.
 [Install the desktop app](getting-started.html#install-the-desktop-app) shows how to get it.
 
-The app is ZoomDown's engine and nothing more: it does not include the tools for writing decks.
-The setups for text editors and the installer of the skill for AI assistants are files of a
-[full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown), which can live
-beside the app on the same computer. With the app alone, you write decks in any text editor, and
-the app shows each change when you save. A full copy can also build the app itself, with
-`npm run build:app` ([Build the desktop app yourself](getting-started.html#build-the-desktop-app-yourself)).
+The app also carries the tools for writing decks that a
+[full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown) sets up: the
+`zoomdown` command, the setups for text editors, and the skill for AI assistants. It offers to set
+them up when it starts, as [Set up the command, editors and AI assistants](#set-up-the-command-editors-and-ai-assistants)
+explains. A full copy remains the way to read and change ZoomDown's sources, and to build the app
+itself, with `npm run build:app` ([Build the desktop app yourself](getting-started.html#build-the-desktop-app-yourself)).
 
 ## Open a deck in the app
 
@@ -58,6 +58,36 @@ step you were on. The menus add **Reload Deck**, full screen, zoom, and **Reveal
 which opens the deck's folder in the Finder or the file manager. Talks that you record (see
 Recording a talk, in the section Presenting) are saved in a folder `recordings/` inside it. Links to web pages
 open in your usual browser.
+
+## Set up the command, editors and AI assistants
+
+Once the first deck is open, the app asks what else to set up on this computer:
+
+- **the `zoomdown` command**, for terminals and for the editor setups, which use it to preview and
+  build a deck; the app's own program runs it, so it needs no Node.js;
+- **your text editors**, each one the app finds: the same setups as
+  [Write decks in your editor](editors.html) describes;
+- **your AI assistants**: the design skill and its standing instruction for Claude Code and Codex,
+  and the skill's zip for the Claude and ChatGPT apps, which take it as an upload
+  ([Write decks with an AI assistant](ai-assistants.html)).
+
+Tick what you want and choose **Set Up**: the app says what it did, and in bold what is left to
+you, such as reloading an editor's window or starting a new session of an assistant. **Not Now**
+puts it off. After each update the app asks again, with what is set up already ticked, so that
+you can keep it, add to it or take some out; **ZoomDown ▸ Set Up the Command, Editors and AI
+Assistants…** (in the Help menu on Windows and Linux) asks at any time. Untick something the app
+set up and choose **Set Up** to take it out.
+
+Each part goes where its system expects it. The command is a link in `/usr/local/bin` on macOS
+(the system asks for your password when that folder needs it), a link in `~/.local/bin` on Linux,
+which Ubuntu puts on the PATH at your next login, and a folder of the app's on your PATH on
+Windows; it needs the app installed (in Applications on macOS, with the installer on Windows, the
+package or the AppImage on Linux). The editors and the assistants link to a copy of their files in
+your data folder (`~/Library/Application Support/ZoomDown` on macOS, `%LOCALAPPDATA%\ZoomDown` on
+Windows, `~/.local/share/zoomdown` on Linux), which the app brings up to date after each update.
+
+If a full copy of ZoomDown already set something up, the app says so and leaves it alone: tick it
+to move it over to the app.
 
 ## Update the app
 
@@ -105,6 +135,9 @@ after it:
 # Windows
 ZoomDown.exe path\to\slides.zd
 ```
+
+Once the app has set up the `zoomdown` command (above), every command of
+[the command line manual](manual-command.html) works too, from any folder.
 
 In the macOS line, `--editor code` makes the E key open lines in Visual Studio Code, as in
 [Use another editor](editors.html#use-another-editor). All the options are in the

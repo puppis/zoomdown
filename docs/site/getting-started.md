@@ -54,6 +54,10 @@ it. On macOS, open System Settings ▸ Privacy & Security and choose **Open Anyw
 earlier, right-click the app and choose **Open**). On Windows, choose **More info**, then **Run
 anyway**. After that the app opens normally, and it tells you when a new version is out.
 
+Once a deck is open, the app also offers to set up the `zoomdown` command, your text editors and
+your AI assistants, as a full copy of ZoomDown does; it asks again after each update
+([Set up the command, editors and AI assistants](desktop.html#set-up-the-command-editors-and-ai-assistants)).
+
 ## Or get a full copy of ZoomDown
 
 Skip this part if the app is all you need: the rest of this guide works with either.

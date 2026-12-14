@@ -25,7 +25,7 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BundleWriter } from '../../bin/bundle.mjs';
-import { colorEnabled, doneText, hasBlock, linksTo, onPath, placeLink, removeBlock, removeLink, setupCopy, short, todoText, withBlock, withoutBlock, writeBlock } from '../files.mjs';
+import { colorEnabled, doneText, hasBlock, linkedElsewhere, linksTo, onPath, placeLink, removeBlock, removeLink, setupCopy, short, todoText, withBlock, withoutBlock, writeBlock } from '../files.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -89,6 +89,11 @@ function holdsSkill(folder) {
  */
 export function linkSkill(skills, source = SKILL_DIR, { link } = {}) {
   return placeLink(source, join(skills, SKILL_NAME), { ours: holdsSkill, aside: join(dirname(skills), `${SKILL_NAME}.previous`), ...(link ? { link } : {}) });
+}
+
+/** Another copy of ZoomDown whose skill the folder `skills` links to, or null: linking this copy's takes it over. */
+export function skillElsewhere(skills, source = SKILL_DIR) {
+  return linkedElsewhere(source, join(skills, SKILL_NAME));
 }
 
 /** Take away the link to `source` from the folder `skills`. Copies and other links stay. */

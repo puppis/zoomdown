@@ -109,6 +109,20 @@ export function removeLink(source, target) {
   return { action: 'left', target };
 }
 
+/**
+ * Where the link at `target` leads when that is not `source`: another copy of ZoomDown's files,
+ * such as a full copy next to the app (or a place gone). Null when `target` is no link, or a link
+ * to `source`.
+ */
+export function linkedElsewhere(source, target) {
+  try {
+    if (!lstatSync(target).isSymbolicLink()) return null;
+  } catch {
+    return null;
+  }
+  return same(target, source) ? null : resolve(dirname(target), readlinkSync(target));
+}
+
 /** Whether `target` is a link to `source`. */
 export function linksTo(source, target) {
   try {

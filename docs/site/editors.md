@@ -38,7 +38,12 @@ keys work on `.zd` files only, so your other Markdown files keep the editor's us
 
 ## Set up your editors with one command
 
-In the folder `ZoomDown`, type
+With the desktop app, its setup does it: it offers to when it starts, and **ZoomDown ▸ Set Up the
+Command, Editors and AI Assistants…** asks at any time
+([Set up the command, editors and AI assistants](desktop.html#set-up-the-command-editors-and-ai-assistants)).
+The editors then link to the app's copy of the files below, which follows each update of the app.
+
+With a full copy of ZoomDown, in the folder `ZoomDown`, type
 
 ```bash
 npm run setup:editors
