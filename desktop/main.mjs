@@ -13,7 +13,7 @@
  * The installers register the app for `.zd` files, so the system opens a deck with it on a
  * double-click; a deck's `.md` (the extension before `.zd`) opens from the app or the command line.
  */
-import { app, BrowserWindow, Menu, dialog, net, shell, session, desktopCapturer, screen, systemPreferences } from 'electron';
+import { app, BrowserWindow, Menu, dialog, nativeImage, net, shell, session, desktopCapturer, screen, systemPreferences } from 'electron';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve, basename } from 'node:path';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -346,8 +346,9 @@ function createWindow() {
     minHeight: 400,
     title: 'ZoomDown',
     backgroundColor: '#ffffff',
-    // Linux takes a window's icon from the window (an AppImage has no installed launcher to take it from).
-    ...(process.platform === 'linux' ? { icon: join(here, 'resources', 'icon.png') } : {}),
+    // Linux takes a window's icon from the window (an AppImage has no installed launcher to take it from),
+    // at 256 pixels: the 1024-pixel file would put 4 MB on the window for a picture a few dozen pixels wide.
+    ...(process.platform === 'linux' ? { icon: nativeImage.createFromPath(join(here, 'resources', 'icon.png')).resize({ width: 256, height: 256, quality: 'best' }) } : {}),
     webPreferences: { contextIsolation: true, sandbox: true },
   });
   win.on('closed', () => {
