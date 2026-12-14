@@ -56,7 +56,20 @@ if (typeof WebSocket !== 'function') fail(2, `Node ${process.versions.node} has 
 
 const children = [];
 let profile = null;
+let browserProcess = null;
 let finishing = false;
+
+/** Removes the browser profiles that runs stopped early left in the temporary folder over a day ago. */
+function removeOldProfiles() {
+  const dayAgo = Date.now() - 24 * 3600 * 1000;
+  let entries = [];
+  try { entries = readdirSync(tmpdir()); } catch { return; }
+  for (const entry of entries) {
+    if (!entry.startsWith('zoomdown-check-')) continue;
+    const folder = join(tmpdir(), entry);
+    try { if (statSync(folder).mtimeMs < dayAgo) rmSync(folder, { recursive: true, force: true }); } catch { /* in use or gone */ }
+  }
+}
 
 function cleanUp() {
   finishing = true;
@@ -72,7 +85,13 @@ function fail(status, message) {
   process.exit(status);
 }
 
+// Stopped in any way (Control-C, a timeout, a closed terminal), the script closes the browser and
+// the server it started. Killed outright, it cannot: the browser then quits by itself, since it
+// talks to the script over a pipe that closes (see launch).
 process.on('SIGINT', () => fail(130, 'Interrupted.'));
+process.on('SIGTERM', () => fail(143, 'Stopped.'));
+process.on('SIGHUP', () => fail(129, 'Stopped.'));
+process.on('exit', () => { if (!finishing) cleanUp(); });
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -169,42 +188,43 @@ async function serve() {
   });
 }
 
-/** Start the browser without a window and connect to it. */
+/**
+ * Start the browser without a window and connect to it. The script talks to it over a pipe (its
+ * file descriptors 3 and 4), not a network port: when the script ends, however it ends, the pipe
+ * closes and the browser quits, so no browser is left running with a deck in it.
+ */
 async function launch() {
   const chrome = findChrome();
   profile = mkdtempSync(join(tmpdir(), 'zoomdown-check-'));
   const flags = [
-    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
+    '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run',
     '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', `--window-size=${WIDTH},${HEIGHT}`,
   ];
   // Containers: no sandbox for root, a small /dev/shm, and no GPU for WebGL.
   if (process.platform === 'linux') flags.push('--disable-dev-shm-usage', '--enable-unsafe-swiftshader');
   if (process.getuid?.() === 0) flags.push('--no-sandbox');
-  const child = spawn(chrome, [...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = spawn(chrome, [...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
   children.push(child);
+  browserProcess = child;
   let errors = '';
   child.stderr.on('data', (chunk) => { errors += chunk; });
-  const file = join(profile, 'DevToolsActivePort');
-  for (let i = 0; i < options.timeout * 10; i += 1) {
-    if (child.exitCode !== null) fail(1, `The browser stopped (status ${child.exitCode}):\n${errors.slice(-2000)}`);
-    if (existsSync(file)) {
-      const [port, path] = readFileSync(file, 'utf8').split('\n');
-      if (port && path) return connect(`ws://127.0.0.1:${port}${path}`);
-    }
-    await sleep(100);
-  }
+  const browser = connect(child.stdio[3], child.stdio[4]);
+  const started = await Promise.race([
+    browser.send('Browser.getVersion').then(() => true, () => false),
+    sleep(options.timeout * 1000).then(() => false),
+  ]);
+  if (started) return browser;
+  if (child.exitCode !== null) return fail(1, `The browser stopped (status ${child.exitCode}):\n${errors.slice(-2000)}`);
   return fail(1, `The browser did not start:\n${errors.slice(-2000)}`);
 }
 
-/** A minimal DevTools protocol client over the browser's WebSocket. */
-async function connect(url) {
-  const socket = new WebSocket(url);
-  await new Promise((done, reject) => { socket.onopen = done; socket.onerror = () => reject(new Error(`Cannot connect to ${url}`)); });
+/** A minimal DevTools protocol client over the browser's pipe, where each message ends with a NUL. */
+function connect(output, input) {
   let next = 0;
+  let closed = false;
   const pending = new Map();
   const listeners = [];
-  socket.onmessage = (event) => {
-    const message = JSON.parse(event.data);
+  const receive = (message) => {
     if (message.id && pending.has(message.id)) {
       const { done, reject, method } = pending.get(message.id);
       pending.delete(message.id);
@@ -212,15 +232,37 @@ async function connect(url) {
       else done(message.result);
     } else if (message.method) for (const listener of listeners) listener(message);
   };
+  let parts = [];
+  input.setEncoding('utf8');
+  input.on('data', (chunk) => {
+    let start = 0;
+    for (let end = chunk.indexOf('\0'); end >= 0; end = chunk.indexOf('\0', start)) {
+      parts.push(chunk.slice(start, end));
+      receive(JSON.parse(parts.join('')));
+      parts = [];
+      start = end + 1;
+    }
+    if (start < chunk.length) parts.push(chunk.slice(start));
+  });
+  const shut = () => {
+    closed = true;
+    for (const { reject, method } of pending.values()) reject(new Error(`${method}: the browser closed`));
+    pending.clear();
+  };
+  input.on('close', shut);
+  input.on('error', shut);
+  output.on('error', shut);
   const send = (method, params = {}, sessionId = undefined) => new Promise((done, reject) => {
+    if (closed) { reject(new Error(`${method}: the browser closed`)); return; }
     next += 1;
     pending.set(next, { done, reject, method });
-    socket.send(JSON.stringify({ id: next, method, params, sessionId }));
+    output.write(`${JSON.stringify({ id: next, method, params, sessionId })}\0`);
   });
-  return { send, listeners, close: () => socket.close() };
+  return { send, listeners, close: () => output.end() };
 }
 
 async function main() {
+  removeOldProfiles();
   const url = await serve();
   const browser = await launch();
   const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank' });
@@ -348,9 +390,12 @@ async function main() {
     console.log(`\n${lines.length} contact sheet(s) of ${order.length} slides in ${folder} (listed in sheets.txt).`);
   }
   if (pageErrors.length) console.log(`\nPage errors:\n${pageErrors.join('\n')}`);
+  // The browser writes into its profile while it quits: remove the profile once it has quit.
+  finishing = true;
+  const quit = new Promise((done) => { if (browserProcess.exitCode !== null) done(); else browserProcess.once('exit', done); });
   try { await browser.send('Browser.close'); } catch { /* already closing */ }
   browser.close();
-  await sleep(300);
+  await Promise.race([quit, sleep(5000)]);
   cleanUp();
   process.exit(0);
 }
