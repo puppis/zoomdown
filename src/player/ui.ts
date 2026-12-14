@@ -403,6 +403,8 @@ export class PlayerUI {
   private _playback: Playback | null = null;
   private _playbackName: string | null = null;
   private _playbackPointer: { mode: PointerKind; x: number; y: number; r: number } | null = null;
+  /** During a playback: the look of the recorded pointer last shown, which it keeps as it fades out once the recording says it went. */
+  private _playbackPointerMode: PointerKind | null = null;
   private readonly _playbackBar: HTMLElement;
   private readonly _playToggle: HTMLButtonElement;
   private readonly _playTime: HTMLElement;
@@ -2624,6 +2626,7 @@ export class PlayerUI {
     this._playback = null;
     this._playbackName = null;
     this._playbackPointer = null;
+    this._playbackPointerMode = null;
     this._playbackCornerHidden = false;
     this._playbackCameraInScreen = false;
     this._playbackCameraPlace = null;
@@ -2842,6 +2845,7 @@ export class PlayerUI {
       this._playback = null;
       this._playbackName = null;
       this._playbackPointer = null;
+      this._playbackPointerMode = null;
       this.root.classList.remove('playing-back');
       this._cameraButton.disabled = false;
       this._layoutCamera();
@@ -4847,6 +4851,13 @@ export class PlayerUI {
       stage.classList.toggle('laser-mode', replayed.mode === 'laser');
       stage.classList.add('spotlight-active');
       stage.classList.remove('sketch-active', 'tool-held');
+      this._playbackPointerMode = replayed.mode;
+      return;
+    }
+    if (this._playback) {
+      // The recorded pointer went: it fades out as it looked (a laser stays a laser), not as the viewer's own setting would show it.
+      if (this._playbackPointerMode) stage.classList.toggle('laser-mode', this._playbackPointerMode === 'laser');
+      stage.classList.remove('spotlight-active', 'sketch-active', 'tool-held');
       return;
     }
     if (this._pointer) {
