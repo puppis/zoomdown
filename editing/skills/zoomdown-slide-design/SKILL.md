@@ -25,6 +25,13 @@ ask a question only when the answer changes the deck's shape (see *Inputs*).
 - **One idea per view, few words.** At most three or four items visible at once. Phrases, not
   paragraphs. Ideas, not numbers. Pictures, diagrams, tables and formulas instead of prose
   wherever they carry the same facts.
+- **It is understood at first reading.** For every block, choose the form the audience grasps
+  fastest, with almost no effort spent decoding it. Often that is not a sentence: pseudocode, a
+  rule written as condition and action ("**on** receive ⟨marker⟩ **if** no snapshot yet: …"), a
+  table or a formula reads faster than prose. Use prose where a schematic form would add details
+  that do not matter. Never make the reader recall or reread something else: "the same as
+  above", "likewise" and "as before" are quick to read but slow to understand. Write the thing
+  itself, or merge the two cases under one head.
 - **The eye knows where to look.** What changes at a click is marked where it happens (a color,
   a box, a short label beside it), not described in a footer. Everything else stays still.
 - **It is consistent.** One set of text sizes, three spacings, one table look, one meaning per
@@ -305,7 +312,12 @@ unless the user or an existing deck says otherwise.
   a mistake; so is an icon drawn from ellipses: use `[[icon: …]]` or an artwork.
 - **Colors** by name, defined in the front matter, never hex inside slides.
 - **Line breaks**: `\\` only where the line break matters; none at the end of a paragraph.
-- **Prose**: succinct, plain words, no clumsy phrasing; never verbose. Ideas, not numbers.
+- **Prose**: succinct, plain words, no clumsy phrasing; never verbose. Ideas, not numbers. Each
+  sentence reads on its own: no "the same", "as before", "this" without a referent on screen.
+- **Algorithms**: in pseudocode, or as schematic rules, one per event, the trigger and its
+  precondition first, as `if`/`when` constructs ("**When** p receives ⟨token⟩ **and** p is
+  passive: …"). Use a description in sentences only where pseudocode would be longer and full
+  of details that do not matter.
 
 ## Color
 

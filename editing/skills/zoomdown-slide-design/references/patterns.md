@@ -476,7 +476,8 @@ needed: state the theorem first, then zoom into the lemma from the step that use
 **When.** An algorithm or protocol: its rules, then what they do on an example.
 
 **Layout.** Two columns: the rules (five to eight short lines, numbered or as compact
-pseudocode) on the left, a small example on the right whose state changes at each click. Use
+pseudocode, each rule's trigger and precondition first, as in "**on** receive m **if** passive:
+…"; a sentence only where pseudocode would bury the idea in details) on the left, a small example on the right whose state changes at each click. Use
 one color per kind of action, the same in the rules and in the run (a request in `term`, a
 reply in `good`). Keep the example fixed; color or add only what changes.
 
