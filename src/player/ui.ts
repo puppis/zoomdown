@@ -126,6 +126,14 @@ interface ScreenDetailsLike {
 /** Whether the deck runs in the desktop app, which opens the camera's floating window itself, whenever the deck is left. */
 const IN_DESKTOP_APP = typeof navigator !== 'undefined' && /\bElectron\//.test(navigator.userAgent);
 
+/** Who asks which screen to share: the desktop app's own dialog, or the browser's. */
+const SCREEN_ASKER = IN_DESKTOP_APP ? 'ZoomDown' : 'the browser';
+
+/** How the computer's sound comes with a screen share, said where the share is asked for. */
+const SHARE_SOUND = IN_DESKTOP_APP
+  ? (/Linux/.test(navigator.userAgent) ? 'where the system lets ZoomDown take it from the sound output' : 'when "Include the computer\'s sound" is ticked in ZoomDown\'s dialog')
+  : 'when the browser offers it: in Chrome, for an entire screen or a tab, with the "share system audio" box of its dialog ticked';
+
 /** A floating window's box on the screens, in the coordinates of `window.screenX`. */
 function windowBox(own: Window): Box {
   return { x: own.screenX, y: own.screenY, width: own.outerWidth || own.innerWidth, height: own.outerHeight || own.innerHeight };
@@ -1410,7 +1418,7 @@ export class PlayerUI {
       close();
       this._screenDeclined = true;
     });
-    offer.append(el('span', { text: "You left the deck while recording. To have other programs in the recording, share the screen: the browser asks which. From then on, it is filmed whenever you leave the deck." }), share, later);
+    offer.append(el('span', { text: `You left the deck while recording. To have other programs in the recording, share the screen: ${SCREEN_ASKER} asks which. From then on, it is filmed whenever you leave the deck.` }), share, later);
     this.root.append(offer);
     this._screenOffer = offer;
   }
@@ -1699,7 +1707,7 @@ export class PlayerUI {
     this._screenButton.textContent = 'Screen';
     this._screenButton.title = held
       ? `Stop sharing ${this._screenLabel()} (S). While it is shared, other programs are filmed when you switch to them; the arrow next to it shares another screen.`
-      : 'Share the screen (S): the browser asks which. Then other programs are filmed whenever you switch to them during a recording.';
+      : `Share the screen (S): ${SCREEN_ASKER} asks which. Then other programs are filmed whenever you switch to them during a recording.`;
   }
 
   /**
@@ -2049,12 +2057,19 @@ export class PlayerUI {
         : `${option(this._cameraSelect, 'camera')}. On now, ${this._cameraMode === 'full' ? 'full frame' : 'in a corner'}, and recorded for as long as it stays on.`;
     // On more than one screen the browser asks once where they are, for the camera's place over a filmed screen.
     const screens = askScreens ? ' This computer has more than one screen: when the recording starts, the browser asks to let the deck know where they are ("manage windows on all your displays"), so that the video puts the camera exactly where its floating window is. Without it, the place is estimated.' : '';
+    // The computer's sound comes with the share, also with one made during the talk: said whether a share is held or not.
+    const wantSound = this._settings.recording.systemAudio;
+    const sound = !wantSound
+      ? " The computer's sound is not recorded: the setting \"Record the computer's sound\" is off."
+      : ` The computer's sound comes with the share ${SHARE_SOUND}.`;
     const others: Array<Node | string> = this._screenHeld()
       ? ['Filmed whenever you switch to them, since the screen is shared.',
-        ...(this._settings.recording.systemAudio && !this._systemSoundHeld() ? [el('span', { class: 'warning', text: ' The share carries no sound, so the computer\'s sound is not recorded; share a whole screen or a tab with its sound box ticked to include it (the arrow next to Screen opens the dialog again).' })] : [])]
+        ...(!wantSound ? [sound] : this._systemSoundHeld()
+          ? [" The computer's sound comes with the share, and is recorded all along."]
+          : [el('span', { class: 'warning', text: ` The share carries no sound, so the computer's sound is not recorded. To include it, share again (the arrow next to Screen): it comes ${SHARE_SOUND}.` })])]
       : [this._settings.recording.screenOnRecord
-        ? 'The browser asks which screen to share when the recording starts; from then on, other programs are filmed whenever you switch to them.'
-        : 'Not recorded until you share the screen: press S, now or during the talk. From then on, they are filmed whenever you switch to them.'];
+        ? `${SCREEN_ASKER.charAt(0).toUpperCase()}${SCREEN_ASKER.slice(1)} asks which screen to share when the recording starts; from then on, other programs are filmed whenever you switch to them.${sound}`
+        : `Not recorded until you share the screen: press S, now or during the talk. From then on, they are filmed whenever you switch to them.${sound}`];
     const stop = stored
       ? "Pause stops for a while, and the pause is left out. R again stops: the talk is saved in the deck's recordings folder as you talk, and you can continue it later."
       : "Pause stops for a while, and the pause is left out. R again stops: the talk is downloaded as a zip file, to put in a recordings folder in the deck's folder. Until this page closes, ▶ Talk plays it back.";
@@ -3775,7 +3790,7 @@ export class PlayerUI {
       setting('Step aside under the mouse', this._hoverCameraToggle, 'The picture hides while the mouse is over it, to show what it covers; recordings hide it at those moments too.'),
       settingGroup('Other programs and their sound'),
       setting('Ask for the screen when recording starts', this._screenAskToggle, 'Then other programs are filmed from the first time you switch to them, without pressing S.'),
-      setting("Record the computer's sound", this._systemAudioToggle, 'The sound of other programs, with the shared screen. Chrome offers it for a whole screen or a tab, when its sound box is ticked.'),
+      setting("Record the computer's sound", this._systemAudioToggle, `The sound of other programs, with the shared screen: it comes ${SHARE_SOUND}.`),
       settingGroup('Videos of talks'),
       setting('Make a video when recording stops', this._renderToggle, 'An MP4 file, made in the background where ffmpeg is installed: by the desktop app at once, in a browser after a click. Without ffmpeg, the deck offers to film the talk as it plays again, which takes as long as the talk.'),
       setting('Size', this._renderSizeSelect),

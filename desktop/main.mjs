@@ -22,6 +22,7 @@ import { FOLDER as RECORDINGS } from '../bin/recordings.mjs';
 import { listJobs, resumeRenders } from '../bin/render.mjs';
 import { compareVersions, downloadTour, tourDeck, tourInfo, TOUR_FOLDER, TOUR_SITE } from './tour.mjs';
 import { Updater, LATEST_RELEASE, probeInstall } from './update.mjs';
+import { pickSource } from './picker.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, '..');
@@ -597,17 +598,37 @@ function allowMedia() {
     // The screens' places (the Window Management API) let a recording note where the camera's floating window is.
     callback(['display-capture', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write', 'window-management'].includes(permission));
   });
-  // Filming the screen: the system's own picker where there is one (macOS 15 and later),
-  // else the screen the window is on, whole, which is what a talk that leaves the deck needs.
+  // Filming the screen. On macOS and Windows the app's own dialog (picker.mjs) offers the entire
+  // screens and the windows, and the computer's sound: the system's own picker (macOS 15) would
+  // give the screen without its sound, which the app can ask for only here. On Linux the system's
+  // own dialog (PipeWire's) comes with listing the sources, so the app films the screen its window
+  // is on, whole, which is what a talk that leaves the deck needs.
   defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
     try {
-      const sources = await desktopCapturer.getSources({ types: ['screen'] });
       const display = win ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
-      const source = sources.find((candidate) => candidate.display_id === String(display.id)) ?? sources[0];
-      if (!source) throw new Error('No screen to capture');
+      const screens = (sources) => sources.find((candidate) => candidate.display_id === String(display.id)) ?? sources.find((candidate) => candidate.id.startsWith('screen:')) ?? null;
+      let source;
+      let sound = request.audioRequested;
+      if (process.platform === 'linux') {
+        source = screens(await desktopCapturer.getSources({ types: ['screen'] }));
+        if (!source) throw new Error('No screen to capture');
+      } else {
+        // The app's own windows (the deck, the camera's window, this dialog) are left out: filming them shows nothing new.
+        const own = new Set(BrowserWindow.getAllWindows().map((window) => window.getMediaSourceId()));
+        const sources = (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 200 } }))
+          .filter((candidate) => !own.has(candidate.id))
+          .sort((a, b) => Number(b.id.startsWith('screen:')) - Number(a.id.startsWith('screen:')));
+        const choice = await pickSource({ parent: win, sources, sound: request.audioRequested ? true : null, preselect: screens(sources)?.id });
+        if (!choice) {
+          callback({});
+          return;
+        }
+        source = choice.source;
+        sound = request.audioRequested && choice.sound;
+      }
       // The computer's sound comes with the screen as a loopback of the output, where the platform allows it (Windows; macOS 13 and later).
       try {
-        callback({ video: source, ...(request.audioRequested ? { audio: 'loopback' } : {}) });
+        callback({ video: source, ...(sound ? { audio: 'loopback' } : {}) });
       } catch {
         callback({ video: source });
       }
@@ -615,7 +636,7 @@ function allowMedia() {
       console.error('Screen capture:', error);
       callback({});
     }
-  }, { useSystemPicker: true });
+  });
 }
 
 const lock = app.requestSingleInstanceLock();

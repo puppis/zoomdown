@@ -76,8 +76,8 @@ the deck changed since the talk was recorded, the player says so.
 ## Show another program during a talk
 
 A talk may leave the deck for a while, to show a program or a web page. To have that in the
-recording, press **S** (or the **Screen** button) once, and choose what to share in the browser's
-dialog:
+recording, press **S** (or the **Screen** button) once, and choose what to share in the dialog
+that opens (the browser's, or ZoomDown's own in the desktop app):
 
 - **the entire screen**, to film whatever you switch to, in any program;
 - **a window** or **a browser tab**, to film that one only, so that nothing else on the screen,
@@ -96,7 +96,8 @@ screen or window, leaves it out while it stepped aside, and never shows it twice
 The share can also carry the **computer's sound**, such as a video playing in another window.
 This is a sound of its own, recorded beside your voice from the microphone. Chrome offers it for
 an entire screen or a tab, with the "share system audio" box of its dialog ticked; the desktop app
-takes it on Windows and on macOS 13 and later. The
+takes it on Windows and on macOS 13 and later, with "Include the computer's sound" ticked in its
+dialog. The
 [player manual](manual-player.html#recording-the-computer-s-sound) lists the other cases. Before
 the talk, record a few seconds while a video plays in another window, and play them back: you
 should hear both your voice and the video.

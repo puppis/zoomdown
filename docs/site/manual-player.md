@@ -477,12 +477,15 @@ by the height of a menu bar. While the picture steps aside under the mouse, the 
 camera out too, so that it shows what the picture covered. With the camera full frame the screen
 is not filmed, and the filming takes up again when the camera leaves full frame.
 
-**In the desktop app**, filming the screen uses the system's own picker on macOS 15 and later;
-elsewhere the app films the screen its window is on, whole. The computer's sound comes with it,
-taken from the sound output where the platform allows it (Windows, and macOS 13 and later),
-without a virtual audio device; elsewhere the share carries the picture alone. On macOS the first
-recording asks for the microphone and the camera, and filming the screen asks for Screen
-Recording in System Settings, after which the app must be started again. As the app is not signed
+**In the desktop app**, on macOS and Windows, Screen opens ZoomDown's own dialog: the entire
+screens and the windows, each with a picture (ZoomDown's own windows left out), and a box
+"Include the computer's sound", ticked when the setting asks for the sound. On Linux the app
+films the screen its window is on, whole. The computer's sound comes with the share, taken from
+the sound output where the platform allows it (Windows, macOS 13 and later, Linux with PulseAudio
+or PipeWire), without a virtual audio device; elsewhere the share carries the picture alone. On
+macOS the first recording asks for the microphone and the camera, filming the screen asks for
+Screen Recording in System Settings, after which the app must be started again, and the
+computer's sound may ask for System Audio Recording. As the app is not signed
 by a registered developer, macOS may ask again after an update.
 
 ### Recording the computer's sound
