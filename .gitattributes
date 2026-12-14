@@ -3,3 +3,6 @@
 * text=auto eol=lf
 # Decks (.zd) are Markdown with the ZoomDown dialect: GitHub highlights them as Markdown.
 *.zd linguist-language=Markdown
+# Windows scripts keep the line endings cmd.exe expects, on every checkout.
+*.cmd text eol=crlf
+*.bat text eol=crlf
