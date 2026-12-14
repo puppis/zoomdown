@@ -88,6 +88,7 @@ Each spelling below is refused, with a message that gives the new one and the li
 | `::: snippet name` with `{{key\|default}}` placeholders | `::: component name {key=default}` with `{{key}}` |
 | `[[snippet: name key=value]]` | `[[name: key=value]]` |
 | `snippets:` in the front matter, a `snippets/` folder | `components:`, a `components/` folder |
+| `[[pdf: a.pdf #a preview]]` | `[[pdf: a.pdf #a]]`: a PDF always shows its first page |
 
 `zoomdown migrate <deck> [parts…] [course.yaml] [--from VERSION]` rewrites a deck with its
 imported parts, its components and the YAML it extends: it reads every deck among the files before
@@ -288,15 +289,15 @@ The red placeholder of an undefined slide is never a step. After its visit, a ch
 ### [[pdf]]
 
 ```markdown
-[[pdf: assets/paper.pdf #pages at=center:(8,5.5) width=18 preview=true]]
+[[pdf: assets/paper.pdf #pages at=center:(8,5.5) width=18]]
 ```
 
 A PDF placed inside a slide: an include whose child is the document, a hidden slide of a page's
 size that is never a stop, with the pages stacked in it, the first shown and every next one
 appearing over the previous when it is visited. The file comes first, relative to the Markdown
 and then searched in the `paths` folders; `#id` is required and must not name a slide of the
-document; the other attributes are those of an include, `preview=true` showing the first page
-before the visit. The camera zooms into the first page, cuts from each page to the next, and
+document; the other attributes are those of an include, except `preview`: the first page shows
+from the start anyway. The camera zooms into the first page, cuts from each page to the next, and
 zooms back out after the last, the slide then showing the last page; the outline lists the
 pages, by the document's bookmarks when it has them. The exports copy or embed the file.
 

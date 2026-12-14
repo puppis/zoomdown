@@ -84,6 +84,7 @@ every construct of this page live, each next to the listing that produced it; op
 - Includes and subslides accept `.class` styles, `anchor=`, `at=` and `dx`/`dy` like elements.
 - `[[pdf: file.pdf #id …]]` places a PDF inside a slide as a document is read: a child of a
   page's size, zoomed into once and then turned page by page with cuts (docs/site/existing-slides.md).
+  Its first page shows from the start, so it takes no `preview`.
   Without a size it fills the flow's width, sharing it with the PDFs of its row, and no lower than
   a margin above the bottom edge; `#slide=id` links to its first page.
 - `::: notes … :::` inside a slide, or `::: notes {step=N}`, holds the presenter's notes in

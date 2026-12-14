@@ -2,9 +2,9 @@
  * Migrating decks to the current dialect. The former spellings are rewritten in the text: the colon
  * form of the relative placements (`below:#a`), attribute names with underscores (`font_size=`),
  * `return-to-parent`, `[[move_along: …]]` and `[[skip_next: …]]`, rates with underscores,
- * `style="color: …"`, `[[subslide: …]]`, targets written without `#`, a span inside text carrying a
- * block's attributes, `::: element` around anything but a table, `::: tiles` (now a `::: grid`), an
- * and settings written in camelCase. Each deck is then read before (its former spellings read in
+ * `style="color: …"`, `[[subslide: …]]`, targets written without `#`, `preview` on a `[[pdf: …]]`
+ * (its first page always shows), a span inside text carrying a block's attributes, `::: element`
+ * around anything but a table, `::: tiles` (now a `::: grid`), and settings written in camelCase. Each deck is then read before (its former spellings read in
  * legacy mode) and after (strictly): both readings must make the same document, or nothing is
  * written.
  *
@@ -98,6 +98,8 @@ function markupLine(line: string, counter: Counter): string {
   out = rewrite(out, /\[\[effect:(\s*)([\w-]+)(\s+)([A-Za-z_][\w.-]*)(?=[\s,\]])/g, (_, space, name, gap, id) => `[[effect:${space}${name}${gap}#${id}`, 'targets with #', counter);
   out = rewrite(out, /\[\[transform:(\s*)#?([\w.-]+)(\s*->\s*)#?([\w.-]+)/g, (_, space, from, arrow, to) => `[[transform:${space}#${from}${arrow}#${to}`, 'targets with #', counter);
   out = outsideLiterals(out, (text) => attributeSpellings(text, counter));
+  // A PDF always shows its first page: its preview goes, with the space or comma before it.
+  out = rewrite(out, /^(\s*\[\[pdf:.*?)(?:\s*,\s*|\s+)preview(?:=(?:true|false))?(?=[\s,\]])(.*\]\]\s*)$/, (_, head, rest) => `${head}${rest}`, 'no preview on a PDF', counter);
   out = rewrite(out, /style="\s*color\s*:\s*([^";]+?)\s*;?\s*"/g, (_, color) => `color=${color.replace(/\s+/g, '')}`, 'style= is color=', counter);
   // A span inside text that carried the block's attributes: they go at the end, after a space.
   const tail = /\]\{([^{}]*)\}\s*$/.exec(out);

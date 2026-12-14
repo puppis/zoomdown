@@ -1336,6 +1336,11 @@ export class MarkupParser {
           if (!match || match[1].startsWith('#')) throw new MarkupError('Expected [[pdf: file.pdf #id x=… y=… width=…]]', line);
           const attrs = parseAttributes(match[2], line, { commas: true });
           if (!('id' in attrs)) throw new MarkupError('A PDF child requires an explicit #id', line);
+          if ('preview' in attrs) {
+            // Its first page always shows, before the visit as after: preview said nothing.
+            formerSpelling('A PDF always shows its first page: drop preview', line);
+            delete attrs.preview;
+          }
           const { id, ...placement } = attrs;
           this._include(items, id, { ...placement, src: match[1] }, line);
         } else if (kind === 'import') {
@@ -2706,7 +2711,9 @@ export class ASTTransformer {
 
   /** The attributes an include or a subslide takes. */
   static childAttributes(item: IncludeSpec | CodeSlideSpec): Set<string> {
-    return new Set([...LAYOUT, 'step', 'only_this', 'start_here', 'skip_return', 'force_return', 'transition', 'preview', 'debug', 'href', 'color', 'stroke_width', ...(item instanceof IncludeSpec && 'src' in item.attributes ? ['src'] : [])]);
+    // A PDF always shows its first page: it takes no preview.
+    const pdf = item instanceof IncludeSpec && 'src' in item.attributes;
+    return new Set([...LAYOUT, 'step', 'only_this', 'start_here', 'skip_return', 'force_return', 'transition', ...(pdf ? ['src'] : ['preview']), 'debug', 'href', 'color', 'stroke_width']);
   }
 
   /**

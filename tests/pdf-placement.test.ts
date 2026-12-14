@@ -6,6 +6,7 @@ import { ElementSpec, idProblem } from '../src/markup/ast';
 import { Presenter, PresenterConfig } from '../src/runtime';
 import { Slide, pageSequence } from '../src/slides';
 import { DensityImage, PAGE_IMAGES, PictureStack } from '../src/density';
+import { migrateFiles, migrateMarkup } from '../src/markup/migrate';
 import { element, installFakeCanvas } from './helpers/slides';
 
 beforeAll(installFakeCanvas);
@@ -32,6 +33,35 @@ describe('an ID that cannot be one', () => {
   it('tells a duplicate from an invalid one, naming the first', () => {
     expect(() => parse('::: slide {#s}\n# A\n:::\n::: slide {#s}\n# B\n:::')).toThrow(/Line 4: Two slides have the ID #s: this one and the one of line 1/);
     expect(() => parse('::: slide {#s}\n[x]{#a}\n\n[y]{#a}\n:::')).toThrow(/Two elements of s have the ID #a: this one and the one of line 2/);
+  });
+});
+
+describe('a PDF and preview', () => {
+  it('is refused: the first page always shows', () => {
+    expect(() => parse('::: slide {#s}\n[[pdf: a.pdf #doc preview]]\n:::')).toThrow(/Line 2: A PDF always shows its first page: drop preview/);
+    expect(() => parse('::: slide {#s}\n[[pdf: a.pdf #doc, width=4, preview=false]]\n:::')).toThrow(/drop preview/);
+    // A slide's include keeps it.
+    expect(() => parse('::: slide {#s}\n[[include: #c preview]]\n:::\n::: slide {#c}\n# C\n:::')).not.toThrow();
+  });
+
+  it('is dropped by the migration, which reads the deck as before', async () => {
+    const old = '::: slide {#s}\n[[pdf: a.pdf #a preview]]\n\n[[pdf: b.pdf #b, preview=true, width=4]]\n\n`[[pdf: c.pdf #c preview]]`\n:::\n';
+    const { text, changes } = migrateMarkup(old);
+    expect(text).toContain('[[pdf: a.pdf #a]]');
+    expect(text).toContain('[[pdf: b.pdf #b, width=4]]');
+    // Code shown on the slide stays as written.
+    expect(text).toContain('`[[pdf: c.pdf #c preview]]`');
+    expect(changes['no preview on a PDF']).toBe(2);
+    const disk = new Map<string, string>([['/d/slides.zd', old]]);
+    const files = {
+      read: async (path: string) => disk.get(path) as string,
+      write: async (path: string, written: string) => { disk.set(path, written); },
+      join: (base: string, path: string) => `${base}/${path}`,
+      dirname: (path: string) => path.slice(0, path.lastIndexOf('/')),
+    };
+    const report = await migrateFiles(['/d/slides.zd'], files);
+    expect(report.decks).toEqual([{ path: '/d/slides.zd', error: null }]);
+    expect(disk.get('/d/slides.zd')).toBe(text);
   });
 });
 

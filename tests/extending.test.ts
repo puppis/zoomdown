@@ -157,10 +157,10 @@ describe('directives of the deck\'s own', () => {
 
 describe('a PDF inside a slide', () => {
   it('is an include of a placeholder that carries the file', () => {
-    const document = new MarkupParser().parse('::: slide {#a}\n[[pdf: assets/paper.pdf #pages x=0 y=-1 width=18 preview]]\n:::');
+    const document = new MarkupParser().parse('::: slide {#a}\n[[pdf: assets/paper.pdf #pages x=0 y=-1 width=18]]\n:::');
     const include = document.slides[0].items.find((item) => item instanceof IncludeSpec) as IncludeSpec;
     expect(include.target).toBe('pages');
-    expect(include.attributes).toMatchObject({ src: 'assets/paper.pdf', width: '18', preview: 'true' });
+    expect(include.attributes).toMatchObject({ src: 'assets/paper.pdf', width: '18' });
     const pages = document.slides.find((slide) => slide.id === 'pages');
     expect(pages?.placeholder).toBe(true);
     expect(pages?.attributes.src).toBe('assets/paper.pdf');

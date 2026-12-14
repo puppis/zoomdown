@@ -131,14 +131,14 @@ zoomdown build lecture.pdf -o out
 
 **Or put a PDF inside a slide** of a deck, as on the right: {#feat-pdf-inside .key .bigskip left-aligned=#feat-pdf-term}
 
-`[[pdf: assets/slides.pdf #paper preview]]` {#feat-pdf-line .key .smallskip}
+`[[pdf: assets/slides.pdf #paper]]` {#feat-pdf-line .key .smallskip}
 
-`preview` shows its first page before the camera visits it. {.footnote .smallskip}
+Its first page shows before the camera visits it. {.footnote .smallskip}
 :::
 ::: column
 A PDF of three pages, inside this slide {#feat-pdf-label .footnote}
 
-[[pdf: assets/slides.pdf #feat-paper width=8.95 preview=true color=GRAY stroke-width=1 buff=0.2]]
+[[pdf: assets/slides.pdf #feat-paper width=8.95 color=GRAY stroke-width=1 buff=0.2]]
 :::
 ::::
 

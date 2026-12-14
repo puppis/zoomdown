@@ -34,8 +34,8 @@ through its pages, zooms back out, and moves on to the next chapter. Here are tw
 ::: slide {#course}
 # A course in two chapters
 
-[[pdf: live/slides.pdf #first preview]]
-[[pdf: live/paper.pdf #second preview]]
+[[pdf: live/slides.pdf #first]]
+[[pdf: live/paper.pdf #second]]
 :::
 ```
 
@@ -56,9 +56,9 @@ with this text in `course.zd`:
 ::: slide {#course}
 # Distributed systems
 
-[[pdf: chapter-1.pdf #chapter-1 preview]]
-[[pdf: chapter-2.pdf #chapter-2 preview]]
-[[pdf: chapter-3.pdf #chapter-3 preview]]
+[[pdf: chapter-1.pdf #chapter-1]]
+[[pdf: chapter-2.pdf #chapter-2]]
+[[pdf: chapter-3.pdf #chapter-3]]
 :::
 ```
 
@@ -71,10 +71,9 @@ and open `course.zd` as you would open a PDF. What the file says:
 - PDFs written one after another stand side by side, sharing the width of the slide; a PDF
   alone takes the whole width. Either way they are made smaller when needed to fit in the slide
   below its heading.
+- Each chapter shows its first page from the start, and the presentation turns the others.
 - A link to a chapter is written with its ID: `[Chapter 2](#slide=chapter-2)` goes to its first
   page.
-- `preview` shows each chapter's first page from the start. Remove it, and a chapter appears only
-  when the presentation first zooms into it.
 
 ## Add slides of your own around the PDFs
 
@@ -86,8 +85,8 @@ written after it comes once every chapter has been shown. A last slide for quest
 ::: slide {#course}
 # A course in two chapters
 
-[[pdf: live/slides.pdf #first preview]]
-[[pdf: live/paper.pdf #second preview]]
+[[pdf: live/slides.pdf #first]]
+[[pdf: live/paper.pdf #second]]
 :::
 
 ::: slide {#end}
