@@ -6,6 +6,9 @@ import { BEGIN, END, INSTRUCTION_FILE, SKILL_DIR, SKILL_NAME, appSteps, assistan
 import { COPY_MARK, colorEnabled, doneText, paint, setupCopy, todoText } from '../editing/files.mjs';
 import { readDirectory, readEntry } from '../bin/bundle.mjs';
 
+/** A path or a line with paths, with the separators of macOS and Linux (for a Windows host). */
+const slash = (text: string) => text.replaceAll('\\', '/');
+
 const instruction = readFileSync(INSTRUCTION_FILE, 'utf8');
 let home: string;
 
@@ -200,8 +203,8 @@ describe('what the setup says', () => {
     };
     const { lines, result } = await say({ confirm });
     expect(asked).toEqual(['Set up Claude Code?', 'Set up Codex?']);
-    expect(lines).toContain(`  Links ~/.claude/skills/${SKILL_NAME} to ${SKILL_DIR}.`);
-    expect(lines).toContain('  Adds one line to ~/.claude/CLAUDE.md, between marker lines, telling it to use the skill for .zd files.');
+    expect(lines.map(slash)).toContain(slash(`  Links ~/.claude/skills/${SKILL_NAME} to ${SKILL_DIR}.`));
+    expect(lines.map(slash)).toContain('  Adds one line to ~/.claude/CLAUDE.md, between marker lines, telling it to use the skill for .zd files.');
     expect(lines).toContain('  left as it is');
     expect(result.setUp).toEqual(['Codex']);
     expect(existsSync(join(home, '.claude', 'skills', SKILL_NAME))).toBe(false);
@@ -246,8 +249,8 @@ describe('what the setup says', () => {
     expect(appSteps([claudeApp])[1]).toMatch(/^ {2}This app stores skills in your online account\. Setup can’t upload files for you\. Follow these steps in the app\.$/);
     // With the zip the setup keeps: its path in the first step, or, the skill changed, the update.
     const zip = join(home, 'ZoomDown', 'editing', 'skills', 'zoomdown-slide-design.zip');
-    expect(appSteps([claudeApp], { zip, made: true, changed: false }, home)[2]).toBe("  1. Upload this ZIP file: ~/ZoomDown/editing/skills/zoomdown-slide-design.zip");
-    expect(appSteps([claudeApp, chatgptApp], { zip, made: true, changed: true }, home)).toEqual([
+    expect(slash(appSteps([claudeApp], { zip, made: true, changed: false }, home)[2])).toBe("  1. Upload this ZIP file: ~/ZoomDown/editing/skills/zoomdown-slide-design.zip");
+    expect(appSteps([claudeApp, chatgptApp], { zip, made: true, changed: true }, home).map(slash)).toEqual([
       'To do by hand: update the skill in the Claude app and the ChatGPT app. The uploaded copy is out of date.',
       '  If you installed it in either app, remove the old version and upload the new ZIP file below.',
       '  ~/ZoomDown/editing/skills/zoomdown-slide-design.zip',
@@ -256,7 +259,7 @@ describe('what the setup says', () => {
     const kept = join(home, 'kept.zip');
     const { lines: withZip } = await say({ found: [claudeApp], appZip: kept });
     expect(existsSync(kept)).toBe(true);
-    expect(withZip.join('\n')).toMatch(/1\. Upload this ZIP file: ~\/kept\.zip/);
+    expect(slash(withZip.join('\n'))).toMatch(/1\. Upload this ZIP file: ~\/kept\.zip/);
     expect((await say({ found: [claudeApp], appZip: kept, list: true })).lines.join('\n')).not.toMatch(/kept\.zip/);
     expect(appSteps([])).toEqual([]);
     expect((await say({ found: [claudeApp], remove: true })).lines.join('\n')).not.toMatch(/To do by hand/);

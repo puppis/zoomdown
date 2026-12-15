@@ -7,6 +7,9 @@ import { asker } from '../editing/files.mjs';
 import { builderArguments, clearEarlierBuilds } from '../scripts/build-app.mjs';
 import { dependenciesStale } from '../scripts/setup.mjs';
 
+/** A path or a line with paths, with the separators of macOS and Linux (for a Windows host). */
+const slash = (text: string) => text.replaceAll('\\', '/');
+
 const editing = resolve(__dirname, '..', 'editing');
 const version = JSON.parse(readFileSync(join(editing, 'vscode', 'zoomdown-markup', 'package.json'), 'utf8')).version as string;
 let home: string;
@@ -93,8 +96,8 @@ describe('asking before each change', () => {
   it('says what each editor found would get, and changes only those the user accepts', async () => {
     const extension = join(home, '.vscode', 'extensions', `zoomdown.zoomdown-markup-${version}`);
     expect(await ask({ 'Set up VS Code?': true })).toEqual(['Set up VS Code?', 'Set up Emacs?']);
-    expect(lines).toContain(`  Links ~/.vscode/extensions/zoomdown.zoomdown-markup-${version} to ${join(editing, 'vscode', 'zoomdown-markup')}.`);
-    expect(lines).toContain(`  Adds two lines that load ${join(editing, 'emacs')} to ~/.emacs.d/init.el, between marker lines.`);
+    expect(lines.map(slash)).toContain(slash(`  Links ~/.vscode/extensions/zoomdown.zoomdown-markup-${version} to ${join(editing, 'vscode', 'zoomdown-markup')}.`));
+    expect(lines.map(slash)).toContain(slash(`  Adds two lines that load ${join(editing, 'emacs')} to ~/.emacs.d/init.el, between marker lines.`));
     expect(lines.filter((line) => line === '  npm run setup:editors -- --remove undoes it.').length).toBe(2);
     expect(linkedTo(extension, join(editing, 'vscode', 'zoomdown-markup'))).toBe(true);
     // Emacs was declined: its init file is as it was.
@@ -102,7 +105,7 @@ describe('asking before each change', () => {
     expect(lines).toContain('  left as it is');
     // Next time, only what is not set up is asked about: VS Code is only brought up to date.
     expect(await ask({})).toEqual(['Set up Emacs?']);
-    expect(lines).toContain(`  the extension is already linked: ~/.vscode/extensions/zoomdown.zoomdown-markup-${version}`);
+    expect(lines.map(slash)).toContain(`  the extension is already linked: ~/.vscode/extensions/zoomdown.zoomdown-markup-${version}`);
   });
 
   it('asks nothing about the editors named with --only, nor when taking a setup out', async () => {

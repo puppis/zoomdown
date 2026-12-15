@@ -184,7 +184,8 @@ async function pictureDeck(page: Page, name: string): Promise<{ colors: number; 
 }
 
 async function counter(page: Page): Promise<string> {
-  return (await page.locator('.counter').first().textContent())?.trim() ?? '';
+  // The stop's number is a field to type into, followed by the total.
+  return page.locator('.counter').first().evaluate((node) => `${node.querySelector('input')?.value ?? ''} ${node.textContent ?? ''}`.trim());
 }
 
 async function waitFor<T>(what: string, probe: () => T | Promise<T>, seconds: number): Promise<T> {
@@ -611,7 +612,7 @@ test('updates: an installed copy downloads the installer and asks before install
     const file = join(appData(), 'updates', 'ZoomDown.Setup.99.0.0.exe');
     note('updates', listing(join(appData(), 'updates')));
     expect.soft(seen[0].buttons, 'the offer to download').toContain('Download in the Background');
-    expect.soft(seen[0].detail ?? '', 'what the installer does').toMatch(/installer|background/i);
+    expect.soft(seen[0].detail ?? '', 'what the installer does').toMatch(/installer|background|ask before installing/i);
     expect.soft(seen[1].buttons, 'the offer to install').toEqual(['Install and Restart', 'Later']);
     expect.soft(existsSync(file) && statSync(file).size, 'the installer is downloaded whole').toBe(assets['ZoomDown.Setup.99.0.0.exe'].length);
     const label = await running.app.evaluate(({ Menu }) => {

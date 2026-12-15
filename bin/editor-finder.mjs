@@ -11,7 +11,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { basename, delimiter, isAbsolute, join } from 'node:path';
+import { basename, delimiter, posix, win32 } from 'node:path';
 
 const JETBRAINS = ['idea', 'webstorm', 'pycharm', 'phpstorm', 'goland', 'clion', 'rubymine', 'rider', 'rustrover', 'datagrip'];
 
@@ -23,15 +23,15 @@ const JETBRAINS = ['idea', 'webstorm', 'pycharm', 'phpstorm', 'goland', 'clion',
 const LAUNCHERS = {
   sublime: {
     args: ['{file}:{line}'],
-    darwin: (home) => ['/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl', join(home, 'Applications', 'Sublime Text.app', 'Contents', 'SharedSupport', 'bin', 'subl'), 'subl'],
+    darwin: (home) => ['/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl', posix.join(home, 'Applications', 'Sublime Text.app', 'Contents', 'SharedSupport', 'bin', 'subl'), 'subl'],
     linux: () => ['subl', '/opt/sublime_text/sublime_text', '/snap/bin/subl'],
-    win32: (_home, env) => [join(env.ProgramFiles || 'C:\\Program Files', 'Sublime Text', 'subl.exe'), join(env.ProgramFiles || 'C:\\Program Files', 'Sublime Text 3', 'subl.exe'), 'subl.exe'],
+    win32: (_home, env) => [win32.join(env.ProgramFiles || 'C:\\Program Files', 'Sublime Text', 'subl.exe'), win32.join(env.ProgramFiles || 'C:\\Program Files', 'Sublime Text 3', 'subl.exe'), 'subl.exe'],
   },
   vscode: {
     args: ['--goto', '{file}:{line}'],
-    darwin: (home) => ['/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code', join(home, 'Applications', 'Visual Studio Code.app', 'Contents', 'Resources', 'app', 'bin', 'code'), 'code'],
+    darwin: (home) => ['/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code', posix.join(home, 'Applications', 'Visual Studio Code.app', 'Contents', 'Resources', 'app', 'bin', 'code'), 'code'],
     linux: () => ['code', '/usr/share/code/bin/code', '/snap/bin/code'],
-    win32: (home, env) => [join(env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'Programs', 'Microsoft VS Code', 'Code.exe'), join(env.ProgramFiles || 'C:\\Program Files', 'Microsoft VS Code', 'Code.exe')],
+    win32: (home, env) => [win32.join(env.LOCALAPPDATA || win32.join(home, 'AppData', 'Local'), 'Programs', 'Microsoft VS Code', 'Code.exe'), win32.join(env.ProgramFiles || 'C:\\Program Files', 'Microsoft VS Code', 'Code.exe')],
   },
   'vscode-insiders': { args: ['--goto', '{file}:{line}'], any: () => ['code-insiders'] },
   vscodium: { args: ['--goto', '{file}:{line}'], any: () => ['codium'] },
@@ -45,7 +45,7 @@ const LAUNCHERS = {
   },
   vim: {
     args: ['--remote-silent', '+{line}', '{file}'],
-    darwin: (home) => ['/Applications/MacVim.app/Contents/bin/mvim', join(home, 'Applications', 'MacVim.app', 'Contents', 'bin', 'mvim'), 'mvim'],
+    darwin: (home) => ['/Applications/MacVim.app/Contents/bin/mvim', posix.join(home, 'Applications', 'MacVim.app', 'Contents', 'bin', 'mvim'), 'mvim'],
     linux: () => ['gvim'],
     win32: () => ['gvim.exe'],
   },
@@ -55,13 +55,13 @@ const LAUNCHERS = {
   },
   zed: {
     args: ['{file}:{line}'],
-    darwin: (home) => ['/Applications/Zed.app/Contents/MacOS/cli', join(home, 'Applications', 'Zed.app', 'Contents', 'MacOS', 'cli'), 'zed'],
-    linux: (home) => ['zed', 'zeditor', join(home, '.local', 'bin', 'zed')],
-    win32: (home, env) => [join(env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'Programs', 'Zed', 'bin', 'zed.exe'), 'zed.exe'],
+    darwin: (home) => ['/Applications/Zed.app/Contents/MacOS/cli', posix.join(home, 'Applications', 'Zed.app', 'Contents', 'MacOS', 'cli'), 'zed'],
+    linux: (home) => ['zed', 'zeditor', posix.join(home, '.local', 'bin', 'zed')],
+    win32: (home, env) => [win32.join(env.LOCALAPPDATA || win32.join(home, 'AppData', 'Local'), 'Programs', 'Zed', 'bin', 'zed.exe'), 'zed.exe'],
   },
   textmate: {
     args: ['--line', '{line}', '{file}'],
-    darwin: (home) => ['/Applications/TextMate.app/Contents/MacOS/mate', '/Applications/TextMate.app/Contents/Resources/mate', join(home, 'Applications', 'TextMate.app', 'Contents', 'MacOS', 'mate'), 'mate'],
+    darwin: (home) => ['/Applications/TextMate.app/Contents/MacOS/mate', '/Applications/TextMate.app/Contents/Resources/mate', posix.join(home, 'Applications', 'TextMate.app', 'Contents', 'MacOS', 'mate'), 'mate'],
   },
 };
 
@@ -87,9 +87,9 @@ const OPEN_ONLY = [
 
 /** The folders where JetBrains Toolbox puts its launchers, looked in after the PATH. */
 function toolboxFolders(platform, home, env) {
-  if (platform === 'darwin') return [join(home, 'Library', 'Application Support', 'JetBrains', 'Toolbox', 'scripts')];
-  if (platform === 'win32') return [join(env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'JetBrains', 'Toolbox', 'scripts')];
-  return [join(env.XDG_DATA_HOME || join(home, '.local', 'share'), 'JetBrains', 'Toolbox', 'scripts')];
+  if (platform === 'darwin') return [posix.join(home, 'Library', 'Application Support', 'JetBrains', 'Toolbox', 'scripts')];
+  if (platform === 'win32') return [win32.join(env.LOCALAPPDATA || win32.join(home, 'AppData', 'Local'), 'JetBrains', 'Toolbox', 'scripts')];
+  return [posix.join(env.XDG_DATA_HOME || posix.join(home, '.local', 'share'), 'JetBrains', 'Toolbox', 'scripts')];
 }
 
 /** The program of `key` on this computer, by its full path, or null. */
@@ -98,13 +98,15 @@ export function findLauncher(key, { platform, home, env = {}, path = [], exists 
   if (!launcher) return null;
   const names = (launcher[platform] ?? launcher.any ?? (() => []))(home, env);
   const folders = [...path, ...(key === 'jetbrains' ? toolboxFolders(platform, home, env) : [])];
+  // The paths of the system asked about, which the tests vary.
+  const paths = platform === 'win32' ? win32 : posix;
   for (const name of names) {
-    if (isAbsolute(name)) {
+    if (paths.isAbsolute(name)) {
       if (exists(name)) return name;
       continue;
     }
     for (const folder of folders) {
-      const file = join(folder, name);
+      const file = paths.join(folder, name);
       if (exists(file)) return file;
     }
   }

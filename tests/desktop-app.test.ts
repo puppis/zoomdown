@@ -6,6 +6,9 @@ import { appPlaces, findApp, launchCommand } from '../bin/desktop-app.mjs';
 import { previewOf } from '../bin/zoomdown.mjs';
 import { buildArguments, installedApp, installPlan, planLines, setupApp, sourceFingerprint } from '../scripts/app-install.mjs';
 
+/** A path or a line with paths, with the separators of macOS and Linux (for a Windows host). */
+const slash = (text: string) => text.replaceAll('\\', '/');
+
 const made: string[] = [];
 afterEach(() => {
   for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -107,7 +110,7 @@ describe('the app step of npm run setup', () => {
     const target = join(home, 'Applications', 'ZoomDown.AppImage');
     const plan = { kind: 'appimage' as const, target };
     const lines: string[] = [];
-    const log = (line: string) => lines.push(line);
+    const log = (line: string) => lines.push(slash(line));
     expect(await setupApp({ root, plan, home, list: true, log })).toBe(true);
     expect(lines.pop()).toBe('ZoomDown app: not installed');
 

@@ -18,6 +18,12 @@ afterEach(() => {
   for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+/**
+ * The tests below that make a Linux user's folders on disk (links, modes, a PATH with colons)
+ * run on macOS and Linux; a Windows host checks the Windows paths instead.
+ */
+const POSIX_HOST = process.platform !== 'win32';
+
 /** A Linux user with nothing but `bin` on the PATH, and the app's files in this checkout. */
 function linuxUser({ install = null as unknown, version = '9.9.9', appImage = null as string | null } = {}) {
   const home = temporary();
@@ -72,7 +78,7 @@ describe('the app\'s setup: where things go', () => {
 });
 
 describe('the app\'s setup: the command', () => {
-  it('links ~/.local/bin/zoomdown on Linux to the launcher the app carries, says when that folder is not on the PATH yet, and takes it out', () => {
+  it.runIf(POSIX_HOST)('links ~/.local/bin/zoomdown on Linux to the launcher the app carries, says when that folder is not on the PATH yet, and takes it out', () => {
     const { home, context } = linuxUser({ install: { kind: 'deb', self: true } });
     const plan = commandPlan(context);
     expect(commandState(context, plan).state).toBe('none');
@@ -86,7 +92,7 @@ describe('the app\'s setup: the command', () => {
     expect(existsSync(link)).toBe(false);
   });
 
-  it('tells another zoomdown on the PATH (a full copy\'s) from its own, and leaves it alone', () => {
+  it.runIf(POSIX_HOST)('tells another zoomdown on the PATH (a full copy\'s) from its own, and leaves it alone', () => {
     const { bin, context } = linuxUser({ install: { kind: 'deb', self: true } });
     writeFileSync(join(bin, 'zoomdown'), '#!/bin/sh\n');
     expect(commandState(context)).toMatchObject({ state: 'other', found: join(bin, 'zoomdown') });
@@ -94,7 +100,7 @@ describe('the app\'s setup: the command', () => {
     expect(existsSync(join(bin, 'zoomdown'))).toBe(true);
   });
 
-  it('writes an AppImage\'s script, and writes it again when the AppImage moved', () => {
+  it.runIf(POSIX_HOST)('writes an AppImage\'s script, and writes it again when the AppImage moved', () => {
     const { home, env, context } = linuxUser({ install: { kind: 'appimage', self: true }, appImage: '/home/u/Apps/ZoomDown-1.AppImage' });
     setCommand(context);
     const script = join(home, '.local', 'bin', 'zoomdown');
@@ -120,7 +126,7 @@ describe('the app\'s setup: the command', () => {
 });
 
 describe('the app\'s setup: editors and assistants', () => {
-  it('lists what is found with its state, sets up what is ticked into the copy, and takes out what is unticked', async () => {
+  it.runIf(POSIX_HOST)('lists what is found with its state, sets up what is ticked into the copy, and takes out what is unticked', async () => {
     const { home, context } = linuxUser();
     mkdirSync(join(home, '.vscode'));
     mkdirSync(join(home, '.claude'));
@@ -157,7 +163,7 @@ describe('the app\'s setup: editors and assistants', () => {
     expect(readFileSync(join(home, '.claude', 'CLAUDE.md'), 'utf8')).not.toContain('zoomdown-slide-design: begin');
   });
 
-  it('leaves alone what another copy of ZoomDown set up, unless it is ticked', async () => {
+  it.runIf(POSIX_HOST)('leaves alone what another copy of ZoomDown set up, unless it is ticked', async () => {
     const { home, context } = linuxUser();
     mkdirSync(join(home, '.claude', 'skills'), { recursive: true });
     // A full copy's skill, linked from Claude Code's skills.
@@ -174,7 +180,7 @@ describe('the app\'s setup: editors and assistants', () => {
     expect(realpathSync(join(home, '.claude', 'skills', 'zoomdown-slide-design'))).toBe(realpathSync(join(filesFolder(context), 'skills', 'zoomdown-slide-design')));
   });
 
-  it('after an update, ticks what was chosen before, and refreshes the copy the links lead to', async () => {
+  it.runIf(POSIX_HOST)('after an update, ticks what was chosen before, and refreshes the copy the links lead to', async () => {
     const { home, context } = linuxUser({ version: '1.0.0' });
     mkdirSync(join(home, '.vscode'));
     mkdirSync(join(home, '.claude'));

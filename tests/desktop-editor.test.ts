@@ -131,6 +131,8 @@ describe('Vite\'s cache for the preview', () => {
     const root = join(dir, 'app');
     mkdirSync(join(root, 'node_modules'), { recursive: true });
     expect(viteCacheDir(root, 'linux', {}, '/home/ada')).toBeNull();
+    // Modes don't make a folder read-only on Windows.
+    if (process.platform === 'win32') return;
     // An installed app's files: they belong to root, or the AppImage cannot be written at all.
     chmodSync(join(root, 'node_modules'), 0o555);
     expect(viteCacheDir(root, 'linux', {}, '/home/ada')).toBe('/home/ada/.cache/zoomdown/vite');

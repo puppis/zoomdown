@@ -24,7 +24,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { accessSync, chmodSync, constants, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
-import { delimiter, dirname, join, resolve, sep } from 'node:path';
+import { delimiter, dirname, join, posix, resolve, sep, win32 } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** The file in the copy of the editing folder that says which version of the app made it. */
@@ -35,6 +35,7 @@ export const SCRIPT_MARK = '# zoomdown: the command of the ZoomDown app, made by
 
 /** The folder where the app keeps the copy of its editor and skill files, by the system's custom. */
 export function dataFolder({ platform, env, home }) {
+  const { join } = platform === 'win32' ? win32 : posix;
   if (platform === 'darwin') return join(home, 'Library', 'Application Support', 'ZoomDown');
   if (platform === 'win32') return join(env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'ZoomDown');
   return join(env.XDG_DATA_HOME || join(home, '.local', 'share'), 'zoomdown');
@@ -131,6 +132,7 @@ function shellQuote(text) {
  */
 export function commandPlan(context) {
   const { platform, home, install, appPath, env } = context;
+  const { join } = platform === 'win32' ? win32 : posix;
   const launcher = join(appPath, 'desktop', 'bin', 'zoomdown.sh');
   if (platform === 'darwin') {
     const fixed = install?.kind === 'mac' && install.self && !/^\/Volumes\/|\/AppTranslocation\//.test(install.target);
