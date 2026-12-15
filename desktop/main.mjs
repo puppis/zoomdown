@@ -495,7 +495,9 @@ function createWindow() {
     // Linux takes a window's icon from the window (an AppImage has no installed launcher to take it from),
     // at 256 pixels: the 1024-pixel file would put 4 MB on the window for a picture a few dozen pixels wide.
     ...(process.platform === 'linux' ? { icon: nativeImage.createFromPath(join(here, 'resources', 'icon.png')).resize({ width: 256, height: 256, quality: 'best' }) } : {}),
-    webPreferences: { contextIsolation: true, sandbox: true },
+    // A file dropped on the window navigates to it, which will-navigate below turns into opening it
+    // as a deck: Electron ignores drops unless navigateOnDragDrop is on.
+    webPreferences: { contextIsolation: true, sandbox: true, navigateOnDragDrop: true },
   });
   win.on('closed', () => {
     win = null;
@@ -506,19 +508,30 @@ function createWindow() {
   // opens itself is the camera's floating window (see cameraWindow).
   win.webContents.setWindowOpenHandler(({ url, frameName }) => {
     if (frameName === CAMERA_WINDOW && url === 'about:blank') return { action: 'allow', overrideBrowserWindowOptions: CAMERA_WINDOW_OPTIONS };
-    if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);
+    // A file dropped on a web page opens as a new tab: here it opens as the deck.
+    if (/^file:/i.test(url)) void openDeck(url);
+    else if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   // A file dropped on the window would replace the deck with the file itself: it opens as a deck
-  // instead (or the app says why it cannot). A mail link opens the mail program, as in a browser.
+  // instead (or the app says why it cannot). A page of another site (a link dropped on the window,
+  // a link that leaves the deck) opens in the browser, a mail link in the mail program; the deck's
+  // own pages, on the preview server, load here.
   win.webContents.on('will-navigate', (event, url) => {
     if (/^file:/i.test(url)) {
       event.preventDefault();
       void openDeck(url);
-    } else if (/^mailto:/i.test(url)) {
-      event.preventDefault();
-      void shell.openExternal(url);
+      return;
     }
+    let own = false;
+    try {
+      own = new URL(url).origin === new URL(win.webContents.getURL()).origin;
+    } catch {
+      /* no page yet, or an address that is no URL */
+    }
+    if (own) return;
+    event.preventDefault();
+    if (/^(https?|mailto):/i.test(url)) void shell.openExternal(url);
   });
   win.webContents.on('did-create-window', (child, { frameName }) => {
     if (frameName === CAMERA_WINDOW) cameraWindow(child);
