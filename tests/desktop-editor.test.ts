@@ -87,7 +87,9 @@ describe('the editors found without a setup list, as zoomdown serve finds them',
       }
       const found = await automaticEditor({ platform: 'linux', home, env: { PATH: bin } });
       expect(found?.choices.map((choice) => choice.key)).toEqual(['sublime', 'zed']);
-      expect([`${join(bin, 'subl')} {file}:{line}`, `${join(bin, 'zed')} {file}:{line}`]).toContain(found?.());
+      // Linux's separators on a folder of the host's (a Windows host writes the two kinds).
+      const slash = (text: string) => text.replaceAll('\\', '/');
+      expect([`${join(bin, 'subl')} {file}:{line}`, `${join(bin, 'zed')} {file}:{line}`].map(slash)).toContain(slash(found?.() ?? ''));
       expect(await automaticEditor({ platform: 'linux', home, env: { PATH: join(home, 'nothing') } })).toBeNull();
     } finally {
       rmSync(home, { recursive: true, force: true });
