@@ -34,7 +34,7 @@ export function skillFingerprint(source?: string): string;
 export interface KeptZip { zip: string; made: boolean; changed: boolean }
 export function keepAppZip(zipPath?: string, source?: string): Promise<KeptZip>;
 
-export function programs(env?: Record<string, string | undefined>): Array<{ name: string; use: string; found: boolean; fix: string }>;
+export function programs(env?: Record<string, string | undefined>, options?: { nodeVersion?: string | null }): Array<{ name: string; use: string; found: boolean; fix: string }>;
 
 export function apps(options?: { home?: string }): Array<{ name: string; installed: boolean }>;
 export interface AssistantOptions { only?: string[]; remove?: boolean; list?: boolean; instruction?: boolean; zip?: string | null; appZip?: string | null; yes?: boolean }

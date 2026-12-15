@@ -43,7 +43,8 @@ Hold **Shift** and point at the formula, or press **D** and circle it.
 | A | play the current step again |
 
 The **footer** at the bottom of the window has navigation buttons, the current step number and a
-thin progress bar. The **header** at the top shows the current slide and its parents, as in `Talk /
+thin progress bar. To go to another step, click the step number, type a new one and press Enter.
+Press Esc to leave it unchanged. The **header** at the top shows the current slide and its parents, as in `Talk /
 Part one`.
 
 Clicking the slide itself won’t advance the presentation.

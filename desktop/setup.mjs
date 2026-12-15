@@ -395,12 +395,23 @@ export async function applySetup(context, rows, chosen) {
       add(row.name, [{ text: `Setup failed: ${error.message ?? error}`, kind: 'error' }]);
     }
   }
-  // The skill's checks run programs of the computer's: say which are missing, as the full copy's setup does.
+  // The skill's checks run programs of the computer's: say which are missing, with the full copy's
+  // own list (its fix for the command speaks of this dialog instead).
   if (rows.some((row) => row.id.startsWith('assistant:') && wanted(row))) {
     const path = loginPath(context);
-    const has = (...names) => names.some((name) => path.some((dir) => existsSync(join(dir, context.platform === 'win32' ? `${name}.exe` : name))));
-    if (!has('python3', 'python', 'py')) add('The skill\'s checks', [{ text: 'Install Python 3 from https://www.python.org to check deck markup.', kind: 'todo' }]);
-    if (!has('node')) add('The skill\'s checks', [{ text: 'Optional. Install Node.js LTS from https://nodejs.org to check slides when the assistant has no browser.', kind: 'todo' }]);
+    const env = { ...context.env, PATH: path.join(delimiter), Path: path.join(delimiter) };
+    const node = path.map((dir) => join(dir, context.platform === 'win32' ? 'node.exe' : 'node')).find((file) => existsSync(file));
+    let nodeVersion = null;
+    try {
+      if (node) nodeVersion = context.run(node, ['--version'], { timeout: 5000 }).trim() || null;
+    } catch {
+      /* a Node.js that does not answer counts as none */
+    }
+    const missing = (skillsModule.programs ? skillsModule.programs(env, { nodeVersion }) : []).filter((program) => !program.found);
+    add('The skill\'s checks', missing.map((program) => ({
+      text: `Missing ${program.name}, ${program.use}: ${/zoomdown command/.test(program.name) ? 'select The zoomdown command above and click Set Up again' : program.fix}.`,
+      kind: 'todo',
+    })));
   }
   return { results, zip };
 }

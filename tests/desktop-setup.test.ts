@@ -133,9 +133,18 @@ describe('the app\'s setup: editors and assistants', () => {
     // At the first setup, what is found starts ticked.
     expect(rows.find((row) => row.id === 'editor:vscode:0')).toMatchObject({ state: 'none', on: true });
     const copy = filesFolder(context);
+    // Each row says what its setup changes, in the words npm run setup uses before it asks.
+    expect(rows.find((row) => row.id === 'editor:vscode:0')?.note).toContain(`Links ~/.vscode/extensions/zoomdown.zoomdown-markup-`);
+    expect(rows.find((row) => row.id === 'editor:vscode:0')?.note).toContain('to ~/.local/share/zoomdown/editing/vscode/zoomdown-markup.');
+    expect(rows.find((row) => row.id === 'assistant:claude')?.note).toContain('Links ~/.claude/skills/zoomdown-slide-design to ~/.local/share/zoomdown/editing/skills/zoomdown-slide-design.');
     expect(readFileSync(join(copy, '.zoomdown-version'), 'utf8').trim()).toBe('9.9.9');
     const { results } = await applySetup(context, rows, ['editor:vscode:0', 'assistant:claude']);
     expect(results.filter((result) => result.kind === 'error')).toEqual([]);
+    // The programs the skill's checks use, as npm run setup lists them: none is on this PATH.
+    const checks = results.filter((result) => result.section === 'The skill\'s checks').map((result) => result.text);
+    // (Chrome is looked for in the usual places of the system running the tests, outside this PATH.)
+    expect(checks.map((text) => text.split(',')[0]).slice(0, 3)).toEqual(['Missing Python 3', 'Missing the zoomdown command', 'Missing Node.js 22 or later']);
+    expect(checks[1]).toContain('select The zoomdown command above');
     const skill = join(home, '.claude', 'skills', 'zoomdown-slide-design');
     expect(realpathSync(skill)).toBe(realpathSync(join(copy, 'skills', 'zoomdown-slide-design')));
     expect(readFileSync(join(home, '.claude', 'CLAUDE.md'), 'utf8')).toContain('zoomdown-slide-design: begin');

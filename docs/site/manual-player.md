@@ -37,7 +37,9 @@ During [playback](#recording-a-talk), press Space or K to pause or resume. Use `
 back or ahead five seconds, Home to return to the start and Esc to exit playback.
 
 The footer groups the controls for navigation, drawing, recording and output. On the left, the
-previous and next buttons flank the stop counter. Next come the pen colors and Whiteboard, then
+previous and next buttons flank the stop counter. Click the counter's number, type another and
+press Enter to go to that stop; a number past the end goes to the last stop, and Esc leaves it as
+it was. Next come the pen colors and Whiteboard, then
 Camera, Screen, Record, Pause and Talk. On the right you’ll find Print, Fullscreen, Export and the
 settings gear. A progress bar runs along the top of the footer.
 
@@ -407,6 +409,10 @@ recording.
 
 The header shows the elapsed time. **Pause** pauses the microphone and the clock. When you resume,
 the talk skips the gap.
+
+Only the record shortcut (**R** unless you changed it) or a click starts, pauses or stops a
+recording. Space and Enter never press the Record or Pause button, even when it has the focus:
+Space keeps moving to the next step.
 
 With `zoomdown serve`, the desktop app or the development page, ZoomDown writes the bundle to
 `recordings/` next to the deck as you speak. Each media file grows second by second. **Stop** adds

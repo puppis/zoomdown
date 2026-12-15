@@ -239,6 +239,9 @@ export class PlayerUI {
   private readonly _breadcrumb: HTMLElement;
   private readonly _state: HTMLElement;
   private readonly _counter: HTMLElement;
+  /** The number of the stop shown, which the user may type over to go to another stop. */
+  private readonly _counterInput: HTMLInputElement;
+  private readonly _counterTotal: HTMLElement;
   private readonly _progress: HTMLProgressElement;
   private readonly _previous: HTMLButtonElement;
   private readonly _next: HTMLButtonElement;
@@ -570,7 +573,21 @@ export class PlayerUI {
       if (speed === '1') option.selected = true;
       this._speed.append(option);
     }
-    this._counter = el('span', { class: 'counter' });
+    this._counterInput = el('input', { class: 'counter-input', type: 'text', inputmode: 'numeric', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Step number: type another and press Enter to go there', title: 'Type a step number and press Enter to go there' });
+    this._counterTotal = el('span', { class: 'counter-total' });
+    this._counter = el('span', { class: 'counter' }, this._counterInput, this._counterTotal);
+    this._counterInput.addEventListener('focus', () => this._counterInput.select());
+    this._counterInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        this._goToTypedStop();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        this._counterInput.blur();
+      }
+    });
+    // Left without Enter, the field shows the stop it shows again.
+    this._counterInput.addEventListener('blur', () => this._showStopNumber());
     this._boardButton = el('button', { class: 'board-button', text: 'Whiteboard', title: 'Show or hide the whiteboard (W)', 'aria-pressed': 'false' });
     this._boardButton.addEventListener('click', () => this.toggleWhiteboard());
     this._cameraButton = el('button', { class: 'camera-button', text: 'Camera', title: 'Cycle through corner, full screen and camera off (C)', 'aria-pressed': 'false' });
@@ -580,9 +597,16 @@ export class PlayerUI {
     this._screenPickButton = el('button', { class: 'screen-pick', text: '⌄', title: 'Choose another screen or window to record', 'aria-label': 'Choose another screen or window', hidden: '' });
     this._screenPickButton.addEventListener('click', () => void this.pickScreen());
     this._recordButton = el('button', { class: 'record-button', text: '● Record', title: 'Start or stop recording the talk (R)', 'aria-pressed': 'false' });
-    this._recordButton.addEventListener('click', () => void this.toggleRecording());
+    // Only the pointer or the record shortcut starts, pauses or stops a talk: a key that would press
+    // the focused button (Space or Enter, after the record dialog gave the focus back to it) must not
+    // end a recording by mistake. A click made by a key has no pointer press behind it (detail 0).
+    this._recordButton.addEventListener('click', (event) => {
+      if (event.detail !== 0) void this.toggleRecording();
+    });
     this._pauseButton = el('button', { class: 'pause-button', text: 'Pause', title: 'Pause or resume the recording', hidden: '' });
-    this._pauseButton.addEventListener('click', () => this.pauseRecording());
+    this._pauseButton.addEventListener('click', (event) => {
+      if (event.detail !== 0) this.pauseRecording();
+    });
     this._recordingsButton = el('button', { class: 'recordings-button', text: '▶ Talk', title: 'Play a recorded talk', hidden: '' });
     this._recordingsButton.addEventListener('click', () => this.openRecordings());
     this._fullscreenButton = el('button', { class: 'fullscreen', text: 'Fullscreen' });
@@ -823,7 +847,7 @@ export class PlayerUI {
       this._highlightedSlide = clip.slide;
       this._sendState();
       this._breadcrumb.textContent = ancestors(clip.slide).map((slide) => slide.name).join(' / ');
-      this._counter.textContent = `${index + 1} / ${navigation.clips.length}`;
+      this._showStopNumber(index);
       this._progress.max = navigation.clips.length;
       this._progress.value = index + 1;
       this._previous.disabled = index === 0;
@@ -875,6 +899,25 @@ export class PlayerUI {
     }
   }
 
+  /** The stop shown, `index` (by default the player's), in the counter, unless the user is typing there. */
+  private _showStopNumber(index = this._player?.index ?? 0): void {
+    const total = this._navigation?.clips.length ?? 0;
+    this._counterTotal.textContent = `/ ${total}`;
+    this._counterInput.style.width = `${Math.max(1, String(total).length) + 0.6}ch`;
+    if (document.activeElement !== this._counterInput) this._counterInput.value = String(index + 1);
+  }
+
+  /** Go to the stop whose number was typed in the counter; a number out of range goes to the nearest stop. */
+  private _goToTypedStop(): void {
+    const total = this._navigation?.clips.length ?? 0;
+    const typed = Number.parseInt(this._counterInput.value.trim(), 10);
+    const player = this._player;
+    this._counterInput.blur();
+    // While a recording plays, the deck follows the recording, as the outline's buttons do.
+    if (!player || !total || !Number.isFinite(typed) || this._playback) return;
+    void player.goTo(Math.min(total, Math.max(1, typed)) - 1, false);
+  }
+
   private _onKeyDown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable) return;
@@ -889,7 +932,8 @@ export class PlayerUI {
     }
     // Any open dialog (settings, recordings, print) keeps the keys to itself.
     if (this._dialog.open || this.root.querySelector('dialog[open]')) return;
-    if (combo === 'Space' && /^(BUTTON|SUMMARY)$/.test(target.tagName)) return;
+    // Space presses a focused button, except those of the recording, which only the pointer presses: there it serves the deck.
+    if (combo === 'Space' && /^(BUTTON|SUMMARY)$/.test(target.tagName) && !target.matches('.record-button, .pause-button')) return;
     const action = this._actionForCombo(combo);
     if (!action) return;
     event.preventDefault();

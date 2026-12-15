@@ -206,13 +206,17 @@ function findBrowser(env = process.env, home = homedir()) {
   return null;
 }
 
-/** The programs the skill's checks use, each with whether it was found and what to do if not. */
-export function programs(env = process.env) {
-  const node = Number(process.versions.node.split('.')[0]);
+/**
+ * The programs the skill's checks use, each with whether it was found and what to do if not.
+ * `nodeVersion` is the version of the Node.js the user runs (null when there is none): by default
+ * the one running this, which the desktop app replaces with the one on the user's PATH.
+ */
+export function programs(env = process.env, { nodeVersion = process.versions.node } = {}) {
+  const node = nodeVersion ? Number(String(nodeVersion).replace(/^v/, '').split('.')[0]) : 0;
   return [
     { name: 'Python 3', use: 'to lint a deck', found: Boolean(onPath('python3', env) || onPath('python', env) || onPath('py', env)), fix: 'install Python 3 from https://www.python.org' },
     { name: 'the zoomdown command', use: 'to load a deck', found: Boolean(onPath('zoomdown', env)), fix: 'run npm run setup:command in the folder ZoomDown' },
-    { name: 'Node.js 22 or later', use: 'to look at a deck without a browser tool', found: node >= 22, fix: `install the LTS release of Node.js from https://nodejs.org (this is ${process.versions.node})` },
+    { name: 'Node.js 22 or later', use: 'to look at a deck without a browser tool', found: node >= 22, fix: `install the LTS release of Node.js from https://nodejs.org${nodeVersion ? ` (this is ${String(nodeVersion).replace(/^v/, '')})` : ''}` },
     { name: 'Chrome, Chromium or Edge', use: 'to look at a deck without a browser tool', found: Boolean(findBrowser(env)), fix: 'install Google Chrome, unless your assistant has a browser of its own' },
   ];
 }

@@ -27,6 +27,9 @@ header shows the elapsed time.
 - **Pause** suspends recording. Playback skips the pause.
 - Press **R** again to stop recording.
 
+Only **R** (or the key you chose for it in the settings) and clicks on the buttons start, pause or
+stop a recording. Space still moves to the next step, even right after you click Record.
+
 The browser asks for microphone access the first time. If you decline or the microphone is
 unavailable, ZoomDown still records your slides, pen strokes and camera, **without your voice**.
 
