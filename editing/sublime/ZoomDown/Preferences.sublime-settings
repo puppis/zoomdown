@@ -1,5 +1,5 @@
 {
-  // Nothing in this package saves a deck: the browser follows when you save it yourself. (Earlier
+  // Nothing in this package saves a deck: the preview follows when you save it yourself. (Earlier
   // versions set this to true; the file stays so that copying the package over one turns it off.)
   "save_on_focus_lost": false
 }

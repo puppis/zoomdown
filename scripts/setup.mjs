@@ -2,19 +2,20 @@
 /**
  * The setup of a full copy of ZoomDown, behind the npm scripts:
  *
- *   npm run setup            the three steps below, one after the other
+ *   npm run setup            the four steps below, one after the other
  *   npm run setup:command    install the dependencies and link the zoomdown command
  *   npm run setup:editors    find and configure your text editors
  *   npm run setup:ai         find the AI assistants and set up the design skill
+ *   npm run setup:app        build the desktop app from this copy and install it (app-install.mjs)
  *
  * After `--`, each takes `--list` (what is installed and set up, changing nothing) and `--remove`
  * (undo); the editors and the assistants also take `--only` followed by names, such as
  * `--only vscode,emacs` or `--only claude`. Every step can run again: what is in place stays.
  *
- * Before it changes anything outside this folder for something it found (the command under
- * `npm run setup`, each editor, each assistant), the setup says what it would change and waits for
- * a yes. What the user named (`npm run setup:command`, `--only`) and what this copy set up already
- * are not asked about; `--yes` answers yes to every question.
+ * Before it changes anything outside this folder for something it found (under `npm run setup`,
+ * the command and the app; each editor, each assistant), the setup says what it would change and
+ * waits for a yes. What the user named (`npm run setup:command`, `npm run setup:app`, `--only`) and
+ * what this copy set up already are not asked about; `--yes` answers yes to every question.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -25,6 +26,7 @@ import { supported } from './check-node.mjs';
 import { asker, colorEnabled, doneText, onPath, todoText } from '../editing/files.mjs';
 import { EDITOR_KEYS, setupEditors } from '../editing/editors.mjs';
 import { APP_ZIP, joinNames, parseOptions as parseAiOptions, setupAssistants } from '../editing/skills/install.mjs';
+import { setupApp } from './app-install.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = join(ROOT, 'bin', 'zoomdown.mjs');
@@ -170,10 +172,11 @@ export async function setupCommand({ list = false, remove = false, confirm = nul
 
 const HELP = `Set up ZoomDown from source.
 
-  npm run setup            run all three steps below
+  npm run setup            run all four steps below
   npm run setup:command    install the dependencies and link the zoomdown command
   npm run setup:editors    find and configure your text editors
   npm run setup:ai         find the AI assistants and set up the design skill
+  npm run setup:app        build the desktop app from this copy and install it
 
 Before changing something it found, setup says what would change and asks.
 After --, each takes --list (show, change nothing), --remove (undo) and --yes (no questions):
@@ -184,7 +187,7 @@ Editors: ${EDITOR_KEYS.join(', ')}. Assistants: claude, codex.`;
 async function main(argv) {
   const step = argv[0];
   const rest = argv.slice(1);
-  if (!['all', 'command', 'editors', 'ai'].includes(step) || rest.includes('--help') || rest.includes('-h')) return void console.log(HELP);
+  if (!['all', 'command', 'editors', 'ai', 'app'].includes(step) || rest.includes('--help') || rest.includes('-h')) return void console.log(HELP);
   const list = rest.includes('--list');
   const remove = rest.includes('--remove');
   const yes = rest.includes('--yes') || rest.includes('-y');
@@ -195,6 +198,7 @@ async function main(argv) {
   }
   if (step === 'all' && only.length) throw new Error('--only goes with setup:editors or setup:ai');
   let ok = true;
+  let appOk = true;
   let apps = [];
   const color = colorEnabled();
   const section = (title) => step === 'all' && console.log(`\n${title}`);
@@ -217,6 +221,12 @@ async function main(argv) {
       section('AI assistants');
       ({ apps } = await setupAssistants({ ...aiOptions, color, confirm, log: (line) => console.log(`${indent}${line}`) }));
     }
+    if (step === 'all' || step === 'app') {
+      // Last, as its build takes minutes: the questions before it are answered first.
+      section('The desktop app');
+      const log = (line) => console.log(`${indent}${line}`);
+      appOk = await setupApp({ root: ROOT, list, remove, color, log, confirm: step === 'all' ? confirm : null, prepare: step === 'app' ? () => ensureDependencies(log, color) : () => !dependenciesStale() });
+    }
   } finally {
     questions?.close();
   }
@@ -226,11 +236,13 @@ async function main(argv) {
   if (step === 'all' && !list && !remove) {
     // What is left to the user: the apps that keep their skills online, which no setup can reach.
     const left = apps.length ? ` For ${joinNames(apps)}, follow the steps under "To do by hand" above.` : '';
-    console.log(ok
-      ? `\n${doneText('Done.', color)} Open a .zd file in your editor and press Ctrl+Alt+B (⌘⌥B on macOS) to start the preview.${left}`
-      : `\n${todoText('Your editors need the zoomdown command. Fix the problem shown above, then run npm run setup again.', color)}`);
+    console.log(!ok
+      ? `\n${todoText('Your editors need the zoomdown command. Fix the problem shown above, then run npm run setup again.', color)}`
+      : !appOk
+        ? `\n${todoText('The app is not installed: fix the problem shown above, then run npm run setup:app.', color)}`
+        : `\n${doneText('Done.', color)} Open a .zd file in your editor and press Ctrl+Alt+B (⌘⌥B on macOS) to start the preview.${left}`);
   }
-  if (!ok) process.exitCode = 1;
+  if (!ok || !appOk) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

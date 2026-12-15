@@ -19,18 +19,24 @@ command.
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl+Alt+B | Start the preview |
+| Ctrl+Alt+B | Show the deck in the desktop app, or in the browser without the app |
 | Ctrl+Alt+J | Jump to the slide and step for the line under the cursor |
 | Ctrl+Alt+P | Export a single HTML file to the deck’s `build/` folder |
 
 VS Code, Sublime Text, Emacs and Vim use these shortcuts by default. In JetBrains IDEs, you assign
 your own. Vim also has alternatives for terminals that intercept Ctrl+Alt.
 
+The preview shortcut runs `zoomdown open`. When the desktop app is installed, the deck opens there,
+and an app that is already open shows it in its window. Without the app, the deck opens in your
+browser, as with `zoomdown serve`. To use the browser even with the app, run `zoomdown serve` in a
+terminal.
+
 **Jump back to the source.** In the preview, press **E** to open the line for the current step. To
 find the line for a word, formula or picture, hold **⇧⌘** on macOS or **Shift+Ctrl** on Windows and
-Linux and click it. Both directions also work in the desktop app. The app and `zoomdown serve`
-detect your editor automatically. To choose another, use File ▸ Open Source Lines In in the app, or
-`--editor NAME` with `zoomdown serve`.
+Linux and click it. Both directions work in the app and in the browser. The editor's shortcut
+tells the preview which editor to use; without it, the app and `zoomdown serve` detect your editor
+automatically. To choose another, use File ▸ Open Source Lines In in the app, or `--editor NAME`
+with `zoomdown serve`.
 
 Save your file before you preview changes. The shortcuts never save it for you. They apply only to
 `.zd` files, so your regular Markdown shortcuts stay the same.
@@ -129,7 +135,7 @@ installed version of each JetBrains IDE. You can also copy the file by hand. Run
 If your editor can run shell commands, assign shortcuts to these three commands.
 
 ```bash
-zoomdown serve slides.zd --editor NAME           # the preview; NAME is your editor, for the E key (optional)
+zoomdown open slides.zd --editor NAME            # the preview; NAME is your editor, for the E key (optional)
 zoomdown jump slides.zd 42                       # show line 42 in the preview
 zoomdown build slides.zd -o build --one-file     # export one HTML file
 ```

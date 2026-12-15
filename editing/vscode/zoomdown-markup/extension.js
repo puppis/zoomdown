@@ -50,7 +50,8 @@ function preview() {
   const file = editor.document.uri.fsPath;
   const shell = terminal(PREVIEW, path.dirname(file));
   shell.show(true);
-  shell.sendText(`${zoomdown()} serve ${quote(file)} --editor ${editorName()}`);
+  // In the ZoomDown app when it is installed, in the browser otherwise.
+  shell.sendText(`${zoomdown()} open ${quote(file)} --editor ${editorName()}`);
 }
 
 function stop() {

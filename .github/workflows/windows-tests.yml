@@ -1,7 +1,8 @@
 name: Windows tests
 
 # The tests of the Linux container, on Windows: the unit tests, the setup commands, the app's
-# build, and the app itself driven by Playwright (e2e/). Started by hand only. Every step goes on
+# build, the app itself driven by Playwright (e2e/), and the app installed by npm run setup:app
+# and opened by zoomdown open. Started by hand only. Every step goes on
 # when one before it failed, so that one failure does not hide the others; e2e-results/ holds
 # the logs, the screenshots and the reports, uploaded at the end.
 on:
@@ -75,6 +76,23 @@ jobs:
       - name: The app, driven by Playwright
         continue-on-error: true
         run: npx playwright test -c e2e/playwright.config.ts 2>&1 | Tee-Object e2e-results/playwright.log; exit $LASTEXITCODE
+      - name: Setup, the app (built again and installed for this user)
+        continue-on-error: true
+        run: npm run setup:app 2>&1 | Tee-Object e2e-results/setup-app.log; exit $LASTEXITCODE
+      - name: The installed app, through zoomdown open
+        continue-on-error: true
+        run: |
+          npm run setup:app -- --list 2>&1 | Tee-Object e2e-results/open-app.log
+          # The first start, then a second one that hands its deck over to the app that runs.
+          zoomdown open examples/tour/slides.zd --editor code 2>&1 | Tee-Object -Append e2e-results/open-app.log; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          zoomdown open editing/skills/zoomdown-slide-design/examples/euclid/slides.zd 2>&1 | Tee-Object -Append e2e-results/open-app.log; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-Process ZoomDown -ErrorAction SilentlyContinue | Format-Table Id, Path | Out-String -Width 200 | Tee-Object -Append e2e-results/open-app.log
+          Stop-Process -Name ZoomDown -Force -ErrorAction SilentlyContinue
+      - name: Setup, removing the app
+        continue-on-error: true
+        run: |
+          npm run setup:app -- --remove 2>&1 | Tee-Object e2e-results/setup-app-remove.log
+          if (Test-Path "$env:LOCALAPPDATA\Programs\ZoomDown\ZoomDown.exe") { 'the app is still installed'; exit 1 }
       - name: Leftover processes
         if: always()
         continue-on-error: true

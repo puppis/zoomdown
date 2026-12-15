@@ -1,14 +1,15 @@
 " zoomdown.vim — live preview and export of ZoomDown decks from Vim and Neovim.
 "
-"   :ZoomDownPreview  (<leader>zb, Ctrl+Alt+B)  serve the deck; the browser reloads on save
-"   :ZoomDownJump     (<leader>zj, Ctrl+Alt+J)  show the stop of the cursor line in the browser
+"   :ZoomDownPreview  (<leader>zb, Ctrl+Alt+B)  show the deck in the ZoomDown app, or in the
+"                                               browser without the app; it follows each write
+"   :ZoomDownJump     (<leader>zj, Ctrl+Alt+J)  show the stop of the cursor line in the preview
 "   :ZoomDownBuild    (<leader>zp, Ctrl+Alt+P)  export one self-contained HTML file to ./build
 "
 " Decks (.zd files, which ftdetect/zoomdown.vim makes Markdown) get the mappings, and so
 " do .md buffers whose first lines open a slide or styles block. Nothing here writes the
-" deck: the browser follows when you write it yourself.
+" deck: the preview follows when you write it yourself.
 " The preview is started with an editor command for the inverse search: E, or
-" Shift+Cmd+click on an element, in the browser moves this Vim to the source line.
+" Shift+Cmd+click on an element, in the preview moves this Vim to the source line.
 " That needs a server name: Neovim always has one; Vim needs +clientserver and
 " `vim --servername NAME` (gvim and MacVim set one by themselves).
 " Install: copy the `plugin`, `ftdetect` and `after` folders into ~/.vim or ~/.config/nvim
@@ -93,7 +94,7 @@ function! s:Unsaved() abort
   return &modified ? ' (unsaved changes: the deck is taken as last written)' : ''
 endfunction
 
-" Forward search: show the stop of the cursor line in the browser.
+" Forward search: show the stop of the cursor line in the preview.
 function! zoomdown#Jump() abort
   call s:Run(zoomdown#Command() . ' jump ' . shellescape(expand('%:p')) . ' ' . line('.'))
   echo 'ZoomDown: line ' . line('.') . ' sent to the preview' . s:Unsaved()
@@ -112,7 +113,7 @@ endfunction
 function! zoomdown#Preview() abort
   let l:note = s:Unsaved()
   let l:editor = s:EditorCommand()
-  call s:Terminal(zoomdown#Command() . ' serve ' . shellescape(s:Deck()) . (empty(l:editor) ? '' : ' --editor ' . shellescape(l:editor)))
+  call s:Terminal(zoomdown#Command() . ' open ' . shellescape(s:Deck()) . (empty(l:editor) ? '' : ' --editor ' . shellescape(l:editor)))
   wincmd p
   if !empty(l:note) | echo 'ZoomDown: preview started' . l:note | endif
 endfunction

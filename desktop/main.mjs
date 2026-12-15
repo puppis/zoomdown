@@ -225,9 +225,10 @@ async function resumePendingRenders(deckPath) {
  * named by --editor or ZOOMDOWN_EDITOR, else the one picked in File ▸ Open Source Lines In, else
  * (Automatic) the one open at that moment, else the first found, those with ZoomDown's keys
  * first. They are looked for once, at the start, with the PATH of a login shell, which an app
- * started from the desktop does not get.
+ * started from the desktop does not get. An editor's Preview (`zoomdown open`) names itself with
+ * --editor each time it hands the app a deck; a pick in the menu takes over from it.
  */
-const givenEditor = options.editor;
+let givenEditor = options.editor;
 const EDITOR_RECORD = () => join(app.getPath('userData'), 'editor.json');
 const NO_EDITOR = 'Choose an editor under File ▸ Open Source Lines In.';
 let editorList = null;
@@ -278,10 +279,11 @@ function sourceEditor() {
 }
 
 function editorMenu() {
-  if (givenEditor) return [{ label: `Selected at startup: ${givenEditor}`, enabled: false }];
-  if (!editorList) return [{ label: 'Looking for editors…', enabled: false }];
+  const given = givenEditor ? [{ label: `Named by --editor: ${givenEditor}`, type: 'radio', checked: true, click: () => undefined }] : [];
+  if (!editorList) return [...given, { label: 'Looking for editors…', enabled: false }];
   const saved = savedEditor();
   const pick = (key) => {
+    givenEditor = null;
     try {
       writeRecord(EDITOR_RECORD(), { editor: key });
     } catch (error) {
@@ -289,14 +291,16 @@ function editorMenu() {
     }
     buildMenu();
   };
-  if (!editorList.length) return [{ label: 'No editor found', enabled: false }];
+  if (!editorList.length && !given.length) return [{ label: 'No editor found', enabled: false }];
   const known = editorList.some((choice) => choice.key === saved);
+  const on = (checked) => !given.length && checked;
   // One group of radio items: a separator would start another, which Linux checks by itself.
   return [
+    ...given,
     // The editor open when E is pressed, so that the one you write in answers.
-    { label: 'Automatic (use the open editor)', type: 'radio', checked: !known && saved !== 'none', click: () => pick(null) },
-    ...editorList.map((choice) => ({ label: choice.name, type: 'radio', checked: saved === choice.key, click: () => pick(choice.key) })),
-    { label: 'None', type: 'radio', checked: saved === 'none', click: () => pick('none') },
+    { label: 'Automatic (use the open editor)', type: 'radio', checked: on(!known && saved !== 'none'), click: () => pick(null) },
+    ...editorList.map((choice) => ({ label: choice.name, type: 'radio', checked: on(saved === choice.key), click: () => pick(choice.key) })),
+    { label: 'None', type: 'radio', checked: on(saved === 'none'), click: () => pick('none') },
   ];
 }
 
@@ -816,18 +820,40 @@ function allowMedia() {
   });
 }
 
-const lock = app.requestSingleInstanceLock();
+// A second start hands its own arguments over as they were: the command line Electron passes
+// along puts the switches first, which would split --editor from its value.
+const lock = app.requestSingleInstanceLock({ args: argv, cwd: process.cwd() });
 if (!lock) {
   app.quit();
 } else {
-  app.on('second-instance', (_event, commandLine) => {
-    const args = ownArguments(commandLine.slice(1)).filter((arg) => !arg.startsWith('-'));
-    const deck = args[args.length - 1];
+  // Another start of the app (a deck opened from a terminal or by an editor's Preview, through
+  // `zoomdown open`) hands its deck and --editor over to this one, and quits.
+  app.on('second-instance', (_event, commandLine, workingDirectory, additionalData) => {
+    const handed = additionalData && typeof additionalData === 'object' && Array.isArray(additionalData.args) ? additionalData : null;
+    const own = (handed ? handed.args.filter((arg) => typeof arg === 'string') : ownArguments(commandLine.slice(1))).filter((arg) => arg !== '--local');
+    if (handed && typeof handed.cwd === 'string') workingDirectory = handed.cwd;
+    // A flag without its value would make the parser end this process.
+    if (WITH_VALUE.has(own[own.length - 1])) own.pop();
+    let given;
+    try {
+      given = parseArgs(own);
+    } catch (error) {
+      console.error('Arguments:', error);
+      return;
+    }
+    const deck = given.positional[given.positional.length - 1];
+    if (given.editor && given.editor !== process.env.ZOOMDOWN_EDITOR) {
+      givenEditor = given.editor;
+      buildMenu();
+    }
     if (win) {
       if (win.isMinimized()) win.restore();
+      win.show();
       win.focus();
     }
-    if (deck) void openDeck(deck);
+    // The editor stays in front unless the app takes it.
+    if (process.platform === 'darwin') app.focus({ steal: true });
+    if (deck) void openDeck(/^file:\/\//i.test(deck) ? deck : resolve(workingDirectory || process.cwd(), deck));
   });
   let pendingFile = null;
   app.on('open-file', (event, path) => {

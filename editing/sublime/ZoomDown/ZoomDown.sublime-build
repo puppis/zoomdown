@@ -1,9 +1,9 @@
 {
-  // Tools > Build exports one HTML file next to the deck; the variants start the preview server
-  // or write the static folder export. The `zoomdown_exec` target (zoomdown.py in this package)
+  // Tools > Build exports one HTML file next to the deck; the variants show the deck (in the
+  // ZoomDown app, or in the browser without it) or write the static folder export. The `zoomdown_exec` target (zoomdown.py in this package)
   // runs the command with the PATH of your login shell, so it is found even when Sublime Text
   // was started from the Dock or a launcher, and adds `--editor` to the preview so that E or
-  // Shift+Cmd+click in the browser opens the source line here. The command name lives in
+  // Shift+Cmd+click in the preview opens the source line here. The command name lives in
   // ZoomDown.sublime-settings. A build saves first when Tools > Save All on Build is on; the
   // package's own keys and commands (`zoomdown_run`) never save.
   "target": "zoomdown_exec",
@@ -12,7 +12,7 @@
   "working_dir": "$file_path",
   "cmd": ["zoomdown", "build", "$file", "-o", "$file_path/build", "--one-file"],
   "variants": [
-    { "name": "Preview", "cmd": ["zoomdown", "serve", "$file"] },
+    { "name": "Preview", "cmd": ["zoomdown", "open", "$file"] },
     { "name": "Build folder", "cmd": ["zoomdown", "build", "$file", "-o", "$file_path/build"] }
   ]
 }

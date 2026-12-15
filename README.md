@@ -40,11 +40,12 @@ Use Node.js 22.12 or later, or 20.19 or later in the 20.x series. Then run these
 ```bash
 git clone https://github.com/puppis/zoomdown.git ZoomDown
 cd ZoomDown
-npm run setup   # Set up the command, editors and AI assistants.
+npm run setup   # Set up the command, editors, AI assistants and the desktop app.
 ```
 
-To run just one part of setup, use `npm run setup:command`, `npm run setup:editors` or
-`npm run setup:ai`. To build the desktop app for your computer, use `npm run build:app`.
+To run just one part of setup, use `npm run setup:command`, `npm run setup:editors`,
+`npm run setup:ai` or `npm run setup:app`. To build installers of the desktop app for your
+computer, use `npm run build:app`.
 See [Install ZoomDown](https://puppis.github.io/zoomdown/getting-started.html#or-get-a-full-copy-of-zoomdown)
 for details.
 

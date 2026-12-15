@@ -8,18 +8,18 @@
 ;; `zoomdown-mode' derives from `markdown-mode' when it is installed (plain
 ;; `text-mode' otherwise) and adds:
 ;;
-;;   C-c C-b   zoomdown-preview   serve the deck; the browser reloads on save
-;;   C-c C-j   zoomdown-jump      show the stop of the current line in the browser
+;;   C-c C-b   zoomdown-preview   show the deck in the ZoomDown app (the browser without it)
+;;   C-c C-j   zoomdown-jump      show the stop of the current line in the preview
 ;;   C-c C-p   zoomdown-build     export one self-contained HTML file
-;;   C-c C-k   zoomdown-stop      stop the preview server
+;;   C-c C-k   zoomdown-stop      stop the browser preview's server
 ;;
 ;; The same three commands are also on C-M-b, C-M-j and C-M-p (Ctrl+Alt+B, J, P), the keys
 ;; of the other editor setups, in deck buffers only; `zoomdown-ctrl-alt-keys' turns that off.
 ;;
 ;; plus highlighting of slide containers, directives and attributes. Nothing here
-;; saves the deck: the browser follows when you save it yourself. The preview is
+;; saves the deck: the preview follows when you save it yourself. The preview is
 ;; started with an editor command for the inverse search: E, or Shift+Cmd+click on an
-;; element, in the browser brings Emacs to the source line (through the Emacs
+;; element, in the preview brings Emacs to the source line (through the Emacs
 ;; server, started if needed; see `zoomdown-inverse-search').
 ;;
 ;; Install: (add-to-list 'load-path "/path/to/ZoomDown/editing/emacs")
@@ -85,7 +85,7 @@ These are the Ctrl+Alt+B, J and P of the other editor setups; in a deck buffer t
   :type 'boolean)
 
 (defcustom zoomdown-inverse-search t
-  "Whether the preview opens source lines in this Emacs (E or Shift+Cmd+click in the browser).
+  "Whether the preview opens source lines in this Emacs (E or Shift+Cmd+click in the player).
 Starts the Emacs server when it is not running, so that emacsclient can reach this session."
   :type 'boolean)
 
@@ -200,18 +200,19 @@ of emphasis, which they leave in place.")
 
 ;;;###autoload
 (defun zoomdown-preview ()
-  "Serve the current deck; the browser opens, reloads on every save and keeps its position.
-With `zoomdown-inverse-search', the browser's E key and Shift+Cmd+click open lines here."
+  "Show the current deck in the ZoomDown app, or without the app serve it in the browser.
+The preview follows every save and keeps its position. With `zoomdown-inverse-search', the
+player's E key and Shift+Cmd+click open lines here."
   (interactive)
   (let ((editor (zoomdown--editor-command)))
     (zoomdown--run "*zoomdown preview*"
-                   (format "%s serve %s%s" (zoomdown--command) (shell-quote-argument (zoomdown--deck-file))
+                   (format "%s open %s%s" (zoomdown--command) (shell-quote-argument (zoomdown--deck-file))
                            (if editor (format " --editor %s" (shell-quote-argument editor)) "")))))
 
 ;;;###autoload
 (defun zoomdown-jump ()
-  "Show the stop of the current line in the browser (forward search).
-The deck must be served by `zoomdown-preview' or `zoomdown serve', which show it as
+  "Show the stop of the current line in the preview (forward search).
+The deck must be shown by `zoomdown-preview', `zoomdown open' or `zoomdown serve', which show it as
 last saved; with unsaved changes the message says so."
   (interactive)
   (let ((file (or (buffer-file-name) (user-error "Save the deck to a file first")))
@@ -240,7 +241,8 @@ last saved; with unsaved changes the message says so."
                          (shell-quote-argument zoomdown-build-directory))))
 
 (defun zoomdown-stop ()
-  "Stop the preview server started by `zoomdown-preview'."
+  "Stop the server of a browser preview started by `zoomdown-preview'.
+A deck shown in the ZoomDown app stays there until you close it."
   (interactive)
   (let ((buffer (get-buffer "*zoomdown preview*")))
     (if (and buffer (get-buffer-process buffer))

@@ -8,6 +8,7 @@ deck](getting-started.html) and [Exporting: PDF, web pages and videos](exporting
 [desktop app](desktop.html) uses the same preview and accepts the same options.
 
 ```bash
+zoomdown open <deck> [--editor NAME] [--browser]
 zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--scene Name] [--watch PATH]...
 zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--scene Name]
 zoomdown jump <file> <line>
@@ -44,7 +45,7 @@ zoomdown --help        # lists the commands: the command is found
 `npm run setup:command` runs `npm install` and then `npm link`. The link gives you a `zoomdown`
 command that runs your local copy, so `git pull` also updates the command. Remove the link with
 `npm run setup:command -- --remove`. The full `npm run setup` also configures editors and AI
-assistants. It asks before each change, including the link. Without a link, you can run `node bin/zoomdown.mjs` from the ZoomDown folder.
+assistants and installs the desktop app. It asks before each change, including the link. Without a link, you can run `node bin/zoomdown.mjs` from the ZoomDown folder.
 
 If npm can’t write to its global folder, the command explains what to do. This can happen on Linux
 when you install Node.js through the system package manager.
@@ -71,6 +72,26 @@ restrictions below.
 Both commands read the deck settings and any files they extend. If you have an old `deck.json` next
 to the deck, move its settings to the top of the deck and rename `imports` to `classes`. ZoomDown
 no longer reads `deck.json`.
+
+## zoomdown open: the deck in the desktop app
+
+```bash
+zoomdown open talk/slides.zd --editor code
+```
+
+Show the deck in the [desktop app](desktop.html). The command starts the app if needed; an app
+that is already open shows the deck in its window. It waits until the app shows the deck and then
+returns. The [editor setups](editors.html) run this command for their preview shortcut, with
+`--editor` naming the editor, so that E opens source lines there.
+
+The command looks for the app where the installers and `npm run setup` put it:
+`/Applications/ZoomDown.app` or `~/Applications/ZoomDown.app` on macOS, the installer's folder
+(`%LOCALAPPDATA%\Programs\ZoomDown`, then `%ProgramFiles%\ZoomDown`) on Windows, and
+`/opt/ZoomDown` or `~/Applications/ZoomDown.AppImage` on Linux. The `zoomdown` command that the
+app's setup installs always uses its own app.
+
+Without the app, `zoomdown open` does what `zoomdown serve` does and takes its options. Add
+`--browser` to use the browser even when the app is installed.
 
 ## zoomdown serve: the preview
 
@@ -333,6 +354,10 @@ it uses the next available port. Use `--port` to require a specific port.
 If macOS asks about incoming connections, choose Allow to use a tablet. The Help menu shows the
 server address. The app also accepts `zoomdown jump` like any other preview.
 
+Started while it is already open, the app hands the deck and `--editor` to the open app and quits.
+`zoomdown open` starts it this way. An editor named with `--editor` answers the E key until you
+pick another under File ▸ Open Source Lines In.
+
 The app checks GitHub for updates when you open a deck and every hour after that. It downloads
 updates in the background (about 200 MB) and checks each download against the digest GitHub
 publishes.
@@ -368,6 +393,8 @@ Changes under `examples/` reload the page. You can also use `zoomdown jump` and 
 | --- | --- |
 | `npm run dev` | the development page |
 | `npm run serve -- <deck>` | the preview, as `zoomdown serve` |
+| `npm run setup:app` | build the desktop app from this copy and install it, as the last step of `npm run setup` does |
+| `npm run build:app` | the desktop app's installers for this computer, in `release/` |
 | `npm test`, `npm run typecheck` | the unit tests, the TypeScript check |
 | `npm run docs` | rebuild this documentation into `docs/html/` |
 

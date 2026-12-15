@@ -65,6 +65,7 @@
     "setup:command": "node scripts/setup.mjs command",
     "setup:editors": "node scripts/setup.mjs editors",
     "setup:ai": "node scripts/setup.mjs ai",
+    "setup:app": "node scripts/setup.mjs app",
     "build:app": "node scripts/build-app.mjs",
     "dev": "vite",
     "build": "vite build",

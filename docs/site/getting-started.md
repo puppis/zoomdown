@@ -78,7 +78,7 @@ npm run setup
 ```
 
 The first command downloads ZoomDown into a new folder called `ZoomDown`. The second takes you into
-that folder. The third reports its progress as it sets up three things.
+that folder. The third reports its progress as it sets up four things.
 
 1. **The command.** Setup installs the dependencies, builds a local copy of this guide and makes
    `zoomdown` available from any folder. This can take a minute or two.
@@ -86,6 +86,10 @@ that folder. The third reports its progress as it sets up three things.
    Code, Sublime Text, Emacs, Vim, Neovim and JetBrains IDEs.
 3. **Your AI assistants.** If it finds Claude Code or Codex, setup installs a [skill for writing
    decks](ai-assistants.html).
+4. **The desktop app.** Setup builds the [desktop app](desktop.html) from this copy and installs
+   it: in Applications on macOS, for your user on Windows, and as a `.deb` package on Linux (or
+   as `~/Applications/ZoomDown.AppImage` where there is no `apt`). This takes a few minutes. Your
+   editors' Preview shortcut then shows decks in the app.
 
 Open a new terminal and check that the command works.
 
@@ -101,26 +105,29 @@ that folder.
 
 ### The commands of a full copy
 
-Run these commands from the `ZoomDown` folder. You can run all three setup steps together or choose
+Run these commands from the `ZoomDown` folder. You can run all four setup steps together or choose
 just the ones you need.
 
 | Command | What it does |
 | --- | --- |
-| `npm run setup` | the three steps below, one after the other |
+| `npm run setup` | the four steps below, one after the other |
 | `npm run setup:command` | installs what ZoomDown needs and makes the `zoomdown` command |
 | `npm run setup:editors` | finds your text editors and sets them up |
 | `npm run setup:ai` | finds your AI assistants and gives them the skill |
-| `npm run build:app` | builds the desktop app for this computer |
+| `npm run setup:app` | builds the desktop app from this copy and installs it |
+| `npm run build:app` | builds installers of the desktop app for this computer |
 
 Before setup changes anything outside the `ZoomDown` folder, it explains the change and asks. It
-asks about the `zoomdown` command (under `npm run setup`), each editor and each assistant it finds.
+asks about the `zoomdown` command and the app (under `npm run setup`), each editor and each assistant
+it finds. The app's question comes last, so you can answer the others before its build starts.
 Press Enter or type `y` to accept, or type `n` to skip it. It doesn't ask about anything you already
 set up from this copy, or anything you name yourself. To accept every change without questions, add
 `-- --yes`.
 
 You can rerun setup whenever you install a new editor or assistant. It leaves existing settings in
 place. To see what’s installed without changing anything, add `-- --list` to a setup command. To
-undo that command’s changes, add `-- --remove`.
+undo that command’s changes, add `-- --remove`. On macOS the removed app goes to the Trash. Setup
+removes only an app that it installed, never one installed from a release.
 
 ```bash
 npm run setup -- --list
@@ -144,14 +151,16 @@ git pull
 npm run setup
 ```
 
-Setup updates only what has changed. If you uploaded the skill to Claude or ChatGPT, look for a
-message about a new zip file. Upload that file to update the skill in the app.
+Setup updates only what has changed. It builds the app again only when the files it is made of
+changed; if the app is open then, quit it and open it again. If you uploaded the skill to Claude or
+ChatGPT, look for a message about a new zip file. Upload that file to update the skill in the app.
 
-### Build the desktop app yourself
+### Build installers of the desktop app
 
-Run `npm run build:app` to try a change before release. It builds the app for your computer’s
-processor and operating system. On macOS you get a disk image, on Linux an AppImage and a `.deb`
-package, and on Windows an installer and a portable program.
+`npm run setup` already installs the app from your copy. To give the app to someone else, run
+`npm run build:app`. It builds installers for your computer’s processor and operating system. On
+macOS you get a disk image, on Linux an AppImage and a `.deb` package, and on Windows an installer
+and a portable program.
 
 **The build clears the `release/` folder first.** After a few minutes it lists the new files there.
 Follow the [installation instructions](#install-the-desktop-app) for your system.

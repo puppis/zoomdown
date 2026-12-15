@@ -9,9 +9,8 @@ everything it needs to run.
 
 You can [set up the command, editors and AI
 assistants](#set-up-the-command-editors-and-ai-assistants) from the app. To read or change the
-source code, get a [full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown).
-You can then [build the app yourself](getting-started.html#build-the-desktop-app-yourself) with
-`npm run build:app`.
+source code, get a [full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown):
+its `npm run setup` builds the app from your copy and installs it.
 
 ## Open a deck in the app
 
@@ -134,7 +133,15 @@ To open a deck by double-clicking it, make ZoomDown the default app for `.zd` fi
 
 ## Start the app from a terminal
 
-To launch the app from a terminal, give it the path to your deck followed by any `zoomdown serve`
+With the `zoomdown` command, `zoomdown open` shows a deck in the app. It starts the app if needed;
+an app that is already open shows the deck in its window. Your editors' Preview shortcut runs this
+command.
+
+```bash
+zoomdown open path/to/slides.zd
+```
+
+You can also start the app itself, with the path to your deck followed by any `zoomdown serve`
 options.
 
 ```bash

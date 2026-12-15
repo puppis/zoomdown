@@ -8,12 +8,13 @@ once for its PATH, caches it, and runs the build system's command with it. The c
 can be changed in ZoomDown.sublime-settings ("command": a name or an absolute path, or
 "node /path/to/ZoomDown/bin/zoomdown.mjs").
 
-It also connects the editor and the browser in both directions: the preview is started with
-`--editor` pointing at this Sublime Text, so E or Shift+Cmd+click in the player opens the source line
-here (inverse search), and `zoomdown_jump` (Ctrl+Alt+J) shows the stop of the cursor line in
-the browser (forward search).
+It also connects the editor and the preview in both directions. The preview (`zoomdown open`: the
+ZoomDown app when it is installed, the browser otherwise) is started with `--editor` pointing at
+this Sublime Text, so E or Shift+Cmd+click in the player opens the source line here (inverse
+search), and `zoomdown_jump` (Ctrl+Alt+J) shows the stop of the cursor line in the preview
+(forward search).
 
-Nothing here saves a deck: the browser follows when you save it yourself.
+Nothing here saves a deck: the preview follows when you save it yourself.
 """
 import os
 import re
@@ -84,8 +85,11 @@ def editor_template():
 
 UNSAVED = ' (unsaved changes: the deck is taken as last saved)'
 
+# The commands that start a preview: `open` (the app, or the browser without it) and `serve`.
+PREVIEWS = {'open', 'serve'}
+
 TASKS = {
-    'preview': lambda path: ['zoomdown', 'serve', path],
+    'preview': lambda path: ['zoomdown', 'open', path],
     'build': lambda path: ['zoomdown', 'build', path, '-o', os.path.join(os.path.dirname(path), 'build'), '--one-file'],
     'folder': lambda path: ['zoomdown', 'build', path, '-o', os.path.join(os.path.dirname(path), 'build')],
 }
@@ -132,11 +136,11 @@ class ZoomdownExecCommand(ExecCommand):
             if cmd[0] == 'zoomdown':
                 cmd = zoomdown_command() + list(cmd[1:])
             # The preview opens source lines here when the player asks (E, Shift+Cmd+click).
-            if 'serve' in cmd and '--editor' not in cmd:
+            if PREVIEWS & set(cmd) and '--editor' not in cmd:
                 cmd = cmd + ['--editor', editor_template()]
         kwargs.setdefault('path', login_shell_path())
         super().run(cmd=cmd, **kwargs)
-        if cmd and 'serve' in cmd:
+        if cmd and PREVIEWS & set(cmd):
             self.preview = self.proc
 
 
