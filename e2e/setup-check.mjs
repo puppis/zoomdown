@@ -82,7 +82,7 @@ const code = spawnSync('code', ['--extensions-dir', vscodeExtensions, '--list-ex
 say(`code --list-extensions (status ${code.status}): ${(code.stdout ?? '').trim().replace(/\r?\n/g, ', ')}`);
 if (code.status === 0) check('VS Code lists the linked extension', /zoomdown\.zoomdown-markup@/.test(code.stdout));
 
-npm(['run', 'setup:ai']);
+npm(['run', 'setup:ai', '--', '--yes']);
 const skill = (folder) => join(folder, 'zoomdown-slide-design');
 check('Claude Code: the skill is linked', linkedTo(skill(join(HOME, '.claude', 'skills')), join(ROOT, 'editing', 'skills', 'zoomdown-slide-design')), linkType(skill(join(HOME, '.claude', 'skills'))));
 check('Codex: the skill is linked', linkedTo(skill(join(HOME, '.agents', 'skills')), join(ROOT, 'editing', 'skills', 'zoomdown-slide-design')));

@@ -227,3 +227,40 @@ export function doneText(text, color) {
 export function todoText(text, color) {
   return paint(text, ['yellow', 'bold'], color);
 }
+
+/**
+ * The questions a setup asks before it changes anything outside ZoomDown, answered in the
+ * terminal: `confirm(question, prefix)` writes the question after `prefix` (by default the one
+ * given here), waits for the answer and
+ * resolves true for yes (y, yes or just Enter) and false for no (n, no). With no terminal to answer
+ * in (input from a file or a pipe, as in CI), it writes the question with "no" and resolves false;
+ * `skipped()` counts those, so that the caller can say how to answer them. `close()` lets the
+ * process end.
+ */
+export function asker({ input = process.stdin, output = process.stdout, prefix = '  ', createInterface = null } = {}) {
+  let lines = null;
+  let skipped = 0;
+  const confirm = async (question, before = prefix) => {
+    if (!input.isTTY) {
+      skipped += 1;
+      output.write(`${before}${question} No terminal to answer in: no.\n`);
+      return false;
+    }
+    if (!lines) {
+      const make = createInterface ?? (await import('node:readline/promises')).createInterface;
+      lines = make({ input, output });
+      // Ctrl+C at a question stops the setup, as it does anywhere else.
+      lines.on('SIGINT', () => {
+        output.write('\n');
+        process.exit(130);
+      });
+    }
+    for (;;) {
+      const answer = (await lines.question(`${before}${question} [Y/n] `)).trim().toLowerCase();
+      if (!answer || answer === 'y' || answer === 'yes') return true;
+      if (answer === 'n' || answer === 'no') return false;
+      output.write(`${before}Answer y or n.\n`);
+    }
+  };
+  return { confirm, skipped: () => skipped, close: () => lines?.close() };
+}

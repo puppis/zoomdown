@@ -291,7 +291,7 @@ export async function setupRows(context, remembered = null) {
     const { state, found } = commandState(context, plan);
     const note = state === 'ours' ? `set up: ${plan.how === 'path' ? `${plan.folder} is on your PATH` : plan.target}`
       : state === 'other' ? `Found zoomdown at ${found}. Select this option to replace it with the app’s command.`
-        : plan.how === 'path' ? 'puts the app\'s command on your PATH' : `links ${plan.target}${plan.admin ? ' (macOS asks for your password)' : ''}`;
+        : `${plan.how === 'path' ? `Puts ${plan.folder} on your PATH` : `Links ${plan.target} to the app's command`}, which your editors' shortcuts and the AI assistants' checks use.${plan.admin ? ' macOS asks for your password.' : ''}`;
     rows.push({ id: 'command', group: 'command', name: 'The zoomdown command', state, note, on: tick('command', state) });
   }
   const editors = editorsModule.editors({ env: context.env, home: context.home, platform: context.platform });
@@ -300,7 +300,9 @@ export async function setupRows(context, remembered = null) {
     const other = editor.elsewhere();
     const state = editor.state() === 'set up' ? 'ours' : other ? 'other' : 'none';
     const id = `editor:${editor.key}:${index}`;
-    rows.push({ id, group: 'editors', name: editor.name, state, on: tick(id, state), note: state === 'ours' ? 'set up' : state === 'other' ? `Configured from ${other}. Select to let the app manage it.` : 'not set up' });
+    // What its setup changes, in the words npm run setup uses before it asks.
+    const changes = editor.plan ? editor.plan().join(' ') : '';
+    rows.push({ id, group: 'editors', name: editor.name, state, on: tick(id, state), note: state === 'ours' ? 'set up' : state === 'other' ? `Configured from ${other}. Select to let the app manage it. ${changes}`.trim() : changes || 'not set up' });
   });
   for (const assistant of skillsModule.assistants({ env: context.env, home: context.home })) {
     if (!assistant.installed) continue;
@@ -314,7 +316,8 @@ export async function setupRows(context, remembered = null) {
     }
     const state = ours ? 'ours' : other ? 'other' : 'none';
     const id = `assistant:${assistant.key}`;
-    rows.push({ id, group: 'assistants', name: assistant.name, state, on: tick(id, state), note: state === 'ours' ? 'has the skill' : state === 'other' ? `Using the skill from ${other}. Select to switch to the app’s copy.` : 'Install the design skill and an instruction to use it.' });
+    const changes = skillsModule.assistantPlan ? skillsModule.assistantPlan(assistant, { source: skill, home: context.home }).join(' ') : 'Install the design skill and an instruction to use it.';
+    rows.push({ id, group: 'assistants', name: assistant.name, state, on: tick(id, state), note: state === 'ours' ? 'has the skill' : state === 'other' ? `Using the skill from ${other}. Select to switch to the app’s copy.` : changes });
   }
   const apps = skillsModule.apps({ home: context.home });
   if (apps.length) {

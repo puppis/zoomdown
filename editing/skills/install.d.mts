@@ -37,8 +37,9 @@ export function keepAppZip(zipPath?: string, source?: string): Promise<KeptZip>;
 export function programs(env?: Record<string, string | undefined>): Array<{ name: string; use: string; found: boolean; fix: string }>;
 
 export function apps(options?: { home?: string }): Array<{ name: string; installed: boolean }>;
-export interface AssistantOptions { only?: string[]; remove?: boolean; list?: boolean; instruction?: boolean; zip?: string | null; appZip?: string | null }
-export function setupAssistants(options?: AssistantOptions & { log?: (line: string) => void; color?: boolean; env?: Record<string, string | undefined>; home?: string; found?: Array<{ name: string; installed: boolean }> }): Promise<{ chosen: string[]; setUp: string[]; apps: string[] }>;
+export interface AssistantOptions { only?: string[]; remove?: boolean; list?: boolean; instruction?: boolean; zip?: string | null; appZip?: string | null; yes?: boolean }
+export function assistantPlan(assistant: Assistant, options?: { instruction?: boolean; source?: string; home?: string }): string[];
+export function setupAssistants(options?: AssistantOptions & { confirm?: ((question: string) => Promise<boolean>) | null; log?: (line: string) => void; color?: boolean; env?: Record<string, string | undefined>; home?: string; found?: Array<{ name: string; installed: boolean }> }): Promise<{ chosen: string[]; setUp: string[]; apps: string[] }>;
 export function joinNames(names: string[], word?: string): string;
 export function appSteps(found: Array<{ name: string }>, kept?: KeptZip | null, home?: string): string[];
 export function parseOptions(argv: string[], home?: string): Required<AssistantOptions>;

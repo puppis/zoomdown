@@ -112,6 +112,12 @@ just the ones you need.
 | `npm run setup:ai` | finds your AI assistants and gives them the skill |
 | `npm run build:app` | builds the desktop app for this computer |
 
+Before setup changes anything outside the `ZoomDown` folder, it explains the change and asks. It
+asks about the `zoomdown` command (under `npm run setup`), each editor and each assistant it finds.
+Press Enter or type `y` to accept, or type `n` to skip it. It doesn't ask about anything you already
+set up from this copy, or anything you name yourself. To accept every change without questions, add
+`-- --yes`.
+
 You can rerun setup whenever you install a new editor or assistant. It leaves existing settings in
 place. To see what’s installed without changing anything, add `-- --list` to a setup command. To
 undo that command’s changes, add `-- --remove`.

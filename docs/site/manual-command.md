@@ -44,7 +44,7 @@ zoomdown --help        # lists the commands: the command is found
 `npm run setup:command` runs `npm install` and then `npm link`. The link gives you a `zoomdown`
 command that runs your local copy, so `git pull` also updates the command. Remove the link with
 `npm run setup:command -- --remove`. The full `npm run setup` also configures editors and AI
-assistants. Without a link, you can run `node bin/zoomdown.mjs` from the ZoomDown folder.
+assistants. It asks before each change, including the link. Without a link, you can run `node bin/zoomdown.mjs` from the ZoomDown folder.
 
 If npm can’t write to its global folder, the command explains what to do. This can happen on Linux
 when you install Node.js through the system package manager.

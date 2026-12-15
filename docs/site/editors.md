@@ -47,14 +47,16 @@ If you have a full copy of ZoomDown, run this command in the `ZoomDown` folder.
 npm run setup:editors
 ```
 
-This step also runs as part of `npm run setup`. It finds your editors, configures them and reports
-what changed. Most editors link to files in the `ZoomDown` folder, so `git pull` updates them
-automatically. If your file system doesn’t support links, setup copies the files. Run it again to
+This step also runs as part of `npm run setup`. It finds your editors. For each one, it explains
+what it would change and asks before changing it. Then it reports what changed. Most editors link
+to files in the `ZoomDown` folder, so `git pull` updates them automatically. If your file system doesn’t support links, setup copies the files. Run it again to
 refresh those copies.
 
 - Use `npm run setup:editors -- --list` to see which editors ZoomDown found and configured.
 - Use `npm run setup:editors -- --remove` to undo the setup.
 - To select specific editors, use `--only`, as in `npm run setup:editors -- --only vscode,emacs`.
+  Setup doesn't ask about the editors you name.
+- To set up every editor it finds without questions, use `npm run setup:editors -- --yes`.
 
 The following sections explain what setup does and how to do it by hand. Paths such as
 `editing/vscode/` are relative to the `ZoomDown` folder.

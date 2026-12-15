@@ -3,6 +3,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { EMACS_BEGIN, editors, setupEditors } from '../editing/editors.mjs';
+import { asker } from '../editing/files.mjs';
 import { builderArguments, clearEarlierBuilds } from '../scripts/build-app.mjs';
 import { dependenciesStale } from '../scripts/setup.mjs';
 
@@ -67,6 +68,76 @@ describe('finding the editors', () => {
 
   it('refuses an editor it does not know', () => {
     expect(() => run({ only: ['notepad'] })).toThrow(/unknown editor notepad/);
+  });
+});
+
+describe('asking before each change', () => {
+  const init = (): string => join(home, '.emacs.d', 'init.el');
+  beforeEach(() => {
+    mkdirSync(join(home, '.config', 'Code'), { recursive: true });
+    mkdirSync(join(home, '.emacs.d'), { recursive: true });
+    writeFileSync(init(), '(setq x 1)\n');
+  });
+
+  /** Run the setup with `answers` to its questions; returns the questions asked. */
+  async function ask(answers: Record<string, boolean>, options: { only?: string[]; remove?: boolean } = {}): Promise<string[]> {
+    lines = [];
+    const asked: string[] = [];
+    await setupEditors({ ...options, env: { PATH: bin }, home, platform: 'linux', log: (line: string) => lines.push(line), confirm: async (question: string) => {
+      asked.push(question);
+      return answers[question] ?? false;
+    } });
+    return asked;
+  }
+
+  it('says what each editor found would get, and changes only those the user accepts', async () => {
+    const extension = join(home, '.vscode', 'extensions', `zoomdown.zoomdown-markup-${version}`);
+    expect(await ask({ 'Set up VS Code?': true })).toEqual(['Set up VS Code?', 'Set up Emacs?']);
+    expect(lines).toContain(`  Links ~/.vscode/extensions/zoomdown.zoomdown-markup-${version} to ${join(editing, 'vscode', 'zoomdown-markup')}.`);
+    expect(lines).toContain(`  Adds two lines that load ${join(editing, 'emacs')} to ~/.emacs.d/init.el, between marker lines.`);
+    expect(lines.filter((line) => line === '  npm run setup:editors -- --remove undoes it.').length).toBe(2);
+    expect(linkedTo(extension, join(editing, 'vscode', 'zoomdown-markup'))).toBe(true);
+    // Emacs was declined: its init file is as it was.
+    expect(readFileSync(init(), 'utf8')).toBe('(setq x 1)\n');
+    expect(lines).toContain('  left as it is');
+    // Next time, only what is not set up is asked about: VS Code is only brought up to date.
+    expect(await ask({})).toEqual(['Set up Emacs?']);
+    expect(lines).toContain(`  the extension is already linked: ~/.vscode/extensions/zoomdown.zoomdown-markup-${version}`);
+  });
+
+  it('asks nothing about the editors named with --only, nor when taking a setup out', async () => {
+    expect(await ask({}, { only: ['emacs'] })).toEqual([]);
+    expect(readFileSync(init(), 'utf8')).toContain(EMACS_BEGIN);
+    expect(await ask({}, { remove: true })).toEqual([]);
+    expect(readFileSync(init(), 'utf8')).toBe('(setq x 1)\n');
+  });
+});
+
+describe('the questions in the terminal', () => {
+  it('answers no when there is no terminal to answer in, and counts those questions', async () => {
+    const written: string[] = [];
+    const questions = asker({ input: { isTTY: false }, output: { write: (text: string) => written.push(text) }, prefix: '> ' });
+    expect(await questions.confirm('Set up Emacs?')).toBe(false);
+    expect(await questions.confirm('Set up Vim?', '    ')).toBe(false);
+    expect(questions.skipped()).toBe(2);
+    expect(written).toEqual(['> Set up Emacs? No terminal to answer in: no.\n', '    Set up Vim? No terminal to answer in: no.\n']);
+  });
+
+  it('takes Enter and y as yes and n as no, and asks again after anything else', async () => {
+    const replies = ['', 'n', 'maybe', 'Y'];
+    const asked: string[] = [];
+    const written: string[] = [];
+    const lineReader = { question: async (query: string) => {
+      asked.push(query);
+      return replies.shift() ?? '';
+    }, on: () => lineReader, close: () => undefined };
+    const questions = asker({ input: { isTTY: true }, output: { write: (text: string) => written.push(text) }, createInterface: () => lineReader });
+    expect(await questions.confirm('A?')).toBe(true);
+    expect(await questions.confirm('B?')).toBe(false);
+    expect(await questions.confirm('C?')).toBe(true);
+    expect(asked).toEqual(['  A? [Y/n] ', '  B? [Y/n] ', '  C? [Y/n] ', '  C? [Y/n] ']);
+    expect(written).toEqual(['  Answer y or n.\n']);
+    expect(questions.skipped()).toBe(0);
   });
 });
 

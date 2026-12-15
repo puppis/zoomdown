@@ -60,7 +60,8 @@ full copy.
 npm run setup:ai
 ```
 
-For each assistant it finds, setup performs three steps.
+For each assistant it finds, setup explains what it would change and asks first. If you accept, it
+performs three steps.
 
 1. It links the skill folder to `~/.claude/skills/` for Claude Code or `~/.agents/skills/` for
    Codex. Running `git pull` updates the linked skill. If the file system doesn’t support links,
@@ -71,8 +72,9 @@ For each assistant it finds, setup performs three steps.
 
 Start a new assistant session. You can rerun setup without changing settings already in place. Add
 options after `--`. Use `--list` to check setup, `--only claude` or `--only codex` to select one
-assistant, `--no-instruction` to leave the instruction files alone or `--remove` to remove the
-links and instruction.
+assistant (setup doesn't ask about the one you name), `--yes` to skip the questions,
+`--no-instruction` to leave the instruction files alone or `--remove` to remove the links and
+instruction.
 
 ```bash
 npm run setup:ai -- --list

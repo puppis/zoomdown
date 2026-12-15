@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { BEGIN, END, INSTRUCTION_FILE, SKILL_DIR, appSteps, assistants, joinNames, keepAppZip, linkSkill, packSkill, removeInstruction, setupAssistants, skillFingerprint, unlinkSkill, withInstruction, withoutInstruction, writeInstruction } from '../editing/skills/install.mjs';
+import { BEGIN, END, INSTRUCTION_FILE, SKILL_DIR, SKILL_NAME, appSteps, assistants, joinNames, keepAppZip, linkSkill, packSkill, removeInstruction, setupAssistants, skillFingerprint, unlinkSkill, withInstruction, withoutInstruction, writeInstruction } from '../editing/skills/install.mjs';
 import { COPY_MARK, colorEnabled, doneText, paint, setupCopy, todoText } from '../editing/files.mjs';
 import { readDirectory, readEntry } from '../bin/bundle.mjs';
 
@@ -189,6 +189,31 @@ describe('what the setup says', () => {
     const result = await setupAssistants({ env: {}, home, found: [], ...options, log: (line: string) => lines.push(line) });
     return { lines, result };
   };
+
+  it('asks before giving an assistant found the skill, and not about one named with --only', async () => {
+    mkdirSync(join(home, '.claude'));
+    mkdirSync(join(home, '.codex'));
+    const asked: string[] = [];
+    const confirm = async (question: string): Promise<boolean> => {
+      asked.push(question);
+      return question === 'Set up Codex?';
+    };
+    const { lines, result } = await say({ confirm });
+    expect(asked).toEqual(['Set up Claude Code?', 'Set up Codex?']);
+    expect(lines).toContain(`  Links ~/.claude/skills/${SKILL_NAME} to ${SKILL_DIR}.`);
+    expect(lines).toContain('  Adds one line to ~/.claude/CLAUDE.md, between marker lines, telling it to use the skill for .zd files.');
+    expect(lines).toContain('  left as it is');
+    expect(result.setUp).toEqual(['Codex']);
+    expect(existsSync(join(home, '.claude', 'skills', SKILL_NAME))).toBe(false);
+    expect(existsSync(join(home, '.claude', 'CLAUDE.md'))).toBe(false);
+    // Codex has the skill now: only Claude Code is asked about again, and not when named.
+    asked.length = 0;
+    await say({ confirm });
+    expect(asked).toEqual(['Set up Claude Code?']);
+    asked.length = 0;
+    expect((await say({ confirm, only: ['claude'] })).result.setUp).toEqual(['Claude Code']);
+    expect(asked).toEqual([]);
+  });
 
   it('names the assistants it set up, and only those', async () => {
     mkdirSync(join(home, '.claude'));

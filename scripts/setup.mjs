@@ -10,6 +10,11 @@
  * After `--`, each takes `--list` (what is installed and set up, changing nothing) and `--remove`
  * (undo); the editors and the assistants also take `--only` followed by names, such as
  * `--only vscode,emacs` or `--only claude`. Every step can run again: what is in place stays.
+ *
+ * Before it changes anything outside this folder for something it found (the command under
+ * `npm run setup`, each editor, each assistant), the setup says what it would change and waits for
+ * a yes. What the user named (`npm run setup:command`, `--only`) and what this copy set up already
+ * are not asked about; `--yes` answers yes to every question.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -17,7 +22,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { supported } from './check-node.mjs';
-import { colorEnabled, doneText, onPath, todoText } from '../editing/files.mjs';
+import { asker, colorEnabled, doneText, onPath, todoText } from '../editing/files.mjs';
 import { EDITOR_KEYS, setupEditors } from '../editing/editors.mjs';
 import { APP_ZIP, joinNames, parseOptions as parseAiOptions, setupAssistants } from '../editing/skills/install.mjs';
 
@@ -102,8 +107,9 @@ function globalBin() {
 /**
  * Install the dependencies and link the command (or with `remove`, unlink it; with `list`, say where
  * it leads). What is done shows in green and what is left to the user in bold yellow, when `color` holds.
+ * With `confirm`, the link is described first and made only when `confirm(question)` resolves true.
  */
-export function setupCommand({ list = false, remove = false, log = console.log, color = log === console.log && colorEnabled() } = {}) {
+export async function setupCommand({ list = false, remove = false, confirm = null, log = console.log, color = log === console.log && colorEnabled() } = {}) {
   const state = commandState();
   if (list) {
     log(state.found ? `zoomdown: ${state.ours ? doneText(`${state.found}, this copy`, color) : `${state.found}, from another copy of ZoomDown`}` : 'zoomdown: not set up');
@@ -115,6 +121,25 @@ export function setupCommand({ list = false, remove = false, log = console.log, 
     return done.status === 0;
   }
   if (!ensureDependencies(log, color)) return false;
+  if (!state.ours && confirm) {
+    const target = join(globalBin() || 'npm\'s folder of programs', process.platform === 'win32' ? 'zoomdown.cmd' : 'zoomdown');
+    let now = '';
+    if (state.found) {
+      let runs = state.found;
+      try {
+        runs = realpathSync(state.found);
+      } catch {
+        /* a broken link */
+      }
+      now = state.found === target ? `, replacing the one there now, which runs ${runs}` : `. Your PATH finds ${state.found} first now`;
+    }
+    log(`  Links the zoomdown command with npm link: ${target} will run this copy${now}.`);
+    log('  Your editors\' shortcuts and the AI assistants\' checks use it. npm run setup:command -- --remove undoes it.');
+    if (!(await confirm('Link the zoomdown command?'))) {
+      log(`  left as it is. ${todoText('Without the command, the editors\' shortcuts can\'t start the preview.', color)}`);
+      return true;
+    }
+  }
   if (!state.ours) {
     log('  linking the zoomdown command (npm link)…');
     // npm link runs the prepare step again, which would build the documentation a second time.
@@ -150,7 +175,8 @@ const HELP = `Set up ZoomDown from source.
   npm run setup:editors    find and configure your text editors
   npm run setup:ai         find the AI assistants and set up the design skill
 
-After --, each takes --list (show, change nothing) and --remove (undo):
+Before changing something it found, setup says what would change and asks.
+After --, each takes --list (show, change nothing), --remove (undo) and --yes (no questions):
   npm run setup -- --list
   npm run setup:editors -- --only vscode,emacs
 Editors: ${EDITOR_KEYS.join(', ')}. Assistants: claude, codex.`;
@@ -161,28 +187,41 @@ async function main(argv) {
   if (!['all', 'command', 'editors', 'ai'].includes(step) || rest.includes('--help') || rest.includes('-h')) return void console.log(HELP);
   const list = rest.includes('--list');
   const remove = rest.includes('--remove');
+  const yes = rest.includes('--yes') || rest.includes('-y');
   const only = [];
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--only') only.push(...(rest[++i] ?? '').split(',').filter(Boolean));
-    else if (!['--list', '--remove'].includes(rest[i]) && step !== 'ai') throw new Error(`unknown option ${rest[i]}\n\n${HELP}`);
+    else if (!['--list', '--remove', '--yes', '-y'].includes(rest[i]) && step !== 'ai') throw new Error(`unknown option ${rest[i]}\n\n${HELP}`);
   }
   if (step === 'all' && only.length) throw new Error('--only goes with setup:editors or setup:ai');
   let ok = true;
   let apps = [];
   const color = colorEnabled();
   const section = (title) => step === 'all' && console.log(`\n${title}`);
-  if (step === 'all' || step === 'command') {
-    section('The zoomdown command');
-    ok = setupCommand({ list, remove, color }) && ok;
+  const indent = step === 'all' ? '  ' : '';
+  const aiOptions = step === 'ai' ? parseAiOptions(rest, homedir()) : { only: [], list, remove, instruction: true, zip: null, appZip: APP_ZIP, yes };
+  // The questions, unless --yes answered them all; their lines sit under the item they ask about.
+  const questions = yes || aiOptions.yes || list || remove ? null : asker({ prefix: `${indent}  ` });
+  const confirm = questions?.confirm ?? null;
+  try {
+    if (step === 'all' || step === 'command') {
+      section('The zoomdown command');
+      // npm run setup:command is the request itself; npm run setup asks.
+      ok = (await setupCommand({ list, remove, color, confirm: step === 'all' && confirm ? (question) => confirm(question, '  ') : null })) && ok;
+    }
+    if (step === 'all' || step === 'editors') {
+      section('Text editors');
+      await setupEditors({ only, list, remove, color, confirm, log: (line) => console.log(`${indent}${line}`) });
+    }
+    if (step === 'all' || step === 'ai') {
+      section('AI assistants');
+      ({ apps } = await setupAssistants({ ...aiOptions, color, confirm, log: (line) => console.log(`${indent}${line}`) }));
+    }
+  } finally {
+    questions?.close();
   }
-  if (step === 'all' || step === 'editors') {
-    section('Text editors');
-    setupEditors({ only, list, remove, color, log: (line) => console.log(step === 'all' ? `  ${line}` : line) });
-  }
-  if (step === 'all' || step === 'ai') {
-    section('AI assistants');
-    const options = step === 'ai' ? parseAiOptions(rest, homedir()) : { only: [], list, remove, instruction: true, zip: null, appZip: APP_ZIP };
-    ({ apps } = await setupAssistants({ ...options, color, log: (line) => console.log(step === 'all' ? `  ${line}` : line) }));
+  if (questions?.skipped()) {
+    console.log(`\n${todoText(`Nothing was changed for the ${questions.skipped() > 1 ? `${questions.skipped()} questions` : 'question'} above: run ${step === 'all' ? 'npm run setup' : `npm run setup:${step}`} in a terminal to answer, or add -- --yes to set up everything found.`, color)}`);
   }
   if (step === 'all' && !list && !remove) {
     // What is left to the user: the apps that keep their skills online, which no setup can reach.

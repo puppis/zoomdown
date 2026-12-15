@@ -15,3 +15,14 @@ export function colorEnabled(stream?: { isTTY?: boolean }, env?: Record<string, 
 export function paint(text: string, styles: Array<'green' | 'yellow' | 'bold'>, color: boolean): string;
 export function doneText(text: string, color: boolean): string;
 export function todoText(text: string, color: boolean): string;
+export interface Asker {
+  confirm(question: string, prefix?: string): Promise<boolean>;
+  skipped(): number;
+  close(): void;
+}
+export function asker(options?: {
+  input?: { isTTY?: boolean };
+  output?: { write(text: string): unknown };
+  prefix?: string;
+  createInterface?: ((options: { input: unknown; output: unknown }) => { question(query: string): Promise<string>; on(event: string, listener: () => void): unknown; close(): void }) | null;
+}): Asker;

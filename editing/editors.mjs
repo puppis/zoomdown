@@ -4,6 +4,9 @@
  * IDEs. Folders are linked, so that `git pull` updates them; Emacs gets two lines in its init
  * file between marker lines; the JetBrains IDEs get a copy of the tools file, since they write
  * their configuration folders themselves.
+ *
+ * Each editor says in plain words what its setup changes (`plan()`), so that npm run setup and the
+ * desktop app's setup dialog can ask before they change anything.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -124,6 +127,15 @@ function vscodeLike(spec, context) {
     found,
     state: () => (linksTo(VSCODE_EXTENSION, target) && registered(folder, target) ? 'set up' : 'not set up'),
     elsewhere: () => [target, ...others()].map((path) => linkedElsewhere(VSCODE_EXTENSION, path)).find(Boolean) ?? null,
+    plan: () => {
+      const list = join(folder, 'extensions.json');
+      const older = others().length;
+      return [
+        `Adds ZoomDown's extension: highlighting for .zd files and shortcuts to preview, jump to the slide and export.`,
+        `Links ${short(target, home)} to ${short(VSCODE_EXTENSION, home)}${existsSync(list) ? `, listed in ${short(list, home)}` : ''}.`,
+        ...(older ? [`Replaces the older ZoomDown extension${older > 1 ? 's' : ''} in ${short(folder, home)}.`] : []),
+      ];
+    },
     setup: () => {
       const done = [];
       for (const other of others()) {
@@ -169,6 +181,7 @@ function sublime(context) {
     found,
     state: () => (linksTo(SUBLIME_PACKAGE, target) ? 'set up' : 'not set up'),
     elsewhere: () => linkedElsewhere(SUBLIME_PACKAGE, target),
+    plan: () => [`Adds ZoomDown's package: highlighting for .zd files and shortcuts to preview, jump to the slide and export.`, `Links ${short(target, home)} to ${short(SUBLIME_PACKAGE, home)}.`],
     setup: () => [linkWords(placeLink(SUBLIME_PACKAGE, target, { ours: (folder) => existsSync(join(folder, 'ZoomDown.sublime-syntax')), aside: join(base, 'ZoomDown.previous') }), home, 'the package')],
     remove: () => [linkWords(removeLink(SUBLIME_PACKAGE, target), home, 'the package')],
   };
@@ -196,6 +209,10 @@ function emacs(context) {
       }
       return null;
     },
+    plan: () => [
+      `Adds zoomdown-mode: highlighting for .zd files and shortcuts to preview, jump to the slide and export.`,
+      `Adds two lines that load ${short(EMACS_FOLDER, home)} to ${short(init, home)}${existsSync(init) ? '' : ' (a new file)'}, between marker lines.`,
+    ],
     setup: () => {
       const done = writeBlock(init, body, EMACS_BEGIN, EMACS_END);
       return [`${{ added: 'added the two lines to', updated: 'updated the two lines in', kept: 'the two lines are already in' }[done]} ${short(init, home)}`];
@@ -238,6 +255,7 @@ function vimLike(kind, context) {
     absent,
     state: () => (linksTo(VIM_PACKAGE, target) ? 'set up' : 'not set up'),
     elsewhere: () => linkedElsewhere(VIM_PACKAGE, target),
+    plan: () => [`Adds ZoomDown's plugin: highlighting for .zd files and shortcuts to preview, jump to the slide and export.`, `Links ${short(target, home)} to ${short(VIM_PACKAGE, home)}.`],
     setup: () => [linkWords(placeLink(VIM_PACKAGE, target, { ours: (folder) => existsSync(join(folder, 'plugin', 'zoomdown.vim')), aside }), home, 'the plugin'), ...notes],
     remove: () => [linkWords(removeLink(VIM_PACKAGE, target), home, 'the plugin')],
   };
@@ -272,6 +290,10 @@ function jetbrains(ide, context) {
     state: () => (existsSync(target) && readFileSync(target, 'utf8') === readFileSync(JETBRAINS_TOOLS, 'utf8') ? 'set up' : 'not set up'),
     // A copied file: any copy of ZoomDown's tools may replace it.
     elsewhere: () => null,
+    plan: () => [
+      'Adds ZoomDown\'s external tools to preview, jump to the slide and export, which you give shortcuts yourself.',
+      `Copies ${short(JETBRAINS_TOOLS, home)} to ${short(target, home)}.`,
+    ],
     setup: () => {
       const done = [];
       if (ours(older) && (readFileSync(older, 'utf8').match(/<toolSet /g) ?? []).length === 1) {
@@ -315,7 +337,8 @@ function linkWords(result, home, what) {
 
 /**
  * Every editor this script knows, found or not, in a fixed order. `found` says whether it looks
- * installed; `state()`, `setup()` and `remove()` describe, make and undo its setup, and
+ * installed; `state()`, `setup()` and `remove()` describe, make and undo its setup, `plan()` says
+ * in plain words what `setup()` would change, and
  * `elsewhere()` names another copy of ZoomDown that set it up (null when none did): setting it up
  * from this copy takes it over.
  */
@@ -328,7 +351,7 @@ export function editors({ env = process.env, home = homedir(), platform = proces
     emacs(context),
     vimLike('vim', context),
     vimLike('nvim', context),
-    ...(ides.length ? ides : [{ key: 'jetbrains', name: 'JetBrains IDEs', found: false, state: () => 'not set up', elsewhere: () => null, setup: () => [], remove: () => [] }]),
+    ...(ides.length ? ides : [{ key: 'jetbrains', name: 'JetBrains IDEs', found: false, state: () => 'not set up', elsewhere: () => null, plan: () => [], setup: () => [], remove: () => [] }]),
   ];
 }
 
@@ -339,11 +362,21 @@ export const EDITOR_KEYS = [...VSCODES.map((spec) => spec.key), 'sublime', 'emac
  * Set up (or with `remove`, undo; with `list`, only describe) the editors found, or those named in
  * `only`. Prints what it does through `log`: what is done in green and what is left to the user
  * in bold yellow, when `color` holds (by default, when `log` writes to a terminal).
+ *
+ * With `confirm`, an editor found that this copy has not set up yet is first described (what its
+ * setup changes, and how to undo it) and set up only when `confirm(question)` resolves true; the
+ * editors named in `only` and those set up already (which are only brought up to date) are not
+ * asked about. Without `confirm`, nothing waits, and the work is done before this returns.
  */
-export function setupEditors({ only = [], remove = false, list = false, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), platform = process.platform } = {}) {
+export function setupEditors({ only = [], remove = false, list = false, confirm = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), platform = process.platform } = {}) {
   for (const key of only) if (!EDITOR_KEYS.includes(key)) throw new Error(`unknown editor ${key}: one of ${EDITOR_KEYS.join(', ')}`);
+  return walkEditors({ only, remove, list, confirm, log, color, env, home, platform });
+}
+
+async function walkEditors({ only, remove, list, confirm, log, color, env, home, platform }) {
   const all = editors({ env, home, platform });
   const chosen = only.length ? all.filter((editor) => only.includes(editor.key) && (editor.found || editor.key !== 'jetbrains')) : all.filter((editor) => editor.found);
+  const declined = [];
   for (const editor of all) {
     if (!chosen.includes(editor)) {
       if (!only.length || only.includes(editor.key)) log(`${editor.name}: ${editor.absent ?? 'not found'}`);
@@ -355,10 +388,21 @@ export function setupEditors({ only = [], remove = false, list = false, log = co
       continue;
     }
     log(editor.name);
+    if (confirm && !remove && !only.includes(editor.key) && editor.state() !== 'set up') {
+      const other = editor.elsewhere();
+      if (other) log(`  Set up now from another copy of ZoomDown, ${short(other, home)}: this moves it to this copy.`);
+      for (const line of editor.plan()) log(`  ${line}`);
+      log('  npm run setup:editors -- --remove undoes it.');
+      if (!(await confirm(`Set up ${editor.name}?`))) {
+        log('  left as it is');
+        declined.push(editor.key);
+        continue;
+      }
+    }
     for (const item of remove ? editor.remove() : editor.setup()) {
       log(`  ${typeof item === 'string' ? doneText(item, color) : item.todo ? todoText(item.text, color) : item.text}`);
     }
   }
   if (!chosen.length && !list) log('No editor to set up: any text editor works, with the preview open next to it.');
-  return { chosen: chosen.map((editor) => editor.key) };
+  return { chosen: chosen.map((editor) => editor.key).filter((key) => !declined.includes(key)), declined };
 }

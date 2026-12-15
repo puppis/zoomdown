@@ -9,8 +9,10 @@
  *   npm run setup:ai -- --zip [FILE]      also the zip to upload to the Claude and ChatGPT apps
  *   npm run setup:ai -- --no-instruction  leave CLAUDE.md and AGENTS.md alone
  *   npm run setup:ai -- --remove          remove the links and the instruction
+ *   npm run setup:ai -- --yes             set up every assistant found without asking
  *
- * For each assistant it links the skill's folder into the assistant's skills, so that `git pull`
+ * Each assistant found that is not set up yet is first described, and set up only when the user
+ * says yes (an assistant named with --only is not asked about). For each assistant it links the skill's folder into the assistant's skills, so that `git pull`
  * updates the skill (where no link can be made, it copies the folder, and replaces that copy on
  * each run), and adds the standing instruction of `instruction.md` to the assistant's own
  * instructions (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`) between two marker lines. Then it
@@ -25,7 +27,7 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BundleWriter } from '../../bin/bundle.mjs';
-import { colorEnabled, doneText, hasBlock, linkedElsewhere, linksTo, onPath, placeLink, removeBlock, removeLink, setupCopy, short, todoText, withBlock, withoutBlock, writeBlock } from '../files.mjs';
+import { asker, colorEnabled, doneText, hasBlock, linkedElsewhere, linksTo, onPath, placeLink, removeBlock, removeLink, setupCopy, short, todoText, withBlock, withoutBlock, writeBlock } from '../files.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -227,6 +229,18 @@ const SKILL_WORDS = {
   left: (r, h) => `left ${short(r.target, h)} in place because it doesn’t point to this copy of ZoomDown. You can remove it manually.`,
 };
 
+/**
+ * What setting up `assistant` changes, in plain words: the skill's link and, with `instruction`,
+ * the standing instruction. `source` is the skill's folder it links to.
+ */
+export function assistantPlan(assistant, { instruction = true, source = SKILL_DIR, home = homedir() } = {}) {
+  return [
+    `Gives ${assistant.name} ZoomDown's design skill, to write and check decks.`,
+    `Links ${short(join(assistant.skills, SKILL_NAME), home)} to ${short(source, home)}.`,
+    ...(instruction ? [`Adds one line to ${short(assistant.instructions, home)}, between marker lines, telling it to use the skill for .zd files.`] : []),
+  ];
+}
+
 /** The link steps that leave something to the user: a copy to refresh, a folder to remove by hand. */
 const LEFT_TO_USER = new Set(['copied', 'refreshed', 'left']);
 
@@ -269,10 +283,12 @@ export function appSteps(found, kept = null, home = homedir()) {
  * Set up (or with `remove`, undo; with `list`, only describe) the skill for the assistants found,
  * or for those named in `only`. Prints what it does through `log`: what is done in green and what
  * is left to the user in bold yellow, when `color` holds (by default, when `log` writes to a
- * terminal). Returns the keys of the assistants chosen, the names of those set up in this run,
- * and the names of the apps found, which are left to the user.
+ * terminal). With `confirm`, an assistant found that is not set up yet is first described and set
+ * up only when `confirm(question)` resolves true (those named in `only` are not asked about).
+ * Returns the keys of the assistants chosen, the names of those set up in this run, and the names
+ * of the apps found, which are left to the user.
  */
-export async function setupAssistants({ only = [], remove = false, list = false, instruction = true, zip = null, appZip = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), found = apps({ home }) } = {}) {
+export async function setupAssistants({ only = [], remove = false, list = false, instruction = true, zip = null, appZip = null, confirm = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), found = apps({ home }) } = {}) {
   const known = assistants({ env, home });
   const chosen = only.length ? known.filter((a) => only.includes(a.key)) : known.filter((a) => a.installed);
   const text = readFileSync(INSTRUCTION_FILE, 'utf8');
@@ -291,6 +307,20 @@ export async function setupAssistants({ only = [], remove = false, list = false,
       continue;
     }
     log(assistant.name);
+    if (confirm && !remove && !only.includes(assistant.key)) {
+      const target = join(assistant.skills, SKILL_NAME);
+      const done = (linksTo(SKILL_DIR, target) || setupCopy(target)) && (!instruction || assistant.everyInstructions.some((file) => hasBlock(file, BEGIN)));
+      if (!done) {
+        const other = skillElsewhere(assistant.skills);
+        if (other) log(`  Uses the skill of another copy of ZoomDown now, ${short(other, home)}: this moves it to this copy.`);
+        for (const line of assistantPlan(assistant, { instruction, home })) log(`  ${line}`);
+        log('  npm run setup:ai -- --remove undoes it.');
+        if (!(await confirm(`Set up ${assistant.name}?`))) {
+          log('  left as it is');
+          continue;
+        }
+      }
+    }
     const skill = remove ? unlinkSkill(assistant.skills) : linkSkill(assistant.skills);
     const words = SKILL_WORDS[skill.action](skill, home);
     log(`  skill: ${LEFT_TO_USER.has(skill.action) ? todoText(words, color) : skill.action === 'absent' ? words : doneText(words, color)}`);
@@ -322,7 +352,7 @@ export async function setupAssistants({ only = [], remove = false, list = false,
 
 /** The options of `npm run setup:ai`, from the command line. */
 export function parseOptions(argv, home = homedir()) {
-  const options = { only: [], remove: false, list: false, instruction: true, zip: null, appZip: APP_ZIP };
+  const options = { only: [], remove: false, list: false, instruction: true, zip: null, appZip: APP_ZIP, yes: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--only') options.only.push(...(argv[++i] ?? '').split(',').filter(Boolean));
@@ -330,6 +360,7 @@ export function parseOptions(argv, home = homedir()) {
     else if (arg === '--remove') options.remove = true;
     else if (arg === '--list') options.list = true;
     else if (arg === '--no-instruction') options.instruction = false;
+    else if (arg === '--yes' || arg === '-y') options.yes = true;
     else if (arg === '--zip') {
       const next = argv[i + 1];
       if (next && !next.startsWith('--')) options.zip = resolve(argv[++i]);
@@ -348,6 +379,7 @@ export const HELP = `Set up the ZoomDown design skill for Claude Code and Codex.
   npm run setup:ai -- --zip [FILE]      also create a ZIP file for Claude and ChatGPT
   npm run setup:ai -- --no-instruction  leave CLAUDE.md and AGENTS.md alone
   npm run setup:ai -- --remove          remove the links and the instruction
+  npm run setup:ai -- --yes             set up every assistant found without asking
 
 Explained step by step in ${DOCS_PAGE}`;
 
@@ -356,7 +388,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   if (argv.includes('--help') || argv.includes('-h')) console.log(HELP);
   else {
     Promise.resolve()
-      .then(() => setupAssistants(parseOptions(argv)))
+      .then(async () => {
+        const options = parseOptions(argv);
+        const questions = options.yes || options.list || options.remove ? null : asker();
+        try {
+          await setupAssistants({ ...options, confirm: questions?.confirm ?? null });
+        } finally {
+          questions?.close();
+        }
+        if (questions?.skipped()) console.log(todoText('Nothing was changed for the questions above: run this in a terminal to answer, or add --yes.', colorEnabled()));
+      })
       .catch((error) => {
         console.error(`setup:ai: ${error.message}`);
         process.exit(1);
