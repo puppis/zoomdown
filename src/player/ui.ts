@@ -431,7 +431,7 @@ export class PlayerUI {
   /** The deck being exported as a web page: the server builds it, then this page delivers it. */
   private _webExporting = false;
   /** The last choices made for the web page in the Export dialog, kept for the session. */
-  private _webChoice: { form: WebPageForm; notes: boolean; talks: boolean; source: boolean; destination: string | null } = { form: 'file', notes: true, talks: true, source: false, destination: null };
+  private _webChoice: { form: WebPageForm; notes: boolean; talks: boolean; source: boolean; all: boolean; destination: string | null } = { form: 'file', notes: true, talks: true, source: false, all: false, destination: null };
   private _printing = false;
   /** The last choices made in the print dialog, kept for the session. */
   private _printChoice: { pages: PrintPages; width: number } = { pages: 'stages', width: 2560 };
@@ -3098,6 +3098,9 @@ export class PlayerUI {
     notes.checked = !choice.notes;
     const talks = el('input', { type: 'checkbox' });
     talks.checked = !choice.talks;
+    // As zoomdown build --all-files: a folder may carry the files the deck does not name.
+    const everything = el('input', { type: 'checkbox' });
+    everything.checked = choice.all;
     const contentsHint = fieldHint();
     // The markup is left out unless asked for: the page carries the deck already parsed.
     const source = el('input', { type: 'checkbox' });
@@ -3130,10 +3133,11 @@ export class PlayerUI {
         file: 'Share one file by email. Double-click it to open the deck offline.',
       };
       showHint(formHint, folder ? formTexts.folder : formTexts.file, Object.values(formTexts));
-      // A single file never holds the talks: the row stays, its box off.
+      // A single file never holds the talks, nor other files: the rows stay, their boxes off.
       talks.disabled = !folder;
+      everything.disabled = !folder;
       const contentsTexts = {
-        file: 'Omit notes when sharing with your audience. A single HTML file always excludes recordings.',
+        file: 'Omit notes when sharing with your audience. A single HTML file always excludes recordings and unused files.',
         without: 'Omit notes when sharing with your audience. Excluding recordings also hides the Talk button.',
         with: 'Omit notes when sharing with your audience. Visitors can play all included recordings.',
       };
@@ -3161,15 +3165,16 @@ export class PlayerUI {
     rows.append(
       field('Format', form, formHint),
       field('Name', el('div', { class: 'with-suffix' }, nameInput, suffix)),
-      field('Contents', [check(notes, 'Leave out the presenter notes'), check(talks, 'Leave out the recorded talks')], contentsHint),
+      field('Contents', [check(notes, 'Leave out the presenter notes'), check(talks, 'Leave out the recorded talks'), check(everything, 'Add the unused files of the deck’s folder')], contentsHint),
       field('Source', check(source, 'Include the source markup'), fieldHint('Select this to let anyone read the original markup and comments. Otherwise the export includes only the slides and their assets.')),
       field('Outline', check(outline, 'Open the outline at the start'), fieldHint(this._deck.showOutline ? 'This deck always opens with the outline visible.' : 'Viewers can press O to show or hide the outline.')),
       field('Save to', where, whereHint),
     );
     queueMicrotask(() => nameInput.select());
     return () => {
-      this._webChoice = { form: form.value as WebPageForm, notes: !notes.checked, talks: !talks.checked, source: source.checked, destination: where.value };
-      return this._exportWebPage(webExportName(nameInput.value), form.value as WebPageForm, !notes.checked, form.value === 'folder' && talks.checked, outline.checked, !source.disabled && source.checked, where.value as 'pick' | 'build' | 'download', status, lock, cancelled);
+      this._webChoice = { form: form.value as WebPageForm, notes: !notes.checked, talks: !talks.checked, source: source.checked, all: everything.checked, destination: where.value };
+      const contents = { withoutTalks: form.value === 'folder' && talks.checked, withSource: !source.disabled && source.checked, allFiles: form.value === 'folder' && everything.checked };
+      return this._exportWebPage(webExportName(nameInput.value), form.value as WebPageForm, !notes.checked, contents, outline.checked, where.value as 'pick' | 'build' | 'download', status, lock, cancelled);
     };
   }
 
@@ -3178,7 +3183,7 @@ export class PlayerUI {
    * chosen (asked first, while the click still counts for the browser), the deck's build/
    * folder, or the downloads. Resolves true when the dialog may close.
    */
-  private async _exportWebPage(name: string, form: WebPageForm, notes: boolean, withoutTalks: boolean, outline: boolean, withSource: boolean, destination: 'pick' | 'build' | 'download', status: HTMLElement, lock: (on: boolean) => void, cancelled: () => boolean): Promise<boolean> {
+  private async _exportWebPage(name: string, form: WebPageForm, notes: boolean, contents: { withoutTalks: boolean; withSource: boolean; allFiles: boolean }, outline: boolean, destination: 'pick' | 'build' | 'download', status: HTMLElement, lock: (on: boolean) => void, cancelled: () => boolean): Promise<boolean> {
     const file = this._deck.file;
     if (!file || this._webExporting) return false;
     let folder: FileSystemDirectoryHandle | null = null;
@@ -3212,7 +3217,7 @@ export class PlayerUI {
     let id: string | null = null;
     let keep = false;
     try {
-      id = await startWebExport(file, { form, notes, outline, withoutTalks, withSource });
+      id = await startWebExport(file, { form, notes, outline, ...contents });
       const started = performance.now();
       const result = await waitForWebExport(id, () => {
         status.textContent = `Building the web page… ${Math.round((performance.now() - started) / 1000)} s. Keep this window open.`;

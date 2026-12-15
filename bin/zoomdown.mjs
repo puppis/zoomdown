@@ -21,6 +21,7 @@ import { homedir, tmpdir } from 'node:os';
 import { allowedHosts, lanAddresses, padRelay } from './relay.mjs';
 import { localActions } from './guard.mjs';
 import { EDITOR_PRESETS, editorSync, fsAddress, previewsFor, requestJump } from './sync.mjs';
+import { chosenEditor, editorChoices, pathFolders, runningEditors, runningPrograms } from './editor-finder.mjs';
 import { FOLDER as RECORDINGS, isRecordingFile, recordingStore, writeIndex } from './recordings.mjs';
 import { boardStore, isBoardFile } from './whiteboard.mjs';
 import { renderStore } from './render.mjs';
@@ -474,7 +475,29 @@ export async function startPreview(options) {
   return { server, url, port, deckPath, kind, watchRoots };
 }
 
+/**
+ * Without --editor or ZOOMDOWN_EDITOR, source lines open in an editor found as the desktop app
+ * finds it (editor-finder.mjs): at each opening, the one open at that moment, else the first
+ * found, those that ZoomDown's setup gave its keys first. Null when no editor is found.
+ */
+export async function automaticEditor({ platform = process.platform, home = homedir(), env = process.env } = {}) {
+  let list = null;
+  try {
+    list = (await import('../editing/editors.mjs')).editors({ env, home, platform });
+  } catch {
+    /* the npm package has no editor setups: the built-in list of editors */
+  }
+  const choices = editorChoices({ platform, home, env, path: pathFolders(env, platform), list });
+  if (!choices.length) return null;
+  const pick = () => chosenEditor(choices, null, runningEditors(runningPrograms(platform)))?.spec ?? null;
+  return Object.assign(pick, { choices });
+}
+
 async function serve(options) {
+  if (!options.editor) {
+    const automatic = await automaticEditor();
+    if (automatic) options.editor = automatic;
+  }
   let preview;
   try {
     preview = await startPreview(options);
@@ -490,8 +513,10 @@ async function serve(options) {
   }
   if (options.port !== null && options.port !== 0 && port !== options.port) console.log(`(port ${options.port} was busy)`);
   const editor = typeof options.editor === 'function' ? options.editor() : options.editor;
-  if (editor) console.log(`Inverse search: E, or Shift+Cmd+click (Shift+Ctrl+click on Windows and Linux) unless the player's Pointer settings say otherwise, opens the source with "${editor}"`);
-  else console.log('Inverse search is off (pass --editor emacs|sublime|code|vim|jetbrains or a command with {file} and {line})');
+  const keys = 'E, or Shift+Cmd+click (Shift+Ctrl+click on Windows and Linux) unless the player\'s Pointer settings say otherwise,';
+  if (options.editor?.choices) console.log(`Inverse search: ${keys} opens the source in the editor that is open, else in ${options.editor.choices[0].name} (found: ${options.editor.choices.map((choice) => choice.name).join(', ')}; --editor NAME picks one)`);
+  else if (editor) console.log(`Inverse search: ${keys} opens the source with "${editor}"`);
+  else console.log('Inverse search is off: no editor found (pass --editor emacs|sublime|code|vim|zed|jetbrains or a command with {file} and {line})');
   console.log(`Forward search: zoomdown jump <file> <line> moves this preview to the stop of a line`);
   const extra = options.watch.length ? `, and ${options.watch.map((path) => relative(process.cwd(), path) || '.').join(', ')}` : '';
   console.log(kind === 'markdown'

@@ -1,10 +1,11 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { chosenEditor, editorChoices, findLauncher, runningEditors } from '../desktop/editor.mjs';
 import { editorSync } from '../bin/sync.mjs';
-import { viteCacheDir } from '../bin/zoomdown.mjs';
+import { automaticEditor, viteCacheDir } from '../bin/zoomdown.mjs';
+import { taskNames } from '../bin/editor-finder.mjs';
 
 /** An editor of the setup, with ZoomDown's keys or without. */
 const known = (key: string, name: string, keys = false) => ({ key, name, state: () => (keys ? 'set up' : 'not set up'), elsewhere: () => null });
@@ -55,6 +56,42 @@ describe('the editor the desktop app opens source lines in', () => {
     expect([...runningEditors('code\nemacs\nsublime_text\nbash')].sort()).toEqual(['emacs', 'sublime', 'vscode']);
     // A program merely named after one, or a command line that mentions one, does not count.
     expect([...runningEditors('codecheck\nvim\nbash -c sublime_text\n/usr/share/emacs/README')]).toEqual([]);
+  });
+});
+
+describe('the editors found without a setup list, as zoomdown serve finds them', () => {
+  it('knows Zed and TextMate too, which the setup does not configure, after the setup\'s editors', () => {
+    const files = new Set(['/Applications/Zed.app/Contents/MacOS/cli', '/Applications/TextMate.app/Contents/MacOS/mate', '/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl']);
+    const choices = editorChoices({ platform: 'darwin', home: '/Users/ada', path: [], exists: (path) => files.has(path) });
+    expect(choices.map((choice) => choice.key)).toEqual(['sublime', 'zed', 'textmate']);
+    expect(choices.find((choice) => choice.key === 'zed')?.spec).toBe('/Applications/Zed.app/Contents/MacOS/cli {file}:{line}');
+    expect(choices.find((choice) => choice.key === 'textmate')?.spec).toBe('/Applications/TextMate.app/Contents/MacOS/mate --line {line} {file}');
+    expect([...runningEditors('/Applications/Zed.app/Contents/MacOS/zed')]).toEqual(['zed']);
+  });
+
+  it('sees the editor open on Windows too, in the program names tasklist prints', () => {
+    const csv = '"System Idle Process","0","Services","0","8 K"\r\n"Code.exe","4321","Console","1","120,000 K"\r\n"sublime_text.exe","77","Console","1","50,000 K"\r\n"explorer.exe","12","Console","1","90,000 K"\r\n';
+    expect(taskNames(csv)).toBe('System Idle Process\nCode.exe\nsublime_text.exe\nexplorer.exe');
+    expect([...runningEditors(taskNames(csv))].sort()).toEqual(['sublime', 'vscode']);
+    expect([...runningEditors('idea64.exe\nCursor.exe')].sort()).toEqual(['cursor', 'jetbrains']);
+  });
+
+  it('gives zoomdown serve an editor when none is named: a spec at each opening, with the editors found', async () => {
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'zoomdown-serve-editor-')));
+    try {
+      const bin = join(home, 'bin');
+      mkdirSync(bin);
+      for (const name of ['subl', 'zed']) {
+        writeFileSync(join(bin, name), '#!/bin/sh\n');
+        chmodSync(join(bin, name), 0o755);
+      }
+      const found = await automaticEditor({ platform: 'linux', home, env: { PATH: bin } });
+      expect(found?.choices.map((choice) => choice.key)).toEqual(['sublime', 'zed']);
+      expect([`${join(bin, 'subl')} {file}:{line}`, `${join(bin, 'zed')} {file}:{line}`]).toContain(found?.());
+      expect(await automaticEditor({ platform: 'linux', home, env: { PATH: join(home, 'nothing') } })).toBeNull();
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   });
 });
 

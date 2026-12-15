@@ -28,8 +28,9 @@ your own. Vim also has alternatives for terminals that intercept Ctrl+Alt.
 
 **Jump back to the source.** In the preview, press **E** to open the line for the current step. To
 find the line for a word, formula or picture, hold **⇧⌘** on macOS or **Shift+Ctrl** on Windows and
-Linux and click it. Both directions also work in the desktop app. The app detects your editor
-automatically. To choose another, use File ▸ Open Source Lines In.
+Linux and click it. Both directions also work in the desktop app. The app and `zoomdown serve`
+detect your editor automatically. To choose another, use File ▸ Open Source Lines In in the app, or
+`--editor NAME` with `zoomdown serve`.
 
 Save your file before you preview changes. The shortcuts never save it for you. They apply only to
 `.zd` files, so your regular Markdown shortcuts stay the same.
@@ -128,7 +129,7 @@ installed version of each JetBrains IDE. You can also copy the file by hand. Run
 If your editor can run shell commands, assign shortcuts to these three commands.
 
 ```bash
-zoomdown serve slides.zd --editor NAME           # the preview; NAME is your editor, for the E key
+zoomdown serve slides.zd --editor NAME           # the preview; NAME is your editor, for the E key (optional)
 zoomdown jump slides.zd 42                       # show line 42 in the preview
 zoomdown build slides.zd -o build --one-file     # export one HTML file
 ```

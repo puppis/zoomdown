@@ -704,7 +704,8 @@ page, use the following options.
   becomes `paper.html` or a folder named `paper/`.
 - **Format** lets you choose a single HTML file or a folder for a website.
 - **Contents** lets you **Leave out the presenter notes** (`--without-notes`) for an audience copy.
-  For a folder export, you can also **Leave out the recorded talks** (`--without-talks`).
+  For a folder export, you can also **Leave out the recorded talks** (`--without-talks`) or **Add
+  the unused files of the deck’s folder** (`--all-files`).
 - **Source** lets you **Include the source markup** (`--with-source`) for others to read. By
   default, the page includes the parsed slides and omits the markup and comments. The option is
   unavailable for PDFs and decks written in code.

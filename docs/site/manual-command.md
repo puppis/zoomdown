@@ -260,19 +260,23 @@ Ctrl + click on Windows and Linux) to open the line for a text block, formula, i
 listing, even inside a child tile. Click an empty part of the tile with the same keys to open its
 `[[include: …]]` line. You can change this gesture in [Settings](manual-player.html#settings).
 
-For this the preview must know your editor: `zoomdown serve … --editor NAME`, where `NAME` is
+Without `--editor`, `zoomdown serve` finds your editor as the desktop app does (see below): each
+time you press E, the editor you have open, else the first one found, those with ZoomDown's
+shortcuts first. It prints the editors it found when it starts. To choose one yourself, use
+`zoomdown serve … --editor NAME`, where `NAME` is
 `emacs`, `sublime`, `code` (also `codium`, `cursor`), `vim`, `gvim`, `mvim`, `textmate`, `zed`,
 `jetbrains` (the first IDE launcher on the `PATH`) or one of `idea`, `webstorm`, `pycharm`,
 `phpstorm`, `goland`, `clion`, `rubymine`, `rider`, `rustrover`, or any command with `{file}` and
 `{line}` in it, such as `--editor "gedit +{line} {file}"`. The environment variable
 `ZOOMDOWN_EDITOR` is the default. The editor setups pass the right value when they start the
-preview, and the server prints what it will run. Without an editor, the player says so in its
-header when you press E.
+preview, and the server prints what it will run. With no editor named or found, the player says so
+in its header when you press E.
 
 When you start the desktop app from the Dock, Finder or a menu, it looks for editors in their
 installation folders and on your login shell’s `PATH`. It recognizes Sublime Text, VS Code, VS Code
-Insiders, VSCodium, Cursor, Emacs (with a running server for `emacsclient`), MacVim, gvim and
-JetBrains IDEs.
+Insiders, VSCodium, Cursor, Emacs (with a running server for `emacsclient`), MacVim, gvim, JetBrains
+IDEs, Zed and TextMate. `zoomdown serve` recognizes the same editors, on the `PATH` of the terminal
+it runs in.
 
 Each time you press E, the app looks for an open editor and gives priority to those with ZoomDown
 shortcuts. Use **File ▸ Open Source Lines In** to see the list and save a specific choice or select

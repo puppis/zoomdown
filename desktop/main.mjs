@@ -16,7 +16,7 @@
 import { app, BrowserWindow, Menu, dialog, nativeImage, net, shell, session, desktopCapturer, screen, systemPreferences } from 'electron';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
-import { dirname, join, resolve, basename } from 'node:path';
+import { delimiter, dirname, join, resolve, basename } from 'node:path';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { startPreview, parseArgs, resolveDeckPath, deckKind } from '../bin/zoomdown.mjs';
 import { FOLDER as RECORDINGS } from '../bin/recordings.mjs';
@@ -247,6 +247,9 @@ function shellPath() {
 
 function findEditors() {
   editorSearch ??= shellPath().then((path) => {
+    // The programs the app runs (ffmpeg for the videos, the editors) are found on the PATH of a
+    // login shell, as from a terminal: an app started from the desktop gets a short one.
+    if (process.platform !== 'win32') process.env.PATH = path.join(delimiter);
     try {
       editorList = editorChoices({ platform: process.platform, home: homedir(), env: process.env, path });
     } catch (error) {
@@ -503,8 +506,19 @@ function createWindow() {
   // opens itself is the camera's floating window (see cameraWindow).
   win.webContents.setWindowOpenHandler(({ url, frameName }) => {
     if (frameName === CAMERA_WINDOW && url === 'about:blank') return { action: 'allow', overrideBrowserWindowOptions: CAMERA_WINDOW_OPTIONS };
-    if (/^https?:/.test(url)) shell.openExternal(url);
+    if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+  // A file dropped on the window would replace the deck with the file itself: it opens as a deck
+  // instead (or the app says why it cannot). A mail link opens the mail program, as in a browser.
+  win.webContents.on('will-navigate', (event, url) => {
+    if (/^file:/i.test(url)) {
+      event.preventDefault();
+      void openDeck(url);
+    } else if (/^mailto:/i.test(url)) {
+      event.preventDefault();
+      void shell.openExternal(url);
+    }
   });
   win.webContents.on('did-create-window', (child, { frameName }) => {
     if (frameName === CAMERA_WINDOW) cameraWindow(child);

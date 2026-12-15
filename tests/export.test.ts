@@ -104,7 +104,7 @@ describe('the export of a deck as a web page, from the player', () => {
     const status = await finished(id);
     expect(status.status).toBe('done');
     expect(status.files).toEqual([{ path: 'assets/player.js', size: 14 }, { path: 'index.html', size: 19 }]);
-    expect(builds[0]).toMatchObject({ oneFile: false, withoutNotes: true, withoutTalks: false, showOutline: true, scene: 'Main' });
+    expect(builds[0]).toMatchObject({ oneFile: false, withoutNotes: true, withoutTalks: false, showOutline: true, allFiles: false, scene: 'Main' });
     expect(String(builds[0].positional)).toMatch(/talk[\\/]slides\.zd$/);
     const file = await call('GET', { id, file: 'assets/player.js' });
     expect(file.body().toString()).toBe('console.log(1)');
@@ -113,6 +113,13 @@ describe('the export of a deck as a web page, from the player', () => {
     expect(download.headers['content-disposition']).toBe('attachment; filename="talk.html"');
     // Nothing but the listed files: no way out of the result's folder.
     expect((await call('GET', { id, file: '../out/index.html' })).statusCode).toBe(404);
+  });
+
+  it('adds the files the deck does not name when asked, as zoomdown build --all-files does', async () => {
+    const { builds, call, finished, deckUrl } = setUp();
+    const id = String((await call('POST', { op: 'start', deck: deckUrl, form: 'folder', all: '1' })).json().id);
+    await finished(id);
+    expect(builds[0]).toMatchObject({ oneFile: false, allFiles: true });
   });
 
   it('refuses a deck outside the served folders, and reports a build that fails', async () => {

@@ -18,7 +18,7 @@ import { FOLDER, NAME, deckFolderFor, writeIndex } from './recordings.mjs';
 import { readDirectory, readEntry } from './bundle.mjs';
 
 /** Where ffmpeg may be when it is not on PATH (an app started from the Finder sees a short PATH). */
-const FFMPEG_PLACES = ['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/usr/bin/ffmpeg', 'C:\\ffmpeg\\bin\\ffmpeg.exe', 'C:\\Program Files\\ffmpeg\\bin\\ffmpeg.exe'];
+const FFMPEG_PLACES = ['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/opt/local/bin/ffmpeg', '/usr/bin/ffmpeg', '/snap/bin/ffmpeg', 'C:\\ffmpeg\\bin\\ffmpeg.exe', 'C:\\Program Files\\ffmpeg\\bin\\ffmpeg.exe'];
 
 /** The ffmpeg executable: `ZOOMDOWN_FFMPEG`, the one on PATH, or one of the usual places; null when there is none. */
 export function findFfmpeg() {

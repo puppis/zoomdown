@@ -103,6 +103,9 @@ share a file people can double-click, use the single HTML file instead.
 By default, the folder includes recorded talks. Visitors can click **Talk** to play them. To omit
 recordings, select **Leave out the recorded talks** or use `--without-talks`.
 
+The folder holds only the files your deck uses. To copy the other files in the deck's folder too,
+select **Add the unused files of the deck’s folder** or use `--all-files`.
+
 ```bash
 zoomdown build talk/slides.zd -o out --without-talks --without-notes
 ```

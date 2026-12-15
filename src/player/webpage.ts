@@ -21,6 +21,8 @@ export interface WebPageOptions {
   withoutTalks?: boolean;
   /** Keep the deck's markup readable in the export, rather than the deck parsed. */
   withSource?: boolean;
+  /** Copy every file of the deck's folder into a folder export, even those the deck does not name (`zoomdown build --all-files`). */
+  allFiles?: boolean;
 }
 
 export interface WebExportFile {
@@ -69,6 +71,7 @@ export async function startWebExport(file: DeckFile, options: WebPageOptions): P
   const query: Record<string, string> = { op: 'start', deck: file.url, form: options.form, notes: options.notes ? '1' : '0', outline: options.outline ? '1' : '0' };
   if (options.withoutTalks) query.talks = '0';
   if (options.withSource) query.source = '1';
+  if (options.allFiles) query.all = '1';
   if (file.scene) query.scene = file.scene;
   return String((await call('POST', query)).id);
 }

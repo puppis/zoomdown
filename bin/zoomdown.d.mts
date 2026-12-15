@@ -40,3 +40,5 @@ export class FileNames {
 export function collectAssets(deckDir: string): Promise<string[]>;
 /** The existing files inside `root` that a web page of the deck loads by a relative path. */
 export function pageReferences(page: string, root: string): Promise<string[]>;
+/** The editor found for source lines when none is named: a function giving the spec at each opening, with the editors found. */
+export function automaticEditor(options?: { platform?: string; home?: string; env?: Record<string, string | undefined> }): Promise<(((() => string | null) & { choices: Array<{ key: string; name: string; spec: string; keys: boolean }> }) | null)>;
