@@ -1,4 +1,4 @@
-// npm run setup:editors and npm run setup:ai on Windows, against a fake home whose path has spaces
+// npm run setup -- --only editors and --only ai on Windows, against a fake home whose path has spaces
 // and non-ASCII letters (USERPROFILE, APPDATA and LOCALAPPDATA pointing into it), with fake VS Code,
 // Sublime Text, JetBrains, Claude Code and Codex folders; then the same with --remove. Checks the
 // junctions, extensions.json and the paths written, and prints every finding; exits 1 on a failure.
@@ -59,8 +59,8 @@ for (const folder of [vscodeExtensions, join(APPDATA, 'Code', 'User'), join(APPD
 writeFileSync(join(vscodeExtensions, 'extensions.json'), '[]');
 say(`fake home: ${HOME}`);
 
-npm(['run', 'setup:editors', '--', '--list']);
-npm(['run', 'setup:editors', '--', '--only', 'vscode,sublime,jetbrains']);
+npm(['run', 'setup', '--', '--only', 'editors', '--list']);
+npm(['run', 'setup', '--', '--only', 'vscode,sublime,jetbrains']);
 const extension = join(vscodeExtensions, `zoomdown.zoomdown-markup-${version}`);
 check('VS Code: the extension is linked', linkedTo(extension, join(ROOT, 'editing', 'vscode', 'zoomdown-markup')), linkType(extension));
 let listed = [];
@@ -82,7 +82,7 @@ const code = spawnSync('code', ['--extensions-dir', vscodeExtensions, '--list-ex
 say(`code --list-extensions (status ${code.status}): ${(code.stdout ?? '').trim().replace(/\r?\n/g, ', ')}`);
 if (code.status === 0) check('VS Code lists the linked extension', /zoomdown\.zoomdown-markup@/.test(code.stdout));
 
-npm(['run', 'setup:ai', '--', '--yes']);
+npm(['run', 'setup', '--', '--only', 'ai', '--yes']);
 const skill = (folder) => join(folder, 'zoomdown-slide-design');
 check('Claude Code: the skill is linked', linkedTo(skill(join(HOME, '.claude', 'skills')), join(ROOT, 'editing', 'skills', 'zoomdown-slide-design')), linkType(skill(join(HOME, '.claude', 'skills'))));
 check('Codex: the skill is linked', linkedTo(skill(join(HOME, '.agents', 'skills')), join(ROOT, 'editing', 'skills', 'zoomdown-slide-design')));
@@ -91,8 +91,8 @@ check('Claude Code: the instruction is in CLAUDE.md', existsSync(claudeMd) && re
 check('Codex: the instruction is in AGENTS.md', existsSync(join(HOME, '.codex', 'AGENTS.md')) && readFileSync(join(HOME, '.codex', 'AGENTS.md'), 'utf8').includes('zoomdown-slide-design skill'));
 npm(['run', 'setup', '--', '--list']);
 
-npm(['run', 'setup:editors', '--', '--only', 'vscode,sublime,jetbrains', '--remove']);
-npm(['run', 'setup:ai', '--', '--remove']);
+npm(['run', 'setup', '--', '--only', 'vscode,sublime,jetbrains', '--remove']);
+npm(['run', 'setup', '--', '--only', 'ai', '--remove']);
 check('VS Code: the link is gone', !existsSync(extension));
 check('VS Code: extensions.json no longer names it', !JSON.parse(readFileSync(join(vscodeExtensions, 'extensions.json'), 'utf8')).some((item) => item?.identifier?.id === 'zoomdown.zoomdown-markup'));
 check('Sublime Text: the link is gone', !existsSync(sublime));

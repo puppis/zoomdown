@@ -86,7 +86,7 @@ export function launchApp(app, args, { platform = process.platform, env = proces
 }
 
 /** What the command says when there is no app to show a deck in. */
-export const NO_APP = 'The ZoomDown app is not installed. Download it from https://github.com/puppis/zoomdown/releases, or build and install it from a copy of ZoomDown with npm run setup:app.';
+export const NO_APP = 'The ZoomDown app is not installed. Download it from https://github.com/puppis/zoomdown/releases, or build and install it from a copy of ZoomDown with npm run setup -- --only app.';
 
 /** The app's arguments for a request to show a deck (see showInApp). */
 export function appArguments({ deck, editor = null, scene = null, watch = [], port = null, local = false }) {

@@ -1,5 +1,5 @@
 /**
- * The text editors that `npm run setup:editors` finds and sets up with the files of this folder:
+ * The text editors that `npm run setup` (its `editors` part) finds and sets up with the files of this folder:
  * VS Code (and Insiders, VSCodium, Cursor), Sublime Text, Emacs, Vim, Neovim and the JetBrains
  * IDEs. Folders are linked, so that `git pull` updates them; Emacs gets two lines in its init
  * file between marker lines; the JetBrains IDEs get a copy of the tools file, since they write
@@ -392,7 +392,7 @@ async function walkEditors({ only, remove, list, confirm, log, color, env, home,
       const other = editor.elsewhere();
       if (other) log(`  Set up now from another copy of ZoomDown, ${short(other, home)}: this moves it to this copy.`);
       for (const line of editor.plan()) log(`  ${line}`);
-      log('  npm run setup:editors -- --remove undoes it.');
+      log('  npm run setup -- --only editors --remove undoes it.');
       if (!(await confirm(`Set up ${editor.name}?`))) {
         log('  left as it is');
         declined.push(editor.key);

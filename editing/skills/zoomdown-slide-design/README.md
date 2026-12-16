@@ -43,20 +43,20 @@ explains the setup step by step, for each assistant.
 skill up along with the rest; to set up the skill alone, run
 
 ```bash
-npm run setup:ai
+npm run setup -- --only ai
 ```
 
 It links this folder into `~/.claude/skills/` for Claude Code and into `~/.agents/skills/` for
 Codex, so that `git pull` updates the skill. It adds the standing instruction of
 `editing/skills/instruction.md` to `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, between two
 marker lines, and it lists the programs that the checks need and that are missing.
-`npm run setup:ai -- --remove` undoes all of it; `npm run setup:ai -- --help` lists the other
+`npm run setup -- --only ai --remove` undoes all of it; `npm run setup -- --help` lists the other
 options. To use the skill in one project only, copy
 this folder into the project's `.claude/skills/` or `.agents/skills/` instead. You can then also
 name the skill: `/zoomdown-slide-design` in Claude Code, `$zoomdown-slide-design` in Codex.
 
 **The Claude apps and ChatGPT.** Upload the zip that the documentation offers
-(`npm run setup:ai -- --zip` makes the same one): in Claude, **Plugins ▸ Add ▸ Upload
+(`npm run setup -- --only ai --zip` makes the same one): in Claude, **Plugins ▸ Add ▸ Upload
 plugin**; in ChatGPT, **Plugins ▸ Skills ▸ Add ▸ Upload from your computer** (at present on its
 Business, Enterprise, Healthcare and Edu plans). Then paste the standing instruction into the
 app's settings: **Settings ▸ Your Claude ▸ Instructions** in Claude, **Settings ▸ Personalization

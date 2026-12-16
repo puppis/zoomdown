@@ -14,7 +14,7 @@ on the deck used last; `deck`, with the path `open_deck` took, names another. `d
 and the windows the person sees. `show` moves the deck's own window, so showing stop after stop
 opens nothing new.
 
-When you do not have them and the person has ZoomDown, the setup adds them (`npm run setup:ai`,
+When you do not have them and the person has ZoomDown, the setup adds them (`npm run setup`,
 or the app's setup dialog), and `zoomdown mcp --config` prints the lines to add them by hand.
 
 ## The loop

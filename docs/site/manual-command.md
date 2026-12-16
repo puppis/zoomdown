@@ -28,9 +28,9 @@ command. It runs inside the app, so it needs no Node.js.
   for the AppImage.
 - **Windows** puts a folder of the installed app on your `PATH`. The portable program can’t.
 
-In a [full copy of ZoomDown](getting-started.html#build-zoomdown-from-source), `npm run setup:app`
-builds and installs the app and then links its command in the same place. `npm run setup:app --
---remove` takes out both. Without the app, run `node bin/zoomdown.mjs` from the `ZoomDown` folder
+In a [full copy of ZoomDown](getting-started.html#build-zoomdown-from-source), `npm run setup`
+builds and installs the app and then links its command in the same place (`npm run setup -- --only
+app` does only that). `npm run setup -- --only app --remove` takes out both. Without the app, run `node bin/zoomdown.mjs` from the `ZoomDown` folder
 in place of `zoomdown`: every command works this way except `open`, which needs the app.
 
 Check the command in a new terminal.
@@ -407,14 +407,19 @@ Changes under `examples/` reload the page. You can also use `zoomdown jump` and 
 
 ## Package scripts
 
-| Script | Does |
+`npm run` alone lists the scripts of a full copy, each with a line that says what it makes.
+
+| Script | What it makes |
 | --- | --- |
+| `npm run setup` | sets up this computer from this copy: links your editors and AI assistants to it, then builds the app, installs it and links its `zoomdown` command; `-- --only editors`, `ai` or `app` for one part |
+| `npm run build` | installers of the app for this computer, in `release/`; it installs nothing |
+| `npm run app -- <deck>` | runs the app straight from this copy, without building or installing it |
 | `npm run dev` | the development page |
-| `npm run desktop -- <deck>` | the app straight from this copy, without installing it |
-| `npm run setup:app` | build the desktop app from this copy, install it and link its `zoomdown` command, as the last step of `npm run setup` does |
-| `npm run build` | the desktop app's installers for this computer, in `release/` |
 | `npm test`, `npm run typecheck` | the unit tests, the TypeScript check |
-| `npm run docs` | rebuild this documentation into `docs/html/` |
+| `npm run docs` | this documentation, in `docs/html/` |
+| `npm run docs:lite` | the documentation's notebooks, editable in the browser with JupyterLite, in `docs/html/lite/` |
+| `npm run player` | the player as one script that a web page loads without a bundler, in `dist/standalone/` ([A deck inside a web page](embedding.html)) |
+| `npm run library` | the JavaScript library for web pages built with a bundler, in `dist/` |
 
 ## Building the desktop app
 
@@ -423,9 +428,9 @@ packages them.
 
 ```bash
 npm install
-npm run desktop                 # run the app from the checkout (pass a deck after --)
-npm run desktop:dir             # an unpacked build in release/, for a quick check
+npm run app                     # run the app from the checkout (pass a deck after --)
 npm run build                   # the installers for this system and processor, in release/
+npx electron-builder --dir      # the app without an installer, in release/, for a quick check
 ```
 
 Each operating system builds its own installers. Run `npm run build` on macOS for a Mac disk
@@ -435,7 +440,7 @@ Pushing a version tag such as `v1.2.3` starts the **Desktop app** workflow. It b
 systems and attaches the installers to the GitHub release for that tag. A manual run saves the
 installers as workflow artifacts.
 
-When you run the app from a checkout with `npm run desktop`, it skips update checks. Packaged
+When you run the app from a checkout with `npm run app`, it skips update checks. Packaged
 versions verify each update against the digest published by GitHub.
 
 The app looks for ffmpeg on the `PATH`, in Homebrew’s folders, in `/usr/local/bin` and at the path

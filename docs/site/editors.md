@@ -48,19 +48,19 @@ the files your editors use each time you upgrade.
 If you have a full copy of ZoomDown, run this command in the `ZoomDown` folder.
 
 ```bash
-npm run setup:editors
+npm run setup -- --only editors
 ```
 
-This step also runs as part of `npm run setup`. It finds your editors. For each one, it explains
+This is a part of `npm run setup`, which runs it with the other parts. It finds your editors. For each one, it explains
 what it would change and asks before changing it. Then it reports what changed. Most editors link
 to files in the `ZoomDown` folder, so `git pull` updates them automatically. If your file system doesn’t support links, setup copies the files. Run it again to
 refresh those copies.
 
-- Use `npm run setup:editors -- --list` to see which editors ZoomDown found and configured.
-- Use `npm run setup:editors -- --remove` to undo the setup.
-- To select specific editors, use `--only`, as in `npm run setup:editors -- --only vscode,emacs`.
+- Use `npm run setup -- --only editors --list` to see which editors ZoomDown found and configured.
+- Use `npm run setup -- --only editors --remove` to undo the setup.
+- To select specific editors, name them after `--only`, as in `npm run setup -- --only vscode,emacs`.
   Setup doesn't ask about the editors you name.
-- To set up every editor it finds without questions, use `npm run setup:editors -- --yes`.
+- To set up every editor it finds without questions, use `npm run setup -- --only editors --yes`.
 
 The following sections explain what setup does and how to do it by hand. Paths such as
 `editing/vscode/` are relative to the `ZoomDown` folder.
@@ -108,7 +108,7 @@ Setup links `editing/vim/` to `~/.vim/pack/zoomdown/start/zoomdown` for Vim or
 the same link or give your plugin manager the path to `ZoomDown/editing/vim`.
 
 Since Vim comes with macOS and most Linux systems, setup skips Vim unless you have a `~/.vimrc`. To
-include it anyway, run `npm run setup:editors -- --only vim`. Add `filetype plugin on` or `filetype
+include it anyway, run `npm run setup -- --only vim`. Add `filetype plugin on` or `filetype
 plugin indent on` to `~/.vimrc` so Vim recognizes `.zd` files.
 
 In a `.zd` file the keys are **\<leader\>zb**, **\<leader\>zj** and **\<leader\>zp**, and also
@@ -158,7 +158,7 @@ that many editors can load.
 - **Ctrl+Alt+J does nothing.** Save the file first, and check that the app shows the deck. Run
   `zoomdown jump slides.zd 42` in a terminal to see what it says.
 - **An old setup saves files automatically.** If you installed it before version 0.8.13, run `npm
-  run setup:editors` again. In VS Code, also remove `files.autoSave` from the folder settings.
+  run setup -- --only editors` again. In VS Code, also remove `files.autoSave` from the folder settings.
 
 The [command line manual](manual-command.html#zoomdown-jump-showing-the-step-of-a-source-line)
 explains how ZoomDown matches lines to steps and lists the editor names you can use with

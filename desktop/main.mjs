@@ -181,7 +181,7 @@ async function modal(shown) {
 
 const PACKAGE = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'));
 const VERSION = PACKAGE.version;
-/** The fingerprint of the files a build from a copy of ZoomDown was made from (npm run setup:app), or null. */
+/** The fingerprint of the files a build from a copy of ZoomDown was made from (npm run setup), or null. */
 const BUILD = PACKAGE.zoomdownSource ?? null;
 /** How often the running app looks for a newer release, after the look at startup. */
 const UPDATE_INTERVAL = 60 * 60 * 1000;

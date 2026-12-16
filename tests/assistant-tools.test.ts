@@ -135,7 +135,7 @@ describe('Claude Code', () => {
   });
 });
 
-describe('npm run setup:ai', () => {
+describe('the ai part of npm run setup', () => {
   it('describes the change and asks before adding the tools to each assistant found, and lists and removes them', async () => {
     mkdirSync(join(home, '.codex'));
     mkdirSync(join(home, 'Library', 'Application Support', 'Claude'), { recursive: true });

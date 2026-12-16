@@ -45,9 +45,9 @@ cd ZoomDown
 npm run setup   # Set up editors and AI assistants; build and install the app and its command.
 ```
 
-To run just one part of setup, use `npm run setup:editors`, `npm run setup:ai` or
-`npm run setup:app`. To build installers of the desktop app for your computer, use
-`npm run build`.
+To run one part of setup, name it: `npm run setup -- --only editors`, `ai` or `app`. To build
+installers of the desktop app for your computer, to give to others, use `npm run build`. `npm run`
+alone lists every script with what it makes.
 See [Install ZoomDown](https://puppis.github.io/zoomdown/getting-started.html#build-zoomdown-from-source)
 for details.
 
@@ -135,8 +135,7 @@ The desktop app (`desktop/`) shows the player in Electron, with a preview server
 Use these commands to run it or build it with electron-builder.
 
 ```bash
-npm run desktop -- examples/tour/slides.zd   # run the app from the checkout, with a deck
-npm run desktop:dir                          # an unpacked build, for a quick try
+npm run app -- examples/tour/slides.zd       # run the app from the checkout, with a deck
 npm run build                                # the installers for this system, in release/
 ```
 
@@ -186,7 +185,7 @@ const deck = await mountDeck(document.querySelector('#lecture'), '/decks/lecture
 await deck.goTo('Results');
 ```
 
-If you don’t use a bundler, run `npm run build:standalone`. Load the player from
+If you don’t use a bundler, run `npm run player`. Load the player from
 `dist/standalone/` and add `<zoom-down src="talk/slides.zd"></zoom-down>` to your page.
 See [the embedding guide](https://puppis.github.io/zoomdown/embedding.html) and
 [the working example](examples/embed/index.html).

@@ -3,7 +3,7 @@
  * becomes `docs/html/<name>.html` with a shared layout, navigation, previous/next links and
  * code listings highlighted by the same tokenizer the slides use. A ```zoomdown fence in a
  * page is a live deck, played in the page by the self-contained player (`npm run
- * build:standalone`, copied to docs/html/zoomdown/), next to its markup; a notebook's cells
+ * player`, copied to docs/html/zoomdown/), next to its markup; a notebook's cells
  * keep the decks their outputs hold, and open live in JupyterLite (`npm run docs:lite`).
  *
  *   npm run docs
@@ -550,7 +550,7 @@ async function main(): Promise<void> {
   // The files live decks load (a sample PDF, images) and the self-contained player they run in.
   if (await exists(join(sourceDir, 'live'))) await copyDir(join(sourceDir, 'live'), join(outDir, 'live'));
   if (await exists(standaloneDir)) await copyDir(standaloneDir, join(outDir, 'zoomdown'));
-  else console.warn('dist/standalone/ is missing: run `npm run build:standalone` first, or the live decks of the pages will not play');
+  else console.warn('dist/standalone/ is missing: run `npm run player` first, or the live decks of the pages will not play');
   console.log(`Built ${pages.size} pages into docs/html/`);
   // The design skill as the zip that the Claude and ChatGPT apps upload, which the page on AI assistants offers.
   const skill = await packSkill(join(outDir, 'zoomdown-slide-design.zip'));

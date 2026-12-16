@@ -63,7 +63,7 @@ Choose the setup that matches your assistant.
 - **Claude and ChatGPT apps.** Upload a zip file. The desktop setup dialog creates it and shows you
   where to find it.
 - **ZoomDown's tools for assistants**, for any of them that runs on your computer (Claude Code, the
-  Claude app, Codex, the ChatGPT app): the setup dialog and `npm run setup:ai` add them too, asking
+  Claude app, Codex, the ChatGPT app): the setup dialog and `npm run setup` add them too, asking
   first. See [Add the tools to an assistant](manual-ai.html#add-the-tools-to-an-assistant).
 
 Setup also includes a **standing instruction** that the assistant reads at the start of each
@@ -82,7 +82,7 @@ you’re ready to start a new session. Otherwise, run this command from the `Zoo
 full copy.
 
 ```bash
-npm run setup:ai
+npm run setup -- --only ai
 ```
 
 For each assistant it finds, setup explains what it would change and asks first. If you accept, it
@@ -96,13 +96,13 @@ performs three steps.
 3. It lists any missing programs needed to check slides and explains what to install.
 
 Start a new assistant session. You can rerun setup without changing settings already in place. Add
-options after `--`. Use `--list` to check setup, `--only claude` or `--only codex` to select one
-assistant (setup doesn't ask about the one you name), `--yes` to skip the questions,
+options after `--only ai`. Use `--list` to check setup, `--yes` to skip the questions,
 `--no-instruction` to leave the instruction files alone or `--remove` to remove the links and
-instruction.
+instruction. To set up one assistant, name it in place of `ai`: `--only claude` or `--only codex`.
+Setup doesn't ask about the one you name.
 
 ```bash
-npm run setup:ai -- --list
+npm run setup -- --only ai --list
 ```
 
 To use the skill in one project only, copy the folder `zoomdown-slide-design` into the project's

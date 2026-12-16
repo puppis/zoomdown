@@ -18,8 +18,8 @@ chatgpt.com in a browser) can't reach a program on your computer.
 
 The setup adds them, asking first for each assistant it finds: in the desktop app, select
 **ZoomDown's tools in …** in the [setup dialog](desktop.html#set-up-the-command-editors-and-ai-assistants);
-in a full copy, run `npm run setup:ai` (`--no-tools` leaves them out, `--remove` takes them out
-again). Then restart the assistant.
+in a full copy, run `npm run setup -- --only ai` (add `--no-tools` to leave them out, `--remove`
+to take them out again). Then restart the assistant.
 
 To add them by hand instead, run this command. It prints the lines for each assistant, with the
 paths of your computer.

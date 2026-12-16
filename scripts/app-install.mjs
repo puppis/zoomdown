@@ -1,5 +1,5 @@
 /**
- * The app step of the setup (`npm run setup:app`, the last step of `npm run setup`): the desktop
+ * The app part of the setup (`npm run setup -- --only app`, the last part of `npm run setup`): the desktop
  * app, built from this copy of ZoomDown and installed where the system and the zoomdown command
  * look for it (bin/desktop-app.mjs), and then the app's zoomdown command, linked as the app's
  * own setup links it (desktop/setup.mjs):
@@ -103,7 +103,7 @@ export function planLines(plan, installed, home = homedir()) {
   }[plan.kind];
   return [
     `Builds the desktop app from this copy (electron-builder, a few minutes) and ${how}`,
-    'Your editors\' Preview then shows decks in the app. npm run setup:app -- --remove undoes it.',
+    'Your editors\' Preview then shows decks in the app. npm run setup -- --only app --remove undoes it.',
   ];
 }
 
@@ -156,7 +156,7 @@ export async function setupApp({ root, list = false, remove = false, confirm = n
   if (list) {
     const fingerprint = sourceFingerprint(root);
     log(!installed ? 'ZoomDown app: not installed'
-      : `ZoomDown app: ${where}${installed.version ? `, ${installed.version}` : ''}, ${installed.source === fingerprint ? doneText('built from this copy as it is', color) : installed.source ? 'built from a copy of ZoomDown (npm run setup:app builds it again)' : 'from a release'}`);
+      : `ZoomDown app: ${where}${installed.version ? `, ${installed.version}` : ''}, ${installed.source === fingerprint ? doneText('built from this copy as it is', color) : installed.source ? 'built from a copy of ZoomDown (npm run setup -- --only app builds it again)' : 'from a release'}`);
     return true;
   }
   if (remove) {
@@ -198,7 +198,7 @@ export async function setupApp({ root, list = false, remove = false, confirm = n
   }
   if (!prepare()) return false;
   if (platform === 'win32' && appRunning(platform)) {
-    log(`  ${todoText('Quit ZoomDown, then run npm run setup:app again: its installer can\'t replace a running app.', color)}`);
+    log(`  ${todoText('Quit ZoomDown, then run npm run setup -- --only app again: its installer can\'t replace a running app.', color)}`);
     return false;
   }
   const started = Date.now() - 1000;

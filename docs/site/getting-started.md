@@ -177,41 +177,37 @@ Keep the `ZoomDown` folder where it is. Your editors and AI assistants use files
 
 ### The commands of a full copy
 
-Run these commands from the `ZoomDown` folder. You can run all the setup steps together or choose
-just the ones you need.
+Run these commands from the `ZoomDown` folder. `npm run` alone lists them, each with a line that
+says what it makes.
 
-| Command | What it does |
+| Command | What it makes |
 | --- | --- |
-| `npm run setup` | installs what ZoomDown needs, then the three steps below |
-| `npm run setup:editors` | finds your text editors and sets them up |
-| `npm run setup:ai` | finds your AI assistants and gives them the skill and ZoomDown's tools |
-| `npm run setup:app` | builds the desktop app from this copy, installs it and links its `zoomdown` command |
-| `npm run build` | builds installers of the desktop app for this computer |
-| `npm run desktop` | runs the app straight from this copy, without installing it |
+| `npm run setup` | sets up this computer from this copy: links your editors and AI assistants to it, then builds the app, installs it and links its `zoomdown` command |
+| `npm run build` | installers of the app for this computer, in `release/`, to give to others; it installs nothing |
+| `npm run app` | runs the app straight from this copy, without building or installing it |
 
 Before setup changes anything outside the `ZoomDown` folder, it explains the change and asks. It
-asks about each editor and each assistant it finds, and, under `npm run setup`, about the app and
-its command. The app’s question comes last, so you can answer the others before its build starts.
-Press Enter or type `y` to accept, or type `n` to skip it. It doesn't ask about anything you already
-set up from this copy, or anything you name yourself. To accept every change without questions, add
-`-- --yes`.
+asks about each editor and each assistant it finds, and about the app and its command. The app’s
+question comes last, so you can answer the others before its build starts. Press Enter or type `y`
+to accept, or type `n` to skip it. It doesn't ask about anything you already set up from this
+copy, or anything you name yourself. To accept every change without questions, add `-- --yes`.
+
+To run one part of setup, name it after `--only`: `editors`, `ai` or `app`. You can also name
+single editors (`vscode`, `vscode-insiders`, `vscodium`, `cursor`, `sublime`, `emacs`, `vim`, `nvim`
+or `jetbrains`) or assistants (`claude` or `codex`). This example sets up only VS Code and Vim.
+
+```bash
+npm run setup -- --only vscode,vim
+```
 
 You can rerun setup whenever you install a new editor or assistant. It leaves existing settings in
-place. To see what’s installed without changing anything, add `-- --list` to a setup command. To
-undo that command’s changes, add `-- --remove`. On macOS the removed app goes to the Trash. Setup
-removes only an app that it installed, never one installed from a release.
+place. To see what’s set up without changing anything, add `-- --list`. To undo the setup, or the
+part you name, add `-- --remove`. On macOS the removed app goes to the Trash. Setup removes only an
+app that it installed, never one installed from a release.
 
 ```bash
 npm run setup -- --list
-npm run setup:editors -- --remove
-```
-
-Use `--only` to select editors (`vscode`, `vscode-insiders`, `vscodium`, `cursor`, `sublime`,
-`emacs`, `vim`, `nvim` or `jetbrains`) or an assistant (`claude` or `codex`). This example sets up
-only VS Code and Vim.
-
-```bash
-npm run setup:editors -- --only vscode,vim
+npm run setup -- --only editors --remove
 ```
 
 ### Update a full copy

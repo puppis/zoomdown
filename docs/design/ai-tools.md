@@ -87,7 +87,7 @@ Assistants with file tools (Claude Code, Codex) edit with their own, as a person
    socket of the user's own (bin/app-socket.mjs), so no Chrome is needed while it runs; with
    neither the app running nor Chrome, the tools start the app. `current` says which stop the
    person's preview shows (pages report it to their server), and `show` moves it there (a jump by
-   stop number). `npm run setup:ai` and the app's setup add the tools to Claude Code (through
+   stop number). `npm run setup` (once `npm run setup:ai`) and the app's setup add the tools to Claude Code (through
    `claude mcp add`), Codex and the ChatGPT app (`~/.codex/config.toml`, between marker lines)
    and the Claude app (`claude_desktop_config.json`), asking first.
 3. **Maybe:** the web versions, through an address that reaches this computer (a tunnel).

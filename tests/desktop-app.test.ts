@@ -67,7 +67,7 @@ describe('the app step of npm run setup', () => {
   it('says what it would do before it asks', () => {
     const [build, after] = planLines({ kind: 'mac', target: '/Applications/ZoomDown.app' }, { version: '0.9.30', source: null }, '/Users/ada');
     expect(build).toBe('Builds the desktop app from this copy (electron-builder, a few minutes) and installs it as /Applications/ZoomDown.app; the ZoomDown app there now (0.9.30) goes to the Trash.');
-    expect(after).toContain('npm run setup:app -- --remove undoes it');
+    expect(after).toContain('npm run setup -- --only app --remove undoes it');
     expect(planLines({ kind: 'deb', target: '/opt/ZoomDown/zoomdown', sudo: true }, null, '/home/ada')[0]).toContain('with apt (sudo asks for your password): /opt/ZoomDown/zoomdown.');
   });
 

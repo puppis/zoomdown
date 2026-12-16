@@ -1,6 +1,6 @@
 # Skills for AI assistants
 
-Run `npm run setup:ai` in the ZoomDown folder. For options, use `npm run setup:ai -- --help`.
+Run `npm run setup -- --only ai` in the ZoomDown folder. For options, use `npm run setup -- --help`.
 
 | File | Purpose |
 | --- | --- |

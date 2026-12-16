@@ -98,7 +98,7 @@ describe('asking before each change', () => {
     expect(await ask({ 'Set up VS Code?': true })).toEqual(['Set up VS Code?', 'Set up Emacs?']);
     expect(lines.map(slash)).toContain(slash(`  Links ~/.vscode/extensions/zoomdown.zoomdown-markup-${version} to ${join(editing, 'vscode', 'zoomdown-markup')}.`));
     expect(lines.map(slash)).toContain(slash(`  Adds two lines that load ${join(editing, 'emacs')} to ~/.emacs.d/init.el, between marker lines.`));
-    expect(lines.filter((line) => line === '  npm run setup:editors -- --remove undoes it.').length).toBe(2);
+    expect(lines.filter((line) => line === '  npm run setup -- --only editors --remove undoes it.').length).toBe(2);
     expect(linkedTo(extension, join(editing, 'vscode', 'zoomdown-markup'))).toBe(true);
     // Emacs was declined: its init file is as it was.
     expect(readFileSync(init(), 'utf8')).toBe('(setq x 1)\n');

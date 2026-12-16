@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
- * Sets up the design skill `zoomdown-slide-design` for the AI assistants of this computer. Run it
- * as `npm run setup:ai` from the folder ZoomDown (or `node editing/skills/install.mjs`):
+ * Sets up the design skill `zoomdown-slide-design` for the AI assistants of this computer: the
+ * `ai` part of `npm run setup` (scripts/setup.mjs), run from the folder ZoomDown, or this file
+ * alone, `node editing/skills/install.mjs`, with the same options:
  *
- *   npm run setup:ai                      set up the assistants you have installed
- *   npm run setup:ai -- --list            show installed assistants and their setup status
- *   npm run setup:ai -- --only claude     only Claude Code (or codex)
- *   npm run setup:ai -- --zip [FILE]      also the zip to upload to the Claude and ChatGPT apps
- *   npm run setup:ai -- --no-instruction  leave CLAUDE.md and AGENTS.md alone
- *   npm run setup:ai -- --no-tools        leave out ZoomDown's tools for assistants (zoomdown mcp)
- *   npm run setup:ai -- --remove          remove the links, the instruction and the tools
- *   npm run setup:ai -- --yes             set up every assistant found without asking
+ *   npm run setup -- --only ai                  set up the assistants you have installed
+ *   npm run setup -- --only ai --list           show installed assistants and their setup status
+ *   npm run setup -- --only claude              only Claude Code (or codex)
+ *   npm run setup -- --only ai --zip [FILE]     also the zip to upload to the Claude and ChatGPT apps
+ *   npm run setup -- --only ai --no-instruction leave CLAUDE.md and AGENTS.md alone
+ *   npm run setup -- --only ai --no-tools       leave out ZoomDown's tools for assistants (zoomdown mcp)
+ *   npm run setup -- --only ai --remove         remove the links, the instruction and the tools
+ *   npm run setup -- --only ai --yes            set up every assistant found without asking
  *
  * Each assistant found that is not set up yet is first described, and set up only when the user
  * says yes (an assistant named with --only is not asked about). For each assistant it links the skill's folder into the assistant's skills, so that `git pull`
@@ -201,7 +202,7 @@ export async function keepAppZip(zipPath = APP_ZIP, source = SKILL_DIR) {
 export function programs(env = process.env) {
   return [
     { name: 'Python 3', use: 'to lint a deck', found: Boolean(onPath('python3', env) || onPath('python', env) || onPath('py', env)), fix: 'install Python 3 from https://www.python.org' },
-    { name: 'the zoomdown command', use: 'to load and picture a deck', found: Boolean(onPath('zoomdown', env)), fix: 'it comes with the ZoomDown app: run npm run setup:app in the folder ZoomDown' },
+    { name: 'the zoomdown command', use: 'to load and picture a deck', found: Boolean(onPath('zoomdown', env)), fix: 'it comes with the ZoomDown app: run npm run setup -- --only app in the folder ZoomDown' },
   ];
 }
 
@@ -261,7 +262,7 @@ export function appSteps(found, kept = null, home = homedir()) {
   return [
     `To do by hand (optional): ${names}`,
     `  ${many ? 'These apps store' : 'This app stores'} skills in your online account. Setup can’t upload files for you. Follow these steps in ${many ? 'each app' : 'the app'}.`,
-    zip ? `  1. Upload this ZIP file: ${zip}` : '  1. Run npm run setup:ai -- --zip and upload the ZIP file it creates.',
+    zip ? `  1. Upload this ZIP file: ${zip}` : '  1. Run npm run setup -- --only ai --zip and upload the ZIP file it creates.',
     '  2. Paste the text from editing/skills/instruction.md into the app\'s settings.',
     `  Steps: ${DOCS_PAGE}#set-up-the-skill`,
   ];
@@ -302,7 +303,7 @@ export async function setupAssistants({ only = [], remove = false, list = false,
         const other = skillElsewhere(assistant.skills);
         if (other) log(`  Uses the skill of another copy of ZoomDown now, ${short(other, home)}: this moves it to this copy.`);
         for (const line of assistantPlan(assistant, { instruction, home })) log(`  ${line}`);
-        log('  npm run setup:ai -- --remove undoes it.');
+        log('  npm run setup -- --only ai --remove undoes it.');
         if (!(await confirm(`Set up ${assistant.name}?`))) {
           log('  left as it is');
           continue;
@@ -370,7 +371,7 @@ export async function setupTools({ only = [], remove = false, list = false, conf
     if (confirm && state !== 'ours' && !only.includes(target.key)) {
       log(`  ${target.name}`);
       for (const line of toolsPlan(target, command, home)) log(`    ${line}`);
-      log('    npm run setup:ai -- --remove undoes it.');
+      log('    npm run setup -- --only ai --remove undoes it.');
       if (!(await confirm(`Add ZoomDown's tools to ${target.name}?`))) {
         log('    left as it is');
         continue;
@@ -388,7 +389,7 @@ export async function setupTools({ only = [], remove = false, list = false, conf
   return given;
 }
 
-/** The options of `npm run setup:ai`, from the command line. */
+/** The options of this file run alone (`node editing/skills/install.mjs`), from the command line. */
 export function parseOptions(argv, home = homedir()) {
   const options = { only: [], remove: false, list: false, instruction: true, tools: true, zip: null, appZip: APP_ZIP, yes: false };
   for (let i = 0; i < argv.length; i++) {
@@ -411,15 +412,16 @@ export function parseOptions(argv, home = homedir()) {
 }
 
 export const HELP = `Set up the ZoomDown design skill for Claude Code and Codex.
+From the folder ZoomDown, npm run setup -- --only ai does the same, with the same options.
 
-  npm run setup:ai                      set up the assistants you have installed
-  npm run setup:ai -- --list            show installed assistants and their setup status
-  npm run setup:ai -- --only claude     only Claude Code (or codex)
-  npm run setup:ai -- --zip [FILE]      also create a ZIP file for Claude and ChatGPT
-  npm run setup:ai -- --no-instruction  leave CLAUDE.md and AGENTS.md alone
-  npm run setup:ai -- --no-tools        leave out ZoomDown's tools for assistants (zoomdown mcp)
-  npm run setup:ai -- --remove          remove the links, the instruction and the tools
-  npm run setup:ai -- --yes             set up every assistant found without asking
+  node editing/skills/install.mjs                   set up the assistants you have installed
+  node editing/skills/install.mjs --list            show installed assistants and their setup status
+  node editing/skills/install.mjs --only claude     only Claude Code (or codex)
+  node editing/skills/install.mjs --zip [FILE]      also create a ZIP file for Claude and ChatGPT
+  node editing/skills/install.mjs --no-instruction  leave CLAUDE.md and AGENTS.md alone
+  node editing/skills/install.mjs --no-tools        leave out ZoomDown's tools for assistants (zoomdown mcp)
+  node editing/skills/install.mjs --remove          remove the links, the instruction and the tools
+  node editing/skills/install.mjs --yes             set up every assistant found without asking
 
 Explained step by step in ${DOCS_PAGE}`;
 
@@ -439,7 +441,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         if (questions?.skipped()) console.log(todoText('Nothing was changed for the questions above: run this in a terminal to answer, or add --yes.', colorEnabled()));
       })
       .catch((error) => {
-        console.error(`setup:ai: ${error.message}`);
+        console.error(`setup: ${error.message}`);
         process.exit(1);
       });
   }

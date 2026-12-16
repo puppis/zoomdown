@@ -244,7 +244,7 @@ describe('what the setup says', () => {
     const block = lines.slice(lines.indexOf('To do by hand (optional): the Claude app and the ChatGPT app'));
     expect(block[0]).toBe('To do by hand (optional): the Claude app and the ChatGPT app');
     expect(block[1]).toMatch(/These apps store skills in your online account\. Setup can’t upload files for you\. Follow these steps in each app\./);
-    expect(block.join('\n')).toMatch(/npm run setup:ai -- --zip/);
+    expect(block.join('\n')).toMatch(/npm run setup -- --only ai --zip/);
     expect(block.join('\n')).toMatch(/editing\/skills\/instruction\.md/);
     expect(block.at(-1)).toMatch(/ai-assistants\.html#set-up-the-skill$/);
     expect(appSteps([claudeApp])[1]).toMatch(/^ {2}This app stores skills in your online account\. Setup can’t upload files for you\. Follow these steps in the app\.$/);

@@ -61,7 +61,7 @@ Save your deck as `talk/slides.zd`. You can use this example.
 ```
 
 This example loads the player from the documentation site and needs an internet connection. To host
-your own copy, run `npm run build:standalone` in the ZoomDown folder. Upload the entire
+your own copy, run `npm run player` in the ZoomDown folder. Upload the entire
 `dist/standalone/` folder to your site and point the first line at its `zoomdown.js` file.
 
 ## Open the page from a web server
