@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { chosenEditor, editorChoices, findLauncher, runningEditors } from '../desktop/editor.mjs';
 import { editorSync } from '../bin/sync.mjs';
-import { automaticEditor, viteCacheDir } from '../bin/zoomdown.mjs';
+import { viteCacheDir } from '../bin/zoomdown.mjs';
 import { taskNames } from '../bin/editor-finder.mjs';
 
 /** An editor of the setup, with ZoomDown's keys or without. */
@@ -74,26 +74,6 @@ describe('the editors found without a setup list, as zoomdown serve finds them',
     expect(taskNames(csv)).toBe('System Idle Process\nCode.exe\nsublime_text.exe\nexplorer.exe');
     expect([...runningEditors(taskNames(csv))].sort()).toEqual(['sublime', 'vscode']);
     expect([...runningEditors('idea64.exe\nCursor.exe')].sort()).toEqual(['cursor', 'jetbrains']);
-  });
-
-  it('gives zoomdown serve an editor when none is named: a spec at each opening, with the editors found', async () => {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'zoomdown-serve-editor-')));
-    try {
-      const bin = join(home, 'bin');
-      mkdirSync(bin);
-      for (const name of ['subl', 'zed']) {
-        writeFileSync(join(bin, name), '#!/bin/sh\n');
-        chmodSync(join(bin, name), 0o755);
-      }
-      const found = await automaticEditor({ platform: 'linux', home, env: { PATH: bin } });
-      expect(found?.choices.map((choice) => choice.key)).toEqual(['sublime', 'zed']);
-      // Linux's separators on a folder of the host's (a Windows host writes the two kinds).
-      const slash = (text: string) => text.replaceAll('\\', '/');
-      expect([`${join(bin, 'subl')} {file}:{line}`, `${join(bin, 'zed')} {file}:{line}`].map(slash)).toContain(slash(found?.() ?? ''));
-      expect(await automaticEditor({ platform: 'linux', home, env: { PATH: join(home, 'nothing') } })).toBeNull();
-    } finally {
-      rmSync(home, { recursive: true, force: true });
-    }
   });
 });
 

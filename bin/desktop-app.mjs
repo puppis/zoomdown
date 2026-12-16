@@ -1,6 +1,7 @@
 /**
- * The ZoomDown app installed on this computer, as the zoomdown command finds it to show a deck in
- * it (`zoomdown open`), and as `npm run setup` finds the copy it installed:
+ * The ZoomDown app, as the zoomdown command reaches it to show a deck (`zoomdown open`): the app
+ * that runs, through its socket (bin/app-socket.mjs), or else the app installed on this computer,
+ * started with the deck. `npm run setup` finds the copy it installed the same way:
  *
  *   macOS     /Applications/ZoomDown.app, else ~/Applications/ZoomDown.app
  *   Windows   %LOCALAPPDATA%\Programs\ZoomDown\ZoomDown.exe (the installer's place for one user),
@@ -14,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { posix, win32 } from 'node:path';
+import { askApp } from './app-socket.mjs';
 
 /** The places an installed app is looked for on `platform`, in order. */
 export function appPlaces({ platform = process.platform, env = process.env, home = homedir() } = {}) {
@@ -81,4 +83,52 @@ export function launchApp(app, args, { platform = process.platform, env = proces
       done();
     });
   });
+}
+
+/** What the command says when there is no app to show a deck in. */
+export const NO_APP = 'The ZoomDown app is not installed. Download it from https://github.com/puppis/zoomdown/releases, or build and install it from a copy of ZoomDown with npm run setup:app.';
+
+/** The app's arguments for a request to show a deck (see showInApp). */
+export function appArguments({ deck, editor = null, scene = null, watch = [], port = null, local = false }) {
+  return [
+    deck,
+    ...(editor ? ['--editor', editor] : []),
+    ...(scene ? ['--scene', scene] : []),
+    ...watch.flatMap((path) => ['--watch', path]),
+    ...(port !== null && port !== undefined ? ['--port', String(port)] : []),
+    ...(local ? ['--local'] : []),
+  ];
+}
+
+/**
+ * Show a deck in the app: `request` names the deck (an absolute path) and, as the command's
+ * options do, the editor for source lines, the scene of a deck written in code, more paths to
+ * watch, a port and whether to stay off the network. The app that runs gets the request through
+ * its socket and shows the deck in a window of its own (or brings forward the window that shows
+ * it already); when no app runs, the installed app is started with the deck, and asked once it
+ * listens. Resolves with the app's answer (`url`, `network`, `port`, `opened`), plus `started`,
+ * whether the app was started for it; rejects when there is no app, or it does not answer in time.
+ */
+export async function showInApp(request, { ask = askApp, find = findApp, launch = launchApp, wait = 90_000, interval = 300 } = {}) {
+  const message = { op: 'show', ...request };
+  const asked = async (options) => {
+    try {
+      return await ask(message, options);
+    } catch (error) {
+      if (error.fromApp && /^unknown request/.test(error.message)) throw new Error('The ZoomDown app that is running is older than this command: quit it and run the command again.');
+      throw error;
+    }
+  };
+  const answer = await asked();
+  if (answer) return { ...answer, started: false };
+  const app = find();
+  if (!app) throw new Error(NO_APP);
+  await launch(app, appArguments(request));
+  const until = Date.now() + wait;
+  for (;;) {
+    const later = await asked({ connectTimeout: 1000 });
+    if (later) return { ...later, started: true };
+    if (Date.now() > until) throw new Error(`The ZoomDown app (${app.path}) did not start within ${Math.round(wait / 1000)} seconds: look for its window or a message from it.`);
+    await new Promise((done) => setTimeout(done, interval));
+  }
 }

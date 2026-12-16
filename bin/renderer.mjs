@@ -7,7 +7,7 @@
  */
 import { execFile, spawn } from 'node:child_process';
 import { connect as netConnect } from 'node:net';
-import { assistantSocket } from './assistant-socket.mjs';
+import { appSocket } from './app-socket.mjs';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
@@ -286,7 +286,7 @@ export class Browser {
  * over the app's socket, one JSON message to a line.
  */
 export class AppBrowser {
-  constructor({ path = assistantSocket(), log = () => {} } = {}) {
+  constructor({ path = appSocket(), log = () => {} } = {}) {
     this.path = path;
     this.log = log;
     this.socket = null;
@@ -498,7 +498,7 @@ export class DeckSession {
   }
 
   async open() {
-    const options = { ...this.parseArgs(['--no-open', '--port', '0']), positional: [this.deckPath], open: false, port: 0, strictPort: false, editor: null, noEditor: 'There is no editor here: this deck is open for an assistant.', register: false, onReload: () => { this.changedAt = Date.now(); } };
+    const options = { ...this.parseArgs([]), positional: [this.deckPath], port: 0, strictPort: false, editor: null, noEditor: 'There is no editor here: this deck is open for an assistant.', register: false, onReload: () => { this.changedAt = Date.now(); } };
     // Vite ends the program when its input ends or on SIGTERM; here the program closes the browser
     // and the server itself first (bin/mcp.mjs), so Vite's own handlers are taken off again.
     const before = { end: new Set(process.stdin.listeners('end')), term: new Set(process.listeners('SIGTERM')) };

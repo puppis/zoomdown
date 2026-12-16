@@ -135,7 +135,8 @@ export function commandPlan(context) {
   const { join } = platform === 'win32' ? win32 : posix;
   const launcher = join(appPath, 'desktop', 'bin', 'zoomdown.sh');
   if (platform === 'darwin') {
-    const fixed = install?.kind === 'mac' && install.self && !/^\/Volumes\/|\/AppTranslocation\//.test(install.target);
+    // Not from a disk image (an app at the top of a volume) nor from where macOS moves an app it has not let run yet.
+    const fixed = install?.kind === 'mac' && install.self && !/^\/Volumes\/[^/]+\/[^/]+\.app$|\/AppTranslocation\//.test(install.target);
     if (!fixed) return { how: null, reason: 'Move ZoomDown to Applications and open it there so the command can find the app.' };
     const folder = '/usr/local/bin';
     return { how: 'link', source: launcher, folder, target: join(folder, 'zoomdown'), admin: !(existsSync(folder) ? writable(folder) : writable('/usr/local')) };

@@ -1,4 +1,7 @@
 /** Types of the command's module, for the tests and the desktop app. */
+/** A mistake in the command's arguments. */
+export class UsageError extends Error {}
+/** The command's options; throws a UsageError for a mistake. */
 export function parseArgs(argv: string[]): Record<string, unknown>;
 export function stripNotes(text: string): string;
 export function resolveDeckPath(path: string): string;
@@ -40,6 +43,3 @@ export class FileNames {
 export function collectAssets(deckDir: string): Promise<string[]>;
 /** The existing files inside `root` that a web page of the deck loads by a relative path. */
 export function pageReferences(page: string, root: string): Promise<string[]>;
-/** The editor found for source lines when none is named: a function giving the spec at each opening, with the editors found. */
-export function automaticEditor(options?: { platform?: string; home?: string; env?: Record<string, string | undefined> }): Promise<(((() => string | null) & { choices: Array<{ key: string; name: string; spec: string; keys: boolean }> }) | null)>;
-export function previewOf(deckPath: string, since: number, options?: { timeout?: number; list?: () => Array<{ port: number; pid: number; roots: string[]; deck: string | null; editor: string | null; started: number }>; interval?: number }): Promise<{ port: number; pid: number; roots: string[]; deck: string | null; editor: string | null; started: number } | null>;

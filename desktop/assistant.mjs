@@ -1,15 +1,11 @@
 /**
  * The app lends hidden windows to `zoomdown mcp`, the tools of AI assistants (bin/mcp.mjs), so
  * that they draw decks with the app's own engine and need no Chrome while the app runs. The tools
- * connect to a socket of the user's own (bin/assistant-socket.mjs) and send, one JSON message to
- * a line, the same DevTools commands they send Chrome; each window's debugger runs them, and its
- * events come back the same way. The windows load only pages of this computer, keep their storage
- * in memory apart from the decks presented, and close with the connection.
+ * reach the app through its socket (desktop/app-socket.mjs) and send, one JSON message to a line,
+ * the same DevTools commands they send Chrome; each window's debugger runs them, and its events
+ * come back the same way. The windows load only pages of this computer, keep their storage in
+ * memory apart from the decks presented, and close with the connection.
  */
-import { createServer, connect } from 'node:net';
-import { chmodSync, existsSync, mkdirSync, rmSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { assistantSocket } from '../bin/assistant-socket.mjs';
 
 /** The windows' session: in memory, so that they share no settings or positions with the decks presented. */
 export const PARTITION = 'zoomdown-assistant';
@@ -29,53 +25,19 @@ export function allowedCommand(method, params = {}) {
   return true;
 }
 
-/** A socket path left by an app that did not close: free when nothing answers on it. */
-function stale(path) {
-  return new Promise((done) => {
-    const probe = connect(path);
-    probe.once('connect', () => { probe.destroy(); done(false); });
-    probe.once('error', () => done(true));
-  });
-}
-
 /**
- * Listen for the tools. `BrowserWindow` and `session` are Electron's; `version` is the app's.
- * Resolves with `{ path, closeWindows(), close() }`, or null when another copy of the app answers
- * on the socket already.
+ * The hidden windows. `BrowserWindow` and `session` are Electron's. Each connection of the socket
+ * gets its own (`connect(write)`, with `write` sending a message back), which close with it;
+ * `closeAll()` closes every one.
  */
-export async function startAssistantRelay({ BrowserWindow, session, version, log = () => {}, path = assistantSocket() }) {
+export function assistantWindows({ BrowserWindow, session }) {
   const windows = new Set();
   session.fromPartition(PARTITION).setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  const server = createServer((socket) => serve(socket));
 
-  function serve(socket) {
+  function connect(write) {
     const own = new Map();
     let next = 0;
-    let buffer = '';
-    const write = (message) => { if (!socket.destroyed) socket.write(`${JSON.stringify(message)}\n`); };
-    socket.setEncoding('utf8');
-    socket.on('data', (chunk) => {
-      buffer += chunk;
-      for (let end = buffer.indexOf('\n'); end >= 0; end = buffer.indexOf('\n')) {
-        const line = buffer.slice(0, end);
-        buffer = buffer.slice(end + 1);
-        let message;
-        try { message = JSON.parse(line); } catch { continue; }
-        void handle(message).then(
-          (result) => write({ id: message.id, result }),
-          (error) => write({ id: message.id, error: { message: error instanceof Error ? error.message : String(error) } }),
-        );
-      }
-    });
-    const closeAll = () => {
-      for (const window of own.values()) if (!window.isDestroyed()) window.destroy();
-      own.clear();
-    };
-    socket.on('close', closeAll);
-    socket.on('error', closeAll);
-
     async function handle({ op, tab, method, params }) {
-      if (op === 'hello') return { app: 'ZoomDown', version };
       if (op === 'open') {
         const window = new BrowserWindow({ show: false, width: 1600, height: 900, title: 'ZoomDown (assistant)', webPreferences: { partition: PARTITION, backgroundThrottling: false, contextIsolation: true, sandbox: true } });
         windows.add(window);
@@ -92,6 +54,7 @@ export async function startAssistantRelay({ BrowserWindow, session, version, log
         debug.on('message', (_event, eventMethod, eventParams) => write({ event: { tab: id, method: eventMethod, params: eventParams } }));
         return { tab: id };
       }
+      if (op !== 'close' && op !== 'send') throw new Error(`unknown request ${op}`);
       const window = own.get(tab);
       if (!window || window.isDestroyed()) throw new Error(`no window ${tab}`);
       if (op === 'close') {
@@ -99,49 +62,22 @@ export async function startAssistantRelay({ BrowserWindow, session, version, log
         window.destroy();
         return {};
       }
-      if (op !== 'send') throw new Error(`unknown request ${op}`);
       // A hidden window draws without being in front, and must not be brought there.
       if (method === 'Page.bringToFront') return {};
       if (!allowedCommand(method, params)) throw new Error(`${method} is not allowed here`);
       return window.webContents.debugger.sendCommand(method, params ?? {});
     }
+    function close() {
+      for (const window of own.values()) if (!window.isDestroyed()) window.destroy();
+      own.clear();
+    }
+    return { handle, close };
   }
 
-  if (process.platform !== 'win32') {
-    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    if (existsSync(path)) {
-      if (!(await stale(path))) {
-        log('another copy of the app lends windows to assistants already');
-        return null;
-      }
-      rmSync(path, { force: true });
-    }
-  }
-  try {
-    await new Promise((done, fail) => {
-      server.once('error', fail);
-      server.listen(path, () => { server.off('error', fail); done(); });
-    });
-  } catch (error) {
-    log(`no windows for assistants: ${error.message}`);
-    return null;
-  }
-  // Only this user may connect.
-  if (process.platform !== 'win32') {
-    try { chmodSync(path, 0o600); } catch { /* the folder is the user's own anyway */ }
-  }
-  log(`windows for assistants at ${path}`);
-  const closeWindows = () => {
+  function closeAll() {
     for (const window of windows) if (!window.isDestroyed()) window.destroy();
     windows.clear();
-  };
-  return {
-    path,
-    closeWindows,
-    close() {
-      closeWindows();
-      server.close();
-      if (process.platform !== 'win32') rmSync(path, { force: true });
-    },
-  };
+  }
+
+  return { connect, closeAll };
 }

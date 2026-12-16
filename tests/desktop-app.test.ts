@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { appPlaces, findApp, launchCommand } from '../bin/desktop-app.mjs';
-import { previewOf } from '../bin/zoomdown.mjs';
 import { buildArguments, installedApp, installPlan, planLines, setupApp, sourceFingerprint } from '../scripts/app-install.mjs';
 
 /** A path or a line with paths, with the separators of macOS and Linux (for a Windows host). */
@@ -46,14 +45,6 @@ describe('the installed app, as zoomdown open finds it', () => {
     expect(launchCommand('/Applications/ZoomDown.app', ['/d/slides.zd', '--editor', 'code'], 'darwin'))
       .toEqual({ command: 'open', args: ['-n', '-a', '/Applications/ZoomDown.app', '--args', '/d/slides.zd', '--editor', 'code'] });
     expect(launchCommand('/opt/ZoomDown/zoomdown', ['/d/slides.zd'], 'linux')).toEqual({ command: '/opt/ZoomDown/zoomdown', args: ['/d/slides.zd'] });
-  });
-
-  it('shows the deck once a preview of it registers after the start', async () => {
-    const entry = (deck: string, started: number) => ({ port: 8765, pid: 1, roots: ['/d'], deck, editor: null, started });
-    let calls = 0;
-    const list = () => (++calls < 3 ? [entry('/d/slides.zd', 100)] : [entry('/d/slides.zd', 100), entry('/d/slides.zd', 2000)]);
-    expect(await previewOf('/d/slides.zd', 1000, { list, interval: 1, timeout: 1000 })).toMatchObject({ started: 2000 });
-    expect(await previewOf('/d/other.zd', 1000, { list: () => [entry('/d/slides.zd', 2000)], interval: 1, timeout: 20 })).toBeNull();
   });
 });
 

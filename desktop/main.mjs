@@ -1,24 +1,26 @@
 /**
- * The desktop app: the same player and preview server as `zoomdown serve`, in a window of its
- * own. It starts the server in this process (so pairing, recordings, the editor sync and the
- * command's flags all work as in the browser), opens the deck in a Chromium window, and adds
- * what a desktop program is expected to have: menus, Open and Open Recent, the system's
- * permission prompts for the camera and the microphone, and a screen picker for filming.
- * Started with a deck (from the command line, or from the system by double-click or drop) it
- * opens that deck; started bare it asks for one in the folder used last, and the first time it
- * offers to download the tour deck into a folder of the user's.
+ * The desktop app. Each deck it shows has a window of its own and a preview server of its own,
+ * started in this process (so pairing, recordings, the editor sync and other browsers all reach
+ * it), and the app adds what a desktop program is expected to have: menus, Open and Open Recent,
+ * the system's permission prompts for the camera and the microphone, and a screen picker for
+ * filming. Started with decks (from the command line, or from the system by double-click or
+ * drop) it opens them; started bare it asks for one in the folder used last, and the first time
+ * it offers to download the tour deck into a folder of the user's.
  *
- *   ZoomDown [slides.zd | paper.pdf | deck.ts] [--local] [--port N] [--editor NAME] [--watch PATH] [--scene Name]
+ *   ZoomDown [slides.zd | paper.pdf | deck.ts]... [--local] [--port N] [--editor NAME] [--watch PATH] [--scene Name]
  *
+ * The zoomdown command reaches the app that runs through its socket (app-socket.mjs): `zoomdown
+ * open` asks it to show a deck, and `zoomdown jump` reaches a deck's server, as any editor may.
  * The installers register the app for `.zd` files, so the system opens a deck with it on a
  * double-click; a deck's `.md` (the extension before `.zd`) opens from the app or the command line.
  */
-import { app, BrowserWindow, Menu, dialog, nativeImage, net, shell, session, desktopCapturer, screen, systemPreferences } from 'electron';
+import { app, BrowserWindow, Menu, clipboard, dialog, nativeImage, net, shell, session, desktopCapturer, screen, systemPreferences, webContents } from 'electron';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { delimiter, dirname, join, resolve, basename } from 'node:path';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { startPreview, parseArgs, resolveDeckPath, deckKind } from '../bin/zoomdown.mjs';
+import { lanAddresses } from '../bin/relay.mjs';
 import { FOLDER as RECORDINGS } from '../bin/recordings.mjs';
 import { listJobs, resumeRenders } from '../bin/render.mjs';
 import { compareVersions, downloadTour, tourDeck, tourInfo, TOUR_FOLDER, TOUR_SITE } from './tour.mjs';
@@ -29,7 +31,8 @@ import { chosenEditor, editorChoices, pathFolders, runningEditors, runningProgra
 import { execFile } from 'node:child_process';
 import { showSetup } from './setup-page.mjs';
 import { isRemotePage, remotePage } from './remote.mjs';
-import { startAssistantRelay } from './assistant.mjs';
+import { assistantWindows } from './assistant.mjs';
+import { startAppSocket } from './app-socket.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, '..');
@@ -41,8 +44,7 @@ const FLAGS = new Set(['--host', '--local', '--port', '--editor', '--watch', '--
 const WITH_VALUE = new Set(['--port', '--editor', '--watch', '--scene']);
 /**
  * The port the app prefers, so that a tablet trusted once finds the deck again at the same
- * address; when it is busy the next free port is taken. Away from the 8000 of a preview started
- * from a terminal, so the two never collide.
+ * address; when it is busy (a second deck open, another program) the next free port is taken.
  */
 const DESKTOP_PORT = 8765;
 
@@ -61,11 +63,41 @@ function ownArguments(argv) {
   return kept;
 }
 
-const argv = ownArguments(process.argv.slice(app.isPackaged ? 1 : 2));
-// The app listens on the network, so a tablet can pair with it without a flag that a Finder-opened app cannot pass; --local keeps it to this computer.
-const localOnly = argv.includes('--local');
-const options = parseArgs(argv.filter((arg) => arg !== '--local'));
-options.host = options.host || !localOnly;
+/**
+ * The decks a start of the app names, and the options for them, from its own arguments; paths
+ * relative to `cwd`, the folder it was started in. The app listens on the network, so that a
+ * tablet can pair with it without a flag that a Finder-opened app cannot pass; --local keeps a
+ * deck to this computer.
+ */
+function requestOf(args, cwd = process.cwd()) {
+  const absolute = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    // A flag without its value would make the parser end this process.
+    if (WITH_VALUE.has(arg) && i + 1 >= args.length) break;
+    if (arg === '--watch') absolute.push(arg, resolve(cwd, args[++i]));
+    else if (WITH_VALUE.has(arg)) absolute.push(arg, args[++i]);
+    else if (arg.startsWith('-')) absolute.push(arg);
+    else absolute.push(/^file:\/\//i.test(arg) ? arg : resolve(cwd, arg));
+  }
+  const parsed = parseArgs(absolute);
+  return {
+    decks: parsed.positional,
+    editor: parsed.editor && parsed.editor !== process.env.ZOOMDOWN_EDITOR ? parsed.editor : null,
+    options: { scene: parsed.scene, watch: parsed.watch, port: parsed.port, ...(parsed.local ? { local: true } : parsed.host ? { local: false } : {}) },
+  };
+}
+
+/** The arguments after the program, and, run from a copy of ZoomDown, after this script (Electron's own switches may come before it). */
+function startArguments() {
+  if (app.isPackaged) return process.argv.slice(1);
+  const self = fileURLToPath(import.meta.url);
+  const index = process.argv.findIndex((arg, i) => i > 0 && !arg.startsWith('-') && resolve(arg) === self);
+  return process.argv.slice(index >= 0 ? index + 1 : 2);
+}
+
+const argv = ownArguments(startArguments());
+const started = requestOf(argv);
 const smokeShot = process.env.ZOOMDOWN_SMOKE || null;
 // On Linux the computer's sound comes with a screen share through PulseAudio (or PipeWire's
 // PulseAudio service), which Chromium does behind a feature switch.
@@ -75,9 +107,33 @@ if (process.platform === 'linux') app.commandLine.appendSwitch('enable-features'
 // told to, and the deck would not load at all; the software fallback is used only then.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 
-let win = null;
-let preview = null;
-let current = null;
+/**
+ * The decks shown, by deck and scene: each with its window (`win`), its preview server
+ * (`preview`), the options it was served with, whether its page was loaded once (`shown`), and,
+ * while it opens, the promise of its opening.
+ */
+const decks = new Map();
+/** The deck window last in front, which the menus act on. */
+let lastFocused = null;
+/** The deck opened last, which the Dock reopens on macOS once every window is closed. */
+let lastDeck = null;
+
+/** The key of a deck shown: its file (in any case on Windows) and its scene. */
+function deckKey(target, scene) {
+  return `${process.platform === 'win32' ? target.toLowerCase() : target}\n${scene ?? ''}`;
+}
+
+/** The deck of the window in front, else of the one in front last, else of any. */
+function focusedDeck() {
+  const front = BrowserWindow.getFocusedWindow();
+  const open = [...decks.values()].filter((record) => record.win && !record.win.isDestroyed());
+  return open.find((record) => record.win === front) ?? (lastFocused && open.includes(lastFocused) ? lastFocused : open[open.length - 1] ?? null);
+}
+
+/** The deck windows that show a page. */
+function shownDecks() {
+  return [...decks.values()].filter((record) => record.shown && record.win && !record.win.isDestroyed());
+}
 
 /**
  * Updates: once a deck is open, and every hour after, the app looks for a newer release and offers
@@ -87,15 +143,16 @@ let current = null;
  */
 /**
  * Whether the app is free for an update: no dialog of the app's is open (one open keeps the app
- * from quitting, so installing waits for it), and, for a prompt, a deck is shown in the window and
- * not presented full screen (so an update is offered only once a deck is open, and never interrupts a talk).
+ * from quitting, so installing waits for it), and, for a prompt, a deck is shown and none is
+ * presented full screen (so an update is offered only once a deck is open, and never interrupts a talk).
  */
 let openDialogs = 0;
-let deckShown = false;
 const freeWaiters = new Set();
 function isFree(purpose) {
   if (openDialogs > 0) return false;
-  return purpose === 'quit' || Boolean(win && deckShown && !win.isFullScreen());
+  if (purpose === 'quit') return true;
+  const shown = shownDecks();
+  return shown.length > 0 && !shown.some((record) => record.win.isFullScreen());
 }
 function freeChanged() {
   for (const waiter of [...freeWaiters]) waiter();
@@ -126,14 +183,17 @@ const VERSION = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8
 /** How often the running app looks for a newer release, after the look at startup. */
 const UPDATE_INTERVAL = 60 * 60 * 1000;
 
-/** Whether the deck's page is recording a talk: an update's prompt waits until it stops. A page that does not answer within two seconds is taken as not recording. */
+/** Whether a deck's page is recording a talk: an update's prompt waits until it stops. A page that does not answer within two seconds is taken as not recording. */
 async function deckRecording() {
-  try {
-    const asked = win?.webContents.executeJavaScript('Boolean(window.zoomdown?.ui?.recording)', false) ?? Promise.resolve(false);
-    return Boolean(await Promise.race([asked, new Promise((resolve) => setTimeout(() => resolve(false), 2000))]));
-  } catch {
-    return false;
-  }
+  const asked = shownDecks().map(async (record) => {
+    try {
+      const answer = record.win.webContents.executeJavaScript('Boolean(window.zoomdown?.ui?.recording)', false);
+      return Boolean(await Promise.race([answer, new Promise((resolve) => setTimeout(() => resolve(false), 2000))]));
+    } catch {
+      return false;
+    }
+  });
+  return (await Promise.all(asked)).some(Boolean);
 }
 
 /** Resolves once the app is free for `purpose` (see isFree) and, for a prompt, no talk is being recorded. */
@@ -159,10 +219,10 @@ const updater = updateFeed && !smokeShot
     fetch: (url, init) => net.fetch(url, init),
     dialog,
     shell,
-    window: () => win,
-    deck: () => current,
+    window: () => focusedDeck()?.win ?? null,
+    deck: () => focusedDeck()?.deck ?? lastDeck,
     whenFree: whenFreeForUpdate,
-    progress: (fraction) => win?.setProgressBar(fraction),
+    progress: (fraction) => focusedDeck()?.win?.setProgressBar(fraction),
     quit: () => app.quit(),
     relaunch: (options) => app.relaunch(options),
     onChange: () => buildMenu(),
@@ -171,13 +231,16 @@ const updater = updateFeed && !smokeShot
 
 /**
  * Rendering a talk as a video happens in a hidden window of its own: the render page draws the
- * deck off the clock and the server composes the file with ffmpeg (bin/render.mjs). The window
- * stays until the job is over or fails; one talk is rendered at a time, the others wait.
+ * deck off the clock and the deck's server composes the file with ffmpeg (bin/render.mjs). The
+ * window stays until the job is over or fails; one talk is rendered at a time, the others wait.
+ * A deck's server stays up for its renders when its window closes (see closeDeck).
  */
 const renderWindows = new Map();
 let renderQueue = Promise.resolve();
-function openRenderPage(url, job) {
+function openRenderPage(record, url, job) {
+  record.renders += 1;
   const run = async () => {
+    const preview = record.preview;
     if (!preview) return;
     // The page's address follows the server of this run, whatever port an earlier run had.
     const target = new URL(url);
@@ -206,16 +269,19 @@ function openRenderPage(url, job) {
       if (!window.isDestroyed()) window.destroy();
     }
   };
-  const queued = renderQueue.then(run, run);
+  const queued = renderQueue.then(run, run).finally(() => {
+    record.renders -= 1;
+    if (record.closed && record.renders === 0) void stopServer(record);
+  });
   renderQueue = queued.catch(() => undefined);
   return queued;
 }
 
 /** Take up the renders the deck's folder was left with by an earlier run. */
-async function resumePendingRenders(deckPath) {
-  const folder = join(dirname(deckPath), RECORDINGS);
+async function resumePendingRenders(record) {
+  const folder = join(dirname(record.deck), RECORDINGS);
   try {
-    for (const page of await resumeRenders(folder)) void openRenderPage(page.url, { folder, talk: page.talk, output: page.output });
+    for (const page of await resumeRenders(folder)) void openRenderPage(record, page.url, { folder, talk: page.talk, output: page.output });
   } catch (error) {
     console.error('Renders left over:', error);
   }
@@ -230,7 +296,7 @@ async function resumePendingRenders(deckPath) {
  * started from the desktop does not get. An editor's Preview (`zoomdown open`) names itself with
  * --editor each time it hands the app a deck; a pick in the menu takes over from it.
  */
-let givenEditor = options.editor;
+let givenEditor = started.editor ?? (process.env.ZOOMDOWN_EDITOR || null);
 const EDITOR_RECORD = () => join(app.getPath('userData'), 'editor.json');
 const NO_EDITOR = 'Choose an editor under File ▸ Open Source Lines In.';
 let editorList = null;
@@ -338,50 +404,73 @@ function remember(deckPath) {
   buildMenu();
 }
 
-/** Serve `deckPath` (replacing the deck served so far) and show it in the window. */
-async function openDeck(deckPath) {
+/** The options a request gives that differ from those a deck is served with: only those it names. */
+function changedOptions(served, given) {
+  const changed = {};
+  if (given.port !== null && given.port !== undefined && given.port !== served.port) changed.port = given.port;
+  if (given.watch?.length && JSON.stringify([...given.watch].sort()) !== JSON.stringify([...served.watch].sort())) changed.watch = given.watch;
+  if (given.local !== undefined && given.local !== served.local) changed.local = given.local;
+  return changed;
+}
+
+/** Bring a window in front, the app too: an editor or a terminal stays in front unless the app takes it. */
+function bringForward(window) {
+  if (!window || window.isDestroyed()) return;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+  if (process.platform === 'darwin') app.focus({ steal: true });
+}
+
+/**
+ * Show a deck: in a window of its own, with a server of its own, or in the window that shows it
+ * already, brought forward (and served again when `given` names other options: another port,
+ * other paths to watch, on or off the network). `given` holds the options of the command that
+ * asked (scene, watch, port, local). Resolves with the deck's record and whether it was opened
+ * now; throws, with a message for the person, when the file is no deck or its server cannot start.
+ */
+async function openDeck(deckPath, given = {}) {
   // Linux file managers hand the desktop entry's %U a file:// URL rather than a path.
   if (/^file:\/\//i.test(deckPath)) deckPath = fileURLToPath(deckPath);
-  let target;
-  try {
-    target = resolveDeckPath(deckPath);
-  } catch (error) {
-    // A deck.json from before: say where its settings go now.
-    dialog.showErrorBox('ZoomDown', error.message);
-    return;
-  }
+  // A deck.json from before throws here, saying where its settings go now.
+  const target = resolveDeckPath(deckPath);
   if (!existsSync(target) || !deckKind(target)) {
-    dialog.showErrorBox('ZoomDown', `ZoomDown can’t open ${deckPath} as a deck.\nChoose a .zd or .md file, a PDF, a slide module, a Slajdomat index.html file or a website folder exported by ZoomDown.`);
-    return;
+    throw new Error(`ZoomDown can’t open ${deckPath} as a deck.\nChoose a .zd or .md file, a PDF, a slide module, a Slajdomat index.html file or a website folder exported by ZoomDown.`);
   }
-  const previous = preview;
-  preview = null;
-  if (previous) await previous.server.close().catch(() => undefined);
+  const scene = given.scene ?? null;
+  const key = deckKey(target, scene);
+  let record = decks.get(key);
+  if (record) {
+    // A deck asked for twice at once (a start with the deck, and the command that started it) opens once.
+    if (record.opening) await record.opening.catch(() => undefined);
+    if (decks.get(key) === record && record.win && !record.win.isDestroyed()) {
+      const changed = changedOptions(record.options, given);
+      if (Object.keys(changed).length) {
+        record.options = { ...record.options, ...changed };
+        await serveDeck(record);
+      }
+      remember(target);
+      return { record, opened: false };
+    }
+  }
+  record = { key, deck: target, scene, options: { port: given.port ?? null, watch: given.watch ?? [], local: given.local ?? started.options.local ?? false }, win: null, preview: null, shown: false, renders: 0, closed: false, opening: null };
+  decks.set(key, record);
+  record.opening = (async () => {
+    createWindow(record);
+    await serveDeck(record);
+  })();
   try {
-    preview = await startPreview({
-      ...options,
-      positional: [target],
-      open: false,
-      // The app's own port when free, the next free one otherwise; --port insists on one.
-      port: options.port ?? DESKTOP_PORT,
-      strictPort: options.port !== null,
-      cacheDir: join(app.getPath('userData'), 'vite-cache'),
-      editor: sourceEditor,
-      noEditor: NO_EDITOR,
-      openRenderPage,
-    });
+    await record.opening;
   } catch (error) {
-    dialog.showErrorBox('ZoomDown', `Couldn’t start the deck preview.\n${error.message}`);
-    return;
+    if (decks.get(key) === record) decks.delete(key);
+    record.closed = true;
+    if (record.win && !record.win.isDestroyed()) record.win.destroy();
+    await stopServer(record);
+    throw error;
+  } finally {
+    record.opening = null;
   }
-  current = target;
-  console.log(`ZoomDown preview at ${preview.url}`);
   remember(target);
-  if (!win) createWindow();
-  await win.loadURL(preview.url);
-  deckShown = true;
-  freeChanged();
-  void resumePendingRenders(target);
   if (!setupOffered) {
     setupOffered = true;
     void offerSetup({ automatic: true });
@@ -392,16 +481,116 @@ async function openDeck(deckPath) {
     // An app left open for hours or days learns of the releases made meanwhile.
     setInterval(() => void updater.check(), UPDATE_INTERVAL);
   }
+  return { record, opened: true };
+}
+
+/** Open a deck the person chose (a menu, a double-click, a drop, a start of the app): a problem is shown in a dialog. */
+async function openChosen(deckPath, given = {}) {
+  try {
+    const { record } = await openDeck(deckPath, given);
+    bringForward(record.win);
+    return record;
+  } catch (error) {
+    dialog.showErrorBox('ZoomDown', error.message);
+    return null;
+  }
+}
+
+/** Start the deck's server (again, when it runs already) and load its page in the deck's window. */
+async function serveDeck(record) {
+  await stopServer(record);
+  const { port, watch, local } = record.options;
+  try {
+    record.preview = await startPreview({
+      ...parseArgs([]),
+      positional: [record.deck],
+      scene: record.scene,
+      watch,
+      host: !local,
+      open: false,
+      // The app's own port when free, the next free one otherwise; --port insists on one.
+      port: port ?? DESKTOP_PORT,
+      strictPort: port !== null,
+      cacheDir: join(app.getPath('userData'), 'vite-cache'),
+      editor: sourceEditor,
+      noEditor: NO_EDITOR,
+      openRenderPage: (url, job) => openRenderPage(record, url, job),
+    });
+  } catch (error) {
+    throw new Error(`Couldn’t start the deck preview.\n${error.message}`);
+  }
+  console.log(`ZoomDown preview at ${record.preview.url}`);
+  lastDeck = record.deck;
+  buildMenu();
+  if (!record.win || record.win.isDestroyed()) return;
+  await record.win.loadURL(record.preview.url);
+  record.shown = true;
+  freeChanged();
+  void resumePendingRenders(record);
+}
+
+/** Stop a deck's server, unless a talk of it is being rendered: then once the render is over. */
+async function stopServer(record) {
+  const preview = record.preview;
+  if (!preview || (record.closed && record.renders > 0)) return;
+  record.preview = null;
+  await preview.server.close().catch(() => undefined);
+}
+
+/** A deck's window closed: its server stops (after its renders), and the deck is no longer shown. */
+function closeDeck(record) {
+  record.closed = true;
+  record.shown = false;
+  if (decks.get(record.key) === record) decks.delete(record.key);
+  if (lastFocused === record) lastFocused = null;
+  void stopServer(record);
+  freeChanged();
+  buildMenu();
+}
+
+/** The addresses at which other devices reach a deck: its page's, by each of the computer's network addresses. */
+function networkAddresses(record) {
+  if (!record.preview || record.options.local) return [];
+  const page = new URL(record.preview.url);
+  return lanAddresses().map((address) => {
+    const there = new URL(page.href);
+    there.hostname = address;
+    return there.href;
+  });
+}
+
+/**
+ * The zoomdown command's request to show a deck (`zoomdown open`, through the socket): the deck
+ * shown, and what to answer: its address, its addresses on the network, its port, and whether
+ * a window opened for it.
+ */
+async function showRequest(message) {
+  if (typeof message.deck !== 'string' || !message.deck) throw new Error('show needs the path of a deck');
+  if (typeof message.editor === 'string' && message.editor && message.editor !== process.env.ZOOMDOWN_EDITOR) {
+    givenEditor = message.editor;
+    buildMenu();
+  }
+  const given = {
+    scene: typeof message.scene === 'string' ? message.scene : null,
+    watch: Array.isArray(message.watch) ? message.watch.filter((path) => typeof path === 'string') : [],
+    port: Number.isInteger(message.port) ? message.port : null,
+    ...(typeof message.local === 'boolean' ? { local: message.local } : {}),
+  };
+  const { record, opened } = await openDeck(message.deck, given);
+  bringForward(record.win);
+  return { url: record.preview?.url ?? null, network: networkAddresses(record), port: record.preview?.port ?? null, opened };
 }
 
 let remoteWindow = null;
-/** The windows lent to AI assistants (desktop/assistant.mjs), once it listens. */
+/** The hidden windows lent to AI assistants (desktop/assistant.mjs). */
 let assistant = null;
+/** The app's socket (desktop/app-socket.mjs), once it listens. */
+let socket = null;
 
 /**
  * A window with the page that shows what each button of a presenter remote sends and what the
- * deck does with it. It shares the deck's storage, hence its keys, when it comes from the
- * deck's server; without a deck it shows what the remote sends only.
+ * deck does with it. It shares the storage of the deck in front, hence its keys, when it comes
+ * from that deck's server; without a deck it shows what the remote sends only.
  */
 function openRemoteTest() {
   if (remoteWindow && !remoteWindow.isDestroyed()) {
@@ -414,7 +603,7 @@ function openRemoteTest() {
     remoteWindow = null;
   });
   remoteWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  const page = remotePage(preview?.url, packageRoot);
+  const page = remotePage(focusedDeck()?.preview?.url, packageRoot);
   void ('url' in page ? remoteWindow.loadURL(page.url) : remoteWindow.loadFile(page.file));
 }
 
@@ -496,7 +685,7 @@ async function offerSetup({ automatic }) {
   let chosen = null;
   try {
     ({ chosen } = await showSetup({
-      parent: win,
+      parent: focusedDeck()?.win ?? undefined,
       rows,
       intro,
       heading: automatic && record ? `ZoomDown ${VERSION}: your setup` : 'Set up ZoomDown',
@@ -514,8 +703,9 @@ async function offerSetup({ automatic }) {
   writeRecord(SETUP_RECORD(), { version: VERSION, chosen: chosen ?? record?.chosen ?? rows.filter((row) => row.on).map((row) => row.id), answered: Boolean(chosen) || Boolean(record?.answered) });
 }
 
-function createWindow() {
-  win = new BrowserWindow({
+/** The window of a deck (its page loads once its server runs, in serveDeck). */
+function createWindow(record) {
+  const win = new BrowserWindow({
     width: 1280,
     height: 820,
     minWidth: 640,
@@ -529,11 +719,21 @@ function createWindow() {
     // as a deck: Electron ignores drops unless navigateOnDragDrop is on.
     webPreferences: { contextIsolation: true, sandbox: true, navigateOnDragDrop: true },
   });
+  record.win = win;
+  // A second deck opens a little below and to the right of the first, as document windows do.
+  const others = [...decks.values()].filter((other) => other !== record && other.win && !other.win.isDestroyed());
+  if (others.length) {
+    const [x, y] = others[others.length - 1].win.getPosition();
+    win.setPosition(x + 28, y + 28);
+  }
+  win.on('focus', () => {
+    lastFocused = record;
+    buildMenu();
+  });
   win.on('closed', () => {
-    win = null;
-    deckShown = false;
-    // Outside macOS the app ends with its window: the assistants' hidden windows must not keep it running.
-    if (process.platform !== 'darwin') assistant?.closeWindows();
+    closeDeck(record);
+    // Outside macOS the app ends with its last window: the assistants' hidden windows must not keep it running.
+    if (process.platform !== 'darwin' && !decks.size) assistant?.closeAll();
   });
   win.on('leave-full-screen', freeChanged);
   // Links to other pages open in the browser, not in the deck's window. The one window the deck
@@ -545,8 +745,8 @@ function createWindow() {
       openRemoteTest();
       return { action: 'deny' };
     }
-    // A file dropped on a web page opens as a new tab: here it opens as the deck.
-    if (/^file:/i.test(url)) void openDeck(url);
+    // A file dropped on a web page opens as a new tab: here it opens as a deck.
+    if (/^file:/i.test(url)) void openChosen(url);
     else if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -557,7 +757,7 @@ function createWindow() {
   win.webContents.on('will-navigate', (event, url) => {
     if (/^file:/i.test(url)) {
       event.preventDefault();
-      void openDeck(url);
+      void openChosen(url);
       return;
     }
     let own = false;
@@ -574,7 +774,8 @@ function createWindow() {
     if (frameName === CAMERA_WINDOW) cameraWindow(child);
   });
   // ZOOMDOWN_SMOKE=<file.png>: wait for the deck to be ready, capture the window to the file and quit.
-  if (smokeShot) {
+  if (smokeShot && !smokeStarted) {
+    smokeStarted = true;
     win.webContents.once('did-finish-load', async () => {
       const started = Date.now();
       try {
@@ -607,11 +808,13 @@ function createWindow() {
   win.webContents.on('console-message', (event) => {
     if (event.level === 'error' || event.level === 'warning') console.error(`[page] ${event.message}`);
   });
+  return win;
 }
+let smokeStarted = false;
 
 /** Ask for a deck, starting in `folder` (the last one used, by default); whether one was opened. */
 async function chooseDeck(folder = readStore().folder) {
-  const result = await modal(dialog.showOpenDialog(win ?? undefined, {
+  const result = await modal(dialog.showOpenDialog(focusedDeck()?.win ?? undefined, {
     title: 'Open a deck',
     ...(folder ? { defaultPath: folder } : {}),
     properties: ['openFile'],
@@ -621,8 +824,7 @@ async function chooseDeck(folder = readStore().folder) {
     ],
   }));
   if (result.canceled || !result.filePaths[0]) return false;
-  await openDeck(result.filePaths[0]);
-  return Boolean(current);
+  return Boolean(await openChosen(result.filePaths[0]));
 }
 
 /**
@@ -633,7 +835,8 @@ async function chooseDeck(folder = readStore().folder) {
  * downloaded only when the user says so, after the offer of an update.
  */
 async function offerTour() {
-  const chosen = await modal(dialog.showOpenDialog(win ?? undefined, {
+  const parentWindow = focusedDeck()?.win ?? undefined;
+  const chosen = await modal(dialog.showOpenDialog(parentWindow, {
     title: 'Choose a folder for the tour deck',
     message: `ZoomDown will download the tour and examples into a new “${TOUR_FOLDER}” folder here. You can edit the slides and record talks in that folder.`,
     defaultPath: app.getPath('documents'),
@@ -645,7 +848,7 @@ async function offerTour() {
   const target = join(parent, TOUR_FOLDER);
   let replace = false;
   if (existsSync(target)) {
-    const { response } = await modal(dialog.showMessageBox(win ?? undefined, {
+    const { response } = await modal(dialog.showMessageBox(parentWindow, {
       type: 'question',
       message: 'This folder already contains a copy of the tour',
       detail: `${target}\n\nOpen your copy or download the tour again. Downloading again overwrites the tour files, including your edits. Your recordings are safe either way.`,
@@ -654,10 +857,7 @@ async function offerTour() {
       cancelId: 2,
     }));
     if (response === 2) return false;
-    if (response === 0) {
-      await openDeck(tourDeck(target));
-      return Boolean(current);
-    }
+    if (response === 0) return Boolean(await openChosen(tourDeck(target)));
     replace = true;
   }
   const fetch = (url, init) => net.fetch(url, init);
@@ -671,7 +871,7 @@ async function offerTour() {
   }
   if (compareVersions(info.version, VERSION) > 0) {
     const update = Boolean(updater?.enabled);
-    const { response } = await modal(dialog.showMessageBox(win ?? undefined, {
+    const { response } = await modal(dialog.showMessageBox(parentWindow, {
       type: 'warning',
       message: 'This tour uses a newer version of ZoomDown',
       detail: `The tour uses ZoomDown ${info.version}. You have ${VERSION}, so some slides may look incomplete. Update ZoomDown first or download the tour anyway.`,
@@ -686,17 +886,16 @@ async function offerTour() {
     if (response === (update ? 2 : 1)) return false;
   }
   let deck;
-  win?.setProgressBar(2);
+  parentWindow?.setProgressBar(2);
   try {
     deck = await downloadTour(parent, { replace, info, scratch: join(app.getPath('temp'), 'zoomdown-tour'), site: TOUR_FROM, fetch });
   } catch (error) {
     failed(error);
     return false;
   } finally {
-    win?.setProgressBar(-1);
+    if (parentWindow && !parentWindow.isDestroyed()) parentWindow.setProgressBar(-1);
   }
-  await openDeck(deck);
-  return Boolean(current);
+  return Boolean(await openChosen(deck));
 }
 
 /**
@@ -716,16 +915,32 @@ async function start() {
     }));
     if (response === 2) return app.quit();
     const opened = response === 0 ? await chooseDeck(app.getPath('documents')) : await offerTour();
-    if (!opened && !win) return start();
+    if (!opened && !decks.size) return start();
     return;
   }
   const opened = await chooseDeck(store.folder);
-  if (!opened && !win) app.quit();
+  if (!opened && !decks.size) app.quit();
+}
+
+/**
+ * The Help menu's entries for the deck in front: its address, to copy (for another browser, or
+ * for a script) or to open in the browser, and its addresses on the network, for another device.
+ */
+function addressItems(record) {
+  if (!record?.preview) return [{ label: 'No deck open', enabled: false }];
+  const url = record.preview.url;
+  const network = networkAddresses(record).slice(0, 2);
+  return [
+    { label: `Copy Deck Address (${new URL(url).host})`, click: () => clipboard.writeText(url) },
+    { label: 'Open Deck in Browser', click: () => void shell.openExternal(url) },
+    ...network.map((address) => ({ label: `Copy Network Address (${new URL(address).host})`, click: () => clipboard.writeText(address) })),
+  ];
 }
 
 function buildMenu() {
   const recent = readRecent();
   const isMac = process.platform === 'darwin';
+  const front = focusedDeck();
   const updates = [
     ...(updater ? [{ label: updater.label, enabled: updater.enabled, click: () => void updater.check({ manual: true }) }] : []),
     { label: 'Set Up the Command, Editors and AI Assistants…', click: () => void offerSetup({ automatic: false }) },
@@ -753,17 +968,18 @@ function buildMenu() {
         {
           label: 'Open Recent',
           submenu: recent.length
-            ? recent.map((item) => ({ label: `${basename(dirname(item))}/${basename(item)}`, toolTip: item, click: () => void openDeck(item) }))
+            ? recent.map((item) => ({ label: `${basename(dirname(item))}/${basename(item)}`, toolTip: item, click: () => void openChosen(item) }))
             : [{ label: 'No recent decks', enabled: false }],
         },
         { type: 'separator' },
         { label: 'Download the Tour Deck…', click: () => void offerTour() },
         { type: 'separator' },
-        { label: 'Reload Deck', accelerator: 'CmdOrCtrl+Shift+R', click: () => win?.webContents.reload() },
-        { label: 'Reveal Deck Folder', enabled: Boolean(current), click: () => { if (current) shell.showItemInFolder(current); } },
+        { label: 'Reload Deck', accelerator: 'CmdOrCtrl+Shift+R', enabled: Boolean(front), click: () => focusedDeck()?.win?.webContents.reload() },
+        { label: 'Reveal Deck Folder', enabled: Boolean(front), click: () => { const deck = focusedDeck()?.deck; if (deck) shell.showItemInFolder(deck); } },
         { label: 'Open Source Lines In', submenu: editorMenu() },
         { type: 'separator' },
-        isMac ? { role: 'close' } : { role: 'quit' },
+        { role: 'close' },
+        ...(isMac ? [] : [{ role: 'quit' }]),
       ],
     },
     { role: 'editMenu' },
@@ -788,7 +1004,9 @@ function buildMenu() {
         { label: 'Test a Presenter Remote…', click: () => openRemoteTest() },
         ...(isMac ? [] : updates),
         { type: 'separator' },
-        { label: `Preview: ${preview ? preview.url : 'not running'}`, enabled: false },
+        ...addressItems(front),
+        // What the ZoomDown menu of macOS has besides: the version and the license.
+        ...(isMac ? [] : [{ type: 'separator' }, { role: 'about' }]),
       ],
     },
   ];
@@ -821,6 +1039,15 @@ function allowMedia() {
   // is on, whole, which is what a talk that leaves the deck needs.
   defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
     try {
+      // The deck's window that asks: the screen it is on is the one to film.
+      let win = null;
+      try {
+        const contents = request.frame ? webContents.fromFrame(request.frame) : null;
+        win = contents ? BrowserWindow.fromWebContents(contents) : null;
+      } catch {
+        /* the frame is gone */
+      }
+      win ??= focusedDeck()?.win ?? null;
       const display = win ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
       const screens = (sources) => sources.find((candidate) => candidate.display_id === String(display.id)) ?? sources.find((candidate) => candidate.id.startsWith('screen:')) ?? null;
       let source;
@@ -834,7 +1061,7 @@ function allowMedia() {
         const sources = (await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 200 } }))
           .filter((candidate) => !own.has(candidate.id))
           .sort((a, b) => Number(b.id.startsWith('screen:')) - Number(a.id.startsWith('screen:')));
-        const choice = await pickSource({ parent: win, sources, sound: request.audioRequested ? true : null, preselect: screens(sources)?.id });
+        const choice = await pickSource({ parent: win ?? undefined, sources, sound: request.audioRequested ? true : null, preselect: screens(sources)?.id });
         if (!choice) {
           callback({});
           return;
@@ -861,40 +1088,35 @@ const lock = app.requestSingleInstanceLock({ args: argv, cwd: process.cwd() });
 if (!lock) {
   app.quit();
 } else {
-  // Another start of the app (a deck opened from a terminal or by an editor's Preview, through
-  // `zoomdown open`) hands its deck and --editor over to this one, and quits.
+  // Another start of the app (a double-click on a deck, or the zoomdown command when the app did
+  // not answer on its socket) hands its decks and options over to this one, and quits.
   app.on('second-instance', (_event, commandLine, workingDirectory, additionalData) => {
     const handed = additionalData && typeof additionalData === 'object' && Array.isArray(additionalData.args) ? additionalData : null;
-    const own = (handed ? handed.args.filter((arg) => typeof arg === 'string') : ownArguments(commandLine.slice(1))).filter((arg) => arg !== '--local');
-    if (handed && typeof handed.cwd === 'string') workingDirectory = handed.cwd;
-    // A flag without its value would make the parser end this process.
-    if (WITH_VALUE.has(own[own.length - 1])) own.pop();
-    let given;
+    const args = handed ? handed.args.filter((arg) => typeof arg === 'string') : ownArguments(commandLine.slice(1));
+    const cwd = handed && typeof handed.cwd === 'string' ? handed.cwd : workingDirectory || process.cwd();
+    let request;
     try {
-      given = parseArgs(own);
+      request = requestOf(args, cwd);
     } catch (error) {
-      console.error('Arguments:', error);
+      console.error('Arguments:', error.message);
       return;
     }
-    const deck = given.positional[given.positional.length - 1];
-    if (given.editor && given.editor !== process.env.ZOOMDOWN_EDITOR) {
-      givenEditor = given.editor;
+    if (request.editor) {
+      givenEditor = request.editor;
       buildMenu();
     }
-    if (win) {
-      if (win.isMinimized()) win.restore();
-      win.show();
-      win.focus();
+    if (!request.decks.length) {
+      if (decks.size) bringForward(focusedDeck()?.win);
+      else void start();
+      return;
     }
-    // The editor stays in front unless the app takes it.
-    if (process.platform === 'darwin') app.focus({ steal: true });
-    if (deck) void openDeck(/^file:\/\//i.test(deck) ? deck : resolve(workingDirectory || process.cwd(), deck));
+    for (const deck of request.decks) void openChosen(deck, request.options);
   });
-  let pendingFile = null;
+  const pendingFiles = [];
   app.on('open-file', (event, path) => {
     event.preventDefault();
-    if (app.isReady()) void openDeck(path);
-    else pendingFile = path;
+    if (app.isReady()) void openChosen(path);
+    else pendingFiles.push(path);
   });
   app.whenReady().then(async () => {
     try {
@@ -902,17 +1124,23 @@ if (!lock) {
     } catch (error) {
       console.error('Setup:', error);
     }
+    // Outside macOS, About sits in the Help menu: the version and the license, with the website.
+    if (process.platform !== 'darwin') {
+      app.setAboutPanelOptions({ applicationName: 'ZoomDown', applicationVersion: VERSION, copyright: 'MIT License', website: DOCS, iconPath: join(here, 'resources', 'icon.png') });
+    }
     allowMedia();
     buildMenu();
     void findEditors();
-    // The tools of AI assistants (zoomdown mcp) draw decks in hidden windows of this app.
-    void startAssistantRelay({ BrowserWindow, session, version: VERSION, log: (text) => console.log(`[assistant] ${text}`) }).then((relay) => { assistant = relay; });
-    const deck = pendingFile ?? options.positional[0];
-    if (deck) await openDeck(deck);
-    if (!current) await start();
+    // The zoomdown command shows decks here through the app's socket, and the tools of AI
+    // assistants (zoomdown mcp) borrow hidden windows through it to draw decks in.
+    assistant = assistantWindows({ BrowserWindow, session });
+    socket = await startAppSocket({ version: VERSION, show: showRequest, windows: assistant, log: (text) => console.log(`[socket] ${text}`) });
+    for (const deck of pendingFiles.splice(0)) await openChosen(deck);
+    for (const deck of started.decks) await openChosen(deck, started.options);
+    if (!decks.size) await start();
     app.on('activate', () => {
-      if (win) return;
-      if (current) void openDeck(current);
+      if (decks.size) return;
+      if (lastDeck) void openChosen(lastDeck);
       else void start();
     });
   });
@@ -921,9 +1149,10 @@ if (!lock) {
   });
   app.on('before-quit', () => {
     updater?.abort();
-    assistant?.close();
+    socket?.close();
+    assistant?.closeAll();
     // A render under way is left for the next run, which takes it up again.
     for (const window of renderWindows.values()) if (!window.isDestroyed()) window.destroy();
-    if (preview) void preview.server.close().catch(() => undefined);
+    for (const record of decks.values()) void record.preview?.server.close().catch(() => undefined);
   });
 }

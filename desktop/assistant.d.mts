@@ -2,4 +2,8 @@
 export const PARTITION: string;
 export function allowedUrl(url: string): boolean;
 export function allowedCommand(method: string, params?: Record<string, unknown>): boolean;
-export function startAssistantRelay(options: { BrowserWindow: unknown; session: unknown; version: string; log?: (text: string) => void; path?: string }): Promise<{ path: string; closeWindows(): void; close(): void } | null>;
+export interface BorrowedWindows {
+  handle(message: Record<string, unknown>): Promise<unknown>;
+  close(): void;
+}
+export function assistantWindows(options: { BrowserWindow: unknown; session: unknown }): { connect(write: (message: unknown) => void): BorrowedWindows; closeAll(): void };

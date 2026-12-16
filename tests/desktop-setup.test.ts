@@ -62,6 +62,8 @@ describe('the app\'s setup: where things go', () => {
     expect(mac).toMatchObject({ how: 'link', target: '/usr/local/bin/zoomdown', source: '/Applications/ZoomDown.app/Contents/Resources/app/desktop/bin/zoomdown.sh' });
     // Run from the disk image, the app has no place that lasts.
     expect(commandPlan({ platform: 'darwin', home: '/Users/u', env: {}, appPath: '/Volumes/ZoomDown/ZoomDown.app/Contents/Resources/app', install: { kind: 'mac', self: true, target: '/Volumes/ZoomDown/ZoomDown.app' } }).how).toBeNull();
+    // A home folder on another disk is no disk image.
+    expect(commandPlan({ platform: 'darwin', home: '/Volumes/Data/Users/u', env: {}, appPath: '/Volumes/Data/Users/u/Applications/ZoomDown.app/Contents/Resources/app', install: { kind: 'mac', self: true, target: '/Volumes/Data/Users/u/Applications/ZoomDown.app' } }).how).toBe('link');
     expect(commandPlan({ platform: 'linux', home: '/home/u', env: {}, appPath: '/opt/ZoomDown/resources/app', install: { kind: 'deb', self: true } })).toMatchObject({ how: 'link', target: '/home/u/.local/bin/zoomdown', admin: false });
     expect(commandPlan({ platform: 'linux', home: '/home/u', env: { APPIMAGE: '/home/u/Apps/ZoomDown.AppImage' }, appPath: '/tmp/.mount_x/resources/app', install: { kind: 'appimage', self: true } })).toMatchObject({ how: 'script', source: '/home/u/Apps/ZoomDown.AppImage' });
     expect(commandPlan({ platform: 'win32', home: 'C:\\Users\\u', env: {}, appPath: 'C:\\Programs\\ZoomDown\\resources\\app', install: { kind: 'nsis', self: true } }).how).toBe('path');

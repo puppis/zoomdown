@@ -287,7 +287,7 @@ export class ZoomdownTools {
   async launchApp(deckPath) {
     const { findApp, launchApp } = await import('./desktop-app.mjs');
     const app = findApp();
-    if (!app || app.own) return false;
+    if (!app) return false;
     this.log(`starting the ZoomDown app at ${app.path}`);
     await launchApp(app, [deckPath]);
     return true;
@@ -603,13 +603,15 @@ export class ZoomdownTools {
     let entries = await this.ownPreviews();
     let opened = false;
     if (!entries.length) {
-      const since = Date.now() - 1000;
-      if (!(await this.launchApp(this.session.deckPath))) {
-        return textResult(`No preview of this deck is open, and the ZoomDown app is not installed: ask the person to open it (zoomdown open ${this.session.deckPath}), then show ${stop.number} again.`);
+      // The app shows the deck in a window of its own: the app that runs, or the app started for it.
+      const { showInApp } = await import('./desktop-app.mjs');
+      let answer;
+      try {
+        answer = await showInApp({ deck: this.session.deckPath });
+      } catch (problem) {
+        return textResult(`No preview of this deck is open, and the ZoomDown app could not show it: ${problem.message} Ask the person to open it (zoomdown open ${this.session.deckPath}), then show ${stop.number} again.`);
       }
-      const { previewOf } = await import('./zoomdown.mjs');
-      const entry = await previewOf(this.session.deckPath, since);
-      if (!entry) return textResult('The ZoomDown app was started but did not show the deck within a minute: ask the person to look at it.');
+      const entry = { port: answer.port };
       // The page has to load before it can move: it says which stop it shows once it has.
       const until = Date.now() + 60_000;
       while (Date.now() < until && !(await this.previewState(entry))?.position) await new Promise((done) => setTimeout(done, 500));

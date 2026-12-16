@@ -1,30 +1,31 @@
 #!/usr/bin/env node
 /**
- * zoomdown command line: preview a deck while editing, or build a
- * static HTML bundle (optionally a single self-contained file).
+ * The zoomdown command: show a deck in the ZoomDown app, move the app to the stop of a source
+ * line, check a deck, export it as a web page, give AI assistants their tools, or update decks
+ * written for an earlier release.
  *
- *   zoomdown open <deck> [--editor NAME] [--browser]   the deck in the ZoomDown app, or as serve shows it without the app
- *   zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--watch PATH]...   (port 8000 or the next free one)
+ *   zoomdown open <deck> [--editor NAME] [--scene Name] [--watch PATH]... [--port N] [--local]   (serve does the same)
+ *   zoomdown jump <file> <line>        show, in the app, the stop of a source line
+ *   zoomdown check <deck> [--shots DIR] [--sheets DIR] [--slides ID,ID] [--geometry FILE] [--chrome PATH]   (bin/check.mjs)
  *   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--without-talks] [--with-source] [--all-files]
- *   zoomdown jump <file> <line>        show, in the running preview, the stop of a source line
  *   zoomdown mcp [--chrome PATH] [--root FOLDER]... [--config]   tools for AI assistants (bin/mcp.mjs)
  *   zoomdown migrate <file>... [--from VERSION] [--no-check]   rewrite decks in the current dialect
  *
  * `<deck>` is a Markdown file (its settings in its front matter), a PDF, or a JS/TS module
- * exporting a deck definition (optionally `--scene Name` for a named export).
+ * exporting a deck definition (optionally `--scene Name` for a named export). The app's own
+ * program runs this command (desktop/bin/zoomdown.sh), so that it needs no Node.js; the app
+ * imports it too, for the preview server of each deck it shows (`startPreview`).
  */
 import { promises as fs } from 'node:fs';
 import { accessSync, closeSync, constants as fsConstants, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve, relative, basename, extname, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { exec } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
-import { allowedHosts, lanAddresses, padRelay } from './relay.mjs';
+import { allowedHosts, padRelay } from './relay.mjs';
 import { localActions } from './guard.mjs';
-import { EDITOR_PRESETS, editorSync, fsAddress, previews, previewsFor, requestJump, slashes } from './sync.mjs';
-import { findApp, launchApp } from './desktop-app.mjs';
-import { chosenEditor, editorChoices, pathFolders, runningEditors, runningPrograms } from './editor-finder.mjs';
+import { EDITOR_PRESETS, editorSync, fsAddress, previewsFor, requestJump } from './sync.mjs';
+import { showInApp } from './desktop-app.mjs';
 import { FOLDER as RECORDINGS, isRecordingFile, recordingStore, writeIndex } from './recordings.mjs';
 import { boardStore, isBoardFile } from './whiteboard.mjs';
 import { renderStore } from './render.mjs';
@@ -39,17 +40,23 @@ const require = createRequire(import.meta.url);
 /** `zoomdown` and `manim-web` resolve against this package from a deck anywhere on disk. */
 const resolveDeps = resolveFromPackage(packageRoot);
 
-function usage(message) {
-  if (message) console.error(`error: ${message}\n`);
-  console.error(`usage:
-  zoomdown open <deck> [--editor NAME] [--browser]
-      Shows the deck in the ZoomDown app when it is installed, else as zoomdown serve does.
-      --browser uses the browser even with the app. Editors' Preview shortcuts run this.
-  zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--scene Name] [--watch PATH]...
-      --host lets tablets pair and other devices on your network view the deck.
-             Only this computer can save, delete or open files through the preview.
-      --editor opens the source for the current step. Give an editor name (emacs, sublime,
-               code, vim or jetbrains) or a command with {file} and {line}.
+const USAGE = `usage:
+  zoomdown open <deck> [--editor NAME] [--scene Name] [--watch PATH]... [--port N] [--local]
+      Shows the deck in the ZoomDown app, in a window of its own, and prints its address.
+      An app that runs already shows it; otherwise the command starts the app.
+      Each save reloads the deck. zoomdown serve does the same.
+      --editor opens source lines in this editor when you press E in the app: an editor name
+               (emacs, sublime, code, vim, jetbrains, ...) or a command with {file} and {line}.
+      --watch also reloads when this file or folder changes.
+      --port insists on this port (the app takes 8765, or the next free one).
+      --local keeps the deck to this computer: tablets and other devices can't reach it.
+  zoomdown jump <file> <line>
+      Shows, in the app, the stop of this line of a deck or of a file the deck imports.
+  zoomdown check <deck> [--shots DIR] [--sheets DIR] [--slides ID,ID] [--geometry FILE] [--chrome PATH]
+      Loads the deck without a window and prints the design skill's lint and layout check.
+      --shots saves a picture of every stop, listed in DIR/stops.txt.
+      --sheets saves the last stop of each slide, four to a picture, listed in DIR/sheets.txt.
+      --slides limits the pictures to these slides. --geometry writes every element's box as JSON.
   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--without-talks] [--with-source] [--all-files] [--scene Name]
       --without-notes omits presenter notes (::: notes) from the export.
       --without-talks omits recordings from a folder export. Single files always omit them.
@@ -57,7 +64,6 @@ function usage(message) {
                     the parsed deck.
       --all-files includes even unused files in the deck folder. To include the markup,
                   also use --with-source.
-  zoomdown jump <file> <line>          show the step for this line in the running preview
   zoomdown mcp [--chrome PATH] [--root FOLDER]... [--config]
       Tools for AI assistants, which start it: they open, check and picture a deck.
       --config prints the lines that add it to Claude Code, Codex, ChatGPT and the Claude app.
@@ -66,21 +72,42 @@ function usage(message) {
       By default, ZoomDown compares each deck before and after the update. It writes the files
       only if every deck still parses to the same result.
       --from specifies the original release. This also converts syntax whose meaning changed,
-             such as coordinates in 0.9.0. Use this option only once per deck.`);
+             such as coordinates in 0.9.0. Use this option only once per deck.`;
+
+/** The usage, asked for; or a mistake, said in a line or two that an editor's message shows whole. */
+function usage(message) {
+  if (message) console.error(`error: ${message}\n(zoomdown --help lists the commands and their options)`);
+  else console.log(USAGE);
   process.exit(message ? 2 : 0);
 }
 
+/** A mistake in the command's arguments: the command prints it with its usage, the app shows it. */
+export class UsageError extends Error {}
+
+/** What the options of earlier releases that showed decks in the browser have become. */
+const BROWSER_OPTIONS = {
+  '--browser': 'the deck shows in the ZoomDown app now. To view it in a browser as well, copy its address from Help ▸ Copy Deck Address, or from what zoomdown open prints',
+  '--no-open': 'the deck shows in the ZoomDown app now. To check a deck without a window, use zoomdown check; to look at it in another browser, copy its address from what zoomdown open prints',
+};
+
+/** The command's options; throws a UsageError for a mistake. `help` is set by -h and --help. */
 export function parseArgs(argv) {
-  const options = { watch: [], open: true, oneFile: false, showOutline: false, withoutNotes: false, withoutTalks: false, withSource: false, allFiles: false, check: true, port: null, host: false, output: null, scene: null, editor: process.env.ZOOMDOWN_EDITOR || null, positional: [] };
+  const options = { watch: [], oneFile: false, showOutline: false, withoutNotes: false, withoutTalks: false, withSource: false, allFiles: false, check: true, port: null, host: false, local: false, output: null, scene: null, editor: process.env.ZOOMDOWN_EDITOR || null, help: false, positional: [] };
+  const value = (i, what) => {
+    if (i >= argv.length) throw new UsageError(`${argv[i - 1]} needs ${what}`);
+    return argv[i];
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--port') options.port = Number(argv[++i]);
-    else if (arg === '--no-open') options.open = false;
-    else if (arg === '--browser') options.browser = true;
-    else if (arg === '--host') options.host = true;
-    else if (arg === '--editor') options.editor = argv[++i] ?? usage('--editor needs an editor name or command');
-    else if (arg === '--watch') options.watch.push(resolve(argv[++i]));
-    else if (arg === '-o' || arg === '--output') options.output = resolve(argv[++i]);
+    if (arg === '--port') {
+      const port = Number(value(++i, 'a port number'));
+      if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UsageError(`--port needs a port number, not ${argv[i]}`);
+      options.port = port;
+    } else if (arg === '--host') options.host = true;
+    else if (arg === '--local') options.local = true;
+    else if (arg === '--editor') options.editor = value(++i, 'an editor name or command');
+    else if (arg === '--watch') options.watch.push(resolve(value(++i, 'a file or folder')));
+    else if (arg === '-o' || arg === '--output') options.output = resolve(value(++i, 'a folder'));
     else if (arg === '--one-file') options.oneFile = true;
     else if (arg === '--show-outline') options.showOutline = true;
     else if (arg === '--without-notes') options.withoutNotes = true;
@@ -88,10 +115,13 @@ export function parseArgs(argv) {
     else if (arg === '--with-source') options.withSource = true;
     else if (arg === '--all-files') options.allFiles = true;
     else if (arg === '--no-check') options.check = false;
-    else if (arg === '--from') options.from = /^v?\d+(\.\d+)*$/.test(argv[i + 1] ?? '') ? argv[++i].replace(/^v/, '') : usage('--from needs the release the decks were written for, such as 0.8.22');
-    else if (arg === '--scene') options.scene = argv[++i];
-    else if (arg === '-h' || arg === '--help') usage();
-    else if (arg.startsWith('-')) usage(`unknown option ${arg}`);
+    else if (arg === '--from') {
+      if (!/^v?\d+(\.\d+)*$/.test(argv[i + 1] ?? '')) throw new UsageError('--from needs the release the decks were written for, such as 0.8.22');
+      options.from = argv[++i].replace(/^v/, '');
+    } else if (arg === '--scene') options.scene = value(++i, 'the name of an export');
+    else if (arg === '-h' || arg === '--help') options.help = true;
+    else if (BROWSER_OPTIONS[arg]) throw new UsageError(`${arg}: ${BROWSER_OPTIONS[arg]}`);
+    else if (arg.startsWith('-')) throw new UsageError(`unknown option ${arg}`);
     else options.positional.push(arg);
   }
   return options;
@@ -368,13 +398,6 @@ export function deckKind(deckPath) {
   return null;
 }
 
-function openBrowser(url) {
-  const command = process.platform === 'darwin' ? `open "${url}"` : process.platform === 'win32' ? `start "" "${url}"` : `xdg-open "${url}"`;
-  exec(command, (error) => {
-    if (error) console.log(`Open ${url} in your browser.`);
-  });
-}
-
 /** Whether `path`, or the nearest folder above it that exists, may be written. */
 function writable(path) {
   let folder = path;
@@ -404,10 +427,11 @@ export function viteCacheDir(root = packageRoot, platform = process.platform, en
 
 /**
  * Start the preview server for a deck and resolve with it, its URL and the deck it serves;
- * errors are thrown, not printed. `options` are those of `parseArgs`, plus `cacheDir` for
- * Vite's dependency cache when the package folder is not writable (an installed app),
- * `register: false` to leave the preview out of the list `zoomdown jump` reads, and `onReload`,
- * called with the file whose change reloads the pages.
+ * errors are thrown, not printed. The app starts one for each deck it shows, `zoomdown check`
+ * and `zoomdown mcp` one for the deck they look at. `options` are those of `parseArgs`, plus
+ * `cacheDir` for Vite's dependency cache when the package folder is not writable (an installed
+ * app), `register: false` to leave the preview out of the list `zoomdown jump` reads, and
+ * `onReload`, called with the file whose change reloads the pages.
  */
 export async function startPreview(options) {
   if (!options.positional[0]) throw new Error('serve needs a deck path');
@@ -486,69 +510,6 @@ export async function startPreview(options) {
   // An exported page is shown as it is, its own player and files; a deck opens in this checkout's player.
   const url = kind === 'page' ? `http://127.0.0.1:${port}${encodeURI(deckParam)}` : `http://127.0.0.1:${port}/?${query.toString()}`;
   return { server, url, port, deckPath, kind, watchRoots };
-}
-
-/**
- * Without --editor or ZOOMDOWN_EDITOR, source lines open in an editor found as the desktop app
- * finds it (editor-finder.mjs): at each opening, the one open at that moment, else the first
- * found, those that ZoomDown's setup gave its keys first. Null when no editor is found.
- */
-export async function automaticEditor({ platform = process.platform, home = homedir(), env = process.env } = {}) {
-  let list = null;
-  try {
-    list = (await import('../editing/editors.mjs')).editors({ env, home, platform });
-  } catch {
-    /* the npm package has no editor setups: the built-in list of editors */
-  }
-  const choices = editorChoices({ platform, home, env, path: pathFolders(env, platform), list });
-  if (!choices.length) return null;
-  const pick = () => chosenEditor(choices, null, runningEditors(runningPrograms(platform)))?.spec ?? null;
-  return Object.assign(pick, { choices });
-}
-
-async function serve(options) {
-  if (!options.editor) {
-    const automatic = await automaticEditor();
-    if (automatic) options.editor = automatic;
-  }
-  let preview;
-  try {
-    preview = await startPreview(options);
-  } catch (error) {
-    usage(error.message);
-  }
-  const { server, url, port, kind, watchRoots } = preview;
-  console.log(`ZoomDown preview (${kind}) at ${url}`);
-  if (options.host) {
-    const lan = lanAddresses();
-    if (lan.length) console.log(`On the network: ${lan.map((address) => `http://${address}:${port}/`).join(', ')} (pair a tablet from the player's settings)`);
-    else console.log('No network address found; a tablet cannot reach this preview');
-  }
-  if (options.port !== null && options.port !== 0 && port !== options.port) console.log(`(port ${options.port} was busy)`);
-  const editor = typeof options.editor === 'function' ? options.editor() : options.editor;
-  const keys = 'E, or Shift+Cmd+click (Shift+Ctrl+click on Windows and Linux) unless the player\'s Pointer settings say otherwise,';
-  if (options.editor?.choices) console.log(`Inverse search: ${keys} opens the source in the editor that is open, else in ${options.editor.choices[0].name} (found: ${options.editor.choices.map((choice) => choice.name).join(', ')}; --editor NAME picks one)`);
-  else if (editor) console.log(`Inverse search: ${keys} opens the source with "${editor}"`);
-  else console.log('Inverse search is off: no editor found (pass --editor emacs|sublime|code|vim|zed|jetbrains or a command with {file} and {line})');
-  console.log(`Forward search: zoomdown jump <file> <line> moves this preview to the stop of a line`);
-  const extra = options.watch.length ? `, and ${options.watch.map((path) => relative(process.cwd(), path) || '.').join(', ')}` : '';
-  console.log(kind === 'markdown'
-    ? `Reloading when the deck, the files it extends or anything it loads changes${extra} — press Ctrl+C to stop`
-    : `Watching ${watchRoots.map((root) => relative(process.cwd(), root) || '.').join(', ')} — press Ctrl+C to stop`);
-  const stop = (reason) => {
-    if (reason) console.log(reason);
-    server.close().finally(() => process.exit(0));
-  };
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stop());
-  // Editors stop a preview by ending the process that started it; when only that parent dies
-  // (a shell wrapper, a build panel), the server would linger and keep the port. Follow it out.
-  const parent = process.ppid;
-  if (parent > 1) {
-    setInterval(() => {
-      if (process.ppid !== parent) stop('The process that started the preview has exited; stopping the server');
-    }, 1000).unref();
-  }
-  if (options.open) openBrowser(url);
 }
 
 /**
@@ -703,10 +664,11 @@ async function compileMarkup(deckPath, options) {
 
 /** `zoomdown build`: the arguments checked as the command line reports them, then the build. */
 async function build(options) {
-  const deckPath = resolveDeckPath(options.positional[0] ?? usage('build needs a deck path'));
-  if (!existsSync(deckPath)) usage(`deck not found: ${deckPath}`);
-  if (!options.output) usage('build needs -o <folder>');
-  if (!deckKind(deckPath)) usage(`unsupported deck file ${deckPath}`);
+  if (!options.positional[0]) throw new UsageError('build needs a deck path');
+  const deckPath = resolveDeckPath(options.positional[0]);
+  if (!existsSync(deckPath)) throw new UsageError(`deck not found: ${deckPath}`);
+  if (!options.output) throw new UsageError('build needs -o <folder>');
+  if (!deckKind(deckPath)) throw new UsageError(`unsupported deck file ${deckPath}`);
   const { target, leftOut } = await buildDeck({ ...options, positional: [deckPath] });
   console.log(`Wrote ${target}`);
   if (leftOut?.length) {
@@ -1090,7 +1052,7 @@ async function inlineHtml(html, outDir) {
   return result;
 }
 
-/** Forward search: tell the preview serving a file to show the stop of a line. */
+/** Forward search: tell the app window that shows a file's deck to show the stop of a line. */
 async function jump(options) {
   let [file, line] = options.positional;
   if (file && line === undefined) {
@@ -1099,18 +1061,19 @@ async function jump(options) {
     if (match) [, file, line] = match;
   }
   line = Number(line);
-  if (!file || !Number.isInteger(line) || line < 1) usage('jump needs a file and a line number');
+  if (!file || !Number.isInteger(line) || line < 1) throw new UsageError('jump needs a file and a line number');
   file = resolve(file);
+  // Every deck shown registers its server (sync.mjs): the app's windows, and any preview of this computer.
   const targets = previewsFor(file);
   if (!targets.length) {
-    console.error(`No preview is running; start one with: zoomdown serve ${JSON.stringify(file)}`);
+    console.error(`The ZoomDown app shows no deck: show the deck first, with zoomdown open and the deck (or your editor's preview key), then jump again.`);
     process.exit(1);
   }
   let sent = 0;
   for (const target of targets) {
     try {
       await requestJump(target, file, line);
-      console.log(`Line ${line} of ${basename(file)} sent to the preview on port ${target.port}`);
+      console.log(`Line ${line} of ${basename(file)} sent to the deck on port ${target.port}`);
       sent += 1;
     } catch (error) {
       console.error(`Port ${target.port}: ${error.message}`);
@@ -1126,7 +1089,7 @@ async function jump(options) {
  */
 export async function migrate(options) {
   const paths = options.positional.map((path) => resolve(path));
-  if (!paths.length) usage('migrate needs the files to rewrite: a deck, its parts, the YAML it extends');
+  if (!paths.length) throw new UsageError('migrate needs the files to rewrite: a deck, its parts, the YAML it extends');
   const { createServer } = await import('vite');
   const server = await createServer({
     configFile: false,
@@ -1163,78 +1126,65 @@ export async function migrate(options) {
 }
 
 /**
- * The preview of `deckPath` that a process started at `since` or later registered, waiting up to
- * `timeout` milliseconds for it; null when none came.
- */
-export async function previewOf(deckPath, since, { timeout = 60000, list = previews, interval = 250 } = {}) {
-  const wanted = slashes(deckPath);
-  const fold = (text) => (process.platform === 'win32' ? text.toLowerCase() : text);
-  const until = Date.now() + timeout;
-  for (;;) {
-    const entry = list().find((candidate) => candidate.deck && fold(candidate.deck) === fold(wanted) && candidate.started >= since);
-    if (entry) return entry;
-    if (Date.now() >= until) return null;
-    await new Promise((done) => setTimeout(done, interval));
-  }
-}
-
-/**
- * `zoomdown open <deck>`: the deck in the ZoomDown app when one is installed (desktop-app.mjs),
- * else in the browser as `zoomdown serve` shows it; `--browser` asks for the browser. The app gets
- * the deck and `--editor`, and an app that runs already shows the deck in its window. The command
- * waits until the app shows it, so that a failure is reported where it was run.
+ * `zoomdown open <deck>` (and `zoomdown serve`, its name in earlier releases): the deck in the
+ * ZoomDown app (desktop-app.mjs), with the command's options. The app that runs shows it, or the
+ * app is started for it; the command waits until the deck shows, so that a problem is reported
+ * where it was run, and prints the deck's address, for another browser or a script.
  */
 async function open(options) {
-  const app = options.browser ? null : findApp();
-  if (!app) return serve(options);
-  const [file] = options.positional;
-  if (!file) usage('open needs a deck');
-  let target;
-  try {
-    target = resolveDeckPath(file);
-  } catch (error) {
-    usage(error.message);
-  }
-  if (!existsSync(target) || !deckKind(target)) usage(`${file} is not a deck: give a .zd or .md file, a PDF, a slide module or an exported website`);
-  const editor = typeof options.editor === 'string' ? options.editor : null;
-  // A second of slack, for a clock that the app reads a moment before this one.
-  const since = Date.now() - 1000;
-  try {
-    await launchApp(app, [target, ...(editor ? ['--editor', editor] : [])]);
-  } catch (error) {
-    console.error(`The ZoomDown app (${app.path}) did not start: ${error.message}`);
-    console.error(`To use the browser instead: zoomdown serve ${JSON.stringify(file)}`);
-    process.exit(1);
-  }
-  console.log(`Opening ${basename(target)} in the ZoomDown app (${app.path})…`);
-  const shown = await previewOf(target, since);
-  if (!shown) {
-    console.error('The app has not shown the deck after a minute: look at its window for a message.');
-    process.exit(1);
-  }
-  console.log(`The app shows it, and follows each save. Forward search: zoomdown jump <file> <line>`);
-  console.log(`For the browser instead: zoomdown serve ${JSON.stringify(file)}`);
+  const [file, ...more] = options.positional;
+  if (!file) throw new UsageError('open needs a deck');
+  if (more.length) throw new UsageError(`open takes one deck at a time, not ${options.positional.length}`);
+  const target = resolveDeckPath(file);
+  if (!existsSync(target) || !deckKind(target)) throw new UsageError(`${file} is not a deck: give a .zd or .md file, a PDF, a slide module or an exported website`);
+  const answer = await showInApp({
+    deck: target,
+    editor: typeof options.editor === 'string' ? options.editor : null,
+    scene: options.scene,
+    watch: options.watch,
+    port: options.port,
+    // The app listens on the network unless told otherwise; --host, from earlier releases, says so.
+    ...(options.local ? { local: true } : options.host ? { local: false } : {}),
+  });
+  console.log(`The ZoomDown app shows ${basename(target)}: ${answer.url}`);
+  for (const address of answer.network ?? []) console.log(`On the network: ${address}`);
+  console.log('Each save reloads it. zoomdown jump <file> <line> shows the stop of a line.');
 }
 
 export { EDITOR_PRESETS };
 
-// The command line runs only when this file is the program (also through the `zoomdown` link
-// npm makes); imported by the desktop app, it only lends its functions.
+/** Run a command and end the program as it went: a mistake in the arguments with the usage, other problems with their message. */
+function run(command, task) {
+  task().catch((error) => {
+    if (error instanceof UsageError) usage(error.message);
+    // The app's answers and a deck's problems are for the person; anything else is a bug, with its stack.
+    console.error(error?.fromApp || command === 'open' || command === 'jump' ? error.message : error);
+    process.exit(1);
+  });
+}
+
+// The command line runs only when this file is the program (also through the app's own command,
+// desktop/bin/zoomdown.sh); imported by the desktop app, it only lends its functions.
 const invoked = process.argv[1] ? (() => { try { return realpathSync(process.argv[1]); } catch { return process.argv[1]; } })() : '';
 if (invoked && pathToFileURL(invoked).href === import.meta.url) {
   const [command, ...rest] = process.argv.slice(2);
+  const commands = { open, serve: open, build, jump, migrate };
   if (command === undefined || command === '-h' || command === '--help' || command === 'help') usage();
   if (command === 'mcp') {
     // The assistants' tools take options of their own, and load only when asked for.
-    import('./mcp.mjs').then((module) => module.main(rest)).catch((error) => { console.error(error); process.exit(1); });
+    run(command, () => import('./mcp.mjs').then((module) => module.main(rest)));
+  } else if (command === 'check') {
+    // Done once the report is out: the browser and the server it started are closed by then.
+    run(command, () => import('./check.mjs').then((module) => module.main(rest)).then(() => process.exit()));
+  } else if (command === 'editors') {
+    console.log(Object.keys(EDITOR_PRESETS).join('\n'));
+  } else if (!commands[command]) {
+    usage(`unknown command ${command}`);
   } else {
-    const options = parseArgs(rest);
-    if (command === 'serve') serve(options).catch((error) => { console.error(error); process.exit(1); });
-    else if (command === 'open') open(options).catch((error) => { console.error(error); process.exit(1); });
-    else if (command === 'build') build(options).catch((error) => { console.error(error); process.exit(1); });
-    else if (command === 'jump') jump(options).catch((error) => { console.error(error); process.exit(1); });
-    else if (command === 'migrate') migrate(options).catch((error) => { console.error(error); process.exit(1); });
-    else if (command === 'editors') console.log(Object.keys(EDITOR_PRESETS).join('\n'));
-    else usage(`unknown command ${command}`);
+    run(command, async () => {
+      const options = parseArgs(rest);
+      if (options.help) usage();
+      await commands[command](options);
+    });
   }
 }

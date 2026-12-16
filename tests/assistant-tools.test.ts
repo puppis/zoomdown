@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TOML_BEGIN, TOML_END, addTools, claudeAdd, removeTools, tomlBody, toolTargets, toolsCommand, toolsPlan, toolsState } from '../editing/skills/tools.mjs';
 import { setupTools } from '../editing/skills/install.mjs';
-import { assistantSocket } from '../bin/assistant-socket.mjs';
+import { appSocket } from '../bin/app-socket.mjs';
 import { allowedCommand, allowedUrl } from '../desktop/assistant.mjs';
 
 // The setup that adds ZoomDown's tools for assistants (zoomdown mcp) to Claude Code, Codex and the
@@ -165,12 +165,12 @@ describe('npm run setup:ai', () => {
 
 describe('the desktop app lends its windows', () => {
   it('at a socket of the user\'s own, which both ends find the same way', () => {
-    expect(assistantSocket({ platform: 'darwin', home: '/Users/ada', env: {} })).toBe('/Users/ada/Library/Caches/ZoomDown/assistant.sock');
-    expect(assistantSocket({ platform: 'linux', home: '/home/ada', env: { XDG_RUNTIME_DIR: '/run/user/1000' } })).toBe('/run/user/1000/assistant.sock');
-    expect(assistantSocket({ platform: 'linux', home: '/home/ada', env: {} })).toBe('/home/ada/.cache/zoomdown/assistant.sock');
-    expect(assistantSocket({ platform: 'win32', user: 'Ada Lovelace' })).toBe('\\\\.\\pipe\\zoomdown-assistant-Ada_Lovelace');
+    expect(appSocket({ platform: 'darwin', home: '/Users/ada', env: {} })).toBe('/Users/ada/Library/Caches/ZoomDown/app.sock');
+    expect(appSocket({ platform: 'linux', home: '/home/ada', env: { XDG_RUNTIME_DIR: '/run/user/1000' } })).toBe('/run/user/1000/app.sock');
+    expect(appSocket({ platform: 'linux', home: '/home/ada', env: {} })).toBe('/home/ada/.cache/zoomdown/app.sock');
+    expect(appSocket({ platform: 'win32', user: 'Ada Lovelace' })).toBe('\\\\.\\pipe\\zoomdown-app-Ada_Lovelace');
     // A path too long for a socket goes to the temporary folder.
-    expect(assistantSocket({ platform: 'darwin', home: `/Users/${'a'.repeat(90)}`, env: {}, uid: 501 })).toMatch(/zoomdown-assistant-501\.sock$/);
+    expect(appSocket({ platform: 'darwin', home: `/Users/${'a'.repeat(90)}`, env: {}, uid: 501 })).toMatch(/zoomdown-app-501\.sock$/);
   });
 
   it('that load only this computer\'s pages and run only page commands', () => {
