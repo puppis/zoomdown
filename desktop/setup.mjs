@@ -80,17 +80,42 @@ function writable(path) {
   }
 }
 
-/** The folders of the PATH a login shell would have (macOS and Linux), which editors started from the desktop also find. */
+/** What the shell prints the PATH between, so that what a profile prints around it is left out. */
+const PATH_MARK = '__ZOOMDOWN_PATH__';
+
+/**
+ * The arguments that make the user's shell print its PATH as a terminal has it: a login shell
+ * that is interactive too, since many profiles set the PATH in ~/.zshrc or ~/.bashrc only (nvm,
+ * Claude Code's installer).
+ */
+export const SHELL_PATH_ARGS = ['-ilc', `printf '${PATH_MARK}%s${PATH_MARK}' "$PATH"`];
+
+/** How long the shell may take: an interactive profile can take seconds. */
+export const SHELL_PATH_TIMEOUT = 10000;
+
+/** The folders of the PATH in what the shell printed for SHELL_PATH_ARGS (none when it printed no PATH). */
+export function shellPathOf(output) {
+  const found = new RegExp(`${PATH_MARK}([^\\n]*?)${PATH_MARK}`).exec(String(output ?? ''));
+  return found ? found[1].split(':').filter(Boolean) : [];
+}
+
+/** The login shell's PATH of each context, asked once: an interactive shell takes time. */
+const loginPaths = new WeakMap();
+
+/** The folders of the PATH a terminal would have (macOS and Linux), which editors started from the desktop also find. */
 export function loginPath(context) {
   if (context.platform === 'win32') return (context.env.Path || context.env.PATH || '').split(delimiter).filter(Boolean);
+  if (loginPaths.has(context)) return loginPaths.get(context);
   const shell = context.env.SHELL || '/bin/sh';
+  let found = [];
   try {
-    const found = context.run(shell, ['-lc', 'printf %s "$PATH"'], { timeout: 4000 });
-    if (found.trim()) return found.trim().split(':').filter(Boolean);
+    found = shellPathOf(context.run(shell, SHELL_PATH_ARGS, { timeout: SHELL_PATH_TIMEOUT }));
   } catch {
     /* the shell did not answer: the app's own PATH stands in */
   }
-  return (context.env.PATH || '').split(':').filter(Boolean);
+  const path = found.length ? found : (context.env.PATH || '').split(':').filter(Boolean);
+  loginPaths.set(context, path);
+  return path;
 }
 
 /** The first `zoomdown` on the folders `path`, or null (on Windows, the .cmd or .exe that runs). */

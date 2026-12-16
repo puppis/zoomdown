@@ -26,7 +26,7 @@ import { listJobs, resumeRenders } from '../bin/render.mjs';
 import { compareVersions, downloadTour, tourDeck, tourInfo, TOUR_FOLDER, TOUR_SITE } from './tour.mjs';
 import { Updater, LATEST_RELEASE, probeInstall } from './update.mjs';
 import { pickSource } from './picker.mjs';
-import { appContext, applySetup, keepSetUp, readRecord, setupDue, setupRows, writeRecord } from './setup.mjs';
+import { SHELL_PATH_ARGS, SHELL_PATH_TIMEOUT, appContext, applySetup, keepSetUp, readRecord, setupDue, setupRows, shellPathOf, writeRecord } from './setup.mjs';
 import { chosenEditor, editorChoices, pathFolders, runningEditors, runningPrograms } from './editor.mjs';
 import { execFile, spawn } from 'node:child_process';
 import { showSetup } from './setup-page.mjs';
@@ -310,8 +310,8 @@ function shellPath() {
   const own = pathFolders(process.env);
   if (process.platform === 'win32') return Promise.resolve(own);
   return new Promise((done) => {
-    execFile(process.env.SHELL || '/bin/sh', ['-lc', 'printf %s "$PATH"'], { timeout: 4000, encoding: 'utf8' }, (error, stdout) => {
-      const found = !error && stdout.trim() ? stdout.trim().split(':').filter(Boolean) : [];
+    execFile(process.env.SHELL || '/bin/sh', SHELL_PATH_ARGS, { timeout: SHELL_PATH_TIMEOUT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }, (error, stdout) => {
+      const found = error ? [] : shellPathOf(stdout);
       done([...new Set([...found, ...own])]);
     });
   });

@@ -11,6 +11,7 @@ export function toolTargets(options?: { env?: Record<string, string | undefined>
 export function tomlBody(command: ToolsCommand): string;
 export function toolsState(target: ToolTarget, command: ToolsCommand): ToolsState;
 export function claudeAdd(command: ToolsCommand): string[];
+export function claudePlaces(options?: { home?: string; env?: Record<string, string | undefined>; platform?: string }): string[];
 export function toolsPlan(target: ToolTarget, command: ToolsCommand, home?: string): string[];
-export function addTools(target: ToolTarget, command: ToolsCommand, options?: { env?: Record<string, string | undefined>; run?: Run }): { done?: 'added' | 'updated' | 'kept'; left?: string };
-export function removeTools(target: ToolTarget, options?: { env?: Record<string, string | undefined>; run?: Run }): 'removed' | 'absent' | 'left';
+export function addTools(target: ToolTarget, command: ToolsCommand, options?: { env?: Record<string, string | undefined>; run?: Run; places?: string[] }): { done?: 'added' | 'updated' | 'kept'; left?: string };
+export function removeTools(target: ToolTarget, options?: { env?: Record<string, string | undefined>; run?: Run; places?: string[] }): 'removed' | 'absent' | 'left';

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, posix, win32 } from 'node:path';
-import { TOML_BEGIN, TOML_END, addTools, claudeAdd, removeTools, tomlBody, toolTargets, toolsCommand, toolsPlan, toolsState } from '../editing/skills/tools.mjs';
+import { delimiter, join, posix, win32 } from 'node:path';
+import { TOML_BEGIN, TOML_END, addTools, claudeAdd, claudePlaces, removeTools, tomlBody, toolTargets, toolsCommand, toolsPlan, toolsState } from '../editing/skills/tools.mjs';
 import { setupTools } from '../editing/skills/install.mjs';
 import { appSocket } from '../bin/app-socket.mjs';
 import { allowedCommand, allowedUrl, pictureSize } from '../desktop/assistant.mjs';
@@ -25,6 +25,8 @@ describe('the command the assistants start', () => {
     expect(toolsCommand({ execPath: '/Applications/ZoomDown.app/Contents/MacOS/ZoomDown', script: '/a/zoomdown.mjs', electron: true }).env).toEqual({ ELECTRON_RUN_AS_NODE: '1' });
     expect(tomlBody(command)).toBe('[mcp_servers.zoomdown]\ncommand = "/usr/local/bin/node"\nargs = ["/z/bin/zoomdown.mjs", "mcp"]\ntool_timeout_sec = 120');
     expect(claudeAdd(command)).toEqual(['mcp', 'add', '--scope', 'user', 'zoomdown', '--', '/usr/local/bin/node', '/z/bin/zoomdown.mjs', 'mcp']);
+    // The name before --env, which would take it as a variable.
+    expect(claudeAdd({ command: '/A/ZoomDown', args: ['/A/zoomdown.mjs', 'mcp'], env: { ELECTRON_RUN_AS_NODE: '1' } })).toEqual(['mcp', 'add', '--scope', 'user', 'zoomdown', '--env', 'ELECTRON_RUN_AS_NODE=1', '--', '/A/ZoomDown', '/A/zoomdown.mjs', 'mcp']);
   });
 
   it('goes to Claude Code, to Codex and the ChatGPT app, and to the Claude app, where each keeps its settings', () => {
@@ -129,9 +131,24 @@ describe('Claude Code', () => {
     expect(addTools(claude, command, fake).left).toMatch(/of its own/);
   });
 
-  it('says what to run when the claude command is missing', () => {
-    const result = addTools(target('claude'), command, { env: { PATH: '' } });
-    expect(result.left).toBe('The claude command is not on your PATH: run claude mcp add --scope user zoomdown -- /usr/local/bin/node /z/bin/zoomdown.mjs mcp');
+  it('finds the claude command where its installers put it, and runs it with its folder on the PATH', () => {
+    const claude = target('claude');
+    const fake = fakeClaude();
+    const calls: { file: string; path: string }[] = [];
+    const run = (file: string, _args: string[], options?: Record<string, unknown>) => void calls.push({ file, path: (options?.env as Record<string, string>).PATH });
+    const place = join(home, 'bin', 'claude');
+    expect(addTools(claude, command, { env: { PATH: '/usr/bin' }, run, places: [join(home, 'nowhere', 'claude'), place] })).toEqual({ done: 'added' });
+    expect(calls).toEqual([{ file: place, path: `${join(home, 'bin')}${delimiter}/usr/bin` }]);
+    expect(fake.calls).toEqual([]);
+    expect(claudePlaces({ home: '/Users/u', env: {}, platform: 'darwin' })[0]).toBe('/Users/u/.local/bin/claude');
+  });
+
+  it('says what to run when the claude command is missing or fails', () => {
+    const words = 'claude mcp add --scope user zoomdown -- /usr/local/bin/node /z/bin/zoomdown.mjs mcp';
+    expect(addTools(target('claude'), command, { env: { PATH: '' }, places: [] }).left).toBe(`The claude command was not found. Run this in a terminal: ${words}`);
+    const fake = fakeClaude();
+    const fail = () => { throw new Error('env: node: No such file or directory\nmore'); };
+    expect(addTools(target('claude'), command, { env: fake.env, run: fail, places: [] }).left).toMatch(/did not add them \(env: node: No such file or directory\)\. Run this in a terminal: claude mcp add/);
   });
 });
 

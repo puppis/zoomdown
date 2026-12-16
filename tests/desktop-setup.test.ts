@@ -42,8 +42,9 @@ function linuxUser({ install = null as unknown, version = '9.9.9', appImage = nu
     load: async (path: string) => nodeRequire(path),
     run: (command: string, args: string[]) => {
       calls.push({ command, args });
-      // The login shell's PATH: what the user's profile gives, here the PATH above.
-      return command === '/bin/sh' ? env.PATH : '';
+      // The login shell's PATH: what the user's profile gives, here the PATH above, between the
+      // marks and after what a profile may print.
+      return command === '/bin/sh' ? `Welcome!\n__ZOOMDOWN_PATH__${env.PATH}__ZOOMDOWN_PATH__` : '';
     },
   });
   return { home, bin, env, calls, context };

@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, posix, win32 } from 'node:path';
+import { delimiter, dirname, join, posix, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasBlock, onPath, removeBlock, short, writeBlock } from '../files.mjs';
 
@@ -100,9 +100,38 @@ export function toolsState(target, command) {
   }
 }
 
-/** The `claude mcp add` command that adds the tools to Claude Code. */
+/**
+ * The `claude mcp add` command that adds the tools to Claude Code. The name comes before --env,
+ * since --env takes every word up to the next option or `--`: written after it, the name would be
+ * read as a variable.
+ */
 export function claudeAdd(command) {
-  return ['mcp', 'add', '--scope', 'user', ...Object.entries(command.env ?? {}).flatMap(([key, value]) => ['--env', `${key}=${value}`]), SERVER, '--', command.command, ...command.args];
+  return ['mcp', 'add', '--scope', 'user', SERVER, ...Object.entries(command.env ?? {}).flatMap(([key, value]) => ['--env', `${key}=${value}`]), '--', command.command, ...command.args];
+}
+
+/**
+ * Where Claude Code's installers put the claude command, for a PATH that lacks it: the native
+ * installer (~/.local/bin), the older local install, Homebrew and npm.
+ */
+export function claudePlaces({ home = homedir(), env = process.env, platform = process.platform } = {}) {
+  const { join } = platform === 'win32' ? win32 : posix;
+  if (platform === 'win32') return [join(home, '.local', 'bin', 'claude.exe'), join(env.APPDATA || join(home, 'AppData', 'Roaming'), 'npm', 'claude.cmd')];
+  return [join(home, '.local', 'bin', 'claude'), join(home, '.claude', 'local', 'claude'), '/opt/homebrew/bin/claude', '/usr/local/bin/claude', join(home, '.npm-global', 'bin', 'claude')];
+}
+
+/** The claude command: on the PATH, else in one of `places`; null when neither has it. */
+function findClaude(env, places) {
+  return onPath('claude', env) ?? places.find((path) => existsSync(path)) ?? null;
+}
+
+/**
+ * Run the claude command found at `claude` with its own folder first on the PATH, so that a claude
+ * installed with npm finds the node beside it.
+ */
+function runClaude(run, claude, args, env) {
+  const key = env.PATH === undefined && env.Path !== undefined ? 'Path' : 'PATH';
+  const path = [dirname(claude), env[key]].filter(Boolean).join(delimiter);
+  run(claude, args, { stdio: 'ignore', env: { ...env, [key]: path } });
 }
 
 /** What adding the tools to `target` changes, in plain words. */
@@ -119,18 +148,22 @@ export function toolsPlan(target, command, home = homedir()) {
  * Add the tools to `target`. Returns what happened: { done: 'added' | 'updated' | 'kept' } or
  * { left: reason } when the user must act (a command to run, a file to fix).
  */
-export function addTools(target, command, { env = process.env, run = execFileSync } = {}) {
+export function addTools(target, command, { env = process.env, run = execFileSync, places = claudePlaces({ env }) } = {}) {
   const state = toolsState(target, command);
   if (state === 'ours') return { done: 'kept' };
   if (state === 'other') return { left: `${target.name} has a server named ${SERVER} of its own: left as it is.` };
   if (state === 'unreadable') return { left: `${short(target.file, homedir())} is not valid: fix it, then run this again.` };
   if (target.kind === 'claude') {
-    const claude = onPath('claude', env);
+    const claude = findClaude(env, places);
     const words = ['claude', ...claudeAdd(command)].map((part) => (/^[\w./:=-]+$/.test(part) ? part : JSON.stringify(part))).join(' ');
-    if (!claude) return { left: `The claude command is not on your PATH: run ${words}` };
+    if (!claude) return { left: `The claude command was not found. Run this in a terminal: ${words}` };
     // The claude command runs with the environment given, as a terminal would run it.
-    if (state === 'outdated') run(claude, ['mcp', 'remove', '--scope', 'user', SERVER], { stdio: 'ignore', env });
-    run(claude, claudeAdd(command), { stdio: 'ignore', env });
+    try {
+      if (state === 'outdated') runClaude(run, claude, ['mcp', 'remove', '--scope', 'user', SERVER], env);
+      runClaude(run, claude, claudeAdd(command), env);
+    } catch (error) {
+      return { left: `${short(claude, homedir())} did not add them (${String(error?.message ?? error).split('\n')[0]}). Run this in a terminal: ${words}` };
+    }
     return { done: state === 'outdated' ? 'updated' : 'added' };
   }
   if (target.kind === 'toml') return { done: writeBlock(target.file, tomlBody(command), TOML_BEGIN, TOML_END) };
@@ -142,7 +175,7 @@ export function addTools(target, command, { env = process.env, run = execFileSyn
 }
 
 /** Take ZoomDown's tools out of `target`: 'removed', 'absent', or 'left' for a zoomdown server of its own. */
-export function removeTools(target, { env = process.env, run = execFileSync } = {}) {
+export function removeTools(target, { env = process.env, run = execFileSync, places = claudePlaces({ env }) } = {}) {
   if (target.kind === 'toml') return existsSync(target.file) && hasBlock(target.file, TOML_BEGIN) ? removeBlock(target.file, TOML_BEGIN, TOML_END) : 'absent';
   let entry;
   try {
@@ -153,9 +186,9 @@ export function removeTools(target, { env = process.env, run = execFileSync } = 
   if (!entry) return 'absent';
   if (!zoomdownServer(entry)) return 'left';
   if (target.kind === 'claude') {
-    const claude = onPath('claude', env);
+    const claude = findClaude(env, places);
     if (!claude) return 'left';
-    run(claude, ['mcp', 'remove', '--scope', 'user', SERVER], { stdio: 'ignore', env });
+    runClaude(run, claude, ['mcp', 'remove', '--scope', 'user', SERVER], env);
     return 'removed';
   }
   const settings = readJson(target.file);

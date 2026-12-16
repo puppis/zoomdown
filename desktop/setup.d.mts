@@ -47,6 +47,9 @@ export interface SetupLine {
 export function dataFolder(context: { platform: string; env: Record<string, string | undefined>; home: string }): string;
 export function filesFolder(context: { platform: string; env: Record<string, string | undefined>; home: string }): string;
 export function refreshFiles(context: SetupContext, options?: { force?: boolean }): string;
+export const SHELL_PATH_ARGS: string[];
+export const SHELL_PATH_TIMEOUT: number;
+export function shellPathOf(output: string | null | undefined): string[];
 export function loginPath(context: SetupContext): string[];
 export function appImageScript(appImage: string): string;
 export function commandPlan(context: { platform: string; home: string; env: Record<string, string | undefined>; appPath: string; install: unknown }): CommandPlan;
