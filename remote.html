@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZoomDown: test a presenter remote</title>
+<!--
+  What the buttons of a presenter remote send, and what ZoomDown does with each. The player and
+  the desktop app serve this page beside the deck (/remote.html), where it reads the keys saved in
+  that browser. Opened as a file, it shows what the remote sends only.
+-->
+<style>
+  :root { color-scheme: light dark; font: 16px/1.45 system-ui, sans-serif; }
+  body { margin: 0 auto; padding: 1.5rem; max-width: 52rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 0.5rem; }
+  p { margin: 0.4rem 0; }
+  .focus { padding: 0.5rem 0.75rem; border-radius: 6px; background: #e8f3e8; color: #1d4d1d; }
+  .focus.away { background: #fdecea; color: #7a1c14; }
+  .note { color: GrayText; font-size: 0.9rem; }
+  .last { font-size: 1.25rem; min-height: 1.8rem; margin: 0.75rem 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid #8884; vertical-align: top; }
+  th { font-weight: 600; }
+  td.does { font-weight: 600; }
+  td.does.nothing { font-weight: normal; color: GrayText; }
+  code { font-size: 0.9em; }
+  .controls { display: flex; gap: 0.5rem; margin-top: 1rem; }
+  button { font: inherit; padding: 0.3rem 0.8rem; }
+  @media (prefers-color-scheme: dark) {
+    .focus { background: #1d3a1d; color: #cfe8cf; }
+    .focus.away { background: #4a1d18; color: #f6d2cd; }
+  }
+</style>
+</head>
+<body>
+<h1>Test a presenter remote</h1>
+<p>Press each button of your remote once, one at a time. Each press shows below: what the remote sends, and what ZoomDown does with it.</p>
+<p class="focus" id="focus">Keys reach this page.</p>
+<p class="note" id="source"></p>
+<p class="last" id="last" aria-live="polite"></p>
+<table>
+  <thead><tr><th>#</th><th>What the remote sends</th><th>Key name</th><th>Physical key</th><th>ZoomDown does</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<div class="controls">
+  <button id="copy" type="button">Copy the list</button>
+  <button id="clear" type="button">Clear</button>
+</div>
+<p class="note">A button held down repeats its key: the list counts the repeats. Buttons that move the mouse pointer show as mouse buttons or the wheel.</p>
+<script type="module">
+  const rows = document.getElementById('rows');
+  const last = document.getElementById('last');
+  const focusLine = document.getElementById('focus');
+  const source = document.getElementById('source');
+  const log = [];
+
+  // The player's own key handling, as served beside the deck; none when the page is opened as a file.
+  let zoomdown = null;
+  try {
+    zoomdown = await import('/src/player/settings.ts');
+  } catch {
+    zoomdown = null;
+  }
+  const settings = zoomdown?.loadSettings();
+  source.textContent = zoomdown
+    ? 'ZoomDown does: with the keys saved in this browser (Settings, Keyboard), on a slide. The whiteboard and a recorded talk give some keys other uses.'
+    : 'Opened as a file, this page shows what each button sends, not what ZoomDown does with it. To see that too, open it from ZoomDown: Settings, Keyboard, Test your remote.';
+
+  // What the browser does with a key ZoomDown leaves alone, where that matters during a talk.
+  const BROWSER = { F5: 'the browser reloads the page', 'Shift+F5': 'the browser reloads the page', F11: 'the browser goes full screen' };
+  const MODIFIERS = ['Shift', 'Control', 'Alt', 'Meta'];
+
+  function keyEffect(event) {
+    if (!zoomdown) return null;
+    if (MODIFIERS.includes(event.key)) return 'nothing by itself (held, it changes the key pressed with it)';
+    const combo = zoomdown.keyCombo(event);
+    const action = combo ? zoomdown.actionFor(settings, combo, ['deck']) : null;
+    if (action) return zoomdown.ACTIONS.find((info) => info.name === action)?.label ?? action;
+    return `nothing${BROWSER[combo] ? `: ${BROWSER[combo]}` : ''}`;
+  }
+
+  function clickEffect(event) {
+    if (!zoomdown) return null;
+    const gesture = zoomdown.gestureOf(event);
+    const action = gesture === null ? null : zoomdown.pointerActionFor(settings, gesture);
+    return action ? zoomdown.POINTER_ACTIONS.find((info) => info.name === action)?.label ?? action : 'nothing';
+  }
+
+  function keyName(event) {
+    const combo = zoomdown ? zoomdown.keyCombo(event) : null;
+    if (combo) return zoomdown.describeCombo(combo);
+    const held = MODIFIERS.filter((name) => event.getModifierState?.(name) && name !== event.key);
+    return [...held, event.key === ' ' ? 'Space' : event.key].join('+');
+  }
+
+  /** A row for a press, or one more repeat of the row before when the press repeats it. */
+  function add(entry, repeat) {
+    const previous = log[log.length - 1];
+    if (repeat && previous && previous.what === entry.what && previous.key === entry.key) {
+      previous.repeats += 1;
+      previous.cell.textContent = `${previous.what} (held: ${previous.repeats} repeats)`;
+      return;
+    }
+    entry.repeats = 0;
+    const row = document.createElement('tr');
+    const cells = [String(log.length + 1), entry.what, entry.key, entry.code, entry.does ?? '—'].map((text) => {
+      const cell = document.createElement('td');
+      cell.textContent = text;
+      row.append(cell);
+      return cell;
+    });
+    entry.cell = cells[1];
+    const does = cells[4];
+    does.className = `does${!entry.does || entry.does.startsWith('nothing') ? ' nothing' : ''}`;
+    rows.prepend(row);
+    log.push(entry);
+    last.textContent = entry.does ? `${entry.key}: ${entry.does}` : entry.key;
+  }
+
+  document.addEventListener('keydown', (event) => {
+    // The page keeps the keys, so that F5 does not reload it and Space does not scroll it; a
+    // shortcut of the browser with Control or ⌘ and a letter (close, reload, copy) still works.
+    if (!((event.ctrlKey || event.metaKey) && event.key.length === 1)) event.preventDefault();
+    add({ what: 'Key', key: keyName(event), code: event.code || '—', does: keyEffect(event) }, event.repeat);
+  });
+
+  const BUTTONS = ['Main (left)', 'Middle', 'Right', 'Back', 'Forward'];
+  document.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('.controls')) return;
+    add({ what: 'Mouse button', key: `${BUTTONS[event.button] ?? `Button ${event.button}`} button`, code: '—', does: clickEffect(event) }, false);
+  });
+  // No menu for a right click, and no page back or forward for those buttons: the test stays.
+  document.addEventListener('contextmenu', (event) => event.preventDefault());
+  document.addEventListener('mouseup', (event) => {
+    if (event.button === 3 || event.button === 4) event.preventDefault();
+  });
+  document.addEventListener('wheel', (event) => {
+    const direction = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? (event.deltaY > 0 ? 'down' : 'up') : (event.deltaX > 0 ? 'right' : 'left');
+    add({ what: 'Wheel', key: `Wheel ${direction}`, code: '—', does: zoomdown ? 'nothing on a slide (it scrolls the whiteboard)' : null }, log[log.length - 1]?.key === `Wheel ${direction}`);
+  }, { passive: true });
+
+  function showFocus() {
+    const here = document.hasFocus();
+    focusLine.classList.toggle('away', !here);
+    focusLine.textContent = here ? 'Keys reach this page.' : 'Click this page first: the keys go to the window in front.';
+  }
+  window.addEventListener('focus', showFocus);
+  window.addEventListener('blur', showFocus);
+  showFocus();
+
+  const copy = document.getElementById('copy');
+  copy.addEventListener('click', async () => {
+    copy.blur();
+    const lines = [
+      'ZoomDown remote test',
+      `Browser: ${navigator.userAgent}`,
+      `ZoomDown's keys: ${zoomdown ? 'read from this browser' : 'not read (page opened as a file)'}`,
+      ...log.map((entry, index) => `${index + 1}. ${entry.what}: ${entry.key} [${entry.code}]${entry.repeats ? `, ${entry.repeats} repeats` : ''}${entry.does ? ` -> ${entry.does}` : ''}`),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      copy.textContent = 'Copied';
+    } catch {
+      copy.textContent = 'Copy failed: select the list instead';
+    }
+    setTimeout(() => (copy.textContent = 'Copy the list'), 2000);
+  });
+  const clear = document.getElementById('clear');
+  clear.addEventListener('click', () => {
+    clear.blur();
+    log.length = 0;
+    rows.replaceChildren();
+    last.textContent = '';
+  });
+</script>
+</body>
+</html>

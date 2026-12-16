@@ -126,12 +126,13 @@ For a short example, you might want to hide the camera and recorder. List the fe
 | `record` | recording a talk and playing talks back |
 | `print` | the PDF printout |
 | `export` | the Export button, which saves the deck as a web page or a talk as a video |
-| `fullscreen` | the full screen button and its key |
+| `fullscreen` | the full screen button and its keys (F, and F5 from a remote) |
 | `settings` | the ⚙ button and the settings, among them the speed at which steps play |
 
 These controls and links are always available.
 
-- Press → or Space to advance and ← to go back. The buttons below the slides flank the step number.
+- Press →, Space or Page Down to advance and ← or Page Up to go back. The buttons below the slides
+  flank the step number.
 - Press Home to return to the start or A to replay the current step.
 - Hold Shift to point. Press L to switch between the laser and spotlight.
 - Click a link on a slide to follow it.

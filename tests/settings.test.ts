@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  ACTIONS, DEFAULT_POINTER_BINDINGS, DEFAULT_RENDERING, actionFor, sanitizePads, defaultSettings, describeGesture, gestureOf, keyCombo, loadSettings, modifierCombo, pointerActionFor, renderPixelRatio, sanitizeRendering, saveSettings, validGesture,
+  ACTIONS, DEFAULT_POINTER_BINDINGS, DEFAULT_RENDERING, actionFor, sanitizePads, defaultSettings, describeCombo, describeGesture, gestureOf, keyCombo, loadSettings, modifierCombo, pointerActionFor, renderPixelRatio, sanitizeRendering, saveSettings, validGesture,
 } from '../src/player/settings';
 
 describe('player settings', () => {
@@ -187,6 +187,98 @@ describe('key defaults that changed', () => {
     const moved = loadSettings();
     expect(moved.bindings.record).toEqual(['r']);
     expect(moved.bindings.replay).toEqual(['a']);
+  });
+});
+
+describe('presenter remotes', () => {
+  beforeEach(() => localStorage.clear());
+
+  /** Settings as an earlier version saved them: the keys of then, and its version number (none before version 2). */
+  const savedBefore = (change: (bindings: Record<string, string[]>) => void = () => undefined, version: number | null = 2) => {
+    const bindings: Record<string, string[]> = JSON.parse(JSON.stringify(defaultSettings().bindings));
+    bindings.next = ['ArrowRight', 'Space'];
+    bindings.previous = ['ArrowLeft'];
+    bindings.fullscreen = ['f'];
+    change(bindings);
+    localStorage.setItem('zoomdown:settings', JSON.stringify({ bindings, ...(version === null ? {} : { version }) }));
+  };
+  const remoteKey = (key: string, shiftKey = false) => keyCombo(new KeyboardEvent('keydown', { key, code: key, shiftKey }));
+
+  it('moves with Page Down and Page Up, and goes full screen with the start button, by default', () => {
+    expect(remoteKey('PageDown')).toBe('PageDown');
+    expect(remoteKey('PageUp')).toBe('PageUp');
+    expect(remoteKey('F5', true)).toBe('Shift+F5');
+    const settings = defaultSettings();
+    expect(actionFor(settings, 'PageDown')).toBe('next');
+    expect(actionFor(settings, 'PageUp')).toBe('previous');
+    expect(actionFor(settings, 'F5')).toBe('fullscreen');
+    expect(actionFor(settings, 'Shift+F5')).toBe('fullscreen');
+    expect(actionFor(settings, 'Escape')).toBe('exit');
+    // The whiteboard leaves them to the deck; a recorded talk keeps full screen only.
+    expect(actionFor(settings, 'PageDown', ['board', 'deck'])).toBe('next');
+    expect(actionFor(settings, 'PageDown', ['playback'])).toBeNull();
+    expect(describeCombo('PageDown')).toBe('Page Down');
+    expect(describeCombo('PageUp')).toBe('Page Up');
+  });
+
+  it('gives settings saved before the keys of remotes, whether customized or not', () => {
+    savedBefore();
+    let loaded = loadSettings();
+    expect(loaded.bindings.next).toEqual(['ArrowRight', 'Space', 'PageDown']);
+    expect(loaded.bindings.previous).toEqual(['ArrowLeft', 'PageUp']);
+    expect(loaded.bindings.fullscreen).toEqual(['f', 'F5', 'Shift+F5']);
+    // Settings saved before versions were noted, too.
+    savedBefore(() => undefined, null);
+    expect(loadSettings().bindings.next).toEqual(['ArrowRight', 'Space', 'PageDown']);
+    // A customized action keeps its own keys, and gets the remote's besides.
+    savedBefore((bindings) => {
+      bindings.next = ['Enter'];
+      bindings.previous = [];
+    });
+    loaded = loadSettings();
+    expect(loaded.bindings.next).toEqual(['Enter', 'PageDown']);
+    expect(loaded.bindings.previous).toEqual(['PageUp']);
+  });
+
+  it('leaves a remote key to the action a presenter gave it', () => {
+    savedBefore((bindings) => {
+      bindings.home = ['Home', 'PageUp'];
+      bindings.export = ['F5'];
+    });
+    const loaded = loadSettings();
+    expect(actionFor(loaded, 'PageUp')).toBe('home');
+    expect(loaded.bindings.previous).toEqual(['ArrowLeft']);
+    expect(actionFor(loaded, 'F5')).toBe('export');
+    expect(loaded.bindings.fullscreen).toEqual(['f', 'Shift+F5']);
+    expect(actionFor(loaded, 'PageDown')).toBe('next');
+    // A key in another group (the whiteboard's) does not keep it from the deck, as with the arrows.
+    savedBefore((bindings) => {
+      bindings.boardDown = ['ArrowDown', 'PageDown'];
+    });
+    const board = loadSettings();
+    expect(actionFor(board, 'PageDown')).toBe('next');
+    expect(actionFor(board, 'PageDown', ['board', 'deck'])).toBe('boardDown');
+  });
+
+  it('keeps a remote key away once the presenter removed it', () => {
+    const settings = defaultSettings();
+    settings.bindings.next = settings.bindings.next.filter((key) => key !== 'PageDown');
+    saveSettings(settings);
+    expect(loadSettings().bindings.next).toEqual(['ArrowRight', 'Space']);
+    expect(actionFor(loadSettings(), 'PageDown')).toBeNull();
+    // Saved again, the settings stay as they are.
+    saveSettings(loadSettings());
+    expect(loadSettings().bindings.next).toEqual(['ArrowRight', 'Space']);
+  });
+
+  it('restores the keys of remotes with the default keys', () => {
+    savedBefore((bindings) => {
+      bindings.next = ['Enter'];
+    });
+    const loaded = loadSettings();
+    loaded.bindings = defaultSettings().bindings;
+    saveSettings(loaded);
+    expect(loadSettings().bindings.next).toEqual(['ArrowRight', 'Space', 'PageDown']);
   });
 });
 

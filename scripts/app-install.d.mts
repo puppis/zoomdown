@@ -1,3 +1,5 @@
+/** The files and folders of the checkout the app is built from, whose fingerprint tells whether the installed app is up to date. */
+export const PACKED: readonly string[];
 export interface InstallPlan {
   kind: 'mac' | 'nsis' | 'deb' | 'appimage';
   target: string;

@@ -190,8 +190,8 @@ The **player** displays your deck. It works the same way in the desktop app and 
 
 | Key | Action |
 | --- | --- |
-| → or Space | Go forward one step |
-| ← | Go back one step |
+| →, Space or Page Down | Go forward one step |
+| ← or Page Up | Go back one step |
 | O | Show or hide the outline and jump to a slide |
 | F | Enter full screen. Press Esc to exit. |
 

@@ -134,7 +134,7 @@ export const ACTIONS: ActionInfo[] = [
 
 /**
  * The player's optional features, which a page embedding a deck may leave out: each hides its
- * controls and makes its keys inert. Navigation, the spotlight and the slides' links always work.
+ * controls, and its keys are left to the browser. Navigation, the spotlight and the slides' links always work.
  */
 export type Feature = 'outline' | 'pen' | 'whiteboard' | 'camera' | 'screen' | 'record' | 'print' | 'export' | 'fullscreen' | 'settings';
 
@@ -164,8 +164,9 @@ export function enabledFeatures(flags: Partial<Record<Feature, boolean>> = {}): 
 }
 
 export const DEFAULT_BINDINGS: Record<ActionName, string[]> = {
-  next: ['ArrowRight', 'Space'],
-  previous: ['ArrowLeft'],
+  // Page Down and Page Up are what most presenter remotes send for their two arrows.
+  next: ['ArrowRight', 'Space', 'PageDown'],
+  previous: ['ArrowLeft', 'PageUp'],
   home: ['Home'],
   replay: ['a'],
   undo: ['Meta+z', 'Control+z'],
@@ -195,7 +196,8 @@ export const DEFAULT_BINDINGS: Record<ActionName, string[]> = {
   edit: ['e'],
   print: ['p', 'Meta+p', 'Control+p'],
   export: ['x'],
-  fullscreen: ['f'],
+  // A remote's start button sends F5 or Shift+F5 (and Esc the next time it is pressed), as in other presentation programs.
+  fullscreen: ['f', 'F5', 'Shift+F5'],
   exit: ['Escape'],
   outline: ['o'],
   settings: [','],
@@ -226,6 +228,17 @@ export const POINTER_ACTIONS: PointerActionInfo[] = [
 const FORMER_BINDINGS: Array<Partial<Record<ActionName, string[]>>> = [
   { replay: ['r'], record: ['Shift+r'] },
   { print: ['Shift+p', 'Meta+p', 'Control+p'] },
+];
+
+/**
+ * Keys added to the defaults of an action, by the version of the saved settings that brought
+ * them. Settings saved before that version get each key as well, unless they give it to another
+ * action of its group already: the presenter's own choice stands. Saved settings are then of the
+ * new version, so a key the presenter takes away later stays away.
+ */
+const ADDED_BINDINGS: Array<{ version: number; bindings: Partial<Record<ActionName, string[]>> }> = [
+  // The keys of presenter remotes.
+  { version: 3, bindings: { next: ['PageDown'], previous: ['PageUp'], fullscreen: ['F5', 'Shift+F5'] } },
 ];
 
 /**
@@ -352,9 +365,9 @@ const STORAGE_KEY = 'zoomdown:settings';
 /**
  * The version of the saved settings. Settings saved before version 2 kept the spotlight as the
  * default tool of the pointer gesture, which the laser has been since: a spotlight saved then
- * follows the new default.
+ * follows the new default. Version 3 added the keys of presenter remotes (see ADDED_BINDINGS).
  */
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 const MODIFIERS = ['Control', 'Alt', 'Meta', 'Shift'];
 
 /** Normalize a key event to a binding string such as `Meta+Shift+z` or `ArrowRight`. */
@@ -377,6 +390,7 @@ export function keyCombo(event: KeyboardEvent): string | null {
 const PRETTY: Record<string, string> = {
   Control: IS_MAC ? '⌃' : 'Ctrl', Alt: IS_MAC ? '⌥' : 'Alt', Meta: IS_MAC ? '⌘' : 'Win', Shift: IS_MAC ? '⇧' : 'Shift',
   ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓', Space: 'Space', Escape: 'Esc', Backspace: '⌫', Delete: 'Del',
+  PageDown: 'Page Down', PageUp: 'Page Up',
 };
 
 /** Human-readable form of a binding. */
@@ -466,6 +480,7 @@ export function loadSettings(): PlayerSettings {
         const untouched = Object.entries(former).every(([name, keys]) => JSON.stringify(settings.bindings[name as ActionName]) === JSON.stringify(keys));
         if (untouched) for (const name of Object.keys(former) as ActionName[]) settings.bindings[name] = [...DEFAULT_BINDINGS[name]];
       }
+      addNewKeys(settings.bindings, savedVersion(saved));
     }
     const untouched = saved?.pointer && FORMER_POINTER_BINDINGS.some((former) => JSON.stringify(Object.entries(former).sort()) === JSON.stringify(Object.entries(saved.pointer as object).sort()));
     if (saved?.pointer && !untouched) {
@@ -480,7 +495,7 @@ export function loadSettings(): PlayerSettings {
         if (POINTER_ACTIONS.some((other) => other.name !== action.name && other.name in (saved.pointer as object) && settings.pointer[other.name] === own)) settings.pointer[action.name] = null;
       }
     }
-    const version = typeof (saved as { version?: unknown } | null)?.version === 'number' ? (saved as { version: number }).version : 1;
+    const version = savedVersion(saved);
     if (saved?.pointerMode === 'laser' || (saved?.pointerMode === 'spotlight' && version >= SETTINGS_VERSION)) settings.pointerMode = saved.pointerMode;
     if (saved && 'markFade' in saved && MARK_FADES.includes(saved.markFade as number | null)) settings.markFade = saved.markFade as number | null;
     if (typeof saved?.reversePlayback === 'boolean') settings.reversePlayback = saved.reversePlayback;
@@ -493,6 +508,26 @@ export function loadSettings(): PlayerSettings {
     /* no storage or corrupt data: defaults */
   }
   return settings;
+}
+
+/** The version the settings were saved with; 1 for settings saved before versions were noted. */
+function savedVersion(saved: unknown): number {
+  const version = (saved as { version?: unknown } | null)?.version;
+  return typeof version === 'number' ? version : 1;
+}
+
+/** Give saved keys of an earlier version the keys added since, where no action of their group has them. */
+function addNewKeys(bindings: Record<ActionName, string[]>, version: number): void {
+  for (const added of ADDED_BINDINGS) {
+    if (version >= added.version) continue;
+    for (const [name, keys] of Object.entries(added.bindings) as Array<[ActionName, string[]]>) {
+      const group = ACTIONS.find((info) => info.name === name)?.group;
+      for (const key of keys) {
+        const taken = ACTIONS.some((info) => info.group === group && bindings[info.name].includes(key));
+        if (!taken) bindings[name].push(key);
+      }
+    }
+  }
 }
 
 export function saveSettings(settings: PlayerSettings): void {

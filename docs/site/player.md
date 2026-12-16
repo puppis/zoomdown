@@ -37,8 +37,8 @@ Hold **Shift** and point at the formula, or press **D** and circle it.
 
 | Key | What it does |
 | --- | --- |
-| → or Space | the next step |
-| ← | the step before, playing its animation backwards |
+| →, Space or Page Down | the next step |
+| ← or Page Up | the step before, playing its animation backwards |
 | Home | back to the start |
 | A | play the current step again |
 
@@ -48,6 +48,10 @@ Press Esc to leave it unchanged. The **header** at the top shows the current sli
 Part one`.
 
 Clicking the slide itself won’t advance the presentation.
+
+A presenter remote works without any setup: its arrows send Page Down and Page Up, and its start
+button (F5) turns full screen on and off. See [A presenter remote](manual-player.html#a-presenter-remote)
+to test what yours sends.
 
 ## Jump to a slide with the outline
 
@@ -159,7 +163,7 @@ press the key. Your browser remembers the settings for all decks you open in it.
 
 | Key | What it does |
 | --- | --- |
-| → or Space, ← | next step, step before |
+| →, Space or Page Down; ← or Page Up | next step, step before |
 | Home, A | back to the start, play the current step again |
 | O, F | the outline, full screen |
 | Shift (held), L | the laser or the spotlight, switch between the two |

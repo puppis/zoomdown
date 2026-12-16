@@ -22,7 +22,7 @@ import { doneText, short, todoText } from '../editing/files.mjs';
 import { appPlaces } from '../bin/desktop-app.mjs';
 
 /** What electron-builder puts in the app (package.json's build.files), which the fingerprint covers. */
-const PACKED = ['desktop', 'bin', 'editing', 'src', 'index.html', 'pad.html', 'tsconfig.json', 'package.json', 'package-lock.json'];
+export const PACKED = ['desktop', 'bin', 'editing', 'src', 'index.html', 'pad.html', 'remote.html', 'tsconfig.json', 'package.json', 'package-lock.json'];
 
 /**
  * A fingerprint of the files the app is built from. Hidden files, source maps, Python caches and

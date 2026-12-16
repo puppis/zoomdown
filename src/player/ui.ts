@@ -31,6 +31,7 @@ import {
 } from './webpage';
 import { deleteRecording, describeMedia, download, listRecordings, loadTimeline, mediaFileName, mediaSource, recordingStoreAvailable, RecordingSession, recordingUrl, saveFile, type RecordingEntry } from './store';
 import { awayFromDeck } from './away';
+import { serverAvailable } from './server';
 import { placeBox, placeKey, placeOnScreen, type Box, type ScreenArea } from './camera-place';
 import { boardSaveAvailable, boardStoreAvailable, loadBoard, saveBoard } from './board';
 import { displayWidth, frameAspect, frameSize, renderPageUrl, renderPlan, RenderSession, renderStatus, renderTalk, requestRender, VIDEO_HEIGHTS, type AspectChoice, type RenderStatus } from './render';
@@ -211,6 +212,17 @@ function setting(label: string, control: HTMLElement, hint?: string): HTMLElemen
 /** A small heading over a group of settings. */
 function settingGroup(title: string): HTMLElement {
   return el('div', { class: 'binding-group', text: title });
+}
+
+/** The keys that move or edit within a text field, besides the characters it types. */
+const FIELD_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Backspace', 'Delete', 'Enter', 'Escape', 'Tab']);
+
+/**
+ * Whether a key does something inside a text field: it types a character, moves or edits there,
+ * or is a shortcut (Control, Alt or ⌘ held). Page Down, Page Up and the function keys do not.
+ */
+export function editsText(event: KeyboardEvent): boolean {
+  return event.key.length === 1 || FIELD_KEYS.has(event.key) || event.ctrlKey || event.altKey || event.metaKey;
 }
 
 /** A checkbox with its text, for a field's control. */
@@ -920,7 +932,10 @@ export class PlayerUI {
 
   private _onKeyDown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
-    if (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable) return;
+    // The step counter is a field for a number: a key that does nothing there (a remote's Page
+    // Down, say, after a click on the counter) leaves the field and serves the deck.
+    const fromCounter = target === this._counterInput && !editsText(event);
+    if (!fromCounter && (/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) || target.isContentEditable)) return;
     const combo = keyCombo(event);
     if (!combo) return;
     if (this._capturing) {
@@ -937,11 +952,21 @@ export class PlayerUI {
     const action = this._actionForCombo(combo);
     if (!action) return;
     event.preventDefault();
+    if (fromCounter) this._counterInput.blur();
     this._runAction(action);
   }
 
-  /** The action a key combination runs now, or null. */
+  /**
+   * The action a key combination runs now, or null. The key of a feature the page left out stays
+   * the browser's: F5 reloads a page whose deck has no full screen.
+   */
   private _actionForCombo(combo: string): ActionName | null {
+    const action = this._boundAction(combo);
+    const feature = action && featureOf(action);
+    return feature && !this._features.has(feature) ? null : action;
+  }
+
+  private _boundAction(combo: string): ActionName | null {
     // While a recording plays, the keys serve the playback: the deck follows the recording, not the viewer.
     if (this._playback) {
       const deckAction = actionFor(this._settings, combo);
@@ -3911,6 +3936,7 @@ export class PlayerUI {
         el('p', { class: 'note', text: 'Click a shortcut to remove it. To assign one, choose Add key and press the key. Press Esc to cancel. Reusing a key in the same group moves it to the new action. Press a color key once to draw and again to stop. This browser remembers your shortcuts for all decks.' }),
         this._bindingsTable,
         resetKeys,
+        this._remoteNote(),
       )],
       ['advanced', 'Advanced', el('section', { role: 'tabpanel', id: 'zd-settings-advanced' },
         el('h3', { text: 'Advanced' }),
@@ -4483,6 +4509,18 @@ export class PlayerUI {
     this._settings.bindings[action].push(combo);
     saveSettings(this._settings);
     this._renderShortcuts();
+  }
+
+  /**
+   * How presenter remotes work, and, under the preview server or in the app, a link to the page
+   * that shows what each button of one sends (remote.html, served beside the player).
+   */
+  private _remoteNote(): HTMLElement {
+    const note = el('p', { class: 'note remote-note', text: 'A presenter remote works as a keyboard. Most remotes send Page Down and Page Up for their arrows, and F5, then Esc, for their start button. To use another button, choose Add key and press it.' });
+    if (serverAvailable() && !this._embedded) {
+      note.append(' ', el('a', { href: '/remote.html', target: '_blank', rel: 'noopener', text: 'Test your remote' }), ' to see what each button sends.');
+    }
+    return note;
   }
 
   private _renderBindings(): void {

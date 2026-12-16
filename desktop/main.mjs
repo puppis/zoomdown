@@ -28,6 +28,7 @@ import { appContext, applySetup, keepSetUp, readRecord, setupDue, setupRows, wri
 import { chosenEditor, editorChoices, pathFolders, runningEditors, runningPrograms } from './editor.mjs';
 import { execFile } from 'node:child_process';
 import { showSetup } from './setup-page.mjs';
+import { isRemotePage, remotePage } from './remote.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, '..');
@@ -392,6 +393,28 @@ async function openDeck(deckPath) {
   }
 }
 
+let remoteWindow = null;
+
+/**
+ * A window with the page that shows what each button of a presenter remote sends and what the
+ * deck does with it. It shares the deck's storage, hence its keys, when it comes from the
+ * deck's server; without a deck it shows what the remote sends only.
+ */
+function openRemoteTest() {
+  if (remoteWindow && !remoteWindow.isDestroyed()) {
+    remoteWindow.show();
+    remoteWindow.focus();
+    return;
+  }
+  remoteWindow = new BrowserWindow({ width: 900, height: 720, title: 'Test a Presenter Remote', backgroundColor: '#ffffff', webPreferences: { contextIsolation: true, sandbox: true } });
+  remoteWindow.on('closed', () => {
+    remoteWindow = null;
+  });
+  remoteWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  const page = remotePage(preview?.url, packageRoot);
+  void ('url' in page ? remoteWindow.loadURL(page.url) : remoteWindow.loadFile(page.file));
+}
+
 /** The name the deck gives the camera's floating window when it opens it. */
 const CAMERA_WINDOW = 'zoomdown-camera';
 
@@ -512,6 +535,11 @@ function createWindow() {
   // opens itself is the camera's floating window (see cameraWindow).
   win.webContents.setWindowOpenHandler(({ url, frameName }) => {
     if (frameName === CAMERA_WINDOW && url === 'about:blank') return { action: 'allow', overrideBrowserWindowOptions: CAMERA_WINDOW_OPTIONS };
+    // The settings' link to the remote's test opens it in the app, where it reads the keys saved by the deck.
+    if (isRemotePage(url, win.webContents.getURL())) {
+      openRemoteTest();
+      return { action: 'deny' };
+    }
     // A file dropped on a web page opens as a new tab: here it opens as the deck.
     if (/^file:/i.test(url)) void openDeck(url);
     else if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);
@@ -751,6 +779,8 @@ function buildMenu() {
         { label: 'Documentation', click: () => shell.openExternal(DOCS) },
         { label: 'Source on GitHub', click: () => shell.openExternal(REPOSITORY) },
         { label: 'Report an Issue', click: () => shell.openExternal(`${REPOSITORY}/issues`) },
+        { type: 'separator' },
+        { label: 'Test a Presenter Remote…', click: () => openRemoteTest() },
         ...(isMac ? [] : updates),
         { type: 'separator' },
         { label: `Preview: ${preview ? preview.url : 'not running'}`, enabled: false },

@@ -298,6 +298,17 @@ test('the window opens, the deck draws, WebGL works and → moves through the st
       expect.soft(picture.colors, 'the deck is not blank').toBeGreaterThan(3);
       expect.soft(picture.dominant, 'the deck is not one color').toBeLessThan(0.995);
     }
+    // A presenter remote's arrows send Page Down and Page Up.
+    const first = await counter(page);
+    await page.keyboard.press('PageDown');
+    await page.waitForTimeout(1500);
+    const afterDown = await counter(page);
+    await page.keyboard.press('PageUp');
+    await page.waitForTimeout(2500);
+    const afterUp = await counter(page);
+    note('remoteKeys', { first, afterDown, afterUp });
+    expect.soft(afterDown, 'Page Down moves to the next stop').not.toBe(first);
+    expect.soft(afterUp, 'Page Up goes back to it').toBe(first);
     const counts = [await counter(page)];
     for (let i = 0; i < 3; i++) {
       await page.keyboard.press('ArrowRight');

@@ -11,8 +11,8 @@ walkthrough, see [Presenting a deck](player.html), [Recording a talk](recording.
 
 | Default keys | Action |
 | --- | --- |
-| `→`, Space | next stop (plays its animations) |
-| `←` | previous stop, playing the current stop backwards |
+| `→`, Space, Page Down | next stop (plays its animations) |
+| `←`, Page Up | previous stop, playing the current stop backwards |
 | Home | first stop |
 | A | replay the current stop |
 | ⌘Z / Ctrl+Z | undo the last pen or highlighter stroke |
@@ -29,7 +29,7 @@ walkthrough, see [Presenting a deck](player.html), [Recording a talk](recording.
 | E | open the source line of this stop in the editor (preview server with `--editor`; see [Opening a source line from the player](manual-command.html#opening-a-source-line-from-the-player)) |
 | P, ⌘P / Ctrl+P | print the deck to a PDF, one page per stage |
 | X | export the deck as a web page, or a recorded talk as a video ([Exporting a deck](#exporting-a-deck-as-a-web-page)) |
-| F | toggle fullscreen; Esc leaves it |
+| F, F5, Shift+F5 | toggle fullscreen; Esc leaves it |
 | O | toggle the slide outline |
 | , | open the settings |
 
@@ -117,6 +117,29 @@ zooms](slides.html#arrive-at-a-slide-without-zooming).
 
 A loop (`play=loop` or `stop({ loop: true })`) repeats until the next click. Stops marked `next` or
 `autoNext` advance automatically when they finish. Going backward never triggers automatic advance.
+
+### A presenter remote
+
+A presenter remote with a USB receiver works as a keyboard: each button sends a key. Most remotes
+send Page Down and Page Up for their two arrows, which move to the next and the previous stop. Their
+start button sends F5 or Shift+F5, then Esc the next time, which turns full screen on and off. In a
+browser F5 would reload the page, so the deck keeps it; Ctrl+R or ⌘R still reload.
+
+If you changed your keys before ZoomDown knew these, it adds them where you haven't given the same
+key to another action. A key you remove afterwards stays removed.
+
+Keys go to the window in front. If another window has the focus, a video call for example, click
+the deck first. After a click on the step counter, Page Down and Page Up still move the deck.
+
+**To see what your remote sends**, open the Keyboard settings and choose **Test your remote**, or
+in the desktop app choose **Help ▸ Test a Presenter Remote…**. Press each button once: the page
+lists the key it sends and what ZoomDown does with it, with your own keys. To give a button another
+use, choose **Add key** in the Keyboard settings and press the button. A blank-screen button (B or
+a period on most remotes) does nothing in ZoomDown.
+
+The page is the file `remote.html` in the ZoomDown folder. Opened by itself in any browser, it shows
+what each button sends, though not what ZoomDown does with it, so someone without ZoomDown can test a
+remote too.
 
 ## Laser, spotlight and the other pointer gestures
 
