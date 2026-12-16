@@ -28,7 +28,7 @@ import { Updater, LATEST_RELEASE, probeInstall } from './update.mjs';
 import { pickSource } from './picker.mjs';
 import { appContext, applySetup, keepSetUp, readRecord, setupDue, setupRows, writeRecord } from './setup.mjs';
 import { chosenEditor, editorChoices, pathFolders, runningEditors, runningPrograms } from './editor.mjs';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { showSetup } from './setup-page.mjs';
 import { isRemotePage, remotePage } from './remote.mjs';
 import { assistantWindows } from './assistant.mjs';
@@ -1110,10 +1110,31 @@ function allowMedia() {
   });
 }
 
+/**
+ * The app's program with one of the zoomdown command's words first, as `zoomdown open slides.zd`
+ * reaches it where the Linux package puts the program itself on the PATH as zoomdown: it runs the
+ * command, as its launcher (desktop/bin/zoomdown.sh) does, without a window, and ends with it. A
+ * file of that name in the folder is a deck, as before.
+ */
+const COMMAND_WORDS = new Set(['open', 'serve', 'jump', 'check', 'build', 'mcp', 'migrate', 'editors', 'help', '--help', '-h']);
+const commandWord = startArguments()[0];
+const asCommand = Boolean(commandWord && COMMAND_WORDS.has(commandWord) && !existsSync(resolve(commandWord)));
+if (asCommand) {
+  if (process.platform === 'darwin') app.dock?.hide();
+  const command = spawn(process.execPath, [join(packageRoot, 'bin', 'zoomdown.mjs'), ...startArguments()], { stdio: 'inherit', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
+  command.on('exit', (code) => app.exit(code ?? 1));
+  command.on('error', (error) => {
+    console.error(error.message);
+    app.exit(1);
+  });
+}
+
 // A second start hands its own arguments over as they were: the command line Electron passes
 // along puts the switches first, which would split --editor from its value.
-const lock = app.requestSingleInstanceLock({ args: argv, cwd: process.cwd() });
-if (!lock) {
+const lock = !asCommand && app.requestSingleInstanceLock({ args: argv, cwd: process.cwd() });
+if (asCommand) {
+  // The command runs, and the program ends with it.
+} else if (!lock) {
   app.quit();
 } else {
   // Another start of the app (a double-click on a deck, or the zoomdown command when the app did

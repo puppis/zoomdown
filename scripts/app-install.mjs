@@ -175,6 +175,13 @@ export async function setupApp({ root, list = false, remove = false, confirm = n
       status = failed ? 1 : 0;
     } else if (plan.kind === 'nsis') {
       status = run(join(dirname(plan.target), 'Uninstall ZoomDown.exe'), ['/S', '/currentuser']);
+      // The uninstaller hands its work to a copy of itself and returns at once: wait until the app is gone.
+      const until = Date.now() + 120_000;
+      while (status === 0 && existsSync(plan.target) && Date.now() < until) spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 1000)']);
+      if (existsSync(plan.target)) {
+        log(`  ${todoText(`the uninstaller ran, but ${where} is still there: quit ZoomDown and run it again`, color)}`);
+        status = 1;
+      }
     } else if (plan.kind === 'deb') {
       status = run(plan.sudo ? 'sudo' : 'apt-get', [...(plan.sudo ? ['apt-get'] : []), 'remove', '-y', 'zoomdown']);
     } else {

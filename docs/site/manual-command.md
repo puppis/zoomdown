@@ -25,7 +25,8 @@ command. It runs inside the app, so it needs no Node.js.
 - **macOS** links `/usr/local/bin/zoomdown` to the app in Applications. Move the app there first:
   an app run from its disk image can’t give a lasting command.
 - **Linux** links `~/.local/bin/zoomdown` to the installed package, or writes a small script there
-  for the AppImage.
+  for the AppImage. The package also puts the app's program on the `PATH` as `zoomdown`, and it
+  acts as the command too when a command comes first, as in `zoomdown open slides.zd`.
 - **Windows** puts a folder of the installed app on your `PATH`. The portable program can’t.
 
 In a [full copy of ZoomDown](getting-started.html#build-zoomdown-from-source), `npm run setup`
