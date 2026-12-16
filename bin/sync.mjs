@@ -267,8 +267,10 @@ export function documentPath(file, root) {
  * files this server shows (the deck folder and the watched paths); `editor` is the `--editor`
  * value, null when inverse search is off, or a function that gives it each time (the desktop
  * app's choice, which its menu changes); `noEditor` is what the player says when there is none.
+ * With `register` false the preview is not listed (an assistant's, which `zoomdown jump` and the
+ * editors must leave alone).
  */
-export function editorSync({ editor: given = null, roots = [], deck = null, noEditor = null } = {}) {
+export function editorSync({ editor: given = null, roots = [], deck = null, noEditor = null, register: listed = true } = {}) {
   const current = () => (typeof given === 'function' ? given() : given) ?? null;
   return {
     name: 'zoomdown-editor-sync',
@@ -282,8 +284,8 @@ export function editorSync({ editor: given = null, roots = [], deck = null, noEd
         const remove = registerPreview({ port: address.port, roots: roots.length ? roots : [server.config.root], deck, editor: current() });
         server.httpServer?.once('close', remove);
       };
-      if (server.httpServer?.listening) register();
-      else server.httpServer?.once('listening', register);
+      if (listed && server.httpServer?.listening) register();
+      else if (listed) server.httpServer?.once('listening', register);
 
       server.middlewares.use('/__zoomdown/sync', async (request, response) => {
         const url = new URL(request.url ?? '/', 'http://localhost');

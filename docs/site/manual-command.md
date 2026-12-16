@@ -12,6 +12,7 @@ zoomdown open <deck> [--editor NAME] [--browser]
 zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--scene Name] [--watch PATH]...
 zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--scene Name]
 zoomdown jump <file> <line>
+zoomdown mcp [--chrome PATH] [--root FOLDER]... [--config]
 zoomdown migrate <file>... [--from VERSION] [--no-check]
 ```
 
@@ -302,6 +303,19 @@ it runs in.
 Each time you press E, the app looks for an open editor and gives priority to those with ZoomDown
 shortcuts. Use **File ▸ Open Source Lines In** to see the list and save a specific choice or select
 None. The `--editor` option and `ZOOMDOWN_EDITOR` override this choice and automatic detection.
+
+## zoomdown mcp: tools for AI assistants
+
+`zoomdown mcp` gives an AI assistant tools to open a deck, check it and see pictures of its stops
+while it edits the source. The assistant starts the command itself, through the Model Context
+Protocol; you add it to the assistant once. This command prints the lines for Claude Code, Codex,
+the ChatGPT app and the Claude app:
+
+```bash
+zoomdown mcp --config
+```
+
+The tools, their arguments and their options are in the [Assistant tools manual](manual-ai.html).
 
 ## zoomdown migrate: updating a deck written for an earlier release
 

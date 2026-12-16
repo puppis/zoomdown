@@ -7,6 +7,7 @@
  *   zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--watch PATH]...   (port 8000 or the next free one)
  *   zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--without-talks] [--with-source] [--all-files]
  *   zoomdown jump <file> <line>        show, in the running preview, the stop of a source line
+ *   zoomdown mcp [--chrome PATH] [--root FOLDER]... [--config]   tools for AI assistants (bin/mcp.mjs)
  *   zoomdown migrate <file>... [--from VERSION] [--no-check]   rewrite decks in the current dialect
  *
  * `<deck>` is a Markdown file (its settings in its front matter), a PDF, or a JS/TS module
@@ -57,6 +58,9 @@ function usage(message) {
       --all-files includes even unused files in the deck folder. To include the markup,
                   also use --with-source.
   zoomdown jump <file> <line>          show the step for this line in the running preview
+  zoomdown mcp [--chrome PATH] [--root FOLDER]... [--config]
+      Tools for AI assistants, which start it: they open, check and picture a deck.
+      --config prints the lines that add it to Claude Code, Codex, ChatGPT and the Claude app.
   zoomdown migrate <file>... [--from VERSION] [--no-check]
       Update decks, included files, components and inherited YAML settings to the current syntax.
       By default, ZoomDown compares each deck before and after the update. It writes the files
@@ -401,7 +405,9 @@ export function viteCacheDir(root = packageRoot, platform = process.platform, en
 /**
  * Start the preview server for a deck and resolve with it, its URL and the deck it serves;
  * errors are thrown, not printed. `options` are those of `parseArgs`, plus `cacheDir` for
- * Vite's dependency cache when the package folder is not writable (an installed app).
+ * Vite's dependency cache when the package folder is not writable (an installed app),
+ * `register: false` to leave the preview out of the list `zoomdown jump` reads, and `onReload`,
+ * called with the file whose change reloads the pages.
  */
 export async function startPreview(options) {
   if (!options.positional[0]) throw new Error('serve needs a deck path');
@@ -440,6 +446,7 @@ export async function startPreview(options) {
         console.log(`[${new Date().toLocaleTimeString()}] ${relative(deckDir, file) || file} changed; reloading`);
         void loaded?.reset();
         server.ws.send({ type: 'full-reload' });
+        options.onReload?.(file);
       };
       server.watcher.on('change', onChange);
       server.watcher.on('add', onChange);
@@ -454,7 +461,7 @@ export async function startPreview(options) {
     ...(cacheDir ? { cacheDir } : {}),
     resolve: { alias: optionalStubs },
     optimizeDeps: { entries: ['index.html'] },
-    plugins: [localActions(), resolveDeps, dropEngineMuxers, reloadPlugin, padRelay(), editorSync({ editor: options.editor, roots: watchRoots, deck: deckPath, noEditor: options.noEditor ?? null }), recordingStore({ roots: watchRoots }), boardStore({ roots: watchRoots }), renderStore({ roots: watchRoots, openPage: options.openRenderPage ?? null }), exportStore({ roots: watchRoots, build: buildDeck })],
+    plugins: [localActions(), resolveDeps, dropEngineMuxers, reloadPlugin, padRelay(), editorSync({ editor: options.editor, roots: watchRoots, deck: deckPath, noEditor: options.noEditor ?? null, register: options.register ?? true }), recordingStore({ roots: watchRoots }), boardStore({ roots: watchRoots }), renderStore({ roots: watchRoots, openPage: options.openRenderPage ?? null }), exportStore({ roots: watchRoots, build: buildDeck })],
     // Bind the IPv4 loopback explicitly: "localhost" may resolve to ::1 only, which would leave
     // the printed 127.0.0.1 address refusing connections. Without --port, a busy 8000 falls
     // through to the next free port instead of failing, so a second preview can always start.
@@ -1217,12 +1224,17 @@ const invoked = process.argv[1] ? (() => { try { return realpathSync(process.arg
 if (invoked && pathToFileURL(invoked).href === import.meta.url) {
   const [command, ...rest] = process.argv.slice(2);
   if (command === undefined || command === '-h' || command === '--help' || command === 'help') usage();
-  const options = parseArgs(rest);
-  if (command === 'serve') serve(options).catch((error) => { console.error(error); process.exit(1); });
-  else if (command === 'open') open(options).catch((error) => { console.error(error); process.exit(1); });
-  else if (command === 'build') build(options).catch((error) => { console.error(error); process.exit(1); });
-  else if (command === 'jump') jump(options).catch((error) => { console.error(error); process.exit(1); });
-  else if (command === 'migrate') migrate(options).catch((error) => { console.error(error); process.exit(1); });
-  else if (command === 'editors') console.log(Object.keys(EDITOR_PRESETS).join('\n'));
-  else usage(`unknown command ${command}`);
+  if (command === 'mcp') {
+    // The assistants' tools take options of their own, and load only when asked for.
+    import('./mcp.mjs').then((module) => module.main(rest)).catch((error) => { console.error(error); process.exit(1); });
+  } else {
+    const options = parseArgs(rest);
+    if (command === 'serve') serve(options).catch((error) => { console.error(error); process.exit(1); });
+    else if (command === 'open') open(options).catch((error) => { console.error(error); process.exit(1); });
+    else if (command === 'build') build(options).catch((error) => { console.error(error); process.exit(1); });
+    else if (command === 'jump') jump(options).catch((error) => { console.error(error); process.exit(1); });
+    else if (command === 'migrate') migrate(options).catch((error) => { console.error(error); process.exit(1); });
+    else if (command === 'editors') console.log(Object.keys(EDITOR_PRESETS).join('\n'));
+    else usage(`unknown command ${command}`);
+  }
 }

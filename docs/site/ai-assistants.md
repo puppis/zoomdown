@@ -14,6 +14,28 @@ positions elements relative to each other and checks the layout at each step.
 **The skill is a work in progress.** Treat the result as a first draft. Review each slide and
 adjust the wording, content and layout as needed.
 
+## What the skill gives the assistant
+
+The skill is what a careful designer of talks would tell a newcomer, written for an assistant:
+
+- **a method**: list the ideas of the talk, say how each relates to the others, and turn that into
+  a tree of slides, where a child slide holds the details of a part of its parent;
+- **a layout for each relationship**: columns to compare, a grid for cases, a definition beside
+  its example, a proof that scrolls, each with markup that has been tried and checked;
+- **a house style**: one set of text sizes, spacings, colors with one meaning each, and few words
+  on each slide;
+- **checks**: a lint of the source, a layout check that finds text leaving a slide, overlaps,
+  tiles too small to read and uneven alignment, and pictures of what the audience will see.
+
+ZoomDown itself is built so that an assistant can work on a deck as a person does. The source is
+plain text that an assistant reads and edits. The player knows which source line each stop comes
+from, so a stop and its line lead to each other. And ZoomDown has **tools for assistants**: through
+the Model Context Protocol (MCP), the common way to give an assistant tools, an assistant opens a
+deck, checks it and gets pictures of its stops directly, without a browser window. The deck stays
+loaded between edits, and after each edit the assistant sees only the stops that changed, which
+makes each round of edit and check quick and cheap. The [Assistant tools manual](manual-ai.html)
+describes them.
+
 ## A deck it wrote
 
 [Open the deck ↗](euclid.html)
@@ -40,6 +62,9 @@ Choose the setup that matches your assistant.
   copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown).
 - **Claude and ChatGPT apps.** Upload a zip file. The desktop setup dialog creates it and shows you
   where to find it.
+- **ZoomDown's tools for assistants**, for any of them that runs on your computer (Claude Code, the
+  Claude app, Codex, the ChatGPT app): run `zoomdown mcp --config` and add the lines it prints, as
+  [Add the tools to an assistant](manual-ai.html#add-the-tools-to-an-assistant) explains.
 
 Setup also includes a **standing instruction** that the assistant reads at the start of each
 conversation. Assistants often recognize a request to edit a deck from the skill description alone.
@@ -124,8 +149,8 @@ You can also call it by name: `/zoomdown-slide-design` in Claude Code, `$zoomdow
 in Codex, or `@` followed by its name in ChatGPT.
 
 The skill uses Python to check the source, ZoomDown to load the deck and a browser to inspect it.
-It uses the assistant’s browser when available. Otherwise, a script uses Chrome and requires
-Node.js 22 or later. Claude Code and Codex run these checks on your computer. An app with a
+With ZoomDown's tools added, the assistant uses them. Otherwise it uses its own browser when it has
+one, or a script that uses Chrome and requires Node.js 22 or later. Claude Code and Codex run these checks on your computer. An app with a
 restricted environment may lack some of the tools. The assistant reports any checks it couldn’t
 run. In that case, open the deck with `zoomdown serve` to review it yourself.
 

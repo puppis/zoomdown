@@ -8,6 +8,11 @@ the flow of text, layouts and relative positions to arrange elements, with coord
 The decks require ZoomDown 0.9.17 or later. The same folder works with all three assistants
 because it follows the open [Agent Skills](https://agentskills.io) format.
 
+**Seeing the deck.** With ZoomDown's tools for assistants (`zoomdown mcp`; `zoomdown mcp --config`
+prints how to add them to each assistant), the assistant opens the deck once and, after each edit,
+gets the errors and the layout check as text, and pictures of only the stops that changed.
+Without them it uses a browser tool or `scripts/check_deck.mjs`.
+
 ## Files
 
 | File | What it is |
@@ -16,6 +21,7 @@ because it follows the open [Agent Skills](https://agentskills.io) format.
 | `references/patterns.md` | the catalog of patterns (relationship → layout → markup), anti-patterns, checklist |
 | `references/markup.md` | the markup cookbook: layouts, relative placement, tiles, steps, styles, traps |
 | `references/evidence.md` | why the rules hold: published advice, the author's earlier zooming lectures, reviews |
+| `references/viewing.md` | looking at a deck with ZoomDown's tools for assistants (`zoomdown mcp`): the loop of edit, check and changes, and a budget of pictures |
 | `assets/theme.yaml` | the theme a new deck extends: colors by meaning, sizes, spacings, table look |
 | `assets/starter.zd` | the skeleton of a new deck |
 | `assets/gallery.zd` | every pattern rendered: `zoomdown serve assets/gallery.zd` |

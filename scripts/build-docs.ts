@@ -39,7 +39,7 @@ const NAV: Array<{ title: string; blurb: string; pages: string[] }> = [
   { title: 'Diagrams', blurb: 'Draw shapes, arrows, graphs and timelines. Add icons, boxes, braces and blobs. Try the hand-drawn style in a notebook.', pages: ['shapes', 'arrows', 'graphs', 'icons', 'enclosures', 'sketch', 'diagrams'] },
   { title: 'Steps and animation', blurb: 'Reveal content one click at a time, animate elements and move the camera along a long slide. Try the steps in a notebook.', pages: ['fragments', 'animations', 'motion'] },
   { title: 'Going further', blurb: 'Reuse markup, extend a deck, write slides in TypeScript and embed a presentation in a web page or notebook.', pages: ['extending', 'code-slides', 'embedding'] },
-  { title: 'Reference manuals', blurb: 'Look up markup, player controls, commands and the API. Browse the one-page syntax guide or use the alphabetical index.', pages: ['manual-markup', 'reference', 'manual-player', 'manual-command', 'api', 'manual-index'] },
+  { title: 'Reference manuals', blurb: 'Look up markup, player controls, commands, the tools for AI assistants and the API. Browse the one-page syntax guide or use the alphabetical index.', pages: ['manual-markup', 'reference', 'manual-player', 'manual-command', 'manual-ai', 'api', 'manual-index'] },
 ];
 
 /** Pages the build writes itself rather than reading from docs/site/: the API manual's body and the index of constructs. */
@@ -196,16 +196,17 @@ function parsePage(name: string, source: string): Page {
 
 /**
  * The alphabetical index of the manuals, by first letter: every `###` entry of the markup and API
- * manuals, and every `##` and `###` heading of the player and command line manuals.
+ * manuals, and every `##` and `###` heading of the player, command line and assistant tools manuals.
  */
 function indexPage(pages: Map<string, Page>): Page {
   const items: Array<{ text: string; key: string; href: string; where: string }> = [];
-  for (const [name, where] of [['manual-markup', 'markup'], ['api', 'API'], ['manual-player', 'player'], ['manual-command', 'command']] as const) {
+  for (const [name, where] of [['manual-markup', 'markup'], ['api', 'API'], ['manual-player', 'player'], ['manual-command', 'command'], ['manual-ai', 'assistant tools']] as const) {
     const page = pages.get(name);
     if (!page) continue;
-    const entries = name === 'manual-player' || name === 'manual-command' ? [...page.headings, ...page.entries] : page.entries;
+    const headed = name === 'manual-player' || name === 'manual-command' || name === 'manual-ai';
+    const entries = headed ? [...page.headings, ...page.entries] : page.entries;
     for (const entry of entries) {
-      const key = name === 'manual-player' || name === 'manual-command'
+      const key = headed
         ? entry.text.replace(/^(zoomdown\s+|the\s+|a\s+)/i, '').toLowerCase()
         : entry.text.replace(/^(\[\[|:::\s*\{?\.?|\.)/, '').replace(/[^A-Za-z0-9].*$/, '').toLowerCase() || entry.text.toLowerCase();
       items.push({ text: entry.text, key, href: `${name}.html#${entry.id}`, where });

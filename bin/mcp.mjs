@@ -1,0 +1,604 @@
+/**
+ * `zoomdown mcp`: ZoomDown's tools for AI assistants, through the Model Context Protocol. An
+ * assistant (Claude Code, the Claude app, Codex, the ChatGPT app) starts this program and talks
+ * to it over its standard input and output: it opens a deck, checks it, and gets pictures of its
+ * stops, while it edits the source with its own file tools (or, without any, with the ones here,
+ * kept to the deck's folder). See docs/design/ai-tools.md.
+ *
+ *   zoomdown mcp [--chrome PATH] [--root FOLDER]...   the server (started by the assistant)
+ *   zoomdown mcp --config                              the lines that add it to each assistant
+ */
+import { createInterface } from 'node:readline';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CHANGED, DeckSession, MAX_WIDTH, reloadedUnder, removeOldFolders, sheetGrid, stopLabel } from './renderer.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const VERSION = JSON.parse(readFileSync(join(here, '..', 'package.json'), 'utf8')).version;
+
+/** The protocol versions this server speaks, newest first. */
+export const PROTOCOL_VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+
+/** The version to answer a client with: its own when this server speaks it, else the newest. */
+export function negotiate(requested) {
+  return PROTOCOL_VERSIONS.includes(requested) ? requested : PROTOCOL_VERSIONS[0];
+}
+
+/** What the server tells an assistant when it connects; the design skill says the rest. */
+const INSTRUCTIONS = `ZoomDown's tools show a deck of zooming slides as its audience will see it. Open the deck with open_deck, edit its source, then call check (errors and layout, as text) and changes (pictures of only the stops that look different since the last look). Use picture for one stop, at a slide or a source line, and region to read small text; use sheet to look over many slides in one picture. Pictures cost tokens: prefer text, sheets and crops. Assistants with file tools of their own edit with them; read_source, edit_source and write_source are for those without, and reach only the deck's folder.`;
+
+// ---------------------------------------------------------------------------
+// The protocol: JSON-RPC messages, one per line
+// ---------------------------------------------------------------------------
+
+/**
+ * The server's end of the protocol. `tools` lists the tools and runs them; `send` writes one
+ * message. Calls run one at a time, in the order they came, since they share one page.
+ */
+export class McpServer {
+  constructor({ tools, send, name = 'zoomdown', version = VERSION, instructions = INSTRUCTIONS }) {
+    this.tools = tools;
+    this.send = send;
+    this.info = { name, version };
+    this.instructions = instructions;
+    this.queue = Promise.resolve();
+  }
+
+  /** Handle one line of input; resolves once its answer, if any, is sent. */
+  receive(line) {
+    if (!line.trim()) return Promise.resolve();
+    let message;
+    try {
+      message = JSON.parse(line);
+    } catch {
+      this.send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+      return Promise.resolve();
+    }
+    if (Array.isArray(message)) return Promise.all(message.map((item) => this.handle(item)));
+    return this.handle(message);
+  }
+
+  async handle(message) {
+    const { id, method, params } = message ?? {};
+    const answers = id !== undefined && id !== null;
+    if (typeof method !== 'string') return;
+    const reply = (result) => { if (answers) this.send({ jsonrpc: '2.0', id, result }); };
+    const fail = (code, text) => { if (answers) this.send({ jsonrpc: '2.0', id, error: { code, message: text } }); };
+    switch (method) {
+      case 'initialize':
+        reply({ protocolVersion: negotiate(params?.protocolVersion), capabilities: { tools: { listChanged: false } }, serverInfo: this.info, instructions: this.instructions });
+        return;
+      case 'ping':
+        reply({});
+        return;
+      case 'tools/list':
+        reply({ tools: this.tools.list });
+        return;
+      case 'tools/call': {
+        const run = this.queue.then(() => this.call(params?.name, params?.arguments ?? {}));
+        this.queue = run.catch(() => undefined);
+        reply(await run);
+        return;
+      }
+      default:
+        // Notifications (initialized, cancelled) need no answer.
+        if (method.startsWith('notifications/')) return;
+        fail(-32601, `Method not found: ${method}`);
+    }
+  }
+
+  /** A tool's result; a failure is a result the assistant reads, not a protocol error. */
+  async call(name, args) {
+    if (!this.tools.list.some((tool) => tool.name === name)) return { content: [{ type: 'text', text: `There is no tool ${name}.` }], isError: true };
+    try {
+      return await this.tools.call(name, args);
+    } catch (error) {
+      return { content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }], isError: true };
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The tools
+// ---------------------------------------------------------------------------
+
+const integer = (description, extra = {}) => ({ type: 'integer', description, ...extra });
+const string = (description) => ({ type: 'string', description });
+const slideList = { type: 'array', items: { type: 'string' }, description: 'Slide ids (with or without #); all slides when left out.' };
+
+export const TOOLS = [
+  {
+    name: 'open_deck',
+    description: 'Open a deck (a .zd file, a PDF or a slide module) to check and picture it. Gives its slides with their stops and source lines, and its errors. Opening another deck closes the one before.',
+    inputSchema: { type: 'object', properties: { path: string('The deck file: an absolute path, or one relative to the folder the assistant runs in.') }, required: ['path'] },
+  },
+  {
+    name: 'stops',
+    description: 'List the stops of the open deck in the order they play: number, slide, view on a slide whose viewport moves, and source line.',
+    inputSchema: { type: 'object', properties: { slide: string('Only the stops of this slide (id, with or without #).') } },
+  },
+  {
+    name: 'check',
+    description: 'Check the open deck as it is saved now: its markup errors with their lines, the lint, and the layout check (text leaving its slide, overlaps, unreadable tiles, alignment and spacing). Text only, no picture: run it after every edit.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'picture',
+    description: 'A picture of the slide area at one stop, as the audience sees it. Name the stop by number, by slide (its last stop, or step), or by a source line (the stop that shows it). region crops a part, drawn at twice the pixels, to read small text.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        stop: integer('The stop number, from 1.', { minimum: 1 }),
+        slide: string('A slide id (with or without #): its last stop, unless step says another.'),
+        step: integer('With slide: the stop of that slide, from 1.', { minimum: 1 }),
+        line: integer('A source line: the stop at which it shows.', { minimum: 1 }),
+        file: string('With line: the source file, when it is not the deck file itself.'),
+        width: integer(`The picture's width in pixels (256 to ${MAX_WIDTH}); 1024 by default.`, { minimum: 256, maximum: MAX_WIDTH }),
+        region: { type: 'array', items: { type: 'number', minimum: 0, maximum: 1 }, minItems: 4, maxItems: 4, description: 'A part of the picture: [left, top, right, bottom], as fractions of its width and height (0 to 1).' },
+      },
+    },
+  },
+  {
+    name: 'sheet',
+    description: 'Many stops in one picture, each labeled with its number and slide: by default the last stop of each slide (the slide with all its clicks played), nine to a sheet. Cheaper than pictures one by one, to look over a deck or a part of it.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        slides: slideList,
+        stops: { type: 'array', items: { type: 'integer', minimum: 1 }, description: 'These stops instead, by number.' },
+        per_sheet: { type: 'integer', enum: [4, 9, 16], description: 'Pictures to a sheet: 4, 9 (the default) or 16.' },
+        page: integer('Which sheet, from 1, when there are more.', { minimum: 1 }),
+      },
+    },
+  },
+  {
+    name: 'changes',
+    description: 'The stops that look different since the last look (when the deck was opened, or the last call of changes), each shown as it was beside how it is now; new and removed stops too. Run it after each edit to see what the edit changed, side effects included.',
+    inputSchema: { type: 'object', properties: { slides: slideList } },
+  },
+  {
+    name: 'locate',
+    description: 'The stop that shows a source line (the forward search of the editors), and the stops of its slide.',
+    inputSchema: { type: 'object', properties: { line: integer('The line, from 1.', { minimum: 1 }), file: string('The source file; the deck file by default.') }, required: ['line'] },
+  },
+  {
+    name: 'read_source',
+    description: 'For assistants without file tools of their own: read a text file of the deck (inside its folder), with line numbers.',
+    inputSchema: { type: 'object', properties: { path: string('The file, relative to the deck\'s folder or absolute.'), offset: integer('The first line, from 1.', { minimum: 1 }), limit: integer('How many lines; 2000 by default.', { minimum: 1 }) }, required: ['path'] },
+  },
+  {
+    name: 'edit_source',
+    description: 'For assistants without file tools of their own: replace a piece of text in a file of the deck (inside its folder). old_text must appear exactly once, unless replace_all.',
+    inputSchema: { type: 'object', properties: { path: string('The file, relative to the deck\'s folder or absolute.'), old_text: string('The exact text to replace.'), new_text: string('The text to put in its place.'), replace_all: { type: 'boolean', description: 'Replace every occurrence.' } }, required: ['path', 'old_text', 'new_text'] },
+  },
+  {
+    name: 'write_source',
+    description: 'For assistants without file tools of their own: write a whole text file inside the deck\'s folder (or a folder given to zoomdown mcp with --root), making it if needed.',
+    inputSchema: { type: 'object', properties: { path: string('The file, relative to the deck\'s folder or absolute.'), text: string('Its whole content.') }, required: ['path', 'text'] },
+  },
+];
+
+/** Whether `path` lies inside one of `roots`, following links (for a new file, those of its closest existing folder). */
+export function insideRoots(path, roots) {
+  const real = (target) => {
+    let current = target;
+    const rest = [];
+    for (;;) {
+      try {
+        return join(realpathSync(current), ...rest.reverse());
+      } catch {
+        const parent = dirname(current);
+        if (parent === current) return target;
+        rest.push(basename(current));
+        current = parent;
+      }
+    }
+  };
+  const file = real(resolve(path));
+  return roots.some((root) => {
+    const folder = real(resolve(root));
+    return file === folder || file.startsWith(folder.endsWith(sep) ? folder : folder + sep);
+  });
+}
+
+/** `text` with its lines numbered from `offset`, as tools that read files show them. */
+export function numbered(text, offset = 1, limit = 2000) {
+  const lines = text.split(/\r?\n/);
+  if (lines.length && lines[lines.length - 1] === '') lines.pop();
+  const shown = lines.slice(offset - 1, offset - 1 + limit);
+  const width = String(offset + shown.length - 1).length;
+  const body = shown.map((line, index) => `${String(offset + index).padStart(width)}\t${line}`).join('\n');
+  const more = offset - 1 + shown.length < lines.length ? `\n(lines ${offset} to ${offset + shown.length - 1} of ${lines.length}: read on with offset ${offset + shown.length})` : '';
+  return body + more;
+}
+
+/** Replace `oldText` by `newText` in `text`: the new text and the line of the first change. Throws when it is missing, or there more than once without `all`. */
+export function replaceText(text, oldText, newText, all = false) {
+  if (!oldText) throw new Error('old_text is empty: give the text to replace, or write the whole file with write_source.');
+  // A file with Windows line ends matches text written with plain ones.
+  const crlf = text.includes('\r\n') && !oldText.includes('\r\n');
+  const from = crlf ? oldText.replace(/\n/g, '\r\n') : oldText;
+  const to = crlf ? newText.replace(/\n/g, '\r\n') : newText;
+  const first = text.indexOf(from);
+  if (first < 0) throw new Error('old_text is not in the file: read it again and copy the text exactly, spaces and line breaks included.');
+  const count = text.split(from).length - 1;
+  if (count > 1 && !all) throw new Error(`old_text is in the file ${count} times: give more of the text around it, or set replace_all.`);
+  const result = all ? text.split(from).join(to) : text.slice(0, first) + to + text.slice(first + from.length);
+  return { text: result, line: text.slice(0, first).split('\n').length, count: all ? count : 1 };
+}
+
+const textResult = (text, extra = []) => ({ content: [{ type: 'text', text }, ...extra] });
+const image = (data) => ({ type: 'image', data, mimeType: 'image/png' });
+const withHash = (id) => id.replace(/^#/, '');
+
+/** The tools, on one deck at a time. `roots` are more folders write_source may write into. */
+export class ZoomdownTools {
+  constructor({ chrome = null, roots = [], log = () => {}, cwd = process.cwd(), openSession = null } = {}) {
+    this.chrome = chrome;
+    this.roots = roots;
+    this.log = log;
+    this.cwd = cwd;
+    this.session = null;
+    this.list = TOOLS;
+    this.pictures = null;
+    this.counter = 0;
+    this.openSession = openSession ?? (async (deckPath) => {
+      const { startPreview, parseArgs } = await import('./zoomdown.mjs');
+      const session = new DeckSession(deckPath, { chrome: this.chrome, log: this.log, startPreview, parseArgs });
+      try {
+        await session.open();
+      } catch (error) {
+        await session.close();
+        throw error;
+      }
+      return session;
+    });
+  }
+
+  async close() {
+    await this.session?.close();
+    this.session = null;
+    if (this.pictures) rmSync(this.pictures, { recursive: true, force: true });
+  }
+
+  /** Keep a copy of a picture in a temporary folder, for assistants that read pictures from files: its path. */
+  keep(data, name) {
+    this.pictures ??= mkdtempSync(join(tmpdir(), 'zoomdown-pictures-'));
+    this.counter += 1;
+    const file = join(this.pictures, `${String(this.counter).padStart(3, '0')}-${name}.png`);
+    writeFileSync(file, Buffer.from(data, 'base64'));
+    return file;
+  }
+
+  needDeck() {
+    if (!this.session) throw new Error('No deck is open: call open_deck first.');
+    return this.session;
+  }
+
+  /** The folders the source tools may touch: the open deck's, and those given with --root. */
+  writable() {
+    return [...(this.session ? [dirname(this.session.deckPath)] : []), ...this.roots];
+  }
+
+  sourcePath(path) {
+    const roots = this.writable();
+    if (!roots.length) throw new Error('No deck is open: call open_deck first (the source tools reach only its folder).');
+    const file = isAbsolute(path) ? path : resolve(roots[0], path);
+    if (!insideRoots(file, roots)) throw new Error(`${file} is outside the deck's folder (${roots.join(', ')}): the source tools reach only that.`);
+    return file;
+  }
+
+  async call(name, args) {
+    try {
+      return await this.run(name, args);
+    } catch (error) {
+      // A save landed while the tool was reading the page: once the page shows it, try again.
+      if (!reloadedUnder(error) || !this.session) throw error;
+      this.log(`${name}: the page reloaded under it; trying again`);
+      await this.session.fresh();
+      return this.run(name, args);
+    }
+  }
+
+  async run(name, args) {
+    switch (name) {
+      case 'open_deck': return this.openDeck(args);
+      case 'stops': return this.stops(args);
+      case 'check': return this.check();
+      case 'picture': return this.picture(args);
+      case 'sheet': return this.sheetOf(args);
+      case 'changes': return this.changes(args);
+      case 'locate': return this.locate(args);
+      case 'read_source': return this.readSource(args);
+      case 'edit_source': return this.editSource(args);
+      case 'write_source': return this.writeSource(args);
+      default: throw new Error(`There is no tool ${name}.`);
+    }
+  }
+
+  /** The deck's stops, or a result that gives its error (which the assistant fixes, then checks again). */
+  async deckOrError() {
+    const session = this.needDeck();
+    try {
+      return { info: await session.deck() };
+    } catch (error) {
+      if (!error.deckError) throw error;
+      return { error: textResult(`The deck does not load: ${error.message}\nFix the source, save it, and call the tool again.`) };
+    }
+  }
+
+  async openDeck({ path }) {
+    if (typeof path !== 'string' || !path) throw new Error('open_deck needs the path of a deck.');
+    const deckPath = resolve(this.cwd, path);
+    if (!existsSync(deckPath)) throw new Error(`There is no file ${deckPath}.`);
+    await this.session?.close();
+    this.session = null;
+    this.session = await this.openSession(deckPath);
+    const { info, error } = await this.deckOrError();
+    if (error) return textResult(`Opened ${deckPath}, which does not load yet:\n${error.content[0].text}`);
+    // The first look, for changes, when it is quick.
+    const looked = await this.session.look(info.stops, Date.now() + 25_000);
+    for (const [key, data] of looked) this.session.looked.set(key, data);
+    const lines = [`Opened ${info.title || basename(deckPath)} (${deckPath}): ${info.stops.length} stops on ${info.slides.length} slides, ${info.width} × ${info.height}.`, 'Slides, with their stops and the line that defines them:'];
+    for (const slide of info.slides) {
+      const stops = slide.first === null ? 'no stop' : slide.first === slide.last ? `stop ${slide.first}` : `stops ${slide.first}–${slide.last}`;
+      const named = slide.name && slide.name !== slide.id ? `  "${slide.name}"` : '';
+      lines.push(`${'  '.repeat(slide.depth)}#${slide.id}${named}  ${stops}${slide.source ? `  line ${slide.source.line}${slide.source.file !== deckPath.replace(/\\/g, '/') ? ` of ${slide.source.file}` : ''}` : ''}`);
+    }
+    const errors = this.session.pageErrors();
+    if (errors.length) lines.push('', 'The page reported errors:', ...errors.map((text) => `- ${text}`));
+    lines.push('', looked.size === info.stops.length ? 'The first look is taken: after an edit, changes shows what the edit changed.' : `The first look covers ${looked.size} of ${info.stops.length} stops; changes looks at the rest the first time.`);
+    return textResult(lines.join('\n'));
+  }
+
+  async stops({ slide } = {}) {
+    const { info, error } = await this.deckOrError();
+    if (error) return error;
+    const wanted = slide ? withHash(slide) : null;
+    const stops = wanted ? info.stops.filter((stop) => stop.slide === wanted) : info.stops;
+    if (wanted && !stops.length) throw new Error(`No stop on #${wanted}: the slides are ${info.slides.map((item) => `#${item.id}`).join(', ')}.`);
+    const deck = this.session.deckPath.replace(/\\/g, '/');
+    return textResult(stops.map((stop) => `${stopLabel(stop)}  ${stop.kind}${stop.source ? `  line ${stop.source.line}${stop.source.file !== deck ? ` of ${stop.source.file}` : ''}` : ''}`).join('\n'));
+  }
+
+  async check() {
+    const session = this.needDeck();
+    const state = await session.fresh();
+    const parts = [];
+    if (state.startsWith('error:')) parts.push(`The deck does not load:\n${state.slice(6)}`);
+    const errors = session.pageErrors();
+    if (errors.length) parts.push(`The page reported errors:\n${errors.map((text) => `- ${text}`).join('\n')}`);
+    const lint = await session.lint();
+    if (lint !== null) parts.push(`Lint (lint_zd.py):\n${lint || 'nothing to report'}`);
+    if (state === 'ready') parts.push(`Layout check:\n${await session.layoutCheck()}`);
+    return textResult(parts.join('\n\n'));
+  }
+
+  /** The stop a picture names: by number, by slide (and step), or by a source line. */
+  async chooseStop(info, { stop, slide, step, line, file }) {
+    if (stop !== undefined) {
+      const found = info.stops[stop - 1];
+      if (!found) throw new Error(`There is no stop ${stop}: the deck has ${info.stops.length}.`);
+      return found;
+    }
+    if (slide !== undefined) {
+      const own = info.stops.filter((item) => item.slide === withHash(slide));
+      if (!own.length) throw new Error(`No stop on #${withHash(slide)}: the slides are ${info.slides.map((item) => `#${item.id}`).join(', ')}.`);
+      if (step !== undefined && !own[step - 1]) throw new Error(`#${withHash(slide)} has ${own.length} stops.`);
+      return step !== undefined ? own[step - 1] : own[own.length - 1];
+    }
+    if (line !== undefined) {
+      const found = await this.session.locate(file ?? this.session.deckPath, line);
+      if (!found) throw new Error(`No stop shows line ${line}${file ? ` of ${file}` : ''}.`);
+      return found;
+    }
+    throw new Error('Name the stop: stop, slide or line.');
+  }
+
+  describe(info, stop) {
+    const own = info.stops.filter((item) => item.slide === stop.slide);
+    return `Stop ${stop.number} of ${info.stops.length}: #${stop.slide}${stop.view > 1 ? `, view ${stop.view}` : ''}, step ${stop.nth} of ${own.length} on the slide${stop.source ? `, line ${stop.source.line}` : ''}.`;
+  }
+
+  async picture(args = {}) {
+    const { info, error } = await this.deckOrError();
+    if (error) return error;
+    const stop = await this.chooseStop(info, args);
+    await this.session.goTo(stop.number);
+    const data = await this.session.capture({ width: args.width ?? 1024, region: args.region ?? null });
+    const file = this.keep(data, `stop-${stop.number}`);
+    return textResult(`${this.describe(info, stop)}${args.region ? ` The part ${args.region.join(', ')}.` : ''}\nAlso saved as ${file}`, [image(data)]);
+  }
+
+  async sheetOf({ slides, stops, per_sheet: per = 9, page = 1 } = {}) {
+    const { info, error } = await this.deckOrError();
+    if (error) return error;
+    let chosen;
+    if (stops?.length) {
+      chosen = stops.map((number) => info.stops[number - 1] ?? (() => { throw new Error(`There is no stop ${number}: the deck has ${info.stops.length}.`); })());
+    } else {
+      const wanted = slides?.length ? new Set(slides.map(withHash)) : null;
+      const last = new Map();
+      for (const stop of info.stops) if (!wanted || wanted.has(stop.slide)) last.set(stop.slide, stop);
+      if (wanted) for (const id of wanted) if (!last.has(id)) throw new Error(`No stop on #${id}.`);
+      chosen = [...last.values()].sort((a, b) => info.stops.findIndex((s) => s.slide === a.slide) - info.stops.findIndex((s) => s.slide === b.slide));
+    }
+    const sheets = Math.max(1, Math.ceil(chosen.length / per));
+    if (page > sheets) throw new Error(`There ${sheets === 1 ? 'is 1 sheet' : `are ${sheets} sheets`} of ${per}.`);
+    const cells = [];
+    for (const stop of chosen.slice((page - 1) * per, page * per)) {
+      await this.session.goTo(stop.number);
+      cells.push({ label: stopLabel(stop), data: await this.session.capture({ width: 800 }) });
+    }
+    const data = await this.session.sheet(cells, { per });
+    const file = this.keep(data, `sheet-${page}`);
+    const { columns } = sheetGrid(cells.length, per);
+    return textResult(`Sheet ${page} of ${sheets}, ${columns} across, ${stops?.length ? 'these stops' : 'the last stop of each slide'}: ${cells.map((cell) => cell.label).join(', ')}.\nAlso saved as ${file}`, [image(data)]);
+  }
+
+  async changes({ slides } = {}) {
+    const session = this.needDeck();
+    const { info, error } = await this.deckOrError();
+    if (error) return error;
+    const wanted = slides?.length ? new Set(slides.map(withHash)) : null;
+    const stops = info.stops.filter((stop) => !wanted || wanted.has(stop.slide));
+    const first = session.looked.size === 0;
+    const now = await session.look(stops, Date.now() + 40_000);
+    const changed = [];
+    const added = [];
+    let same = 0;
+    for (const stop of stops) {
+      const key = `${stop.slide}#${stop.nth}`;
+      const after = now.get(key);
+      if (!after) continue;
+      const before = session.looked.get(key);
+      if (!before) added.push({ stop, after });
+      else if (before === after || await session.difference(before, after) <= CHANGED) same += 1;
+      else changed.push({ stop, before, after });
+      session.looked.set(key, after);
+    }
+    // Stops that were looked at before and are gone: their slide lost clicks, or the slide is gone.
+    const present = new Set(stops.map((stop) => `${stop.slide}#${stop.nth}`));
+    const removed = [...session.looked.keys()].filter((key) => (!wanted || wanted.has(key.replace(/#\d+$/, ''))) && !present.has(key));
+    for (const key of removed) session.looked.delete(key);
+    const left = stops.length - now.size;
+    const lines = [];
+    const pictures = [];
+    if (first) {
+      lines.push(`First look at ${now.size} stops: after your next edit, changes shows what it changed.`);
+    } else {
+      lines.push(changed.length || added.length || removed.length ? `Since the last look: ${changed.length} stop(s) changed, ${added.length} new, ${removed.length} gone; ${same} the same.` : `Nothing looks different at the ${same} stops looked at.`);
+      for (const { stop } of changed) lines.push(`changed: ${this.describe(info, stop)}`);
+      for (const { stop } of added) lines.push(`new: ${this.describe(info, stop)}`);
+      for (const key of removed) lines.push(`gone: step ${key.replace(/^.*#/, '')} of #${key.replace(/#\d+$/, '')}`);
+      if (changed.length && changed.length <= 4) {
+        for (const { stop, before, after } of changed) {
+          const data = await session.sheet([{ label: `before: ${stopLabel(stop)}`, data: before }, { label: `now: ${stopLabel(stop)}`, data: after }], { per: 2 });
+          pictures.push(image(data));
+          lines.push(`Before and now, ${stopLabel(stop)}: ${this.keep(data, `change-${stop.number}`)}`);
+        }
+      } else if (changed.length) {
+        const shown = changed.slice(0, 9);
+        const data = await session.sheet(shown.map(({ stop, after }) => ({ label: stopLabel(stop), data: after })), { per: 9 });
+        pictures.push(image(data));
+        lines.push(`How ${shown.length === changed.length ? 'they look' : `the first ${shown.length} look`} now (use picture for one, before and after are kept for four or fewer): ${this.keep(data, 'changes')}`);
+      }
+      if (added.length && pictures.length < 4) {
+        const shown = added.slice(0, 9);
+        const data = await session.sheet(shown.map(({ stop, after }) => ({ label: stopLabel(stop), data: after })), { per: 9 });
+        pictures.push(image(data));
+        lines.push(`The new stops${shown.length < added.length ? ` (the first ${shown.length})` : ''}: ${this.keep(data, 'new')}`);
+      }
+    }
+    if (left) lines.push(`Time ran out with ${left} stop(s) not looked at: call changes again to go on.`);
+    return textResult(lines.join('\n'), pictures);
+  }
+
+  async locate({ line, file }) {
+    const { info, error } = await this.deckOrError();
+    if (error) return error;
+    const stop = await this.session.locate(file ?? this.session.deckPath, line);
+    if (!stop) return textResult(`No stop shows line ${line}${file ? ` of ${file}` : ''}: it may come before the first slide, or the file is not part of the deck.`);
+    const own = info.stops.filter((item) => item.slide === stop.slide);
+    return textResult(`Line ${line} shows at stop ${stop.number} (#${stop.slide}, step ${stop.nth} of ${own.length}; the slide's stops are ${own[0].number}–${own[own.length - 1].number}).`);
+  }
+
+  async readSource({ path, offset = 1, limit = 2000 }) {
+    const file = this.sourcePath(path);
+    if (!existsSync(file)) throw new Error(`There is no file ${file}.`);
+    if (statSync(file).size > 4 * 1024 * 1024) throw new Error(`${file} is over 4 MB: not a source file.`);
+    const text = readFileSync(file, 'utf8');
+    if (text.includes('\0')) throw new Error(`${file} is not a text file.`);
+    return textResult(numbered(text, offset, limit) || '(an empty file)');
+  }
+
+  async editSource({ path, old_text: oldText, new_text: newText, replace_all: all = false }) {
+    const file = this.sourcePath(path);
+    if (!existsSync(file)) throw new Error(`There is no file ${file}: write_source makes one.`);
+    const result = replaceText(readFileSync(file, 'utf8'), oldText, newText, all);
+    writeFileSync(file, result.text);
+    return textResult(`Edited ${file}: ${result.count === 1 ? 'one replacement' : `${result.count} replacements`}, the first at line ${result.line}. Call check, then changes, to see the result.`);
+  }
+
+  async writeSource({ path, text }) {
+    if (typeof text !== 'string') throw new Error('write_source needs the text of the file.');
+    const file = this.sourcePath(path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+    return textResult(`Wrote ${file} (${text.split('\n').length} lines).`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The command
+// ---------------------------------------------------------------------------
+
+/** The lines that add this server to each assistant, with this computer's paths. */
+export function configText({ node = process.execPath, script = join(here, 'zoomdown.mjs'), electron = Boolean(process.versions.electron) } = {}) {
+  const env = electron ? { ELECTRON_RUN_AS_NODE: '1' } : null;
+  const quote = (text) => (/^[\w./:-]+$/.test(text) ? text : `"${text.replace(/(["\\$`])/g, '\\$1')}"`);
+  const toml = (text) => JSON.stringify(text);
+  return [
+    'ZoomDown\'s tools for AI assistants. Add them to each assistant you use, then restart it.',
+    '',
+    'Claude Code (in a terminal):',
+    `  claude mcp add --scope user zoomdown${env ? ' --env ELECTRON_RUN_AS_NODE=1' : ''} -- ${quote(node)} ${quote(script)} mcp`,
+    '',
+    'Codex and the ChatGPT app share ~/.codex/config.toml; add:',
+    '  [mcp_servers.zoomdown]',
+    `  command = ${toml(node)}`,
+    `  args = [${toml(script)}, "mcp"]`,
+    ...(env ? ['  env = { ELECTRON_RUN_AS_NODE = "1" }'] : []),
+    '  tool_timeout_sec = 120',
+    '',
+    'The Claude app (Settings > Developer > Edit Config, claude_desktop_config.json), inside "mcpServers":',
+    `  "zoomdown": ${JSON.stringify({ command: node, args: [script, 'mcp'], ...(env ? { env } : {}) })}`,
+    '',
+    'The tools need Chrome, Chromium or Edge to draw the slides. Name one with --chrome PATH after mcp when it is elsewhere.',
+  ].join('\n');
+}
+
+const USAGE = `usage: zoomdown mcp [--chrome PATH] [--root FOLDER]...
+       zoomdown mcp --config
+
+Runs ZoomDown's tools for AI assistants over the Model Context Protocol, on standard input and
+output: an assistant starts it. --config prints the lines that add it to Claude Code, Codex, the
+ChatGPT app and the Claude app.`;
+
+export async function main(argv) {
+  const options = { chrome: null, roots: [], config: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--chrome') options.chrome = argv[++i];
+    else if (arg === '--root') options.roots.push(resolve(argv[++i]));
+    else if (arg === '--config') options.config = true;
+    else if (arg === '-h' || arg === '--help') { console.log(USAGE); return; }
+    else { console.error(`zoomdown mcp: unknown option ${arg}\n${USAGE}`); process.exit(2); }
+  }
+  if (options.config) {
+    console.log(configText());
+    return;
+  }
+  // Standard output carries the protocol: whatever else would print there goes to standard error.
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = (chunk, ...rest) => process.stderr.write(chunk, ...rest);
+  for (const level of ['log', 'info', 'warn', 'debug']) console[level] = (...args) => console.error(...args);
+  const log = (text) => console.error(`[zoomdown mcp] ${text}`);
+  removeOldFolders();
+  const tools = new ZoomdownTools({ chrome: options.chrome, roots: options.roots, log });
+  const server = new McpServer({ tools, send: (message) => write(`${JSON.stringify(message)}\n`) });
+  let closing = false;
+  const finish = async () => {
+    if (closing) return;
+    closing = true;
+    await tools.close().catch(() => undefined);
+    process.exit(0);
+  };
+  const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  input.on('line', (line) => { void server.receive(line); });
+  input.on('close', () => { void server.queue.then(finish); });
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => { void finish(); });
+  log(`ready (version ${VERSION})`);
+}

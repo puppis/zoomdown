@@ -55,6 +55,7 @@
     "index.html",
     "pad.html",
     "remote.html",
+    "editing/skills/zoomdown-slide-design/scripts",
     "vite.config.ts",
     "tsconfig.json",
     "docs/markup.md",

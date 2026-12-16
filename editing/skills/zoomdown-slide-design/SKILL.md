@@ -194,7 +194,16 @@ the layout check reports them; get them right while writing:
 
 ### 6. Check what the audience sees
 
-Do not hand over a deck you have not looked at. In order:
+Do not hand over a deck you have not looked at.
+
+**With ZoomDown's tools** (`open_deck`, `check`, `picture`, `sheet`, `changes`, from
+`zoomdown mcp`), use them for all of this step, as `references/viewing.md` explains: open the deck
+once; after each edit, `check` (errors and layout, as text) and `changes` (only the stops that look
+different, old beside new); a sheet to look over many slides, a picture for the stop you work on,
+a crop to read small text. Text is cheaper than pictures: look at what changed, not at everything,
+until the end.
+
+Otherwise, in order:
 
 1. **Lint the source**: `python3 scripts/lint_zd.py deck.zd` flags coordinates on text, sizes on
    blocks, hex colors inside slides, long lists, wordy slides, long titles, deep trees, tiles
@@ -339,6 +348,8 @@ unless the user or an existing deck says otherwise.
   the final checklist. Read the patterns you are about to use.
 - `references/markup.md`: the markup cookbook: layouts, relative placement, tiles, steps, styles,
   drawings, and the traps.
+- `references/viewing.md`: how to look at a deck with ZoomDown's tools (`zoomdown mcp`): the loop
+  of edit, check and changes, and a budget of pictures.
 - `examples/euclid/`: a deck this skill wrote from a one-sentence request (a map shown at once,
   a run on a fixed drawing, two long proofs whose viewport moves). Look at it for the level of
   result to aim at.
