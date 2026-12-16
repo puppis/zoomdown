@@ -1034,7 +1034,7 @@ function buildMenu() {
         { type: 'separator' },
         ...addressItems(front),
         // What the ZoomDown menu of macOS has besides: the version and the license.
-        ...(isMac ? [] : [{ type: 'separator' }, { role: 'about' }]),
+        ...(isMac ? [] : [{ type: 'separator' }, { role: 'about', label: 'About ZoomDown' }]),
       ],
     },
   ];

@@ -25,6 +25,19 @@ export function allowedCommand(method, params = {}) {
   return true;
 }
 
+/** How long a DevTools screenshot of a hidden window may take before the window's own capture stands in. */
+export const SCREENSHOT_WAIT = 4000;
+
+/**
+ * The size of a picture as the DevTools protocol makes it: the clip (or the whole emulated
+ * screen) at its scale, times the emulated device scale factor.
+ */
+export function pictureSize(params = {}, metrics = {}) {
+  const clip = params.clip ?? { x: 0, y: 0, width: metrics.width ?? 1600, height: metrics.height ?? 900, scale: 1 };
+  const factor = (clip.scale ?? 1) * (metrics.deviceScaleFactor || 1);
+  return { clip, width: Math.max(1, Math.round(clip.width * factor)), height: Math.max(1, Math.round(clip.height * factor)) };
+}
+
 /**
  * The hidden windows. `BrowserWindow` and `session` are Electron's. Each connection of the socket
  * gets its own (`connect(write)`, with `write` sending a message back), which close with it;
@@ -33,6 +46,40 @@ export function allowedCommand(method, params = {}) {
 export function assistantWindows({ BrowserWindow, session }) {
   const windows = new Set();
   session.fromPartition(PARTITION).setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+
+  /** The screen each window emulates, as the last Emulation.setDeviceMetricsOverride set it. */
+  const metrics = new WeakMap();
+  /** Whether DevTools screenshots of hidden windows never answer here (Linux): the window's own capture serves them all, then. */
+  let ownCapture = false;
+
+  /** A picture of a hidden window, as Page.captureScreenshot answers it, from Electron's capture of the window. */
+  async function capture(window, params) {
+    const { clip, width, height } = pictureSize(params, metrics.get(window));
+    const [shownWidth, shownHeight] = window.getContentSize();
+    const right = Math.ceil(clip.x + clip.width);
+    const bottom = Math.ceil(clip.y + clip.height);
+    if (right > shownWidth || bottom > shownHeight) {
+      window.setContentSize(Math.max(right, shownWidth), Math.max(bottom, shownHeight));
+      await new Promise((done) => setTimeout(done, 300));
+    }
+    const image = await window.webContents.capturePage({ x: Math.floor(clip.x), y: Math.floor(clip.y), width: Math.ceil(clip.width), height: Math.ceil(clip.height) });
+    const size = image.getSize();
+    const sized = size.width === width && size.height === height ? image : image.resize({ width, height, quality: 'best' });
+    return { data: sized.toPNG().toString('base64') };
+  }
+
+  /** A screenshot: the DevTools protocol's, unless it does not answer (then the window's own capture, from then on). */
+  async function screenshot(window, params) {
+    if (!ownCapture) {
+      const answer = await Promise.race([
+        window.webContents.debugger.sendCommand('Page.captureScreenshot', params ?? {}),
+        new Promise((done) => setTimeout(() => done(null), SCREENSHOT_WAIT)),
+      ]);
+      if (answer) return answer;
+      ownCapture = true;
+    }
+    return capture(window, params ?? {});
+  }
 
   function connect(write) {
     const own = new Map();
@@ -65,6 +112,8 @@ export function assistantWindows({ BrowserWindow, session }) {
       // A hidden window draws without being in front, and must not be brought there.
       if (method === 'Page.bringToFront') return {};
       if (!allowedCommand(method, params)) throw new Error(`${method} is not allowed here`);
+      if (method === 'Emulation.setDeviceMetricsOverride') metrics.set(window, params ?? {});
+      if (method === 'Page.captureScreenshot') return screenshot(window, params);
       return window.webContents.debugger.sendCommand(method, params ?? {});
     }
     function close() {

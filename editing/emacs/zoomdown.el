@@ -35,14 +35,16 @@
 (require 'cl-lib)
 (require 'subr-x)
 
+(defvar server-name)
+
 (defgroup zoomdown nil "ZoomDown decks." :group 'text)
 
 (defcustom zoomdown-command "zoomdown"
   "The zoomdown command of the ZoomDown app.
-Left at \"zoomdown\", it is looked up on Emacs's own path, then where the app's
-setup puts it: /usr/local/bin and ~/.local/bin, or the app's folder on Windows. A
-graphical Emacs often starts without those folders on its path. Set it to the
-command's full path to choose another."
+Left at \"zoomdown\", it is looked up on Emacs's own path, then where
+the app's setup puts it: /usr/local/bin and ~/.local/bin, or the app's
+folder on Windows. A graphical Emacs often starts without those folders
+on its path. Set it to the command's full path to choose another."
   :type 'string)
 
 (defun zoomdown--places ()
@@ -67,14 +69,16 @@ command's full path to choose another."
   :type 'string)
 
 (defcustom zoomdown-ctrl-alt-keys t
-  "Whether deck buffers also bind C-M-b, C-M-j and C-M-p to preview, jump and build.
-These are the Ctrl+Alt+B, J and P of the other editor setups; in a deck buffer they shadow
-`backward-sexp', `default-indent-new-line' and `backward-list'."
+  "Whether deck buffers bind C-M-b, C-M-j and C-M-p to preview, jump, build.
+These are the Ctrl+Alt+B, J and P of the other editor setups; in a deck
+buffer they shadow `backward-sexp', `default-indent-new-line' and
+`backward-list'."
   :type 'boolean)
 
 (defcustom zoomdown-inverse-search t
-  "Whether the preview opens source lines in this Emacs (E or Shift+Cmd+click in the player).
-Starts the Emacs server when it is not running, so that emacsclient can reach this session."
+  "Whether the app opens source lines in this Emacs (E, Shift+Cmd+click).
+Starts the Emacs server when it is not running, so that emacsclient can
+reach this session."
   :type 'boolean)
 
 (defun zoomdown--emacsclient ()
@@ -87,7 +91,7 @@ Starts the Emacs server when it is not running, so that emacsclient can reach th
       "emacsclient"))
 
 (defun zoomdown--editor-command ()
-  "The `--editor' template through which the preview opens a line in this Emacs, or nil."
+  "The `--editor' template with which the app opens a line here, or nil."
   (when zoomdown-inverse-search
     (require 'server)
     (unless (bound-and-true-p server-process) (server-start))
@@ -104,7 +108,7 @@ Starts the Emacs server when it is not running, so that emacsclient can reach th
 (defconst zoomdown--container-regexp
   (concat "^[ \t]*\\(:::+\\)\\(?:[ \t]*\\(" (regexp-opt zoomdown--container-kinds) "\\)\\_>\\)?"
           "\\(?:[ \t]+\\([[:alpha:]][[:alnum:]_-]*\\)\\)?")
-  "A container's line: its fence, its kind, and the name of a component it defines or uses.")
+  "A container's line: its fence, its kind, and a component it defines or uses.")
 
 (defconst zoomdown--directive-regexp "^[ \t]*\\(\\[\\[\\)\\([a-z][a-z-]*\\)\\(:\\)"
   "The start of a directive's line: its brackets, its name and the colon.")
@@ -128,11 +132,11 @@ Starts the Emacs server when it is not running, so that emacsclient can reach th
     (4 font-lock-keyword-face prepend t)
     (5 font-lock-variable-name-face prepend t)
     (6 font-lock-constant-face prepend t))
-  "The faces of the groups of `zoomdown--attribute-token', over the face of a heading or
-of emphasis, which they leave in place.")
+  "The faces of the groups of `zoomdown--attribute-token'.
+They go over the face of a heading or of emphasis, which they leave in place.")
 
 (defun zoomdown--literal-p (pos)
-  "Whether POS is in a listing, inline code or a formula, whose text is no deck's line."
+  "Whether POS is in a listing, inline code or a formula: no line of the deck."
   (or (and (fboundp 'markdown-code-block-at-point-p) (markdown-code-block-at-point-p pos))
       (let ((faces (get-text-property pos 'face)))
         (unless (listp faces) (setq faces (list faces)))
@@ -140,7 +144,7 @@ of emphasis, which they leave in place.")
                                  markdown-math-face)))))
 
 (defun zoomdown--search (regexp limit)
-  "Search for REGEXP up to LIMIT, passing over listings, inline code and formulas."
+  "Search for REGEXP up to LIMIT, passing over listings, code and formulas."
   (let (found)
     (while (and (not found) (re-search-forward regexp limit t))
       (unless (zoomdown--literal-p (match-beginning 0)) (setq found t)))
@@ -178,16 +182,17 @@ of emphasis, which they leave in place.")
   "Highlighting for containers, directives and attributes.")
 
 (defun zoomdown--deck-file ()
-  "The deck to serve or build: the buffer's Markdown file, its settings in its front matter."
+  "The deck to show or build: the buffer's file, its settings in its front matter."
   (or (buffer-file-name) (user-error "Save the deck to a file first")))
 
 (defun zoomdown--run (buffer-name command)
-  "Run COMMAND from the deck's directory in a compilation buffer named BUFFER-NAME."
+  "Run COMMAND from the deck's directory in a compilation buffer BUFFER-NAME."
   (let ((default-directory (file-name-directory (zoomdown--deck-file))))
     (compilation-start command nil (lambda (_mode) buffer-name))))
 
 (defun zoomdown--background (command done)
-  "Run the shell COMMAND without a window; then call DONE with its exit status and output."
+  "Run the shell COMMAND without a window, then call DONE.
+DONE takes the command's exit status and its output."
   (let* ((buffer (generate-new-buffer " *zoomdown*"))
          (process (start-process-shell-command "zoomdown" buffer command)))
     (set-process-sentinel
@@ -199,7 +204,8 @@ of emphasis, which they leave in place.")
            (funcall done (process-exit-status proc) output)))))))
 
 (defun zoomdown--report (status output &optional note)
-  "Say how a command ended: the first line of OUTPUT when STATUS is 0, else all of it."
+  "Say how a command ended: OUTPUT's first line when STATUS is 0, else all of it.
+NOTE, if given, follows a success."
   (message "ZoomDown: %s%s"
            (if (zerop status) (car (split-string output "\n")) output)
            (if (zerop status) (or note "") "")))
@@ -211,8 +217,9 @@ of emphasis, which they leave in place.")
 ;;;###autoload
 (defun zoomdown-preview ()
   "Show the current deck in the ZoomDown app, in a window of its own.
-The app follows every save and keeps its position. With `zoomdown-inverse-search', the
-app's E key and Shift+Cmd+click open lines here."
+The app follows every save and keeps its position. With
+`zoomdown-inverse-search', the app's E key and Shift+Cmd+click open
+lines here."
   (interactive)
   (let ((deck (zoomdown--deck-file))
         (editor (zoomdown--editor-command))
@@ -237,7 +244,8 @@ The app shows the deck as last saved; with unsaved changes the message says so."
 
 ;;;###autoload
 (defun zoomdown-build ()
-  "Export the current deck as one self-contained HTML file in `zoomdown-build-directory'."
+  "Export the current deck as one self-contained HTML file.
+The file goes into `zoomdown-build-directory'."
   (interactive)
   (zoomdown--run "*zoomdown build*"
                  (format "%s build %s -o %s --one-file" (zoomdown--command)
@@ -266,7 +274,8 @@ preformatted text, and highlights them as the Markdown they are."
 
 ;;;###autoload
 (define-derived-mode zoomdown-mode zoomdown--parent-mode "ZoomDown"
-  "Major mode for ZoomDown decks: Markdown plus containers, directives, and the ZoomDown app."
+  "Major mode for ZoomDown decks.
+Markdown, plus containers, directives and the deck shown in the ZoomDown app."
   ;; Formulas, $…$ and $$…$$ as in the deck: a star or an underscore in one opens no emphasis,
   ;; which would run on over the lines that follow (markdown-mode's math, in this buffer only).
   (when (boundp 'markdown-enable-math) (setq-local markdown-enable-math t))

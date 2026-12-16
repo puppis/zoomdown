@@ -7,3 +7,5 @@ export interface BorrowedWindows {
   close(): void;
 }
 export function assistantWindows(options: { BrowserWindow: unknown; session: unknown }): { connect(write: (message: unknown) => void): BorrowedWindows; closeAll(): void };
+export const SCREENSHOT_WAIT: number;
+export function pictureSize(params?: { clip?: { x: number; y: number; width: number; height: number; scale?: number } }, metrics?: { width?: number; height?: number; deviceScaleFactor?: number }): { clip: { x: number; y: number; width: number; height: number; scale?: number }; width: number; height: number };

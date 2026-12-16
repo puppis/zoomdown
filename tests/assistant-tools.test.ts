@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { TOML_BEGIN, TOML_END, addTools, claudeAdd, removeTools, tomlBody, toolTargets, toolsCommand, toolsPlan, toolsState } from '../editing/skills/tools.mjs';
 import { setupTools } from '../editing/skills/install.mjs';
 import { appSocket } from '../bin/app-socket.mjs';
-import { allowedCommand, allowedUrl } from '../desktop/assistant.mjs';
+import { allowedCommand, allowedUrl, pictureSize } from '../desktop/assistant.mjs';
 
 // The setup that adds ZoomDown's tools for assistants (zoomdown mcp) to Claude Code, Codex and the
 // ChatGPT app, and the Claude app; and how the tools reach the desktop app.
@@ -171,6 +171,15 @@ describe('the desktop app lends its windows', () => {
     expect(appSocket({ platform: 'win32', user: 'Ada Lovelace' })).toBe('\\\\.\\pipe\\zoomdown-app-Ada_Lovelace');
     // A path too long for a socket goes to the temporary folder.
     expect(appSocket({ platform: 'darwin', home: `/Users/${'a'.repeat(90)}`, env: {}, uid: 501 })).toMatch(/zoomdown-app-501\.sock$/);
+  });
+
+  it('that make pictures of the size the DevTools protocol would, when the window captures them itself (Linux)', () => {
+    // The slide area at 1024 pixels of 1600, the emulated screen at its own scale.
+    expect(pictureSize({ clip: { x: 0, y: 0, width: 1600, height: 900, scale: 0.64 } }, { width: 1600, height: 900, deviceScaleFactor: 1 })).toMatchObject({ width: 1024, height: 576 });
+    // A crop drawn at twice the pixels, to read small text.
+    expect(pictureSize({ clip: { x: 400, y: 225, width: 400, height: 225, scale: 1 } }, { width: 1600, height: 900, deviceScaleFactor: 2 })).toMatchObject({ width: 800, height: 450 });
+    // No clip: the whole emulated screen, as a sheet of pictures takes it.
+    expect(pictureSize({}, { width: 1568, height: 980, deviceScaleFactor: 1 })).toMatchObject({ clip: { x: 0, y: 0, width: 1568, height: 980 }, width: 1568, height: 980 });
   });
 
   it('that load only this computer\'s pages and run only page commands', () => {
