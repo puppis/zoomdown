@@ -2,14 +2,15 @@
 
 ZoomDown gives assistants tools to see a deck as its audience will: `zoomdown mcp`, a server of
 the Model Context Protocol that the assistant starts. Its tools are `open_deck`, `stops`,
-`check`, `picture`, `sheet`, `changes` and `locate`, and, for assistants without file tools of
-their own, `read_source`, `edit_source` and `write_source`. When you have them, use them for
-step 6 of the skill instead of serving the deck yourself, a browser tool or `check_deck.mjs`:
-they keep the deck loaded between calls and send pictures of the slide area only, at the size
-you ask for.
+`check`, `picture`, `sheet`, `changes` and `locate`; `current` and `show` for the person's own
+preview; and, for assistants without file tools of their own, `read_source`, `edit_source` and
+`write_source`. When you have them, use them for step 6 of the skill instead of serving the deck
+yourself, a browser tool or `check_deck.mjs`: they keep the deck loaded between calls and send
+pictures of the slide area only, at the size you ask for. The ZoomDown app draws them when it
+runs, else Chrome; it makes no difference to you.
 
-When you do not have them and the person has ZoomDown, `zoomdown mcp --config` prints the lines
-that add them to Claude Code, Codex, the ChatGPT app and the Claude app.
+When you do not have them and the person has ZoomDown, the setup adds them (`npm run setup:ai`,
+or the app's setup dialog), and `zoomdown mcp --config` prints the lines to add them by hand.
 
 ## The loop
 
@@ -26,6 +27,21 @@ that add them to Claude Code, Codex, the ChatGPT app and the Claude app.
 7. At the end, look over the whole deck once (below).
 
 Every call after a save waits until the page shows that save: there is no need to wait or reload.
+
+## A few slides at a time
+
+On a long deck (more than about 40 stops), draw only the slides you work on: add `only-this` to
+each of them and `start-here` to the first, as attributes of their `::: slide` lines. The deck then
+opens in seconds and `changes` looks at their stops only (on a 30-stop deck: open in 4 seconds
+instead of 8, changes in half a second instead of 5). While they are there:
+
+- stops are numbered among the slides drawn: list them again with `stops`;
+- the layout check calls the other slides not shown; their tiles on a parent are not checked;
+- `debug` on a slide adds its frame and a dot at each whole unit to the pictures: read positions
+  and sizes from them rather than guessing.
+
+Take all three out before the last look at the whole deck, and before handing the deck over: the
+lint lists any left as EDIT. Tell the person if you add them to a deck they are presenting from.
 
 ## Pictures cost tokens
 
@@ -62,6 +78,12 @@ Step 6's checks, with the tools:
   where the sheet is not enough to judge it.
 - On a slide whose viewport moves, picture each view: `stops` with `slide` lists them.
 - A child's view must not show half of the next tile: picture the child's first stop.
+
+## Working with the person
+
+- When the person says *this slide* or *here*, `current` says which stop their preview shows.
+- To ask them to judge a change, `show` puts the stop in front of them (it opens the deck in the
+  ZoomDown app when no preview is open), then say what to look at.
 
 ## Files
 

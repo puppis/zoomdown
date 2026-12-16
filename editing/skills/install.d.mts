@@ -37,9 +37,11 @@ export function keepAppZip(zipPath?: string, source?: string): Promise<KeptZip>;
 export function programs(env?: Record<string, string | undefined>, options?: { nodeVersion?: string | null }): Array<{ name: string; use: string; found: boolean; fix: string }>;
 
 export function apps(options?: { home?: string }): Array<{ name: string; installed: boolean }>;
-export interface AssistantOptions { only?: string[]; remove?: boolean; list?: boolean; instruction?: boolean; zip?: string | null; appZip?: string | null; yes?: boolean }
+export interface AssistantOptions { only?: string[]; remove?: boolean; list?: boolean; instruction?: boolean; tools?: boolean; zip?: string | null; appZip?: string | null; yes?: boolean }
 export function assistantPlan(assistant: Assistant, options?: { instruction?: boolean; source?: string; home?: string }): string[];
-export function setupAssistants(options?: AssistantOptions & { confirm?: ((question: string) => Promise<boolean>) | null; log?: (line: string) => void; color?: boolean; env?: Record<string, string | undefined>; home?: string; found?: Array<{ name: string; installed: boolean }> }): Promise<{ chosen: string[]; setUp: string[]; apps: string[] }>;
+export function setupAssistants(options?: AssistantOptions & { confirm?: ((question: string) => Promise<boolean>) | null; log?: (line: string) => void; color?: boolean; env?: Record<string, string | undefined>; home?: string; found?: Array<{ name: string; installed: boolean }>; toolOptions?: Record<string, unknown> }): Promise<{ chosen: string[]; setUp: string[]; apps: string[]; tools: string[] }>;
+export function setupTools(options?: { only?: string[]; remove?: boolean; list?: boolean; confirm?: ((question: string) => Promise<boolean>) | null; log?: (line: string) => void; color?: boolean; env?: Record<string, string | undefined>; home?: string; command?: import('./tools.mjs').ToolsCommand; targets?: import('./tools.mjs').ToolTarget[]; run?: (file: string, args: string[], options?: Record<string, unknown>) => unknown }): Promise<string[]>;
+export { addTools, removeTools, toolTargets, toolsCommand, toolsPlan, toolsState } from './tools.mjs';
 export function joinNames(names: string[], word?: string): string;
 export function appSteps(found: Array<{ name: string }>, kept?: KeptZip | null, home?: string): string[];
 export function parseOptions(argv: string[], home?: string): Required<AssistantOptions>;

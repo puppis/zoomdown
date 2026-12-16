@@ -9,19 +9,24 @@ the **Model Context Protocol** (MCP), the common way to give an assistant tools:
 starts the command `zoomdown mcp` on your computer and calls the tools through it. For how the
 design skill uses them, see [Write decks with an AI assistant](ai-assistants.html).
 
-The tools draw decks in Chrome, Chromium or Edge, which must be installed. They work with
-assistants that run on your computer: Claude Code, the Claude app, Codex and the ChatGPT app. The
-web versions (claude.ai and chatgpt.com in a browser) can't reach a program on your computer.
+The tools draw decks in the [desktop app](desktop.html) when it runs, in windows you don't see,
+and otherwise in Chrome, Chromium or Edge. They work with assistants that run on your computer:
+Claude Code, the Claude app, Codex and the ChatGPT app. The web versions (claude.ai and
+chatgpt.com in a browser) can't reach a program on your computer.
 
 ## Add the tools to an assistant
 
-Run this command. It prints the lines for each assistant, with the paths of your computer.
+The setup adds them, asking first for each assistant it finds: in the desktop app, select
+**ZoomDown's tools in …** in the [setup dialog](desktop.html#set-up-the-command-editors-and-ai-assistants);
+in a full copy, run `npm run setup:ai` (`--no-tools` leaves them out, `--remove` takes them out
+again). Then restart the assistant.
+
+To add them by hand instead, run this command. It prints the lines for each assistant, with the
+paths of your computer.
 
 ```bash
 zoomdown mcp --config
 ```
-
-Then restart the assistant.
 
 - **Claude Code.** Run the `claude mcp add` command it prints, in a terminal.
 - **Codex and the ChatGPT app.** They share one settings file, `~/.codex/config.toml`. Add the
@@ -35,9 +40,13 @@ which makes the app run as Node.js.
 
 ## How the tools see a deck
 
-- **A preview of their own.** The tools start a preview server and a page of their own, in a
-  browser without a window. Your preview, if you have one open, doesn't move, and `zoomdown jump`
-  and your editor leave the tools' page alone.
+- **A preview of their own.** The tools start a preview server and a page of their own. Your
+  preview, if you have one open, doesn't move, and `zoomdown jump` and your editor leave the tools'
+  page alone.
+- **Drawn by the app, else by Chrome.** When the desktop app runs, it lends the tools windows you
+  don't see, which draw with the app's own engine. Otherwise the tools use Chrome, Chromium or Edge
+  without a window. With neither, they start the app with the deck. If the app quits while an
+  assistant works, the next call goes on in Chrome. `open_deck` says which one draws.
 - **Loaded once.** The first tool call loads the deck; later calls use the page as it is. A
   picture takes a fraction of a second.
 - **Always the saved deck.** After a save, the page reloads as a preview does. A call made after
@@ -128,6 +137,17 @@ The stop that shows a source line, and the stops of its slide: the same search a
 [`zoomdown jump`](manual-command.html#zoomdown-jump-showing-the-step-of-a-source-line). Give `line`,
 and `file` for another file than the deck.
 
+### current
+
+Which stop you are looking at in your own preview of the deck, in a browser or in the app: the
+assistant then knows what *this slide* means. It answers in text; `picture` shows that stop.
+
+### show
+
+Shows a stop in your own preview, as the assistant names it (as for `picture`: `stop`, `slide`
+and `step`, or `line` and `file`), to point you at what it means or ask you to judge it. When no
+preview of the deck is open and the desktop app is installed, the app opens the deck first.
+
 ### read_source, edit_source and write_source
 
 For assistants without file tools of their own, such as the chat apps. They reach only files
@@ -155,12 +175,20 @@ zoomdown mcp [--chrome PATH] [--root FOLDER]... [--config]
 
 Put options after `mcp` in the line the assistant runs: in `args` for Codex and the Claude app.
 
+## Work on a few slides
+
+On a long deck, an assistant works faster with only the slides it changes drawn: it marks them
+with [`only-this`](slides.html#draw-only-the-slides-you-are-working-on), and one of them with
+`start-here`. The deck then loads in a few seconds and `changes` looks at their stops only; stops
+are numbered among them, and the layout check says the other slides are not shown. `debug` on a
+slide adds its frame and a dot at each whole unit to the pictures, to read positions. The design
+skill's lint lists these flags as EDIT, so that they come out before the deck is handed over.
+
 ## Limits
 
-- **Time.** Codex waits 60 seconds for a tool by default; the lines `--config` prints raise that to
-  120. Opening a large deck takes up to half a minute, most of it for the first look.
-- **The browser.** The tools need Chrome, Chromium or Edge even when the desktop app is
-  installed.
+- **Time.** Codex waits 60 seconds for a tool by default; the lines the setup and `--config` write
+  raise that to 120. Opening a large deck takes up to half a minute, most of it for the first look.
+- **Something to draw with.** The tools need the desktop app or Chrome, Chromium or Edge.
 - **Pictures cost the assistant's context.** A picture 1024 pixels wide counts as about 800 tokens
   for Claude. Text answers (`check`, `stops`, `locate`) cost far less, and `changes` and `sheet`
   save pictures.

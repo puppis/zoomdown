@@ -8,7 +8,8 @@
  *   npm run setup:ai -- --only claude     only Claude Code (or codex)
  *   npm run setup:ai -- --zip [FILE]      also the zip to upload to the Claude and ChatGPT apps
  *   npm run setup:ai -- --no-instruction  leave CLAUDE.md and AGENTS.md alone
- *   npm run setup:ai -- --remove          remove the links and the instruction
+ *   npm run setup:ai -- --no-tools        leave out ZoomDown's tools for assistants (zoomdown mcp)
+ *   npm run setup:ai -- --remove          remove the links, the instruction and the tools
  *   npm run setup:ai -- --yes             set up every assistant found without asking
  *
  * Each assistant found that is not set up yet is first described, and set up only when the user
@@ -18,7 +19,9 @@
  * instructions (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`) between two marker lines. Then it
  * says which programs the skill's checks need are missing. When it finds the Claude or ChatGPT
  * app, it keeps the zip to upload there in this folder, made again when the skill changes, and
- * says when the zip uploaded before is out of date. Running it again changes nothing that is
+ * says when the zip uploaded before is out of date. Last, it adds ZoomDown's tools for assistants
+ * (`zoomdown mcp`, tools.mjs) to Claude Code, Codex and the ChatGPT app, and the Claude app, each
+ * described and added only when the user says yes. Running it again changes nothing that is
  * already in place.
  */
 import { createHash } from 'node:crypto';
@@ -28,6 +31,10 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BundleWriter } from '../../bin/bundle.mjs';
 import { asker, colorEnabled, doneText, hasBlock, linkedElsewhere, linksTo, onPath, placeLink, removeBlock, removeLink, setupCopy, short, todoText, withBlock, withoutBlock, writeBlock } from '../files.mjs';
+import { addTools, removeTools, toolTargets, toolsCommand, toolsPlan, toolsState } from './tools.mjs';
+
+// The desktop app's setup reaches the tools' setup through this module.
+export { addTools, removeTools, toolTargets, toolsCommand, toolsPlan, toolsState } from './tools.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -292,7 +299,7 @@ export function appSteps(found, kept = null, home = homedir()) {
  * Returns the keys of the assistants chosen, the names of those set up in this run, and the names
  * of the apps found, which are left to the user.
  */
-export async function setupAssistants({ only = [], remove = false, list = false, instruction = true, zip = null, appZip = null, confirm = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), found = apps({ home }) } = {}) {
+export async function setupAssistants({ only = [], remove = false, list = false, instruction = true, tools = true, zip = null, appZip = null, confirm = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), found = apps({ home }), toolOptions = {} } = {}) {
   const known = assistants({ env, home });
   const chosen = only.length ? known.filter((a) => only.includes(a.key)) : known.filter((a) => a.installed);
   const text = readFileSync(INSTRUCTION_FILE, 'utf8');
@@ -351,12 +358,61 @@ export async function setupAssistants({ only = [], remove = false, list = false,
   // The zip for the apps found, kept up to date with the skill (a request of --zip aside).
   const kept = !remove && !list && found.length && appZip ? await keepAppZip(appZip) : null;
   if (!remove) appSteps(found, kept, home).forEach((line, index) => log(index === 0 ? todoText(line, color) : line));
-  return { chosen: chosen.map((a) => a.key), setUp, apps: remove ? [] : found.map((app) => app.name) };
+  // The ChatGPT app shares Codex's settings: the apps found say whether it is here.
+  const targets = toolTargets({ env, home, chatgpt: found.some((app) => app.name === 'the ChatGPT app') });
+  const given = tools ? await setupTools({ only, remove, list, confirm, log, color, env, home, targets, ...toolOptions }) : [];
+  return { chosen: chosen.map((a) => a.key), setUp, apps: remove ? [] : found.map((app) => app.name), tools: given };
+}
+
+const TOOLS_STATE = { ours: 'has ZoomDown\'s tools', outdated: 'has ZoomDown\'s tools from another copy of ZoomDown', other: 'has a zoomdown server of its own', none: 'no tools', unreadable: 'its settings file is not valid' };
+const TOOLS_DONE = { added: 'tools added', updated: 'tools updated to this copy of ZoomDown', kept: 'tools already there' };
+
+/**
+ * Add ZoomDown's tools for assistants (`zoomdown mcp`) to the assistants found, or to those named
+ * in `only`; with `confirm`, each that lacks them is first described and set up only when the user
+ * says yes. With `remove`, take out those ZoomDown added; with `list`, say who has them. `command`
+ * is what the assistants start (this copy's zoomdown.mjs by default). Returns the names of the
+ * assistants that got the tools in this run.
+ */
+export async function setupTools({ only = [], remove = false, list = false, confirm = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), command = toolsCommand(), targets = toolTargets({ env, home }), run = undefined } = {}) {
+  const chosen = targets.filter((target) => (only.length ? only.includes(target.key) : target.installed));
+  if (!chosen.length) return [];
+  log('ZoomDown\'s tools for assistants (zoomdown mcp)');
+  const given = [];
+  for (const target of chosen) {
+    const state = toolsState(target, command);
+    if (list) {
+      log(`  ${target.name}: ${state === 'ours' ? doneText(TOOLS_STATE.ours, color) : TOOLS_STATE[state]}`);
+      continue;
+    }
+    if (remove) {
+      const done = removeTools(target, { env, ...(run ? { run } : {}) });
+      log(`  ${target.name}: ${done === 'removed' ? doneText('tools removed', color) : done === 'left' ? 'left as it is: its zoomdown server is not ZoomDown\'s, or the claude command is missing' : 'no tools to remove'}`);
+      continue;
+    }
+    if (confirm && state !== 'ours' && !only.includes(target.key)) {
+      log(`  ${target.name}`);
+      for (const line of toolsPlan(target, command, home)) log(`    ${line}`);
+      log('    npm run setup:ai -- --remove undoes it.');
+      if (!(await confirm(`Add ZoomDown's tools to ${target.name}?`))) {
+        log('    left as it is');
+        continue;
+      }
+    }
+    const result = addTools(target, command, { env, ...(run ? { run } : {}) });
+    if (result.left) log(`  ${target.name}: ${todoText(result.left, color)}`);
+    else {
+      log(`  ${target.name}: ${doneText(TOOLS_DONE[result.done], color)}`);
+      if (result.done !== 'kept') given.push(target.name);
+    }
+  }
+  if (given.length) log(`${doneText(`${joinNames(given)} now ${given.length > 1 ? 'have' : 'has'} ZoomDown's tools.`, color)} Restart ${given.length > 1 ? 'them' : 'it'} to load them. They draw decks in the ZoomDown app when it runs, else in Chrome.`);
+  return given;
 }
 
 /** The options of `npm run setup:ai`, from the command line. */
 export function parseOptions(argv, home = homedir()) {
-  const options = { only: [], remove: false, list: false, instruction: true, zip: null, appZip: APP_ZIP, yes: false };
+  const options = { only: [], remove: false, list: false, instruction: true, tools: true, zip: null, appZip: APP_ZIP, yes: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--only') options.only.push(...(argv[++i] ?? '').split(',').filter(Boolean));
@@ -364,6 +420,7 @@ export function parseOptions(argv, home = homedir()) {
     else if (arg === '--remove') options.remove = true;
     else if (arg === '--list') options.list = true;
     else if (arg === '--no-instruction') options.instruction = false;
+    else if (arg === '--no-tools') options.tools = false;
     else if (arg === '--yes' || arg === '-y') options.yes = true;
     else if (arg === '--zip') {
       const next = argv[i + 1];
@@ -382,7 +439,8 @@ export const HELP = `Set up the ZoomDown design skill for Claude Code and Codex.
   npm run setup:ai -- --only claude     only Claude Code (or codex)
   npm run setup:ai -- --zip [FILE]      also create a ZIP file for Claude and ChatGPT
   npm run setup:ai -- --no-instruction  leave CLAUDE.md and AGENTS.md alone
-  npm run setup:ai -- --remove          remove the links and the instruction
+  npm run setup:ai -- --no-tools        leave out ZoomDown's tools for assistants (zoomdown mcp)
+  npm run setup:ai -- --remove          remove the links, the instruction and the tools
   npm run setup:ai -- --yes             set up every assistant found without asking
 
 Explained step by step in ${DOCS_PAGE}`;

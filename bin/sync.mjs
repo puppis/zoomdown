@@ -278,6 +278,8 @@ export function editorSync({ editor: given = null, roots = [], deck = null, noEd
       const root = slashes(server.config.root);
       /** The most recent jump, for a page that was reloading when it was sent. */
       let pending = null;
+      /** The stop a page of this computer shows, as it last told: for an assistant's current (zoomdown mcp). */
+      let position = null;
       const register = () => {
         const address = server.httpServer?.address();
         if (!address || typeof address !== 'object') return;
@@ -291,10 +293,33 @@ export function editorSync({ editor: given = null, roots = [], deck = null, noEd
         const url = new URL(request.url ?? '/', 'http://localhost');
         try {
           if (url.pathname === '/' || url.pathname === '') {
-            reply(response, 200, { editor: current(), jump: pending && Date.now() - pending.at < 5000 ? pending : null, root });
+            reply(response, 200, { editor: current(), jump: pending && Date.now() - pending.at < 5000 ? pending : null, root, position });
             return;
           }
           const body = request.method === 'POST' ? JSON.parse((await readBody(request)) || '{}') : Object.fromEntries(url.searchParams);
+          if (url.pathname === '/position') {
+            const stop = Number(body.stop);
+            const total = Number(body.total);
+            if (!Number.isInteger(stop) || stop < 1 || !Number.isInteger(total)) {
+              reply(response, 400, { ok: false, error: 'position needs a stop and a total' });
+              return;
+            }
+            position = { stop, total, slide: typeof body.slide === 'string' ? body.slide : null, at: Date.now() };
+            reply(response, 200, { ok: true });
+            return;
+          }
+          if (url.pathname === '/jump' && body.stop !== undefined) {
+            // A stop by its number, as an assistant's show sends it.
+            const stop = Number(body.stop);
+            if (!Number.isInteger(stop) || stop < 1) {
+              reply(response, 400, { ok: false, error: 'jump needs a stop from 1' });
+              return;
+            }
+            pending = { stop, file: null, line: null, root, at: Date.now() };
+            server.ws.send(EVENT, pending);
+            reply(response, 200, { ok: true, stop });
+            return;
+          }
           if (url.pathname === '/jump') {
             const file = typeof body.file === 'string' ? slashes(resolve(body.file)) : null;
             const line = Number(body.line);

@@ -58,7 +58,8 @@ describe.skipIf(!wanted)('zoomdown mcp on a deck', () => {
   it('opens the deck, checks it and pictures a stop of the slide area only', async () => {
     const opened = await call('open_deck', { path: 'examples/euclid/slides.zd' });
     expect(text(opened)).toMatch(/30 stops on 5 slides/);
-    expect(text(opened)).toMatch(/#algorithm {2}stops 2–5 {2}line 51/);
+    expect(text(opened)).toMatch(/#algorithm {2}"One rule, repeated" {2}stops 2–5 {2}line 51/);
+    expect(text(opened)).toMatch(/Drawn by (the ZoomDown app|Chrome)/);
     expect(text(await call('check'))).toMatch(/No problem found/);
     const picture = await call('picture', { line: 54, width: 512 });
     expect(text(picture)).toMatch(/Stop 3 of 30: #algorithm/);

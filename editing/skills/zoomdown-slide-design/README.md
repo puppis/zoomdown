@@ -25,7 +25,7 @@ Without them it uses a browser tool or `scripts/check_deck.mjs`.
 | `assets/theme.yaml` | the theme a new deck extends: colors by meaning, sizes, spacings, table look |
 | `assets/starter.zd` | the skeleton of a new deck |
 | `assets/gallery.zd` | every pattern rendered: `zoomdown serve assets/gallery.zd` |
-| `scripts/lint_zd.py` | source lint: coordinates on text, sizes on blocks, hex colors, long titles, wordy slides, deep trees, chains of pages |
+| `scripts/lint_zd.py` | source lint: coordinates on text, sizes on blocks, hex colors, long titles, wordy slides, deep trees, chains of pages, flags left from editing |
 | `scripts/layout_check.js` | run in the page of a loaded deck: text leaving its slide, overlaps, unreadable tiles, text outside its view on a long slide, chains of pages, stops; then warnings on alignment and spacing (EDGE, LEVEL, BASELINE, MARGIN, CRAMPED, OVERLAP) |
 | `scripts/check_deck.mjs` | the layout check without a browser tool: loads the deck in Chrome without a window, prints the report, and saves a picture of every stop (`--shots`), contact sheets of four slides to a picture (`--sheets`), only some slides (`--slides`), or every element's box as JSON (`--geometry`) (Node 22 or later) |
 | `scripts/geometry.js` | run in the page: every element's box per slide, as JSON |

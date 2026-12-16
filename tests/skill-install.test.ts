@@ -189,7 +189,8 @@ describe('what the setup says', () => {
   const chatgptApp = { name: 'the ChatGPT app', installed: true };
   const say = async (options: Parameters<typeof setupAssistants>[0]) => {
     const lines: string[] = [];
-    const result = await setupAssistants({ env: {}, home, found: [], ...options, log: (line: string) => lines.push(line) });
+    // The tools for assistants have tests of their own (tests/assistant-tools.test.ts).
+    const result = await setupAssistants({ env: {}, home, found: [], tools: false, ...options, log: (line: string) => lines.push(line) });
     return { lines, result };
   };
 

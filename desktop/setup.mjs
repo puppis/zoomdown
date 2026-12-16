@@ -321,6 +321,26 @@ export async function setupRows(context, remembered = null) {
     const changes = skillsModule.assistantPlan ? skillsModule.assistantPlan(assistant, { source: skill, home: context.home }).join(' ') : 'Install the design skill and an instruction to use it.';
     rows.push({ id, group: 'assistants', name: assistant.name, state, on: tick(id, state), note: state === 'ours' ? 'has the skill' : state === 'other' ? `Using the skill from ${other}. Select to switch to the app’s copy.` : changes });
   }
+  // ZoomDown's tools for assistants (zoomdown mcp), which they start with this app's own program.
+  if (skillsModule.toolTargets) {
+    const command = skillsModule.toolsCommand();
+    for (const target of skillsModule.toolTargets({ env: context.env, home: context.home, platform: context.platform })) {
+      if (!target.installed) continue;
+      const found = skillsModule.toolsState(target, command);
+      const id = `tools:${target.key}`;
+      const name = `ZoomDown's tools in ${target.name}`;
+      if (found === 'unreadable') {
+        rows.push({ id, group: 'assistants', name, state: 'unavailable', note: `Its settings file is not valid: ${tilde(target.file, context.home)}.`, on: false });
+        continue;
+      }
+      const state = found === 'ours' ? 'ours' : found === 'none' ? 'none' : 'other';
+      const note = found === 'ours' ? 'set up'
+        : found === 'outdated' ? 'Set up from another copy of ZoomDown. Select to use the app’s.'
+          : found === 'other' ? `${target.name} has a server named zoomdown of its own: the app leaves it alone.`
+            : skillsModule.toolsPlan(target, command, context.home).join(' ');
+      rows.push({ id, group: 'assistants', name, state, on: found === 'other' ? false : tick(id, state), note });
+    }
+  }
   const apps = skillsModule.apps({ home: context.home });
   if (apps.length) {
     const zip = join(dataFolder(context), `${skillsModule.SKILL_NAME}.zip`);
@@ -377,6 +397,19 @@ export async function applySetup(context, rows, chosen) {
           const done = skillsModule.unlinkSkill(assistant.skills, skill);
           const removed = assistant.everyInstructions.filter((file) => skillsModule.removeInstruction(file) === 'removed');
           add(row.name, [{ text: done.action === 'removed' ? `removed the skill: ${tilde(done.target, context.home)}` : `left ${tilde(done.target, context.home)} in place`, kind: done.action === 'removed' ? 'done' : 'plain' }, ...removed.map((file) => ({ text: `removed the standing instruction from ${tilde(file, context.home)}`, kind: 'done' }))]);
+        }
+      } else if (row.id.startsWith('tools:')) {
+        const target = skillsModule.toolTargets({ env: context.env, home: context.home, platform: context.platform }).find((found) => `tools:${found.key}` === row.id);
+        if (!target) continue;
+        // The claude command is found on the login shell's PATH, as a terminal finds it.
+        const env = { ...context.env, PATH: loginPath(context).join(delimiter) };
+        if (set) {
+          const result = skillsModule.addTools(target, skillsModule.toolsCommand(), { env });
+          if (result.left) add(row.name, [{ text: result.left, kind: 'todo' }]);
+          else add(row.name, [{ text: { added: 'added', updated: 'updated to the app’s', kept: 'already there' }[result.done], kind: 'done' }, ...(result.done === 'kept' ? [] : [{ text: `Restart ${target.name} to load them.`, kind: 'todo' }])]);
+        } else {
+          const done = skillsModule.removeTools(target, { env });
+          add(row.name, [{ text: done === 'removed' ? 'removed' : 'left as they are', kind: done === 'removed' ? 'done' : 'plain' }]);
         }
       } else if (row.id === 'apps') {
         const path = join(dataFolder(context), `${skillsModule.SKILL_NAME}.zip`);

@@ -164,6 +164,25 @@ export const TOOLS = [
     inputSchema: { type: 'object', properties: { line: integer('The line, from 1.', { minimum: 1 }), file: string('The source file; the deck file by default.') }, required: ['line'] },
   },
   {
+    name: 'current',
+    description: 'Which stop the person is looking at in their own preview of the open deck (a browser tab or the ZoomDown app), so that "this slide" means something. Text only: picture shows the stop.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'show',
+    description: 'Show a stop in the person\'s own preview of the open deck, to point them at what you mean or ask them to judge it. Name the stop as for picture. When no preview of the deck is open and the ZoomDown app is installed, the app opens the deck.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        stop: integer('The stop number, from 1.', { minimum: 1 }),
+        slide: string('A slide id: its last stop, unless step says another.'),
+        step: integer('With slide: the stop of that slide, from 1.', { minimum: 1 }),
+        line: integer('A source line: the stop at which it shows.', { minimum: 1 }),
+        file: string('With line: the source file, when it is not the deck file itself.'),
+      },
+    },
+  },
+  {
     name: 'read_source',
     description: 'For assistants without file tools of their own: read a text file of the deck (inside its folder), with line numbers.',
     inputSchema: { type: 'object', properties: { path: string('The file, relative to the deck\'s folder or absolute.'), offset: integer('The first line, from 1.', { minimum: 1 }), limit: integer('How many lines; 2000 by default.', { minimum: 1 }) }, required: ['path'] },
@@ -232,6 +251,7 @@ export function replaceText(text, oldText, newText, all = false) {
 const textResult = (text, extra = []) => ({ content: [{ type: 'text', text }, ...extra] });
 const image = (data) => ({ type: 'image', data, mimeType: 'image/png' });
 const withHash = (id) => id.replace(/^#/, '');
+const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** The tools, on one deck at a time. `roots` are more folders write_source may write into. */
 export class ZoomdownTools {
@@ -246,7 +266,7 @@ export class ZoomdownTools {
     this.counter = 0;
     this.openSession = openSession ?? (async (deckPath) => {
       const { startPreview, parseArgs } = await import('./zoomdown.mjs');
-      const session = new DeckSession(deckPath, { chrome: this.chrome, log: this.log, startPreview, parseArgs });
+      const session = new DeckSession(deckPath, { chrome: this.chrome, log: this.log, startPreview, parseArgs, launch: (deck) => this.launchApp(deck) });
       try {
         await session.open();
       } catch (error) {
@@ -261,6 +281,16 @@ export class ZoomdownTools {
     await this.session?.close();
     this.session = null;
     if (this.pictures) rmSync(this.pictures, { recursive: true, force: true });
+  }
+
+  /** Start the installed ZoomDown app with a deck, when there is neither a running app nor Chrome: whether it started. */
+  async launchApp(deckPath) {
+    const { findApp, launchApp } = await import('./desktop-app.mjs');
+    const app = findApp();
+    if (!app || app.own) return false;
+    this.log(`starting the ZoomDown app at ${app.path}`);
+    await launchApp(app, [deckPath]);
+    return true;
   }
 
   /** Keep a copy of a picture in a temporary folder, for assistants that read pictures from files: its path. */
@@ -291,6 +321,25 @@ export class ZoomdownTools {
   }
 
   async call(name, args) {
+    // The app that drew the deck has quit: draw it again, with whatever is there now.
+    let notice = null;
+    if (this.session?.browser?.closed && name !== 'open_deck') {
+      const deckPath = this.session.deckPath;
+      const was = this.session.browser.kind === 'app' ? 'The ZoomDown app' : 'The browser';
+      this.log('the browser closed; opening the deck again');
+      await this.session.close();
+      this.session = null;
+      this.session = await this.openSession(deckPath);
+      const info = await this.session.deck().catch(() => null);
+      if (info) for (const [key, data] of await this.session.look(info.stops, Date.now() + 20_000)) this.session.looked.set(key, data);
+      notice = `${was} that drew the deck closed: it is drawn by ${this.session.browser.kind === 'app' ? 'the ZoomDown app' : 'Chrome'} now, and changes compares with how it looks now.`;
+    }
+    const result = await this.attempt(name, args);
+    if (notice) result.content.unshift({ type: 'text', text: notice });
+    return result;
+  }
+
+  async attempt(name, args) {
     try {
       return await this.run(name, args);
     } catch (error) {
@@ -311,6 +360,8 @@ export class ZoomdownTools {
       case 'sheet': return this.sheetOf(args);
       case 'changes': return this.changes(args);
       case 'locate': return this.locate(args);
+      case 'current': return this.current();
+      case 'show': return this.show(args);
       case 'read_source': return this.readSource(args);
       case 'edit_source': return this.editSource(args);
       case 'write_source': return this.writeSource(args);
@@ -341,7 +392,9 @@ export class ZoomdownTools {
     // The first look, for changes, when it is quick.
     const looked = await this.session.look(info.stops, Date.now() + 25_000);
     for (const [key, data] of looked) this.session.looked.set(key, data);
-    const lines = [`Opened ${info.title || basename(deckPath)} (${deckPath}): ${info.stops.length} stops on ${info.slides.length} slides, ${info.width} × ${info.height}.`, 'Slides, with their stops and the line that defines them:'];
+    const browser = this.session.browser;
+    const drawer = browser?.kind === 'app' ? (browser.started ? 'Drawn by the ZoomDown app, started for it.' : 'Drawn by the ZoomDown app.') : 'Drawn by Chrome without a window.';
+    const lines = [`Opened ${info.title || basename(deckPath)} (${deckPath}): ${info.stops.length} stops on ${info.slides.length} slides, ${info.width} × ${info.height}. ${drawer}`, 'Slides, with their stops and the line that defines them:'];
     for (const slide of info.slides) {
       const stops = slide.first === null ? 'no stop' : slide.first === slide.last ? `stop ${slide.first}` : `stops ${slide.first}–${slide.last}`;
       const named = slide.name && slide.name !== slide.id ? `  "${slide.name}"` : '';
@@ -503,6 +556,75 @@ export class ZoomdownTools {
     if (!stop) return textResult(`No stop shows line ${line}${file ? ` of ${file}` : ''}: it may come before the first slide, or the file is not part of the deck.`);
     const own = info.stops.filter((item) => item.slide === stop.slide);
     return textResult(`Line ${line} shows at stop ${stop.number} (#${stop.slide}, step ${stop.nth} of ${own.length}; the slide's stops are ${own[0].number}–${own[own.length - 1].number}).`);
+  }
+
+  /** The person's own previews of the open deck (in a browser or the app), newest first. */
+  async ownPreviews() {
+    const { previews } = await import('./sync.mjs');
+    const fold = (path) => {
+      let real = path;
+      try { real = realpathSync(path); } catch { /* gone */ }
+      real = real.replace(/\\/g, '/');
+      return process.platform === 'win32' ? real.toLowerCase() : real;
+    };
+    const deck = fold(this.session.deckPath);
+    return previews().filter((entry) => typeof entry.deck === 'string' && fold(entry.deck) === deck);
+  }
+
+  /** What a preview says of itself: the stop its page shows, if it told. */
+  async previewState(entry) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${entry.port}/__zoomdown/sync`, { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async current() {
+    const { info, error } = await this.deckOrError();
+    if (error) return error;
+    const entries = await this.ownPreviews();
+    let best = null;
+    for (const entry of entries) {
+      const state = await this.previewState(entry);
+      if (state?.position && (!best || state.position.at > best.at)) best = state.position;
+    }
+    if (!best) return textResult(entries.length ? 'The person\'s preview of this deck has not said which stop it shows (it may still be loading).' : 'No preview of this deck is open: the person is not looking at it. show opens it in the ZoomDown app, when it is installed.');
+    const stop = info.stops[best.stop - 1];
+    const differs = best.total !== info.stops.length ? ` Their preview has ${best.total} stops and the deck as saved has ${info.stops.length}: it may not show the last save yet.` : '';
+    return textResult(`The person is looking at ${stop ? lower(this.describe(info, stop)) : `stop ${best.stop} of ${best.total}.`}${differs}`);
+  }
+
+  async show(args = {}) {
+    const { info, error } = await this.deckOrError();
+    if (error) return error;
+    const stop = await this.chooseStop(info, args);
+    let entries = await this.ownPreviews();
+    let opened = false;
+    if (!entries.length) {
+      const since = Date.now() - 1000;
+      if (!(await this.launchApp(this.session.deckPath))) {
+        return textResult(`No preview of this deck is open, and the ZoomDown app is not installed: ask the person to open it (zoomdown open ${this.session.deckPath}), then show ${stop.number} again.`);
+      }
+      const { previewOf } = await import('./zoomdown.mjs');
+      const entry = await previewOf(this.session.deckPath, since);
+      if (!entry) return textResult('The ZoomDown app was started but did not show the deck within a minute: ask the person to look at it.');
+      // The page has to load before it can move: it says which stop it shows once it has.
+      const until = Date.now() + 60_000;
+      while (Date.now() < until && !(await this.previewState(entry))?.position) await new Promise((done) => setTimeout(done, 500));
+      entries = [entry];
+      opened = true;
+    }
+    let shown = 0;
+    for (const entry of entries) {
+      try {
+        const response = await fetch(`http://127.0.0.1:${entry.port}/__zoomdown/sync/jump`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stop: stop.number }), signal: AbortSignal.timeout(3000) });
+        if (response.ok) shown += 1;
+      } catch { /* that preview is gone */ }
+    }
+    if (!shown) return textResult('The person\'s preview did not answer: it may have closed.');
+    return textResult(`${opened ? 'The ZoomDown app opened the deck. ' : ''}The person's preview now shows ${lower(this.describe(info, stop))}`);
   }
 
   async readSource({ path, offset = 1, limit = 2000 }) {

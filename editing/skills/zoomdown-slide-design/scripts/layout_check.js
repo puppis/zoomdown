@@ -308,6 +308,12 @@
   }
   for (const { s, depth } of slides) {
     const id = s.spec.id;
+    // A slide without a stop is never shown (only-this marks other slides, or nothing includes it):
+    // it is not laid out as shown, and nothing on it can be wrong for the audience.
+    if (!clipsOf.get(`markup:${id}`)) {
+      perSlide.push(`${'  '.repeat(depth)}#${id}: not shown (no stop: only-this marks other slides, or nothing includes it)`);
+      continue;
+    }
     const w = s.width, h = s.height;
     const kinds = kindsOf(s.spec);
     const items = [];

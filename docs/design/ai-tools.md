@@ -80,13 +80,20 @@ Assistants with file tools (Claude Code, Codex) edit with their own, as a person
 
 ## Phases
 
-1. **Now:** `zoomdown mcp` with the tools above, rendering in Chrome, Chromium or Edge without a
-   window (the code that `check_deck.mjs` uses); the skill's instructions for it; tests.
-2. **Next:** the desktop app renders in a hidden window of its own, as it renders videos, so no
-   Chrome is needed; `show(stop)` puts a stop in front of the person, and `current()` says which
-   stop they are looking at; `npm run setup:ai` and the app's setup add the server to the
-   assistants they find, asking first.
+1. **Done (2026-12-16):** `zoomdown mcp` with the tools above, rendering in Chrome, Chromium or
+   Edge without a window (the code that `check_deck.mjs` uses); the skill's instructions for it;
+   tests.
+2. **Done (2026-12-16):** the desktop app lends hidden windows (desktop/assistant.mjs) over a
+   socket of the user's own (bin/assistant-socket.mjs), so no Chrome is needed while it runs; with
+   neither the app running nor Chrome, the tools start the app. `current` says which stop the
+   person's preview shows (pages report it to their server), and `show` moves it there (a jump by
+   stop number). `npm run setup:ai` and the app's setup add the tools to Claude Code (through
+   `claude mcp add`), Codex and the ChatGPT app (`~/.codex/config.toml`, between marker lines)
+   and the Claude app (`claude_desktop_config.json`), asking first.
 3. **Maybe:** the web versions, through an address that reaches this computer (a tunnel).
+
+A hidden window must load a page before its debugger answers, and it draws WebGL as a shown one
+does; Electron's offscreen rendering lost the WebGL drawing, so it is not used.
 
 ## The skill
 

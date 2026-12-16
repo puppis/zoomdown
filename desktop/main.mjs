@@ -29,6 +29,7 @@ import { chosenEditor, editorChoices, pathFolders, runningEditors, runningProgra
 import { execFile } from 'node:child_process';
 import { showSetup } from './setup-page.mjs';
 import { isRemotePage, remotePage } from './remote.mjs';
+import { startAssistantRelay } from './assistant.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, '..');
@@ -394,6 +395,8 @@ async function openDeck(deckPath) {
 }
 
 let remoteWindow = null;
+/** The windows lent to AI assistants (desktop/assistant.mjs), once it listens. */
+let assistant = null;
 
 /**
  * A window with the page that shows what each button of a presenter remote sends and what the
@@ -529,6 +532,8 @@ function createWindow() {
   win.on('closed', () => {
     win = null;
     deckShown = false;
+    // Outside macOS the app ends with its window: the assistants' hidden windows must not keep it running.
+    if (process.platform !== 'darwin') assistant?.closeWindows();
   });
   win.on('leave-full-screen', freeChanged);
   // Links to other pages open in the browser, not in the deck's window. The one window the deck
@@ -900,6 +905,8 @@ if (!lock) {
     allowMedia();
     buildMenu();
     void findEditors();
+    // The tools of AI assistants (zoomdown mcp) draw decks in hidden windows of this app.
+    void startAssistantRelay({ BrowserWindow, session, version: VERSION, log: (text) => console.log(`[assistant] ${text}`) }).then((relay) => { assistant = relay; });
     const deck = pendingFile ?? options.positional[0];
     if (deck) await openDeck(deck);
     if (!current) await start();
@@ -914,6 +921,7 @@ if (!lock) {
   });
   app.on('before-quit', () => {
     updater?.abort();
+    assistant?.close();
     // A render under way is left for the next run, which takes it up again.
     for (const window of renderWindows.values()) if (!window.isDestroyed()) window.destroy();
     if (preview) void preview.server.close().catch(() => undefined);

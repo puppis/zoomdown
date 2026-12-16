@@ -201,14 +201,20 @@ Do not hand over a deck you have not looked at.
 once; after each edit, `check` (errors and layout, as text) and `changes` (only the stops that look
 different, old beside new); a sheet to look over many slides, a picture for the stop you work on,
 a crop to read small text. Text is cheaper than pictures: look at what changed, not at everything,
-until the end.
+until the end. `current` says which stop the person looks at; `show` puts a stop in front of them.
+
+**On a long deck**, with any of the ways below too, mark the slides you work on with `only-this`
+and one of them with `start-here`: only they are drawn, so each check is quick. `debug` on a slide
+draws its frame and unit dots, to read positions in the pictures. Take them all out before the
+last full look (the lint lists them as EDIT).
 
 Otherwise, in order:
 
 1. **Lint the source**: `python3 scripts/lint_zd.py deck.zd` flags coordinates on text, sizes on
    blocks, hex colors inside slides, long lists, wordy slides, long titles, deep trees, tiles
-   without titles, arrows between tiles, and pages of a chain whose flow starts where the page
-   before shows or whose caption breaks the pan.
+   without titles, arrows between tiles, pages of a chain whose flow starts where the page
+   before shows or whose caption breaks the pan, and `only-this`, `start-here` or `debug` left
+   from editing.
 2. **Load it**: serve the deck (`zoomdown serve deck.zd --no-open --port 8123`, run in the
    background; `npx --yes zoomdown` when the command is not installed; or the development page
    of a ZoomDown checkout with `?deck=path`). A markup error shows the line; fix it before

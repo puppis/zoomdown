@@ -71,7 +71,9 @@ When you open your first deck, choose which tools to set up.
 - **Text editors.** Choose from the [supported editors](editors.html) the app finds on your
   computer.
 - **AI assistants.** Install the design skill and its standing instruction for Claude Code and
-  Codex, or get the zip file to [upload to Claude or ChatGPT](ai-assistants.html).
+  Codex, or get the zip file to [upload to Claude or ChatGPT](ai-assistants.html). Add
+  [ZoomDown's tools](manual-ai.html) to Claude Code, Codex and the ChatGPT app, and the Claude app:
+  with them, an assistant sees the deck it edits, drawn by this app.
 
 Select the tools you want and choose **Set Up**, or choose **Not Now** to decide later. The app
 lists what it did. Any remaining steps, such as reloading an editor window or starting a new

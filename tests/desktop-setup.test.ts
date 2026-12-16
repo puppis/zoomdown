@@ -163,6 +163,24 @@ describe('the app\'s setup: editors and assistants', () => {
     expect(readFileSync(join(home, '.claude', 'CLAUDE.md'), 'utf8')).not.toContain('zoomdown-slide-design: begin');
   });
 
+  it.runIf(POSIX_HOST)('adds ZoomDown\'s tools for assistants to Codex when ticked, and takes them out when unticked', async () => {
+    const { home, context } = linuxUser();
+    mkdirSync(join(home, '.codex'));
+    const rows = await setupRows(context);
+    const row = rows.find((candidate) => candidate.id === 'tools:codex');
+    expect(row).toMatchObject({ group: 'assistants', state: 'none', on: true, name: 'ZoomDown\'s tools in Codex' });
+    expect(row?.note).toContain('Adds [mcp_servers.zoomdown] to ~/.codex/config.toml, between marker lines.');
+    const { results } = await applySetup(context, rows, ['tools:codex']);
+    expect(results.filter((result) => result.section === row?.name).map((result) => result.text)).toEqual(['added', 'Restart Codex to load them.']);
+    const settings = readFileSync(join(home, '.codex', 'config.toml'), 'utf8');
+    expect(settings).toContain('[mcp_servers.zoomdown]');
+    expect(settings).toContain(`args = [${JSON.stringify(join(ROOT, 'bin', 'zoomdown.mjs'))}, "mcp"]`);
+    const again = await setupRows(context);
+    expect(again.find((candidate) => candidate.id === 'tools:codex')).toMatchObject({ state: 'ours', on: true, note: 'set up' });
+    await applySetup(context, again, []);
+    expect(readFileSync(join(home, '.codex', 'config.toml'), 'utf8')).not.toContain('mcp_servers.zoomdown');
+  });
+
   it.runIf(POSIX_HOST)('leaves alone what another copy of ZoomDown set up, unless it is ticked', async () => {
     const { home, context } = linuxUser();
     mkdirSync(join(home, '.claude', 'skills'), { recursive: true });

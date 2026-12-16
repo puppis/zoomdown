@@ -63,8 +63,8 @@ Choose the setup that matches your assistant.
 - **Claude and ChatGPT apps.** Upload a zip file. The desktop setup dialog creates it and shows you
   where to find it.
 - **ZoomDown's tools for assistants**, for any of them that runs on your computer (Claude Code, the
-  Claude app, Codex, the ChatGPT app): run `zoomdown mcp --config` and add the lines it prints, as
-  [Add the tools to an assistant](manual-ai.html#add-the-tools-to-an-assistant) explains.
+  Claude app, Codex, the ChatGPT app): the setup dialog and `npm run setup:ai` add them too, asking
+  first. See [Add the tools to an assistant](manual-ai.html#add-the-tools-to-an-assistant).
 
 Setup also includes a **standing instruction** that the assistant reads at the start of each
 conversation. Assistants often recognize a request to edit a deck from the skill description alone.

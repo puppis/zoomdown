@@ -6,6 +6,8 @@
  * preview does, and a call made after the save waits for that reload.
  */
 import { execFile, spawn } from 'node:child_process';
+import { connect as netConnect } from 'node:net';
+import { assistantSocket } from './assistant-socket.mjs';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
@@ -153,30 +155,31 @@ const PAGE_STATE = `(() => {
   return z && z.presenter && z.navigation && z.player && z.navigation.clips.length ? 'ready' : 'wait';
 })()`;
 
-/** A page of the browser: commands for it, its errors, and when it last started to load. */
+/**
+ * A page of a browser: commands for it, its errors, and when it last started to load. `send`
+ * runs a DevTools command; `subscribe` calls back with each of the page's events.
+ */
 class Tab {
-  constructor(browser, sessionId, targetId) {
-    this.browser = browser;
-    this.sessionId = sessionId;
-    this.targetId = targetId;
+  constructor(send, subscribe, handle) {
+    this.sendCommand = send;
+    this.handle = handle;
     this.errors = [];
     this.navigatedAt = 0;
-    browser.listeners.push((message) => {
-      if (message.sessionId !== sessionId) return;
-      if (message.method === 'Page.frameNavigated' && !message.params.frame.parentId) {
+    subscribe((method, params) => {
+      if (method === 'Page.frameNavigated' && !params.frame.parentId) {
         this.navigatedAt = Date.now();
         this.errors = [];
-      } else if (message.method === 'Runtime.exceptionThrown') {
-        const details = message.params.exceptionDetails;
+      } else if (method === 'Runtime.exceptionThrown') {
+        const details = params.exceptionDetails;
         this.errors.push(details.exception?.description ?? details.text);
-      } else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        this.errors.push(message.params.args.map((arg) => arg.value ?? arg.description ?? '').join(' '));
+      } else if (method === 'Runtime.consoleAPICalled' && params.type === 'error') {
+        this.errors.push(params.args.map((arg) => arg.value ?? arg.description ?? '').join(' '));
       }
     });
   }
 
   send(method, params = {}) {
-    return this.browser.send(method, params, this.sessionId);
+    return this.sendCommand(method, params);
   }
 
   async evaluate(expression) {
@@ -238,15 +241,27 @@ export class Browser {
     this.log(`browser: ${path}`);
   }
 
+  /** Chrome draws the deck. */
+  get kind() {
+    return 'chrome';
+  }
+
+  get closed() {
+    return !this.client || this.client.closed;
+  }
+
   /** A new page, at `url`. */
   async tab(url = 'about:blank') {
     const { targetId } = await this.client.send('Target.createTarget', { url });
     const { sessionId } = await this.client.send('Target.attachToTarget', { targetId, flatten: true });
-    return new Tab(this.client, sessionId, targetId);
+    const client = this.client;
+    return new Tab((method, params) => client.send(method, params, sessionId), (listener) => {
+      client.listeners.push((message) => { if (message.sessionId === sessionId) listener(message.method, message.params); });
+    }, targetId);
   }
 
   async closeTab(tab) {
-    try { await this.client.send('Target.closeTarget', { targetId: tab.targetId }); } catch { /* gone */ }
+    try { await this.client.send('Target.closeTarget', { targetId: tab.handle }); } catch { /* gone */ }
   }
 
   async close() {
@@ -264,6 +279,125 @@ export class Browser {
       this.profile = null;
     }
   }
+}
+
+/**
+ * The ZoomDown app's hidden windows, as a browser (desktop/assistant.mjs): the same commands go
+ * over the app's socket, one JSON message to a line.
+ */
+export class AppBrowser {
+  constructor({ path = assistantSocket(), log = () => {} } = {}) {
+    this.path = path;
+    this.log = log;
+    this.socket = null;
+    this.next = 0;
+    this.pending = new Map();
+    this.listeners = new Map();
+    this.ended = false;
+  }
+
+  get kind() {
+    return 'app';
+  }
+
+  get closed() {
+    return this.ended;
+  }
+
+  /** Connect to the running app; throws when no app answers within `timeout` milliseconds. */
+  async start(timeout = 1500) {
+    const socket = await new Promise((done, fail) => {
+      const attempt = netConnect(this.path);
+      const timer = setTimeout(() => { attempt.destroy(); fail(new Error('the app did not answer')); }, timeout);
+      attempt.once('connect', () => { clearTimeout(timer); done(attempt); });
+      attempt.once('error', (error) => { clearTimeout(timer); fail(error); });
+    });
+    this.socket = socket;
+    let buffer = '';
+    socket.setEncoding('utf8');
+    socket.on('data', (chunk) => {
+      buffer += chunk;
+      for (let end = buffer.indexOf('\n'); end >= 0; end = buffer.indexOf('\n')) {
+        const message = JSON.parse(buffer.slice(0, end));
+        buffer = buffer.slice(end + 1);
+        if (message.event) {
+          this.listeners.get(message.event.tab)?.(message.event.method, message.event.params);
+        } else if (this.pending.has(message.id)) {
+          const { done, fail, what } = this.pending.get(message.id);
+          this.pending.delete(message.id);
+          if (message.error) fail(new Error(`${what}: ${message.error.message}`));
+          else done(message.result);
+        }
+      }
+    });
+    const end = () => {
+      this.ended = true;
+      for (const { fail, what } of this.pending.values()) fail(new Error(`${what}: the ZoomDown app closed`));
+      this.pending.clear();
+    };
+    socket.on('close', end);
+    socket.on('error', end);
+    const hello = await this.request({ op: 'hello' });
+    this.log(`drawn by the ZoomDown app ${hello.version}`);
+    return this;
+  }
+
+  request(message) {
+    return new Promise((done, fail) => {
+      const what = message.method ?? message.op;
+      if (this.ended || !this.socket) { fail(new Error(`${what}: the ZoomDown app closed`)); return; }
+      this.next += 1;
+      this.pending.set(this.next, { done, fail, what });
+      this.socket.write(`${JSON.stringify({ ...message, id: this.next })}\n`);
+    });
+  }
+
+  async tab(url = 'about:blank') {
+    const { tab } = await this.request({ op: 'open' });
+    const page = new Tab((method, params) => this.request({ op: 'send', tab, method, params }), (listener) => { this.listeners.set(tab, listener); }, tab);
+    if (url !== 'about:blank') await page.send('Page.navigate', { url });
+    return page;
+  }
+
+  async closeTab(tab) {
+    this.listeners.delete(tab.handle);
+    try { await this.request({ op: 'close', tab: tab.handle }); } catch { /* gone */ }
+  }
+
+  async close() {
+    this.socket?.end();
+    this.ended = true;
+  }
+}
+
+/**
+ * The browser to draw a deck in: the ZoomDown app when it runs (no Chrome needed), else Chrome,
+ * Chromium or Edge, else the app, started for it when it is installed. `chrome` names a browser
+ * and skips the app; `launch` starts the installed app with a deck.
+ */
+export async function chooseBrowser({ chrome = null, log = () => {}, deckPath = null, launch = null, wait = 40_000 } = {}) {
+  if (!chrome) {
+    try {
+      return await new AppBrowser({ log }).start();
+    } catch { /* no app running */ }
+  }
+  if (chrome || findChrome()) {
+    const browser = new Browser({ chrome, log });
+    await browser.start();
+    return browser;
+  }
+  if (launch && await launch(deckPath)) {
+    const until = Date.now() + wait;
+    while (Date.now() < until) {
+      try {
+        const browser = await new AppBrowser({ log }).start();
+        browser.started = true;
+        return browser;
+      } catch { await sleep(500); }
+    }
+    throw new Error('The ZoomDown app started but lent no window in time: try again, or install Chrome.');
+  }
+  throw new Error('Nothing to draw the deck with: open the ZoomDown app, or install Chrome, Chromium or Edge (or name one with zoomdown mcp --chrome PATH).');
 }
 
 // ---------------------------------------------------------------------------
@@ -343,9 +477,10 @@ function sheetHtml(cells, { columns, rows, width, height }) {
  * other methods wait for the page to show the deck as saved, then read or picture it.
  */
 export class DeckSession {
-  constructor(deckPath, { chrome = null, log = () => {}, startPreview, parseArgs } = {}) {
+  constructor(deckPath, { chrome = null, log = () => {}, startPreview, parseArgs, launch = null } = {}) {
     this.deckPath = deckPath;
     this.chrome = chrome;
+    this.launch = launch;
     this.log = log;
     this.startPreview = startPreview;
     this.parseArgs = parseArgs;
@@ -371,8 +506,7 @@ export class DeckSession {
     for (const listener of process.stdin.listeners('end')) if (!before.end.has(listener)) process.stdin.off('end', listener);
     for (const listener of process.listeners('SIGTERM')) if (!before.term.has(listener)) process.off('SIGTERM', listener);
     if (this.preview.kind === 'page') throw new Error(`${this.deckPath} is a web page that ZoomDown exported: open the deck it was made from instead.`);
-    this.browser = new Browser({ chrome: this.chrome, log: this.log });
-    await this.browser.start();
+    this.browser = await chooseBrowser({ chrome: this.chrome, log: this.log, deckPath: this.deckPath, launch: this.launch });
     this.page = await this.browser.tab();
     await this.page.send('Runtime.enable');
     await this.page.send('Page.enable');

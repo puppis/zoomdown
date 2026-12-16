@@ -80,7 +80,7 @@ describe('the protocol', () => {
 
 describe('the tools', () => {
   it('describe each input with a schema, and name the deck and the stops as the player does', () => {
-    expect(TOOLS.map((tool) => tool.name)).toEqual(['open_deck', 'stops', 'check', 'picture', 'sheet', 'changes', 'locate', 'read_source', 'edit_source', 'write_source']);
+    expect(TOOLS.map((tool) => tool.name)).toEqual(['open_deck', 'stops', 'check', 'picture', 'sheet', 'changes', 'locate', 'current', 'show', 'read_source', 'edit_source', 'write_source']);
     for (const tool of TOOLS) {
       expect(tool.inputSchema.type, tool.name).toBe('object');
       expect(tool.description.length, tool.name).toBeGreaterThan(40);

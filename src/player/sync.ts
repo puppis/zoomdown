@@ -14,6 +14,15 @@ export interface JumpMessage {
   file: string;
   line: number;
   root: string;
+  /** A stop to show instead, from 1: what an AI assistant's show asks for (zoomdown mcp). */
+  stop?: number;
+}
+
+/** The stop a page shows, as it tells the server: for an assistant's current (zoomdown mcp). */
+export interface ShownStop {
+  stop: number;
+  total: number;
+  slide: string | null;
 }
 
 const EVENT = 'zoomdown:jump';
@@ -97,9 +106,16 @@ export class EditorSync {
 
   constructor(private readonly navigation: NavigationData, private readonly player: Player) {}
 
-  /** Follow forward searches, including one sent while this page was loading. */
+  /** Follow forward searches, including one sent while this page was loading, and tell the server the stop shown. */
   listen(): void {
     import.meta.hot?.on(EVENT, (message: JumpMessage) => this.jump(message));
+    let timer = 0;
+    const report = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void this.report(), 200);
+    };
+    this.player.on('clipchange', report);
+    report();
     void fetch(ENDPOINT, { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
       .then((info: { editor: string | null; jump: (JumpMessage & { at: number }) | null } | null) => {
@@ -110,8 +126,31 @@ export class EditorSync {
       .catch(() => undefined);
   }
 
-  /** Show the stop of a line; false when the line belongs to no document of this deck. */
+  /** The stop shown now. */
+  shown(): ShownStop {
+    const index = this.player.index;
+    const clip = this.navigation.clips[index];
+    const slide = this.navigation.slides.find((item) => item.id === clip?.slide);
+    return { stop: index + 1, total: this.navigation.clips.length, slide: slide?.key ?? null };
+  }
+
+  /** Tell the server the stop shown, which an assistant's tools read. */
+  async report(): Promise<void> {
+    try {
+      await fetch(`${ENDPOINT}/position`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.shown()) });
+    } catch {
+      /* the server is gone */
+    }
+  }
+
+  /** Show the stop of a line, or the stop asked for; false when there is none such in this deck. */
   jump(message: JumpMessage): boolean {
+    if (typeof message.stop === 'number') {
+      const index = message.stop - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= this.navigation.clips.length) return false;
+      void this.player.goTo(index, false);
+      return true;
+    }
     const index = clipForLine(this.navigation, message.file, message.line, message.root);
     if (index === null) return false;
     void this.player.goTo(index, false);

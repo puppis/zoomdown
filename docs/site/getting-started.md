@@ -85,7 +85,8 @@ that folder. The third reports its progress as it sets up four things.
 2. **Your editors.** Setup finds and [configures supported editors](editors.html), including VS
    Code, Sublime Text, Emacs, Vim, Neovim and JetBrains IDEs.
 3. **Your AI assistants.** If it finds Claude Code or Codex, setup installs a [skill for writing
-   decks](ai-assistants.html).
+   decks](ai-assistants.html), and it gives the assistants it finds ZoomDown's tools to see a deck
+   as they edit it.
 4. **The desktop app.** Setup builds the [desktop app](desktop.html) from this copy and installs
    it: in Applications on macOS, for your user on Windows, and as a `.deb` package on Linux (or
    as `~/Applications/ZoomDown.AppImage` where there is no `apt`). This takes a few minutes. Your
@@ -113,7 +114,7 @@ just the ones you need.
 | `npm run setup` | the four steps below, one after the other |
 | `npm run setup:command` | installs what ZoomDown needs and makes the `zoomdown` command |
 | `npm run setup:editors` | finds your text editors and sets them up |
-| `npm run setup:ai` | finds your AI assistants and gives them the skill |
+| `npm run setup:ai` | finds your AI assistants and gives them the skill and ZoomDown's tools |
 | `npm run setup:app` | builds the desktop app from this copy and installs it |
 | `npm run build:app` | builds installers of the desktop app for this computer |
 

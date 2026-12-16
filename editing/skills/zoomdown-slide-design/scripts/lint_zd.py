@@ -14,6 +14,8 @@ It reads the markup only (imports are not followed) and reports, per slide:
   TREE    a tree deeper than three levels below its root, or a parent with many children
   CHAIN   a page that continues another (at=top-left:#page.left or .top) whose flow starts at
           its edge, where the page before shows, or whose caption makes the camera zoom out
+  EDIT    only-this, start-here or debug, left from editing a few slides: remove them before
+          handing the deck over
 Warnings are hints: a deliberate exception may stay, but say why in a comment.
 """
 import re
@@ -35,6 +37,8 @@ ARROW = re.compile(r'\[\[(?:arrow|line):\s*#([\w.-]+)\s*(?:->|--)\s*#([\w.-]+)')
 HEADING = re.compile(r'^(#{1,6})\s+(.*?)\s*(\{[^{}]*\})?\s*$')
 SLIDE_ID = re.compile(r'#([A-Za-z_][\w.-]*)')
 COORD = re.compile(r'(?<![\w-])(?:x|y)=-?[\d.]+|at=(?:[a-z-]+:)?\(')
+# The flags that serve while editing a few slides, set on a slide or an include (debug=false is not one).
+EDITING = re.compile(r'(?<![\w-])(only-this|start-here|debug)(?![\w-])(?!=false)')
 HEXCOLOR = re.compile(r'(?:color|fill-color|border-color|col-rule-color|row-rule-color|header-color|label-color)=#[0-9A-Fa-f]{3,8}\b')
 DRAWINGS = {'graph', 'timeline', 'group'}
 # The drawings whose text is labels, not prose: a group's text is prose like any other.
@@ -114,6 +118,9 @@ def lint(path):
                 slide = sid.group(1) if sid else f'line{ln}'
                 slides[slide] = {'line': ln, 'title': None, 'includes': [], 'words': 0, 'caption': False, 'attrs': m.group(3) or ''}
             attrs = m.group(3) or ''
+            if kind == 'slide':
+                for flag in sorted(set(EDITING.findall(attrs))):
+                    problems.append((ln, 'EDIT', f'{flag} on #{slide}, left from editing: remove it before handing the deck over'))
             if kind != 'slide' and 'font-size=' in attrs:
                 problems.append((ln, 'SIZE', f'font-size on a ::: {kind}: use the theme\'s sizes'))
             continue
@@ -145,6 +152,9 @@ def lint(path):
             end_list()
         for inc in INCLUDE.findall(line):
             info['includes'].append((inc, ln))
+        for directive in re.findall(r'\[\[include:[^\]]*\]\]', line):
+            for flag in sorted(set(EDITING.findall(directive.split('#', 1)[-1]))):
+                problems.append((ln, 'EDIT', f'{flag} on an include, left from editing: remove it before handing the deck over'))
         cm = CHAIN.search(line)
         if cm:
             # A page that continues the one before it: a column (.left) or a row (.top) of pages.
