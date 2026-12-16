@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix, win32 } from 'node:path';
 import { TOML_BEGIN, TOML_END, addTools, claudeAdd, removeTools, tomlBody, toolTargets, toolsCommand, toolsPlan, toolsState } from '../editing/skills/tools.mjs';
 import { setupTools } from '../editing/skills/install.mjs';
 import { appSocket } from '../bin/app-socket.mjs';
@@ -31,9 +31,10 @@ describe('the command the assistants start', () => {
     mkdirSync(join(home, '.claude'));
     const mac = toolTargets({ env: {}, home, platform: 'darwin', exists: (path: string) => existsSync(path), chatgpt: true });
     expect(mac.map((item) => [item.key, item.name, item.installed])).toEqual([['claude', 'Claude Code', true], ['codex', 'Codex and the ChatGPT app', true], ['claude-app', 'the Claude app', false]]);
-    expect(mac[2].file).toBe(join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'));
+    // Each system's own separators, whatever system runs the tests.
+    expect(mac[2].file).toBe(posix.join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'));
     const windows = toolTargets({ env: { APPDATA: 'C:\\Users\\a\\AppData\\Roaming' }, home, platform: 'win32', exists: () => false });
-    expect(windows[2].file).toBe(join('C:\\Users\\a\\AppData\\Roaming', 'Claude', 'claude_desktop_config.json'));
+    expect(windows[2].file).toBe(win32.join('C:\\Users\\a\\AppData\\Roaming', 'Claude', 'claude_desktop_config.json'));
     expect(windows[1].name).toBe('Codex');
     expect(toolTargets({ env: { CODEX_HOME: '/c' }, home, exists: () => false })[1].file).toBe(join('/c', 'config.toml'));
   });

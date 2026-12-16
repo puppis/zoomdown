@@ -8,7 +8,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasBlock, onPath, removeBlock, short, writeBlock } from '../files.mjs';
 
@@ -43,6 +43,8 @@ function sameServer(entry, wanted) {
  * the ChatGPT app is installed, when the caller knows already.
  */
 export function toolTargets({ env = process.env, home = homedir(), platform = process.platform, exists = existsSync, chatgpt = undefined } = {}) {
+  // The paths of the system named, whatever system computes them (the tests).
+  const { join } = platform === 'win32' ? win32 : posix;
   const claude = env.CLAUDE_CONFIG_DIR || join(home, '.claude');
   const codex = env.CODEX_HOME || join(home, '.codex');
   chatgpt ??= platform === 'darwin' && ['/Applications/ChatGPT.app', join(home, 'Applications', 'ChatGPT.app')].some((path) => exists(path));

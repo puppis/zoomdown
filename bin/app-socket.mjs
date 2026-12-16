@@ -8,16 +8,17 @@
  */
 import { connect } from 'node:net';
 import { homedir, tmpdir, userInfo } from 'node:os';
-import { join } from 'node:path';
+import { posix } from 'node:path';
 
 /** Unix sockets take paths of about 104 bytes at most. */
 const SOCKET_PATH_MAX = 100;
 
 export function appSocket({ platform = process.platform, env = process.env, home = homedir(), user = safeUser(), uid = process.getuid?.() ?? 0 } = {}) {
   if (platform === 'win32') return `\\\\.\\pipe\\zoomdown-app-${String(user).replace(/[^\w.-]/g, '_')}`;
-  const folder = platform === 'darwin' ? join(home, 'Library', 'Caches', 'ZoomDown') : env.XDG_RUNTIME_DIR || join(home, '.cache', 'zoomdown');
-  const path = join(folder, 'app.sock');
-  return Buffer.byteLength(path) <= SOCKET_PATH_MAX ? path : join(tmpdir(), `zoomdown-app-${uid}.sock`);
+  // A socket of macOS or Linux has a path of theirs, whatever system computes it (the tests).
+  const folder = platform === 'darwin' ? posix.join(home, 'Library', 'Caches', 'ZoomDown') : env.XDG_RUNTIME_DIR || posix.join(home, '.cache', 'zoomdown');
+  const path = posix.join(folder, 'app.sock');
+  return Buffer.byteLength(path) <= SOCKET_PATH_MAX ? path : posix.join(tmpdir(), `zoomdown-app-${uid}.sock`);
 }
 
 function safeUser() {
