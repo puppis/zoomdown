@@ -86,9 +86,11 @@ Step 6's checks, with the tools:
 
 ## Working with the person
 
-- When the person says *this slide* or *here*, `current` says which stop their preview shows.
-- To ask them to judge a change, `show` puts the stop in front of them (it opens the deck in the
-  ZoomDown app when no preview is open), then say what to look at.
+- When the person says *this slide* or *here*, `current` says which stop the deck's window in
+  their ZoomDown app shows.
+- To ask them to judge a change, `show` puts the stop in front of them in that window (it opens
+  the deck in a window of its own when none shows it, and starts the app if needed), then say
+  what to look at.
 
 ## Files
 
