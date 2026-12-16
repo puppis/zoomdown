@@ -5,9 +5,9 @@ description: Navigate a deck, point and draw, use a tablet or camera, and custom
 
 <a class="try" href="tour.html#slide=player">Open in the tour ↗</a>
 
-The **player** shows your deck in the desktop app, in the browser with `zoomdown serve` and on
-exported web pages. The controls work the same way in all three. To save a whiteboard, keep
-recordings with a deck or draw from a tablet, use the app or `zoomdown serve`.
+The **player** shows your deck in the desktop app and on exported web pages. The controls work the
+same way in both. To save a whiteboard, keep recordings with a deck or draw from a tablet, use the
+app.
 
 Click the deck below to try the shortcuts. Press → three times to reach the second slide, then ← to
 go back. Hold **Shift** and move the mouse to point. Press **D** and drag to draw, **W** to open
@@ -109,7 +109,7 @@ to the same slide and step.
 
 The whiteboard keeps your notes as you move through the deck. Reopen it at any point in the talk.
 
-In the desktop app or `zoomdown serve`, press **⌘S** (**Ctrl+S** on Windows and Linux) to save. For
+In the desktop app, press **⌘S** (**Ctrl+S** on Windows and Linux) to save. For
 `slides.zd`, ZoomDown creates `slides.whiteboard.json`. The next time you open the deck, you can
 still undo or erase the saved strokes. Exported web pages can’t save a whiteboard.
 
@@ -128,12 +128,8 @@ draw, on the computer or projector. A stray touch on the drawing pad won’t cha
 
 Connect the tablet and computer to the same network, such as your Wi-Fi.
 
-1. Open the deck in the desktop app or start the browser preview with `--host`.
-
-   ```bash
-   zoomdown serve talk/slides.zd --host
-   ```
-
+1. Open the deck in the desktop app. It accepts connections from your network unless you opened
+   the deck with `zoomdown open --local`.
 2. On the computer, press **,** to open settings. Choose **Tablet**, then **Show the pairing
    code**.
 3. Scan the QR code with the tablet’s camera. The drawing pad shows the current slide, pen colors,

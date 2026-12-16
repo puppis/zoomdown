@@ -170,7 +170,7 @@ export function slajdomatManifestPath(path) {
 const FROM_DISK = '<div style="max-width:36em;margin:12vh auto;padding:0 24px;font:17px/1.55 system-ui,sans-serif;color:#222">'
   + '<h1 style="font-size:22px;margin:0 0 12px">This presentation needs a web server</h1>'
   + '<p>It was exported as a folder for a website, and a browser cannot play such a folder from the disk.</p>'
-  + '<p>Open the folder with ZoomDown instead (the desktop app, File, Open Deck, or <code>zoomdown serve</code> and the folder), or put it on a website.</p>'
+  + '<p>Open the folder with ZoomDown instead (in the desktop app, File, Open Deck, or <code>zoomdown open</code> and the folder), or put it on a website.</p>'
   + '<p>For a presentation that opens with a double-click, export it again as <strong>One HTML file</strong>.</p></div>';
 
 /** The mark every page `zoomdown build` writes carries in its head. */
@@ -691,7 +691,7 @@ export async function buildDeck(options) {
   if (!options.output) throw new Error('build needs an output folder');
   const kind = deckKind(deckPath);
   if (!kind) throw new Error(`unsupported deck file ${deckPath}`);
-  if (kind === 'slajdomat') throw new Error('A Slajdomat presentation cannot be exported as a web page yet; present it with `zoomdown serve` or the desktop app');
+  if (kind === 'slajdomat') throw new Error('A Slajdomat presentation cannot be exported as a web page yet; present it in the desktop app');
   if (kind === 'page') throw new Error('This is a web page exported by ZoomDown already: copy its folder as it is');
   const deckDir = dirname(deckPath);
   const outDir = options.output;

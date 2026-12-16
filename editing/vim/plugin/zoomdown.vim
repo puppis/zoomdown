@@ -1,17 +1,18 @@
-" zoomdown.vim — live preview and export of ZoomDown decks from Vim and Neovim.
+" zoomdown.vim — ZoomDown decks from Vim and Neovim, shown live in the ZoomDown app.
 "
-"   :ZoomDownPreview  (<leader>zb, Ctrl+Alt+B)  show the deck in the ZoomDown app, or in the
-"                                               browser without the app; it follows each write
-"   :ZoomDownJump     (<leader>zj, Ctrl+Alt+J)  show the stop of the cursor line in the preview
+"   :ZoomDownPreview  (<leader>zb, Ctrl+Alt+B)  show the deck in the ZoomDown app; it follows each write
+"   :ZoomDownJump     (<leader>zj, Ctrl+Alt+J)  show the stop of the cursor line in the app
 "   :ZoomDownBuild    (<leader>zp, Ctrl+Alt+P)  export one self-contained HTML file to ./build
 "
 " Decks (.zd files, which ftdetect/zoomdown.vim makes Markdown) get the mappings, and so
 " do .md buffers whose first lines open a slide or styles block. Nothing here writes the
-" deck: the preview follows when you write it yourself.
-" The preview is started with an editor command for the inverse search: E, or
-" Shift+Cmd+click on an element, in the preview moves this Vim to the source line.
-" That needs a server name: Neovim always has one; Vim needs +clientserver and
-" `vim --servername NAME` (gvim and MacVim set one by themselves).
+" deck: the app follows when you write it yourself.
+" The deck is shown with an editor command for the inverse search: E, or Shift+Cmd+click
+" on an element, in the app moves this Vim to the source line. That needs a server name:
+" Neovim always has one; Vim needs +clientserver and `vim --servername NAME` (gvim and
+" MacVim set one by themselves).
+" The commands run the zoomdown command of the ZoomDown app, which its setup links into
+" /usr/local/bin (macOS) or ~/.local/bin (Linux), or puts on the PATH (Windows).
 " Install: copy the `plugin`, `ftdetect` and `after` folders into ~/.vim or ~/.config/nvim
 " (or point your plugin manager at ZoomDown/editing/vim).
 
@@ -19,40 +20,26 @@ if exists('g:loaded_zoomdown') | finish | endif
 let g:loaded_zoomdown = 1
 
 let g:zoomdown_command = get(g:, 'zoomdown_command', 'zoomdown')
-" Through links too (npm run setup:editors links this folder into Vim's packages).
-let s:plugin_dir = fnamemodify(resolve(expand('<sfile>:p')), ':h')
 
-" PROGRAM's path according to the login shell (which reads the files where nvm and npm set PATH), or ''.
-function! s:LoginShellWhich(program) abort
-  let l:shell = empty($SHELL) ? '/bin/sh' : $SHELL
-  let l:out = system(shellescape(l:shell) . ' -lic ' . shellescape('command -v ' . a:program) . ' 2>/dev/null')
-  for l:line in reverse(split(l:out, "\n"))
-    if l:line =~# '^/' && executable(l:line) | return l:line | endif
-  endfor
-  return ''
+" Where the ZoomDown app's setup puts the zoomdown command, which a Vim started from the
+" desktop may not have on its path.
+function! s:Places() abort
+  let l:places = ['/usr/local/bin/zoomdown', expand('~/.local/bin/zoomdown')]
+  if !empty($LOCALAPPDATA)
+    call add(l:places, $LOCALAPPDATA . '\Programs\ZoomDown\resources\app\desktop\bin\win\zoomdown.cmd')
+  endif
+  return l:places
 endfunction
 
 " The command that runs zoomdown: g:zoomdown_command when set to something else, the command on
-" Vim's path, the checkout this plugin belongs to (bin/zoomdown.mjs run with node), or the login shell's.
+" Vim's path, or the one where the app's setup puts it.
 function! zoomdown#Command() abort
   if g:zoomdown_command !=# 'zoomdown' | return g:zoomdown_command | endif
-  if exists('s:resolved') | return s:resolved | endif
-  if executable('zoomdown')
-    let s:resolved = 'zoomdown'
-  else
-    let l:cli = simplify(s:plugin_dir . '/../../../bin/zoomdown.mjs')
-    let l:node = executable('node') ? 'node' : s:LoginShellWhich('node')
-    if filereadable(l:cli) && !empty(l:node)
-      let s:resolved = shellescape(l:node) . ' ' . shellescape(l:cli)
-    else
-      let l:found = s:LoginShellWhich('zoomdown')
-      if empty(l:found)
-        throw 'Cannot find the zoomdown command: run `npm link` in the ZoomDown checkout, or set g:zoomdown_command'
-      endif
-      let s:resolved = shellescape(l:found)
-    endif
-  endif
-  return s:resolved
+  if executable('zoomdown') | return 'zoomdown' | endif
+  for l:place in s:Places()
+    if filereadable(l:place) | return shellescape(l:place) | endif
+  endfor
+  throw 'ZoomDown: no zoomdown command. Set it up in the ZoomDown app (Set Up the Command, Editors and AI Assistants), or set g:zoomdown_command to its full path'
 endfunction
 
 " The deck is the Markdown file itself: its settings are in its front matter.
@@ -79,25 +66,55 @@ function! zoomdown#Open(line, file) abort
   redraw
 endfunction
 
-function! s:Run(cmd) abort
-  if exists('*jobstart')
-    call jobstart(a:cmd)
-  elseif exists('*job_start')
-    call job_start([&shell, &shellcmdflag, a:cmd])
+" Say how a command ended: the first line of its output when it went well, all of it otherwise.
+function! s:Report(state) abort
+  let l:lines = filter(copy(a:state.lines), 'v:val !=# ""')
+  if a:state.status == 0
+    echomsg 'ZoomDown: ' . get(l:lines, 0, 'done') . a:state.note
   else
-    call system(a:cmd)
+    echohl ErrorMsg | echomsg 'ZoomDown: ' . join(l:lines, ' ') | echohl None
   endif
 endfunction
 
-" What a command says when the buffer has changes the preview and the export do not see yet.
-function! s:Unsaved() abort
-  return &modified ? ' (unsaved changes: the deck is taken as last written)' : ''
+function! s:Collect(state, _job, data, ...) abort
+  call extend(a:state.lines, type(a:data) == type([]) ? a:data : [a:data])
 endfunction
 
-" Forward search: show the stop of the cursor line in the preview.
+function! s:Ended(state, _job, status, ...) abort
+  let a:state.status = a:status
+  let a:state.exited = 1
+  if a:state.closed | call s:Report(a:state) | endif
+endfunction
+
+function! s:Closed(state, _channel) abort
+  let a:state.closed = 1
+  if a:state.exited | call s:Report(a:state) | endif
+endfunction
+
+" Run a shell command without a window; say how it ended once it has.
+function! s:Background(cmd, note) abort
+  let l:state = {'lines': [], 'status': 0, 'note': a:note, 'exited': 0, 'closed': 0}
+  if has('nvim')
+    let l:state.closed = 1
+    call jobstart(a:cmd, {'on_stdout': function('s:Collect', [l:state]), 'on_stderr': function('s:Collect', [l:state]), 'on_exit': function('s:Ended', [l:state])})
+  elseif exists('*job_start')
+    " Vim reports the end of the program and of its output apart: the message waits for both.
+    call job_start([&shell, &shellcmdflag, a:cmd], {'out_cb': function('s:Collect', [l:state]), 'err_cb': function('s:Collect', [l:state]), 'exit_cb': function('s:Ended', [l:state]), 'close_cb': function('s:Closed', [l:state])})
+  else
+    let l:state.lines = split(system(a:cmd), "\n")
+    let l:state.status = v:shell_error
+    call s:Report(l:state)
+  endif
+endfunction
+
+" What a command says when the buffer has changes the app does not see yet.
+function! s:Unsaved() abort
+  return &modified ? ' (unsaved changes: the app shows the deck as last written)' : ''
+endfunction
+
+" Forward search: show the stop of the cursor line in the app.
 function! zoomdown#Jump() abort
-  call s:Run(zoomdown#Command() . ' jump ' . shellescape(expand('%:p')) . ' ' . line('.'))
-  echo 'ZoomDown: line ' . line('.') . ' sent to the preview' . s:Unsaved()
+  call s:Background(zoomdown#Command() . ' jump ' . shellescape(expand('%:p')) . ' ' . line('.'), s:Unsaved())
 endfunction
 
 function! s:Terminal(cmd) abort
@@ -111,11 +128,9 @@ function! s:Terminal(cmd) abort
 endfunction
 
 function! zoomdown#Preview() abort
-  let l:note = s:Unsaved()
   let l:editor = s:EditorCommand()
-  call s:Terminal(zoomdown#Command() . ' open ' . shellescape(s:Deck()) . (empty(l:editor) ? '' : ' --editor ' . shellescape(l:editor)))
-  wincmd p
-  if !empty(l:note) | echo 'ZoomDown: preview started' . l:note | endif
+  echo 'ZoomDown: showing ' . expand('%:t') . '…'
+  call s:Background(zoomdown#Command() . ' open ' . shellescape(s:Deck()) . (empty(l:editor) ? '' : ' --editor ' . shellescape(l:editor)), s:Unsaved())
 endfunction
 
 function! zoomdown#Build() abort

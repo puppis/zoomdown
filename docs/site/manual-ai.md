@@ -40,9 +40,9 @@ which makes the app run as Node.js.
 
 ## How the tools see a deck
 
-- **A preview of their own.** The tools start a preview server and a page of their own. Your
-  preview, if you have one open, doesn't move, and `zoomdown jump` and your editor leave the tools'
-  page alone.
+- **A page of their own.** The tools start a preview server and a page of their own. The deck you
+  have open in the app doesn't move, and `zoomdown jump` and your editor leave the tools' page
+  alone.
 - **Drawn by the app, else by Chrome.** When the desktop app runs, it lends the tools windows you
   don't see, which draw with the app's own engine. Otherwise the tools use Chrome, Chromium or Edge
   without a window. With neither, they start the app with the deck. If the app quits while an
@@ -57,7 +57,13 @@ which makes the app run as Node.js.
   gives, for assistants that read pictures from files. The folder goes when the assistant closes
   the tools.
 - **On this computer only.** The tools talk to the assistant that started them and to nothing else.
-- **One deck at a time.** Opening a deck closes the one before.
+- **You see when they work.** While an assistant uses the tools, every window of the app shows two
+  turning gears in its top right corner. Hold the pointer over them to read what they mean. They
+  go when the assistant closes its last deck, when it stops, or ten minutes after its last call.
+- **One app, several decks.** The tools never start a second copy of the app: they use the one that
+  runs, and every deck they open draws in it, or in a single Chrome. Up to six decks stay open at
+  once. Each tool works on the deck used last, unless its `deck` argument names another by its
+  path. Opening a seventh deck closes the one used longest ago.
 
 ## The tools
 
@@ -65,9 +71,13 @@ Stops are numbered from 1, as the player's counter shows them. Slides are named 
 or without `#`; a slide without an ID (a page of a PDF, a slide of a module) is `slide-N`, as the
 tools list it.
 
+Every tool after `close_deck` also takes `deck`: the path of one of the decks open for the
+assistant, as `open_deck` took it. Without it, the tool works on the deck used last.
+
 ### open_deck
 
-Opens a deck: a `.zd` file, a PDF or a slide module.
+Opens a deck: a `.zd` file, a PDF or a slide module. The decks opened before stay open; this one
+is in use until a tool names another. Opening a deck that is open already only puts it in use.
 
 | Argument | Value |
 | --- | --- |
@@ -76,6 +86,16 @@ Opens a deck: a `.zd` file, a PDF or a slide module.
 It gives the deck's title, size and number of stops, and each slide with its title, its stops and
 the line that defines it. It also takes a first look at every stop, which `changes` compares with
 later.
+
+### decks
+
+Lists the decks open for the assistant, the one in use marked, and the decks the person sees: each
+window of the ZoomDown app with its port, its deck and the stop it shows. It answers in text.
+
+### close_deck
+
+Closes a deck open for the assistant (`deck`, the one in use by default). The person's windows stay
+as they are.
 
 ### stops
 
@@ -139,14 +159,17 @@ and `file` for another file than the deck.
 
 ### current
 
-Which stop you are looking at in your own preview of the deck, in a browser or in the app: the
-assistant then knows what *this slide* means. It answers in text; `picture` shows that stop.
+Which stop you are looking at in the app’s window of the deck (or in a browser that shows its
+address): the assistant then knows what *this slide* means. It answers in text; `picture` shows that stop.
+`port` picks one window, when the deck is open in more than one place.
 
 ### show
 
-Shows a stop in your own preview, as the assistant names it (as for `picture`: `stop`, `slide`
-and `step`, or `line` and `file`), to point you at what it means or ask you to judge it. When no
-preview of the deck is open and the desktop app is installed, the app opens the deck first.
+Shows a stop in the app’s window of the deck, as the assistant names it (as for `picture`: `stop`,
+`slide` and `step`, or `line` and `file`), to point you at what it means or ask you to judge it.
+The window that shows the deck moves, and no other opens, so the assistant can show stop after stop
+in the same window; `port` picks one window, as for `current`. When the deck is not open, the app
+opens it first, in a window of its own, starting if needed.
 
 ### read_source, edit_source and write_source
 

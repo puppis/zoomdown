@@ -5,6 +5,7 @@ export function startAppSocket(options: {
   version: string;
   show: (request: Record<string, unknown>) => Promise<unknown> | unknown;
   windows?: { connect(write: (message: unknown) => void): BorrowedWindows; closeAll(): void } | null;
+  assistants?: (count: number) => void;
   log?: (text: string) => void;
   path?: string;
 }): Promise<{ path: string; close(): void } | null>;

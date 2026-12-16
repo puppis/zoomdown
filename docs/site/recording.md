@@ -39,7 +39,7 @@ sound level as you speak. For a final check, record a few seconds and play them 
 
 ## Where a recording is saved
 
-The desktop app and `zoomdown serve` save each talk in the `recordings/` folder beside the deck.
+The desktop app saves each talk in the `recordings/` folder beside the deck.
 The filename includes the date and time, as in `talk-2026-12-10-1030.zip`. In the app, choose
 **Reveal Deck Folder** to find it.
 
@@ -52,11 +52,11 @@ To play a talk on another computer, copy the whole deck folder, including `recor
 
 If you record from an exported web page, the browser downloads a `.zip` file when you stop. To play
 it later, put the unopened zip in a `recordings/` folder beside the `.zd` file. Open the deck in
-the desktop app or with `zoomdown serve` and click **Talk**.
+the desktop app and click **Talk**.
 
 ## Continue a talk later
 
-In the desktop app or `zoomdown serve`, open **Record** and choose a saved talk to continue.
+In the desktop app, open **Record** and choose a saved talk to continue.
 ZoomDown appends the new recording to the same talk, even if you return another day. You can edit
 the deck in between as long as you keep the slides you’ve already shown in place. You can’t
 continue a talk downloaded from an exported deck.
@@ -104,13 +104,13 @@ Click **Talk** and choose **Render video**, or press **X** to open Export. ZoomD
 available method below.
 
 - **MP4 in the background.** Install [ffmpeg](https://ffmpeg.org) and open the deck in the desktop
-  app or with `zoomdown serve`. ZoomDown renders faster than real time and saves the video in
+  app. ZoomDown renders faster than real time and saves the video in
   `recordings/`. By default, the desktop app starts rendering when recording stops. To disable
   this, turn off “Make a video when recording stops” under **Recording**.
 - **WebM in real time.** The browser creates the video as it plays the talk once. Keep the window
   visible until playback ends.
 
-After installing ffmpeg, restart the app or `zoomdown serve`. To check that ZoomDown found it, open
+After installing ffmpeg, restart the app. To check that ZoomDown found it, open
 Export for a talk and look for the MP4 option.
 
 The video includes your slides, pen strokes, pointer, camera and any screen demonstrations. The

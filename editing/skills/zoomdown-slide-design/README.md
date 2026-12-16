@@ -11,7 +11,8 @@ because it follows the open [Agent Skills](https://agentskills.io) format.
 **Seeing the deck.** With ZoomDown's tools for assistants (`zoomdown mcp`; `zoomdown mcp --config`
 prints how to add them to each assistant), the assistant opens the deck once and, after each edit,
 gets the errors and the layout check as text, and pictures of only the stops that changed.
-Without them it uses a browser tool or `scripts/check_deck.mjs`.
+Without them it uses `zoomdown check`, which prints the checks and saves pictures of the stops, or
+a browser tool.
 
 ## Files
 
@@ -24,10 +25,9 @@ Without them it uses a browser tool or `scripts/check_deck.mjs`.
 | `references/viewing.md` | looking at a deck with ZoomDown's tools for assistants (`zoomdown mcp`): the loop of edit, check and changes, and a budget of pictures |
 | `assets/theme.yaml` | the theme a new deck extends: colors by meaning, sizes, spacings, table look |
 | `assets/starter.zd` | the skeleton of a new deck |
-| `assets/gallery.zd` | every pattern rendered: `zoomdown serve assets/gallery.zd` |
+| `assets/gallery.zd` | every pattern rendered: `zoomdown open assets/gallery.zd` |
 | `scripts/lint_zd.py` | source lint: coordinates on text, sizes on blocks, hex colors, long titles, wordy slides, deep trees, chains of pages, flags left from editing |
 | `scripts/layout_check.js` | run in the page of a loaded deck: text leaving its slide, overlaps, unreadable tiles, text outside its view on a long slide, chains of pages, stops; then warnings on alignment and spacing (EDGE, LEVEL, BASELINE, MARGIN, CRAMPED, OVERLAP) |
-| `scripts/check_deck.mjs` | the layout check without a browser tool: loads the deck in Chrome without a window, prints the report, and saves a picture of every stop (`--shots`), contact sheets of four slides to a picture (`--sheets`), only some slides (`--slides`), or every element's box as JSON (`--geometry`) (Node 22 or later) |
 | `scripts/geometry.js` | run in the page: every element's box per slide, as JSON |
 | `scripts/compare_geometry.mjs` | two geometry files, before and after a revision: what moved, and by how much |
 | `agents/openai.yaml` | the name and description that ChatGPT and Codex show in their lists of skills |
@@ -82,7 +82,8 @@ produced `examples/euclid/slides.zd`:
 The skill writes the deck with a plan comment at its top, lints it, loads it, runs the layout
 check, looks at every stop, and reports the tree, the colors, what it dropped or demoted and what
 it could not check. To load the deck, the assistant needs to run commands: Python for the lint,
-ZoomDown, and a browser tool or Node with Chrome for the rest. Claude Code and Codex run commands
-on your computer, so they can do all of it once these are installed. Where some are missing, as
-in a chat app that runs code in its own sandbox, the assistant lints the deck and says what it
-could not check; open the deck yourself with `zoomdown serve slides.zd`.
+and the `zoomdown` command of the ZoomDown app for the rest (`zoomdown check` prints the layout
+check and saves pictures of the stops). Claude Code and Codex run commands on your computer, so
+they can do all of it once these are installed. Where some are missing, as in a chat app that runs
+code in its own sandbox, the assistant lints the deck and says what it could not check; open the
+deck yourself in the app.

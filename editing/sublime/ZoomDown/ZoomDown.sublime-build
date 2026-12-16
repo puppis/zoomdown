@@ -1,11 +1,10 @@
 {
-  // Tools > Build exports one HTML file next to the deck; the variants show the deck (in the
-  // ZoomDown app, or in the browser without it) or write the static folder export. The `zoomdown_exec` target (zoomdown.py in this package)
-  // runs the command with the PATH of your login shell, so it is found even when Sublime Text
-  // was started from the Dock or a launcher, and adds `--editor` to the preview so that E or
-  // Shift+Cmd+click in the preview opens the source line here. The command name lives in
-  // ZoomDown.sublime-settings. A build saves first when Tools > Save All on Build is on; the
-  // package's own keys and commands (`zoomdown_run`) never save.
+  // Tools > Build exports one HTML file next to the deck; the variants show the deck in the
+  // ZoomDown app or write the static folder export. The `zoomdown_exec` target (zoomdown.py in
+  // this package) finds the app's zoomdown command even when Sublime Text was started from the
+  // Dock or a menu, and adds `--editor` when it shows the deck, so that E or Shift+Cmd+click in
+  // the app opens the source line here. A build saves first when Tools > Save All on Build is on;
+  // the package's own keys and commands (`zoomdown_run`) never save.
   "target": "zoomdown_exec",
   "cancel": { "kill": true },
   "selector": "text.html.markdown.zoomdown",

@@ -62,6 +62,39 @@ const BOARD_STEP = 0.25;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** The outline of a gear centered at (cx, cy): `teeth` teeth between radii `inner` and `outer`, a hole of radius `hole`. */
+function gearPath(cx: number, cy: number, teeth: number, outer: number, inner: number, hole: number): string {
+  const step = (2 * Math.PI) / teeth;
+  const at = (angle: number, radius: number) => `${(cx + radius * Math.cos(angle)).toFixed(2)},${(cy + radius * Math.sin(angle)).toFixed(2)}`;
+  const points: string[] = [];
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step;
+    points.push(at(a, inner), at(a + step * 0.12, outer), at(a + step * 0.38, outer), at(a + step * 0.5, inner));
+  }
+  return `M${points.join('L')}Z M${cx - hole},${cy} a${hole},${hole} 0 1,0 ${2 * hole},0 a${hole},${hole} 0 1,0 ${-2 * hole},0Z`;
+}
+
+/**
+ * The mark of an AI assistant at work: two gears that turn, which the ZoomDown app shows in the
+ * top right corner while an assistant's tools (zoomdown mcp) are connected to it.
+ */
+function assistantMark(): HTMLElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 40 40');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [name, cx, cy, teeth, outer, inner, hole] of [['big', 15, 25, 9, 13, 10.4, 4.4], ['small', 29.5, 10.5, 7, 8.6, 6.8, 2.9]] as const) {
+    const gear = document.createElementNS(SVG_NS, 'path');
+    gear.setAttribute('class', name);
+    gear.setAttribute('d', gearPath(cx, cy, teeth, outer, inner, hole));
+    gear.setAttribute('fill-rule', 'evenodd');
+    gear.setAttribute('style', `transform-origin: ${cx}px ${cy}px`);
+    svg.append(gear);
+  }
+  const mark = el('span', { class: 'assistant-mark', role: 'status', hidden: '' });
+  mark.append(svg);
+  return mark;
+}
+
 /**
  * A sound track of silence, standing in for a microphone the presenter refused: the camera lane
  * then exists all the same, so that the camera, the filmed screen and the computer's sound are
@@ -411,6 +444,7 @@ export class PlayerUI {
   private readonly _recordButton: HTMLButtonElement;
   private readonly _pauseButton: HTMLButtonElement;
   private readonly _recordLabel: HTMLElement;
+  private readonly _assistantMark: HTMLElement = assistantMark();
   private _recordTimer: number | null = null;
   private _pointerMarked = false;
   private _lastPointerMark = 0;
@@ -656,8 +690,10 @@ export class PlayerUI {
         else button.blur();
       });
     }
-    const main = el('main', {}, header, this.stageHost, footer);
+    const main = el('main', {}, header, this.stageHost, footer, this._assistantMark);
     this.root = el('div', { class: 'zd-app outline-hidden' }, aside, main, this._dialog);
+    // The ZoomDown app says so when an AI assistant works with it, before the player starts or after.
+    this.setAssistant((window as Window & { __zoomdownAssistant?: string | null }).__zoomdownAssistant ?? null);
     this.root.style.setProperty('--background', deck.background);
     this.root.style.setProperty('--foreground', deck.foreground);
     this.root.style.colorScheme = colorScheme;
@@ -1042,7 +1078,7 @@ export class PlayerUI {
       case 'whiteboard': this.toggleWhiteboard(); break;
       case 'edit':
         if (this._editSource) this._editSource();
-        else this.notice('To open source lines in your editor, use the desktop app or zoomdown serve');
+        else this.notice('To open source lines in your editor, open the deck in the desktop app');
         break;
       case 'camera': void this.toggleCamera(); break;
       case 'screen': void this.toggleScreen(); break;
@@ -1191,7 +1227,7 @@ export class PlayerUI {
     if (this._playback || !this._features.has('whiteboard')) return;
     const deck = this._deck.file?.url;
     if (!deck || !boardStoreAvailable()) {
-      this.notice('To save the whiteboard, use the desktop app or zoomdown serve');
+      this.notice('To save the whiteboard, open the deck in the desktop app');
       return;
     }
     if (!boardSaveAvailable()) {
@@ -1991,6 +2027,17 @@ export class PlayerUI {
 
   get recording(): boolean {
     return this._recorder !== null;
+  }
+
+  /**
+   * Show the mark of an AI assistant at work, with `note` saying who works (its tooltip), or with
+   * null take it away. The ZoomDown app calls this while an assistant's tools are connected to it.
+   */
+  setAssistant(note: string | null): void {
+    this._assistantMark.hidden = !note;
+    this._assistantMark.title = note ?? '';
+    this._assistantMark.setAttribute('aria-label', note ?? '');
+    this.root.classList.toggle('assistant', Boolean(note));
   }
 
   async toggleRecording(): Promise<void> {
@@ -3011,7 +3058,7 @@ export class PlayerUI {
     const web = this._webExportAvailable();
     const talks = this._exportableTalks();
     if (!web && !talks.length) {
-      this.notice('No recorded talks to export. To create a web page, open the deck in the desktop app or with zoomdown serve');
+      this.notice('No recorded talks to export. To create a web page, open the deck in the desktop app');
       return;
     }
     for (const stale of this.root.querySelectorAll('dialog.export')) stale.remove();
@@ -3019,7 +3066,7 @@ export class PlayerUI {
     const close = el('button', { class: 'close', 'aria-label': 'Close', text: '×' });
     const what = el('select', { 'aria-label': 'What to export' });
     const deckGroup = el('optgroup', { label: 'This deck' });
-    const webOption = el('option', { value: 'web', text: web ? 'As a web page' : 'As a web page (only in the desktop app or with zoomdown serve)' });
+    const webOption = el('option', { value: 'web', text: web ? 'As a web page' : 'As a web page (only in the desktop app)' });
     webOption.disabled = !web;
     deckGroup.append(webOption);
     what.append(deckGroup);
@@ -4267,7 +4314,7 @@ export class PlayerUI {
     for (const [key, toggle] of this._penToggles) toggle.checked = pen[key];
     const connected = this._admittedPads();
     this._pairingStatus.textContent = !padLinkAvailable()
-      ? 'To pair a tablet, open the original deck in the desktop app or use zoomdown serve --host.'
+      ? 'To pair a tablet, open the original deck in the desktop app.'
       : connected
         ? `${connected} tablet${connected > 1 ? 's' : ''} connected.`
         : 'No tablet connected yet.';
@@ -4290,11 +4337,11 @@ export class PlayerUI {
     }
     const info = await fetchPairingInfo();
     if (!info) {
-      this._pairingPanel.append(el('p', { class: 'note', text: 'The preview didn’t respond. Open the deck in the desktop app or use zoomdown serve --host.' }));
+      this._pairingPanel.append(el('p', { class: 'note', text: 'The deck’s server didn’t respond. Open the deck in the desktop app.' }));
       return;
     }
     if (!info.lan || info.addresses.length === 0) {
-      this._pairingPanel.append(el('p', { class: 'note', text: 'This preview is local to your computer. Restart with zoomdown serve --host or open the desktop app without --local. Then return here to pair your tablet.' }));
+      this._pairingPanel.append(el('p', { class: 'note', text: 'This deck is open for this computer only (--local). Open it again without --local, as in zoomdown open and the deck. Then return here to pair your tablet.' }));
       return;
     }
     // One code at a time, chosen with a toggle: the computer's name on the network, which outlives a
@@ -5095,7 +5142,7 @@ export class PlayerUI {
         if (event.button === 0) event.preventDefault();
         const at = { x: event.clientX, y: event.clientY };
         if (this._editSource) this._whenModifiersReleased(() => this._editSource?.(at));
-        else this.notice('To open source lines in your editor, use the desktop app or zoomdown serve');
+        else this.notice('To open source lines in your editor, open the deck in the desktop app');
         return;
       }
       const drawing = this._drawingTool(event.pointerType);

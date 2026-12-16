@@ -477,10 +477,16 @@ function sheetHtml(cells, { columns, rows, width, height }) {
  * other methods wait for the page to show the deck as saved, then read or picture it.
  */
 export class DeckSession {
-  constructor(deckPath, { chrome = null, log = () => {}, startPreview, parseArgs, launch = null } = {}) {
+  /**
+   * `browser`, when given, lends the browser to draw in (a function of the deck's path that
+   * resolves with it), shared with other decks: the session then opens and closes only its own
+   * tabs. Without it, the session chooses a browser of its own and closes it with itself.
+   */
+  constructor(deckPath, { chrome = null, log = () => {}, startPreview, parseArgs, launch = null, browser = null } = {}) {
     this.deckPath = deckPath;
     this.chrome = chrome;
     this.launch = launch;
+    this.lend = browser;
     this.log = log;
     this.startPreview = startPreview;
     this.parseArgs = parseArgs;
@@ -506,7 +512,7 @@ export class DeckSession {
     for (const listener of process.stdin.listeners('end')) if (!before.end.has(listener)) process.stdin.off('end', listener);
     for (const listener of process.listeners('SIGTERM')) if (!before.term.has(listener)) process.off('SIGTERM', listener);
     if (this.preview.kind === 'page') throw new Error(`${this.deckPath} is a web page that ZoomDown exported: open the deck it was made from instead.`);
-    this.browser = await chooseBrowser({ chrome: this.chrome, log: this.log, deckPath: this.deckPath, launch: this.launch });
+    this.browser = this.lend ? await this.lend(this.deckPath) : await chooseBrowser({ chrome: this.chrome, log: this.log, deckPath: this.deckPath, launch: this.launch });
     this.page = await this.browser.tab();
     await this.page.send('Runtime.enable');
     await this.page.send('Page.enable');
@@ -517,10 +523,17 @@ export class DeckSession {
   }
 
   async close() {
-    await this.browser?.close().catch(() => undefined);
+    if (this.lend) {
+      // A browser shared with other decks stays: only this deck's tabs close.
+      for (const tab of [this.page, this._comparer]) if (tab && this.browser && !this.browser.closed) await this.browser.closeTab(tab).catch(() => undefined);
+    } else {
+      await this.browser?.close().catch(() => undefined);
+    }
     await this.preview?.server.close().catch(() => undefined);
     this.browser = null;
     this.preview = null;
+    this.page = null;
+    this._comparer = null;
   }
 
   /**
@@ -530,6 +543,8 @@ export class DeckSession {
    */
   async fresh(timeout = 45_000) {
     const deadline = Date.now() + timeout;
+    // A browser shared by several decks draws only the tab in front (the app's hidden windows draw each).
+    if (this.lend) await this.page.send('Page.bringToFront').catch(() => undefined);
     for (;;) {
       if (Date.now() > deadline) throw new Error('The deck did not load in time: check its errors, or open it again.');
       const page = this.page;

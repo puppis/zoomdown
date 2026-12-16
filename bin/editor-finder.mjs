@@ -1,7 +1,7 @@
 /**
  * Finding the editor in which a source line opens, for the player's E key and ⇧⌘ + click
- * (backward search), when nobody named one: the desktop app always (the Dock, the Finder or a
- * double-click tell it nothing), and `zoomdown serve` started without `--editor`. It looks for the
+ * (backward search), when nobody named one (the Dock, the Finder or a double-click tell the
+ * desktop app nothing, and `zoomdown open` may come without `--editor`). It looks for the
  * editors whose program it finds on this computer, the one open at that moment first, then those
  * that ZoomDown's setup gave its keys. A choice is an editor spec as the preview server takes it:
  * the program by its full path, since an app started from the desktop has a short PATH.

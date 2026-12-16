@@ -1,13 +1,18 @@
 # Looking at a deck with ZoomDown's tools
 
 ZoomDown gives assistants tools to see a deck as its audience will: `zoomdown mcp`, a server of
-the Model Context Protocol that the assistant starts. Its tools are `open_deck`, `stops`,
-`check`, `picture`, `sheet`, `changes` and `locate`; `current` and `show` for the person's own
-preview; and, for assistants without file tools of their own, `read_source`, `edit_source` and
-`write_source`. When you have them, use them for step 6 of the skill instead of serving the deck
-yourself, a browser tool or `check_deck.mjs`: they keep the deck loaded between calls and send
-pictures of the slide area only, at the size you ask for. The ZoomDown app draws them when it
-runs, else Chrome; it makes no difference to you.
+the Model Context Protocol that the assistant starts. Its tools are `open_deck`, `decks`,
+`close_deck`, `stops`, `check`, `picture`, `sheet`, `changes` and `locate`; `current` and `show`
+for the deck's window in the person's ZoomDown app; and, for assistants without file tools of
+their own, `read_source`, `edit_source` and `write_source`. When you have them, use them for step
+6 of the skill instead of a browser tool or `zoomdown check`: they keep the deck loaded between
+calls and send pictures of the slide area only, at the size you ask for. The ZoomDown app draws
+them when it runs, else Chrome; it makes no difference to you.
+
+Several decks can be open at once (a lecture and the deck it borrows from, say). Each tool works
+on the deck used last; `deck`, with the path `open_deck` took, names another. `decks` lists them,
+and the windows the person sees. `show` moves the deck's own window, so showing stop after stop
+opens nothing new.
 
 When you do not have them and the person has ZoomDown, the setup adds them (`npm run setup:ai`,
 or the app's setup dialog), and `zoomdown mcp --config` prints the lines to add them by hand.

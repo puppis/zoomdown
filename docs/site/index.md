@@ -9,9 +9,9 @@ detail, then zoom back out so your audience can see how it fits into the talk.
 A presentation is called a **deck**. Write it in Markdown and add formulas, images, diagrams and
 animations. If you already have slides in a PDF, you can present them directly.
 
-Present in a browser or in the desktop app. You can point with a laser, draw on slides, write on a
-whiteboard, show your camera feed and record your talk. Share the deck as a PDF or web page, or
-turn the recording into a video.
+Present in the desktop app. You can point with a laser, draw on slides, write on a whiteboard, show
+your camera feed and record your talk. Share the deck as a PDF or a web page that runs in any
+browser, or turn the recording into a video.
 
 Try the short lesson below. Click the slide, then press → on your keyboard or use the → button
 below the slide to zoom into each part.
@@ -76,7 +76,7 @@ this site and the tour.
   explains how to turn it on.
 - **To write and present slides**, the desktop app includes everything you need to display them,
   even formulas. You don’t need to install LaTeX or Python.
-- **To [work from the source code](getting-started.html#or-get-a-full-copy-of-zoomdown)**, install
+- **To [work from the source code](getting-started.html#build-zoomdown-from-source)**, install
   Git and Node.js with npm. Use Node.js 22.12 or later, or 20.19 or later in the 20.x series.
 - **To [make an MP4 video](recording.html#turn-a-talk-into-a-video)**, install the free program
   ffmpeg. Without it, the browser saves video as WebM.

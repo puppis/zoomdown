@@ -4,12 +4,12 @@ description: Set up highlighting and shortcuts to preview slides, jump to the li
 ---
 
 You can [write a deck in any text editor](getting-started.html#write-your-first-deck). Keep the
-preview open beside it. Each time you save, the preview updates at the same slide and step.
+app open beside it. Each time you save, the app updates the deck at the same slide and step.
 
 For syntax highlighting and shortcuts, set up **VS Code, Sublime Text, Emacs, Vim, Neovim or a
 JetBrains IDE**. Use the desktop app or the files in the `editing/` folder of a [full copy of
-ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown). The shortcuts use the `zoomdown`
-command.
+ZoomDown](getting-started.html#build-zoomdown-from-source). The shortcuts use the app’s `zoomdown`
+command, so set up the command too.
 
 ## What the editor setups add
 
@@ -19,31 +19,28 @@ command.
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl+Alt+B | Show the deck in the desktop app, or in the browser without the app |
+| Ctrl+Alt+B | Show the deck in the desktop app |
 | Ctrl+Alt+J | Jump to the slide and step for the line under the cursor |
 | Ctrl+Alt+P | Export a single HTML file to the deck’s `build/` folder |
 
 VS Code, Sublime Text, Emacs and Vim use these shortcuts by default. In JetBrains IDEs, you assign
 your own. Vim also has alternatives for terminals that intercept Ctrl+Alt.
 
-The preview shortcut runs `zoomdown open`. When the desktop app is installed, the deck opens there,
-and an app that is already open shows it in its window. Without the app, the deck opens in your
-browser, as with `zoomdown serve`. To use the browser even with the app, run `zoomdown serve` in a
-terminal.
+The preview shortcut runs `zoomdown open`. The deck opens in a window of its own, and the app
+starts if it is not open yet. If the deck is open already, its window comes to the front. The
+editor shows the deck’s address in its status line, or a message when something went wrong.
 
-**Jump back to the source.** In the preview, press **E** to open the line for the current step. To
-find the line for a word, formula or picture, hold **⇧⌘** on macOS or **Shift+Ctrl** on Windows and
-Linux and click it. Both directions work in the app and in the browser. The editor's shortcut
-tells the preview which editor to use; without it, the app and `zoomdown serve` detect your editor
-automatically. To choose another, use File ▸ Open Source Lines In in the app, or `--editor NAME`
-with `zoomdown serve`.
+**Jump back to the source.** In the app, press **E** to open the line for the current step. To find
+the line for a word, formula or picture, hold **⇧⌘** on macOS or **Shift+Ctrl** on Windows and Linux
+and click it. The editor's shortcut tells the app which editor to use; without it, the app detects
+your editor automatically. To choose another, use File ▸ Open Source Lines In.
 
 Save your file before you preview changes. The shortcuts never save it for you. They apply only to
 `.zd` files, so your regular Markdown shortcuts stay the same.
 
 ## Set up your editors with one command
 
-In the desktop app, select your editors in the [setup
+In the desktop app, select your editors and the command in the [setup
 dialog](desktop.html#set-up-the-command-editors-and-ai-assistants). To reopen it, choose **ZoomDown
 ▸ Set Up the Command, Editors and AI Assistants…** (in Help on Windows and Linux). The app updates
 the files your editors use each time you upgrade.
@@ -76,9 +73,9 @@ Palette. For VS Code Insiders, VSCodium or Cursor, use `~/.vscode-insiders/exten
 `~/.vscode-oss/extensions/` or `~/.cursor/extensions/`, respectively.
 
 Open a `.zd` file to use Markdown highlighting and the three shortcuts. Search for “ZoomDown:” in
-the Command Palette to find the same commands and “Stop the preview”. Preview and export each run
-in a separate terminal. For **E** to work, install the `code` command. On macOS, choose “Shell
-Command: Install 'code' command in PATH” in the Command Palette.
+the Command Palette to find the same commands. The export runs in a terminal of its own. For **E**
+to work, install the `code` command. On macOS, choose “Shell Command: Install 'code' command in
+PATH” in the Command Palette.
 
 If you previously copied `tasks.json` and `settings.json` into `.vscode/` and added shortcuts by
 hand, remove those shortcuts. They override the extension’s shortcuts. You can keep the tasks.
@@ -88,7 +85,7 @@ hand, remove those shortcuts. They override the extension’s shortcuts. You can
 Setup links `editing/sublime/ZoomDown/` to `Packages/ZoomDown`. To install it manually, choose
 Preferences ▸ Browse Packages… and copy the ZoomDown folder there. Files with the `.zd` extension
 now use **ZoomDown Markdown** syntax and the three shortcuts. Search for “ZoomDown:” in the Command
-Palette to find the same commands and “Stop the preview”.
+Palette to find the same commands.
 
 ## Set up Emacs
 
@@ -101,8 +98,8 @@ For manual setup, add these lines yourself.
 ```
 
 Emacs opens `.zd` files in `zoomdown-mode`, which uses `markdown-mode` if available. Press **C-c
-C-b** to preview, **C-c C-j** to jump to the current line or **C-c C-p** to export. The Ctrl+Alt
-shortcuts also work. Press **C-c C-k** to stop the preview.
+C-b** to show the deck in the app, **C-c C-j** to jump to the current line or **C-c C-p** to export.
+The Ctrl+Alt shortcuts also work.
 
 ## Set up Vim and Neovim
 
@@ -135,8 +132,8 @@ installed version of each JetBrains IDE. You can also copy the file by hand. Run
 If your editor can run shell commands, assign shortcuts to these three commands.
 
 ```bash
-zoomdown open slides.zd --editor NAME            # the preview; NAME is your editor, for the E key (optional)
-zoomdown jump slides.zd 42                       # show line 42 in the preview
+zoomdown open slides.zd --editor NAME            # show the deck in the app; NAME is your editor, for the E key (optional)
+zoomdown jump slides.zd 42                       # show line 42 in the app
 zoomdown build slides.zd -o build --one-file     # export one HTML file
 ```
 
@@ -145,21 +142,21 @@ that many editors can load.
 
 ## When something does not work
 
-- **The editor reports `zoomdown: command not found` even though the command works in a terminal.**
-  Editors launched from a menu or the Dock may have a shorter `PATH`. Start the editor from a
-  terminal or enter the full path in its settings. Use `zoomdown-command` in Emacs,
-  `g:zoomdown_command` in Vim, `command` in Sublime Text, `zoomdown.command` in VS Code or the
-  external tool in JetBrains. On macOS or Linux, find the path with this command.
+- **The editor says there is no `zoomdown` command.** Set up the command in the app’s [setup
+  dialog](desktop.html#set-up-the-command-editors-and-ai-assistants). The editors look for it on
+  their `PATH` and where the app puts it: `/usr/local/bin` on macOS, `~/.local/bin` on Linux, and
+  the app’s folder on Windows. To use a command elsewhere, enter its full path in the editor’s
+  settings: `zoomdown-command` in Emacs, `g:zoomdown_command` in Vim, `command` in Sublime Text,
+  `zoomdown.command` in VS Code or the external tool in JetBrains. On macOS or Linux, find the path
+  with this command.
 
   ```bash
   which zoomdown
   ```
 
   On Windows, run `(Get-Command zoomdown).Source` in PowerShell.
-- **The browser can’t connect.** An earlier preview may be using the same port. Open the address
-  shown in the terminal or editor panel, or stop the earlier preview to free the port.
-- **Ctrl+Alt+J does nothing.** Save the file first. Run `zoomdown jump slides.zd 42` in a terminal
-  to see whether it finds the preview.
+- **Ctrl+Alt+J does nothing.** Save the file first, and check that the app shows the deck. Run
+  `zoomdown jump slides.zd 42` in a terminal to see what it says.
 - **An old setup saves files automatically.** If you installed it before version 0.8.13, run `npm
   run setup:editors` again. In VS Code, also remove `files.autoSave` from the folder settings.
 

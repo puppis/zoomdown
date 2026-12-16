@@ -2,7 +2,7 @@
  * The companion tablet: a light page showing a picture of the presenter's
  * current slide, following the presenter's stop and drawing on it. Devices exchange small messages through
  * the preview server's WebSocket (the one Vite uses for reloads), so pairing
- * works wherever the deck is served by `zoomdown serve` or `npm run dev`, and
+ * works wherever the deck is served by the desktop app or `npm run dev`, and
  * nowhere else. Every page in the same room sees every message; a page
  * ignores its own.
  */

@@ -40,6 +40,17 @@ body.zd-page { margin: 0; height: 100vh; overflow: hidden; background: var(--bac
 .zd-app aside details { margin-top: 28px; color: var(--muted); font-size: 12px; }
 .zd-app summary { cursor: pointer; }
 .zd-app main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
+/* An AI assistant at work (the ZoomDown app shows it): two gears turning in the top right corner,
+   where the bar at the top makes room for them; in fullscreen, over the corner of the slides. */
+.zd-app .assistant-mark { position: absolute; top: 9px; right: 14px; z-index: 6; width: 34px; height: 34px; display: block; }
+.zd-app .assistant-mark[hidden] { display: none; }
+.zd-app .assistant-mark svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.zd-app .assistant-mark path { transform-box: view-box; animation: zd-gear 6s linear infinite; }
+.zd-app .assistant-mark .big { fill: color-mix(in srgb, #5b6b80 80%, var(--foreground)); }
+.zd-app .assistant-mark .small { fill: color-mix(in srgb, #94a1b2 80%, var(--background)); animation-duration: 4.67s; animation-direction: reverse; }
+.zd-app.assistant header { padding-right: 62px; }
+@keyframes zd-gear { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .zd-app .assistant-mark path { animation: none; } }
 .zd-app header { flex-shrink: 0; min-height: 52px; display: flex; align-items: center; gap: 14px; padding: 8px 18px; }
 .zd-app .outline-toggle { border-color: transparent; }
 .zd-app .breadcrumb { flex: 1; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }

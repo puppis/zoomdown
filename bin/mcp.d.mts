@@ -10,9 +10,19 @@ export class McpServer {
   queue: Promise<unknown>;
   receive(line: string): Promise<unknown>;
 }
+/** How many decks the tools keep open at once. */
+export const MAX_DECKS: number;
+/** How long after the last call the app stops showing that an assistant works with it. */
+export const IDLE_AFTER: number;
 export class ZoomdownTools {
-  constructor(options?: { chrome?: string | null; roots?: string[]; log?: (text: string) => void; cwd?: string; openSession?: ((deckPath: string) => Promise<unknown>) | null });
+  constructor(options?: { chrome?: string | null; roots?: string[]; log?: (text: string) => void; cwd?: string; openSession?: ((deckPath: string) => Promise<unknown>) | null; maxDecks?: number; presence?: boolean; socket?: string | null });
   list: ToolInfo[];
+  /** The decks open, by path, the one used longest ago first. */
+  sessions: Map<string, { deckPath: string }>;
+  /** The deck in use. */
+  session: { deckPath: string } | null;
+  /** Stop telling the running app that an assistant works with it. */
+  absent(): void;
   call(name: string, args: Record<string, unknown>): Promise<ToolResult>;
   close(): Promise<void>;
 }

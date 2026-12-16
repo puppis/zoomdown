@@ -193,38 +193,15 @@ export async function keepAppZip(zipPath = APP_ZIP, source = SKILL_DIR) {
   return { zip: zipPath, made, changed: before !== null && before !== print };
 }
 
-/** A Chrome, Chromium or Edge in the usual places, or null. */
-function findBrowser(env = process.env, home = homedir()) {
-  if (process.platform === 'darwin') {
-    const found = ['Google Chrome.app/Contents/MacOS/Google Chrome', 'Chromium.app/Contents/MacOS/Chromium', 'Microsoft Edge.app/Contents/MacOS/Microsoft Edge'];
-    for (const root of ['/Applications', join(home, 'Applications')]) for (const app of found) if (existsSync(join(root, app))) return join(root, app);
-    return null;
-  }
-  if (process.platform === 'win32') {
-    const roots = [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA].filter(Boolean);
-    const found = ['Google\\Chrome\\Application\\chrome.exe', 'Microsoft\\Edge\\Application\\msedge.exe', 'Chromium\\Application\\chrome.exe'];
-    for (const root of roots) for (const app of found) if (existsSync(join(root, app))) return join(root, app);
-    return null;
-  }
-  for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge']) {
-    const path = onPath(name, env);
-    if (path) return path;
-  }
-  return null;
-}
-
 /**
- * The programs the skill's checks use, each with whether it was found and what to do if not.
- * `nodeVersion` is the version of the Node.js the user runs (null when there is none): by default
- * the one running this, which the desktop app replaces with the one on the user's PATH.
+ * The programs the skill's checks use, each with whether it was found and what to do if not:
+ * Python for the lint, and the zoomdown command, which loads a deck and pictures it
+ * (zoomdown check) with the app's own program.
  */
-export function programs(env = process.env, { nodeVersion = process.versions.node } = {}) {
-  const node = nodeVersion ? Number(String(nodeVersion).replace(/^v/, '').split('.')[0]) : 0;
+export function programs(env = process.env) {
   return [
     { name: 'Python 3', use: 'to lint a deck', found: Boolean(onPath('python3', env) || onPath('python', env) || onPath('py', env)), fix: 'install Python 3 from https://www.python.org' },
-    { name: 'the zoomdown command', use: 'to load a deck', found: Boolean(onPath('zoomdown', env)), fix: 'run npm run setup:command in the folder ZoomDown' },
-    { name: 'Node.js 22 or later', use: 'to look at a deck without a browser tool', found: node >= 22, fix: `install the LTS release of Node.js from https://nodejs.org${nodeVersion ? ` (this is ${String(nodeVersion).replace(/^v/, '')})` : ''}` },
-    { name: 'Chrome, Chromium or Edge', use: 'to look at a deck without a browser tool', found: Boolean(findBrowser(env)), fix: 'install Google Chrome, unless your assistant has a browser of its own' },
+    { name: 'the zoomdown command', use: 'to load and picture a deck', found: Boolean(onPath('zoomdown', env)), fix: 'it comes with the ZoomDown app: run npm run setup:app in the folder ZoomDown' },
   ];
 }
 

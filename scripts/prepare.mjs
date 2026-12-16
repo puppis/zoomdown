@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * npm's `prepare` step: after `npm install`, build this documentation into docs/html/. `npm link`
- * runs the step again, which `npm run setup:command` skips with ZOOMDOWN_SKIP_PREPARE=1, the
- * documentation being built already by the `npm install` before it.
+ * npm's `prepare` step: after `npm install`, build this documentation into docs/html/.
+ * ZOOMDOWN_SKIP_PREPARE=1 skips it, for an install whose documentation is built already.
  */
 import { spawnSync } from 'node:child_process';
 

@@ -215,20 +215,19 @@ Otherwise, in order:
    without titles, arrows between tiles, pages of a chain whose flow starts where the page
    before shows or whose caption breaks the pan, and `only-this`, `start-here` or `debug` left
    from editing.
-2. **Load it**: serve the deck (`zoomdown serve deck.zd --no-open --port 8123`, run in the
-   background; `npx --yes zoomdown` when the command is not installed; or the development page
-   of a ZoomDown checkout with `?deck=path`). A markup error shows the line; fix it before
-   anything else.
+2. **Load it**: `zoomdown check deck.zd --shots shots/` does steps 2 to 4 at once, with no
+   browser tool: it loads the deck without a window (in the ZoomDown app, or in Chrome while the
+   app is closed), prints the lint and the layout check's report, and saves a picture of every
+   stop in `shots/`, listed in `shots/stops.txt` (the slide, its view, the source line).
+   `--sheets sheets/` saves contact sheets, the last stop of each slide four to a picture, to look
+   over a whole deck at once (with `--shots` or without it); `--slides a,b` keeps the pictures to
+   those slides, for a fast recheck. Look at the pictures as you would at the stops. A markup
+   error shows its line; fix it before anything else.
 
-   **Without a browser tool**, `node scripts/check_deck.mjs deck.zd --shots shots/` does steps 2
-   to 4 at once: it serves the deck, opens it in Chrome, Chromium or Edge without a window,
-   prints the layout check's report, and saves a picture of every stop in `shots/`, listed in
-   `shots/stops.txt` (the slide, its view, the source line). `--sheets sheets/` saves contact
-   sheets, the last stop of each slide four to a picture, to look over a whole deck at once (with
-   `--shots` or without it); `--slides a,b` keeps the pictures to those slides, for a fast
-   recheck. It needs Node 22 or later and one of those browsers. Look at the pictures as you would at the stops. Where neither a browser
-   tool nor the script can run, lint the source, and say in the report that the deck was not
-   loaded and that its stops were not seen.
+   **With a browser tool**, `zoomdown open deck.zd` shows the deck in the ZoomDown app and prints
+   its address, which the browser tool can open as well (on a ZoomDown checkout, the development
+   page with `?deck=path` works too). Where the `zoomdown` command is missing, lint the source,
+   and say in the report that the deck was not loaded and that its stops were not seen.
 3. **Run the layout check**: evaluate `scripts/layout_check.js` in the page (any browser tool
    that runs JavaScript). On the development server of a ZoomDown checkout,
    `eval(await (await fetch('/editing/skills/zoomdown-slide-design/scripts/layout_check.js')).text())`
@@ -253,7 +252,7 @@ Otherwise, in order:
 5. Fix, reload, recheck the stops you changed.
 
 **Revising a deck** ("improve the spacing and alignment"): save its geometry first,
-`node scripts/check_deck.mjs deck.zd --geometry before.json --sheets sheets/`, look at the sheets
+`zoomdown check deck.zd --geometry before.json --sheets sheets/`, look at the sheets
 and the warnings, fix the source (the theme's numbers, then the slides), and compare:
 `node scripts/compare_geometry.mjs before.json after.json` lists what moved and by how much, so
 nothing moves that should not. In the page, `scripts/geometry.js` gives the same boxes.
@@ -365,5 +364,5 @@ unless the user or an existing deck says otherwise.
 - `assets/theme.yaml`, `assets/starter.zd`: the theme and the skeleton of a new deck.
 - `assets/gallery.zd`: every pattern, rendered; open it to see one before using it.
 - `scripts/lint_zd.py`, `scripts/layout_check.js`: the two checks above; `scripts/geometry.js` and
-  `scripts/compare_geometry.mjs`: the boxes of a deck, before and after a revision; `scripts/check_deck.mjs`
-  runs the second one and takes the pictures of the stops when there is no browser tool.
+  `scripts/compare_geometry.mjs`: the boxes of a deck, before and after a revision. `zoomdown
+  check` runs them and takes the pictures of the stops when there is no browser tool.

@@ -20,13 +20,12 @@ Each part now opens with just its title. The row of tiles is centered below the 
 A small bar illustrates the division in the proof. A shorter claim avoids leaving a single word
 on the last line.
 
-To preview the deck, run this command from the ZoomDown folder.
+To see the deck, open `slides.zd` in the ZoomDown app (File ▸ Open Deck), or run this command
+from the ZoomDown folder.
 
 ```bash
-zoomdown serve editing/skills/zoomdown-slide-design/examples/euclid/slides.zd
+zoomdown open editing/skills/zoomdown-slide-design/examples/euclid/slides.zd
 ```
-
-You can also open `slides.zd` in the desktop app (File ▸ Open Deck).
 
 ## What it shows
 

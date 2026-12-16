@@ -59,7 +59,7 @@ describe('the editor the desktop app opens source lines in', () => {
   });
 });
 
-describe('the editors found without a setup list, as zoomdown serve finds them', () => {
+describe('the editors found without a setup list', () => {
   it('knows Zed and TextMate too, which the setup does not configure, after the setup\'s editors', () => {
     const files = new Set(['/Applications/Zed.app/Contents/MacOS/cli', '/Applications/TextMate.app/Contents/MacOS/mate', '/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl']);
     const choices = editorChoices({ platform: 'darwin', home: '/Users/ada', path: [], exists: (path) => files.has(path) });

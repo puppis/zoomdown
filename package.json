@@ -28,9 +28,6 @@
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
-  "bin": {
-    "zoomdown": "./bin/zoomdown.mjs"
-  },
   "main": "./dist/zoomdown.js",
   "module": "./dist/zoomdown.js",
   "types": "./dist/types/index.d.ts",
@@ -65,16 +62,13 @@
   "scripts": {
     "preinstall": "node scripts/check-node.mjs",
     "setup": "node scripts/setup.mjs all",
-    "setup:command": "node scripts/setup.mjs command",
     "setup:editors": "node scripts/setup.mjs editors",
     "setup:ai": "node scripts/setup.mjs ai",
     "setup:app": "node scripts/setup.mjs app",
-    "build:app": "node scripts/build-app.mjs",
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/build-app.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "serve": "node bin/zoomdown.mjs serve",
     "build:standalone": "vite build --config vite.bundle.config.ts",
     "docs": "npm run build:standalone && vite-node scripts/build-docs.ts",
     "docs:lite": "python docs/lite/build-wheel.py && jupyter lite build --lite-dir docs/lite --output-dir docs/html/lite",
@@ -82,8 +76,7 @@
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json",
     "prepack": "npm run build:lib",
     "desktop": "electron desktop/main.mjs",
-    "desktop:dir": "electron-builder --dir",
-    "desktop:build": "electron-builder --publish never"
+    "desktop:dir": "electron-builder --dir"
   },
   "dependencies": {
     "gifuct-js": "^2.1.2",

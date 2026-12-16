@@ -84,7 +84,7 @@ Assistants with file tools (Claude Code, Codex) edit with their own, as a person
    Edge without a window (the code that `check_deck.mjs` uses); the skill's instructions for it;
    tests.
 2. **Done (2026-12-16):** the desktop app lends hidden windows (desktop/assistant.mjs) over a
-   socket of the user's own (bin/assistant-socket.mjs), so no Chrome is needed while it runs; with
+   socket of the user's own (bin/app-socket.mjs), so no Chrome is needed while it runs; with
    neither the app running nor Chrome, the tools start the app. `current` says which stop the
    person's preview shows (pages report it to their server), and `show` moves it there (a jump by
    stop number). `npm run setup:ai` and the app's setup add the tools to Claude Code (through
@@ -92,13 +92,17 @@ Assistants with file tools (Claude Code, Codex) edit with their own, as a person
    and the Claude app (`claude_desktop_config.json`), asking first.
 3. **Maybe:** the web versions, through an address that reaches this computer (a tunnel).
 
+Later (2026-12-16), with the app as the only way to show a deck, the same socket takes the
+command's requests to show a deck (`zoomdown open`), and `zoomdown check` replaced `check_deck.mjs`:
+it draws the deck as the tools do, so the skill needs no Node.js or Chrome of its own.
+
 A hidden window must load a page before its debugger answers, and it draws WebGL as a shown one
 does; Electron's offscreen rendering lost the WebGL drawing, so it is not used.
 
 ## The skill
 
 - Step 6 of `SKILL.md` chooses how to look: the ZoomDown tools, else a browser tool, else
-  `check_deck.mjs`, else the lint alone.
+  `zoomdown check`, else the lint alone.
 - `references/viewing.md` gives the loop and a budget of pictures: edit and save; `check`; fix the
   errors and findings; `changes`; look; fix. Sheets to look over a part, a full picture only for a
   stop under work, crops to read small text, and every stop seen once at the end.

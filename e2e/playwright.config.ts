@@ -1,5 +1,5 @@
 // The desktop app driven by Playwright: the Windows tests of .github/workflows/windows-tests.yml.
-// Run after `npm run build:app`: npx playwright test -c e2e/playwright.config.ts
+// Run after `npm run build`: npx playwright test -c e2e/playwright.config.ts
 // ZOOMDOWN_EXE names another build of the app than release/win-unpacked/ZoomDown.exe.
 import { defineConfig } from '@playwright/test';
 import { dirname, join } from 'node:path';

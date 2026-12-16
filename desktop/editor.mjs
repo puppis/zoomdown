@@ -1,6 +1,6 @@
 /**
  * The editor in which the desktop app opens a source line, for the player's E key and ⇧⌘ + click
- * (backward search). The finding is bin/editor-finder.mjs, shared with `zoomdown serve`; the app
+ * (backward search). The finding is bin/editor-finder.mjs; the app
  * gives it the editor setups' own list (editing/editors.mjs), which knows the editors that
  * ZoomDown's setup gave its keys, so that those come first. The user's pick in the menu, or
  * `--editor` or `ZOOMDOWN_EDITOR`, wins over the automatic choice (see main.mjs).

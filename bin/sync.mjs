@@ -196,11 +196,17 @@ export function previews() {
   return entries.sort((a, b) => b.started - a.started);
 }
 
-/** The previews that watch `file`'s folder; when none does, every running preview, as the file may be imported from elsewhere. */
+/**
+ * The previews a jump to a line of `file` goes to: those that show the file as their deck; else
+ * those that watch its folder (the file may be part of a deck there); when none does, every
+ * running preview, as the file may be imported from elsewhere.
+ */
 export function previewsFor(file, entries = previews()) {
   // Windows paths name the same file in any case: an editor may write c:\ where the preview has C:\.
   const fold = (text) => (process.platform === 'win32' ? text.toLowerCase() : text);
   const path = fold(slashes(resolve(file)));
+  const showing = entries.filter((entry) => typeof entry.deck === 'string' && fold(entry.deck) === path);
+  if (showing.length) return showing;
   const watching = entries.filter((entry) => entry.roots.some((root) => path === fold(root) || path.startsWith(`${fold(root)}/`)));
   return watching.length ? watching : entries;
 }

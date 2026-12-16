@@ -81,7 +81,7 @@ class Pad {
     this.boardSvg.setAttribute('class', 'boardink');
     this.slideInk = new InkSurface(this.slideSvg, style, 'slide-ink');
     this.boardInk = new InkSurface(this.boardSvg, style, 'board-ink');
-    this.waiting = el('div', { class: 'waiting', text: 'Waiting for the presenter… On your computer, open the deck in the desktop app or run zoomdown serve --host.' });
+    this.waiting = el('div', { class: 'waiting', text: 'Waiting for the presenter… On your computer, open the deck in the desktop app.' });
     this.frame = el('div', { class: 'frame cleared' }, this.image, this.board, this.waiting);
     this.frame.append(this.slideSvg, this.boardSvg);
     const view = el('div', { class: 'view' }, this.frame);

@@ -1,7 +1,8 @@
 /**
  * The app step of the setup (`npm run setup:app`, the last step of `npm run setup`): the desktop
  * app, built from this copy of ZoomDown and installed where the system and the zoomdown command
- * look for it (bin/desktop-app.mjs):
+ * look for it (bin/desktop-app.mjs), and then the app's zoomdown command, linked as the app's
+ * own setup links it (desktop/setup.mjs):
  *
  *   macOS    /Applications/ZoomDown.app (~/Applications when /Applications can't be written);
  *            the app there before goes to the Trash
@@ -15,11 +16,12 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { accessSync, chmodSync, constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { accessSync, chmodSync, constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join, relative } from 'node:path';
-import { doneText, short, todoText } from '../editing/files.mjs';
+import { basename, dirname, join, posix, relative, win32 } from 'node:path';
+import { doneText, onPath, short, todoText } from '../editing/files.mjs';
 import { appPlaces } from '../bin/desktop-app.mjs';
+import { appContext, commandPlan, commandState, setCommand } from '../desktop/setup.mjs';
 
 /** What electron-builder puts in the app (package.json's build.files), which the fingerprint covers. */
 export const PACKED = ['desktop', 'bin', 'editing', 'src', 'index.html', 'pad.html', 'remote.html', 'tsconfig.json', 'package.json', 'package-lock.json'];
@@ -244,4 +246,85 @@ export async function setupApp({ root, list = false, remove = false, confirm = n
   log(`  ${doneText(`installed the app: ${where}`, color)}`);
   if (running) log(`  ${todoText('ZoomDown is running the app from before: quit it and open it again.', color)}`);
   return true;
+}
+
+/**
+ * The context in which the app's own setup (desktop/setup.mjs) sees the app installed at
+ * `plan.target`: its folder of files, and how it is installed. An AppImage is named by the
+ * variable it sets when it runs.
+ */
+export function installedContext(plan, { version, home = homedir(), env = process.env, platform = process.platform } = {}) {
+  const path = platform === 'win32' ? win32 : posix;
+  const appPath = plan.kind === 'mac' ? path.join(plan.target, 'Contents', 'Resources', 'app') : path.join(path.dirname(plan.target), 'resources', 'app');
+  return appContext({ version, appPath, install: { kind: plan.kind, self: true, target: plan.target }, home, platform, env: plan.kind === 'appimage' ? { ...env, APPIMAGE: plan.target } : env });
+}
+
+/**
+ * The zoomdown command of the app installed by this step: linked where the app's own setup
+ * links it (/usr/local/bin on macOS, ~/.local/bin on Linux, the app's folder on the PATH on
+ * Windows), or with `remove`, taken out; with `list`, where it leads. A command that earlier
+ * releases linked with npm from this copy goes first. With `confirm`, the change is described
+ * first and made only when `confirm(question)` resolves true. Returns false when it failed.
+ */
+export async function setupAppCommand({ root, plan, list = false, remove = false, confirm = null, log = console.log, color = false, home = homedir(), env = process.env, platform = process.platform } = {}) {
+  const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+  const context = installedContext(plan, { version, home, env, platform });
+  const target = commandPlan(context);
+  if (!target.how) {
+    if (!list) log(`  ${todoText(target.reason, color)}`);
+    return true;
+  }
+  const state = commandState(context, target);
+  if (list) {
+    log(state.state === 'ours' ? `zoomdown: ${doneText(`${target.target}, the app's command`, color)}` : state.state === 'other' ? `zoomdown: ${state.found}, not the app's` : 'zoomdown: not set up');
+    return true;
+  }
+  if (remove) {
+    if (state.state !== 'ours') return true;
+    for (const line of setCommand(context, { remove: true, plan: target })) log(`  ${line.kind === 'todo' ? todoText(line.text, color) : line.kind === 'done' ? doneText(line.text, color) : line.text}`);
+    return true;
+  }
+  if (state.state === 'ours') {
+    log(`  ${doneText(`the zoomdown command runs the app: ${target.target}`, color)}`);
+    return true;
+  }
+  const linked = npmLink(root, env);
+  if (confirm) {
+    log(`  ${target.how === 'path' ? `Puts ${target.folder} on your PATH` : `Links ${short(target.target, home)} to the app's command`}, which your editors' shortcuts and the AI assistants' checks use${linked ? `, in place of the command npm linked to this copy (${short(linked, home)})` : ''}.${target.admin ? ' macOS asks for your password.' : ''}`);
+    if (!(await confirm('Set up the zoomdown command?'))) {
+      log('  left as it is');
+      return true;
+    }
+  }
+  try {
+    if (linked) {
+      // The command of earlier releases: npm's link to this copy, which ran it with Node.js.
+      const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+      const done = spawnSync(npm, ['rm', '-g', 'zoomdown'], { encoding: 'utf8', shell: process.platform === 'win32', env: { ...process.env, npm_config_loglevel: 'error' } });
+      log(done.status === 0 ? `  removed the command npm linked to this copy: ${short(linked, home)}` : `  ${todoText(`npm could not remove the command it linked (${short(linked, home)}): run npm rm -g zoomdown`, color)}`);
+    }
+    for (const line of setCommand(context, { plan: target })) log(`  ${line.kind === 'todo' ? todoText(line.text, color) : line.kind === 'done' ? doneText(line.text, color) : line.text}`);
+    return true;
+  } catch (error) {
+    log(`  ${todoText(`The command could not be set up: ${error.message}`, color)}`);
+    return false;
+  }
+}
+
+/** The zoomdown command on the PATH when it is npm's link to this copy, as earlier releases made it; null otherwise. */
+function npmLink(root, env) {
+  const found = onPath('zoomdown', env);
+  if (!found) return null;
+  try {
+    if (realpathSync(found) === realpathSync(join(root, 'bin', 'zoomdown.mjs'))) return found;
+  } catch {
+    /* a broken link */
+  }
+  // On Windows, npm writes zoomdown.cmd next to node_modules/zoomdown, its link to the copy.
+  try {
+    if (realpathSync(join(dirname(found), 'node_modules', 'zoomdown')) === realpathSync(root)) return found;
+  } catch {
+    /* not npm's */
+  }
+  return null;
 }

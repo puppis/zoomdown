@@ -179,7 +179,10 @@ async function modal(shown) {
   }
 }
 
-const VERSION = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')).version;
+const PACKAGE = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'));
+const VERSION = PACKAGE.version;
+/** The fingerprint of the files a build from a copy of ZoomDown was made from (npm run setup:app), or null. */
+const BUILD = PACKAGE.zoomdownSource ?? null;
 /** How often the running app looks for a newer release, after the look at startup. */
 const UPDATE_INTERVAL = 60 * 60 * 1000;
 
@@ -586,6 +589,29 @@ let remoteWindow = null;
 let assistant = null;
 /** The app's socket (desktop/app-socket.mjs), once it listens. */
 let socket = null;
+/** How many AI assistants work with the app through ZoomDown's tools now (zoomdown mcp). */
+let assistantsWorking = 0;
+
+/** What the mark of an assistant at work says, in each deck window; null when none works. */
+function assistantNote() {
+  if (!assistantsWorking) return null;
+  const who = assistantsWorking === 1 ? 'An AI assistant is' : `${assistantsWorking} AI assistants are`;
+  return `${who} working with ZoomDown through its tools: it may open decks, look at them and move this window. The gears go when it stops.`;
+}
+
+/** Show or take away the mark of an assistant at work in a deck window (ui.ts setAssistant), before or after its player starts. */
+function markAssistant(window) {
+  if (!window || window.isDestroyed()) return;
+  const note = JSON.stringify(assistantNote());
+  void window.webContents.executeJavaScript(`window.__zoomdownAssistant = ${note}; window.zoomdown?.ui?.setAssistant?.(${note}); true`, false).catch(() => undefined);
+}
+
+/** The number of assistants at work changed: every deck window says so. */
+function assistantsChanged(count) {
+  assistantsWorking = count;
+  for (const record of decks.values()) markAssistant(record.win);
+  buildMenu();
+}
 
 /**
  * A window with the page that shows what each button of a presenter remote sends and what the
@@ -660,7 +686,7 @@ const SETUP_RECORD = () => join(app.getPath('userData'), 'setup.json');
 
 function setupContext() {
   // Node's home folder, as the editors' and the skill's setups use ($HOME on macOS and Linux, the profile folder on Windows).
-  return appContext({ version: VERSION, appPath: app.getAppPath(), install: app.isPackaged ? probeInstall() : null, home: homedir() });
+  return appContext({ version: VERSION, build: BUILD, appPath: app.getAppPath(), install: app.isPackaged ? probeInstall() : null, home: homedir() });
 }
 
 async function offerSetup({ automatic }) {
@@ -773,6 +799,8 @@ function createWindow(record) {
   win.webContents.on('did-create-window', (child, { frameName }) => {
     if (frameName === CAMERA_WINDOW) cameraWindow(child);
   });
+  // Each page of the deck (a reload after a save, too) shows whether an assistant is at work.
+  win.webContents.on('did-finish-load', () => markAssistant(win));
   // ZOOMDOWN_SMOKE=<file.png>: wait for the deck to be ready, capture the window to the file and quit.
   if (smokeShot && !smokeStarted) {
     smokeStarted = true;
@@ -1134,7 +1162,7 @@ if (!lock) {
     // The zoomdown command shows decks here through the app's socket, and the tools of AI
     // assistants (zoomdown mcp) borrow hidden windows through it to draw decks in.
     assistant = assistantWindows({ BrowserWindow, session });
-    socket = await startAppSocket({ version: VERSION, show: showRequest, windows: assistant, log: (text) => console.log(`[socket] ${text}`) });
+    socket = await startAppSocket({ version: VERSION, show: showRequest, windows: assistant, assistants: assistantsChanged, log: (text) => console.log(`[socket] ${text}`) });
     for (const deck of pendingFiles.splice(0)) await openChosen(deck);
     for (const deck of started.decks) await openChosen(deck, started.options);
     if (!decks.size) await start();

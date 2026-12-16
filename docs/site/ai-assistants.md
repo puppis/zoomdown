@@ -59,7 +59,7 @@ Choose the setup that matches your assistant.
 
 - **Claude Code and Codex.** Use the [desktop setup
   dialog](desktop.html#set-up-the-command-editors-and-ai-assistants) or run a command from a [full
-  copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown).
+  copy of ZoomDown](getting-started.html#build-zoomdown-from-source).
 - **Claude and ChatGPT apps.** Upload a zip file. The desktop setup dialog creates it and shows you
   where to find it.
 - **ZoomDown's tools for assistants**, for any of them that runs on your computer (Claude Code, the
@@ -148,11 +148,12 @@ The assistant now uses the skill whenever you ask for a ZoomDown deck or work on
 You can also call it by name: `/zoomdown-slide-design` in Claude Code, `$zoomdown-slide-design`
 in Codex, or `@` followed by its name in ChatGPT.
 
-The skill uses Python to check the source, ZoomDown to load the deck and a browser to inspect it.
-With ZoomDown's tools added, the assistant uses them. Otherwise it uses its own browser when it has
-one, or a script that uses Chrome and requires Node.js 22 or later. Claude Code and Codex run these checks on your computer. An app with a
-restricted environment may lack some of the tools. The assistant reports any checks it couldn’t
-run. In that case, open the deck with `zoomdown serve` to review it yourself.
+The skill uses Python to check the source and the `zoomdown` command to load and picture the deck.
+With ZoomDown's tools added, the assistant uses them. Otherwise it runs `zoomdown check`, which
+prints the checks and saves pictures of the stops, or uses its own browser when it has one. Claude
+Code and Codex run these checks on your computer. An app with a restricted environment may lack
+some of the tools. The assistant reports any checks it couldn’t run. In that case, open the deck
+in the app to review it yourself.
 
 ## Ask for a deck
 

@@ -1,8 +1,8 @@
 name: Windows tests
 
 # The tests of the Linux container, on Windows: the unit tests, the setup commands, the app's
-# build, the app itself driven by Playwright (e2e/), and the app installed by npm run setup:app
-# and opened by zoomdown open. Started by hand only. Every step goes on
+# build, the app itself driven by Playwright (e2e/), and the app installed by npm run setup:app,
+# with its zoomdown command: open, jump and check. Started by hand only. Every step goes on
 # when one before it failed, so that one failure does not hide the others; e2e-results/ holds
 # the logs, the screenshots and the reports, uploaded at the end.
 on:
@@ -40,21 +40,6 @@ jobs:
       - name: Setup, what it finds
         continue-on-error: true
         run: npm run setup -- --list 2>&1 | Tee-Object e2e-results/setup-list.log; exit $LASTEXITCODE
-      - name: Setup, the command
-        continue-on-error: true
-        run: npm run setup:command 2>&1 | Tee-Object e2e-results/setup-command.log; exit $LASTEXITCODE
-      - name: The command in PowerShell
-        continue-on-error: true
-        run: |
-          Get-Command zoomdown | Format-List | Out-String | Tee-Object e2e-results/zoomdown-pwsh.log
-          zoomdown --help 2>&1 | Tee-Object -Append e2e-results/zoomdown-pwsh.log; exit $LASTEXITCODE
-      - name: The command in cmd
-        continue-on-error: true
-        shell: cmd
-        run: |
-          where zoomdown > e2e-results\zoomdown-cmd.log 2>&1
-          zoomdown --help >> e2e-results\zoomdown-cmd.log 2>&1
-          type e2e-results\zoomdown-cmd.log
       - name: Setup, editors and AI assistants in a fake home
         continue-on-error: true
         run: node e2e/setup-check.mjs e2e-results
@@ -65,7 +50,7 @@ jobs:
           if ($found) { "ffmpeg: $($found.Source)"; ffmpeg -version | Select-Object -First 1 } else { 'ffmpeg: none' }
       - name: Build the app
         continue-on-error: true
-        run: npm run build:app 2>&1 | Tee-Object e2e-results/build-app.log; exit $LASTEXITCODE
+        run: npm run build 2>&1 | Tee-Object e2e-results/build-app.log; exit $LASTEXITCODE
       - name: The files the build reports
         continue-on-error: true
         run: |
@@ -79,13 +64,23 @@ jobs:
       - name: Setup, the app (built again and installed for this user)
         continue-on-error: true
         run: npm run setup:app 2>&1 | Tee-Object e2e-results/setup-app.log; exit $LASTEXITCODE
-      - name: The installed app, through zoomdown open
+      - name: The app's command in cmd
+        continue-on-error: true
+        shell: cmd
+        run: |
+          rem The setup put the command's folder on the user's PATH, which the steps of this job do not read again.
+          "%LOCALAPPDATA%\Programs\ZoomDown\resources\app\desktop\bin\win\zoomdown.cmd" --help > e2e-results\zoomdown-cmd.log 2>&1
+          type e2e-results\zoomdown-cmd.log
+      - name: The installed app, through zoomdown open, jump and check
         continue-on-error: true
         run: |
+          $zoomdown = "$env:LOCALAPPDATA\Programs\ZoomDown\resources\app\desktop\bin\win\zoomdown.cmd"
           npm run setup:app -- --list 2>&1 | Tee-Object e2e-results/open-app.log
-          # The first start, then a second one that hands its deck over to the app that runs.
-          zoomdown open examples/tour/slides.zd --editor code 2>&1 | Tee-Object -Append e2e-results/open-app.log; if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          zoomdown open editing/skills/zoomdown-slide-design/examples/euclid/slides.zd 2>&1 | Tee-Object -Append e2e-results/open-app.log; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The first start, then a second deck for the app that runs, in a window of its own, with no second copy of the app.
+          & $zoomdown open examples/tour/slides.zd --editor code 2>&1 | Tee-Object -Append e2e-results/open-app.log; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $zoomdown open editing/skills/zoomdown-slide-design/examples/euclid/slides.zd 2>&1 | Tee-Object -Append e2e-results/open-app.log; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $zoomdown jump editing/skills/zoomdown-slide-design/examples/euclid/slides.zd 60 2>&1 | Tee-Object -Append e2e-results/open-app.log; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $zoomdown check editing/skills/zoomdown-slide-design/examples/euclid/slides.zd --sheets e2e-results/check-sheets 2>&1 | Tee-Object -Append e2e-results/open-app.log; if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-Process ZoomDown -ErrorAction SilentlyContinue | Format-Table Id, Path | Out-String -Width 200 | Tee-Object -Append e2e-results/open-app.log
           Stop-Process -Name ZoomDown -Force -ErrorAction SilentlyContinue
       - name: Setup, removing the app

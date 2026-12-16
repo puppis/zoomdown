@@ -1,27 +1,11 @@
 ---
 title: Install ZoomDown and open a deck
-description: Install ZoomDown, present a PDF and write your first slides. The preview updates each time you save.
+description: Install the ZoomDown app, present a PDF and write your first slides. The app updates the deck each time you save.
 ---
 
-The desktop app is the easiest way to get started. You can also run ZoomDown from a copy of the
-source code.
-
-- **Desktop app.** Download the app, open it and choose a file. Write your slides in any text
-  editor and the app updates the preview each time you save.
-- **Full copy.** Use Git to download the project from GitHub. Run the `zoomdown` command in a
-  terminal to present in your usual browser. You can also change the source code and build the app
-  yourself.
-
-| Task | Desktop app | Full copy |
-| --- | --- | --- |
-| Preview and present slides, record talks and export your work | Open a deck in the app | Run `zoomdown serve` |
-| Install ZoomDown | Download one file | Install Git and Node.js, then run three commands |
-| Get updates | Accept the app’s update offer | Run `git pull` and `npm run setup` |
-| Set up highlighting and preview shortcuts in an editor | Use the setup dialog | Run `npm run setup` |
-| Set up Claude Code and Codex to write decks | Use the setup dialog | Run `npm run setup` |
-
-You can use both versions on the same computer. For example, you can preview a deck in your browser
-while you write it and use the desktop app for the talk.
+ZoomDown is a desktop app for macOS, Windows and Linux. You write your slides in any text editor,
+and the app shows them and updates them each time you save. The app also comes with the
+`zoomdown` command, which your editor and your AI assistants use to show a deck in the app.
 
 ## Install the desktop app
 
@@ -53,141 +37,28 @@ When you open your first deck, the app offers to [set up the command, editors an
 assistants](desktop.html#set-up-the-command-editors-and-ai-assistants). It asks again after each
 update.
 
-## Or get a full copy of ZoomDown
-
-If you’re using the desktop app, you can skip to [Open a PDF](#open-a-pdf).
-
-To run ZoomDown from source you need Git, Node.js and npm. Node.js includes npm. Check what’s
-already installed by running these commands in a terminal.
-
-```bash
-git --version
-node --version
-npm --version
-```
-
-Each command should print a version number. Use Node.js 22.12 or later, or 20.19 or later in the
-20.x series. If a command is missing or your version is too old, install [Git](https://git-scm.com)
-or the LTS release of [Node.js](https://nodejs.org) as needed. Open a new terminal, go to the
-folder where you want to keep ZoomDown and run these commands.
-
-```bash
-git clone https://github.com/puppis/zoomdown.git ZoomDown
-cd ZoomDown
-npm run setup
-```
-
-The first command downloads ZoomDown into a new folder called `ZoomDown`. The second takes you into
-that folder. The third reports its progress as it sets up four things.
-
-1. **The command.** Setup installs the dependencies, builds a local copy of this guide and makes
-   `zoomdown` available from any folder. This can take a minute or two.
-2. **Your editors.** Setup finds and [configures supported editors](editors.html), including VS
-   Code, Sublime Text, Emacs, Vim, Neovim and JetBrains IDEs.
-3. **Your AI assistants.** If it finds Claude Code or Codex, setup installs a [skill for writing
-   decks](ai-assistants.html), and it gives the assistants it finds ZoomDown's tools to see a deck
-   as they edit it.
-4. **The desktop app.** Setup builds the [desktop app](desktop.html) from this copy and installs
-   it: in Applications on macOS, for your user on Windows, and as a `.deb` package on Linux (or
-   as `~/Applications/ZoomDown.AppImage` where there is no `apt`). This takes a few minutes. Your
-   editors' Preview shortcut then shows decks in the app.
-
-Open a new terminal and check that the command works.
-
-```bash
-zoomdown --help
-```
-
-You should see a list of commands. If you see `command not found`, follow the [troubleshooting
-instructions](manual-command.html#installing-the-command).
-
-Keep the `ZoomDown` folder where it is. The command, editor integrations and skill all use files in
-that folder.
-
-### The commands of a full copy
-
-Run these commands from the `ZoomDown` folder. You can run all four setup steps together or choose
-just the ones you need.
-
-| Command | What it does |
-| --- | --- |
-| `npm run setup` | the four steps below, one after the other |
-| `npm run setup:command` | installs what ZoomDown needs and makes the `zoomdown` command |
-| `npm run setup:editors` | finds your text editors and sets them up |
-| `npm run setup:ai` | finds your AI assistants and gives them the skill and ZoomDown's tools |
-| `npm run setup:app` | builds the desktop app from this copy and installs it |
-| `npm run build:app` | builds installers of the desktop app for this computer |
-
-Before setup changes anything outside the `ZoomDown` folder, it explains the change and asks. It
-asks about the `zoomdown` command and the app (under `npm run setup`), each editor and each assistant
-it finds. The app's question comes last, so you can answer the others before its build starts.
-Press Enter or type `y` to accept, or type `n` to skip it. It doesn't ask about anything you already
-set up from this copy, or anything you name yourself. To accept every change without questions, add
-`-- --yes`.
-
-You can rerun setup whenever you install a new editor or assistant. It leaves existing settings in
-place. To see what’s installed without changing anything, add `-- --list` to a setup command. To
-undo that command’s changes, add `-- --remove`. On macOS the removed app goes to the Trash. Setup
-removes only an app that it installed, never one installed from a release.
-
-```bash
-npm run setup -- --list
-npm run setup:editors -- --remove
-```
-
-Use `--only` to select editors (`vscode`, `vscode-insiders`, `vscodium`, `cursor`, `sublime`,
-`emacs`, `vim`, `nvim` or `jetbrains`) or an assistant (`claude` or `codex`). This example sets up
-only VS Code and Vim.
-
-```bash
-npm run setup:editors -- --only vscode,vim
-```
-
-### Update a full copy
-
-Run these commands in the `ZoomDown` folder to download and install updates.
-
-```bash
-git pull
-npm run setup
-```
-
-Setup updates only what has changed. It builds the app again only when the files it is made of
-changed; if the app is open then, quit it and open it again. If you uploaded the skill to Claude or
-ChatGPT, look for a message about a new zip file. Upload that file to update the skill in the app.
-
-### Build installers of the desktop app
-
-`npm run setup` already installs the app from your copy. To give the app to someone else, run
-`npm run build:app`. It builds installers for your computer’s processor and operating system. On
-macOS you get a disk image, on Linux an AppImage and a `.deb` package, and on Windows an installer
-and a portable program.
-
-**The build clears the `release/` folder first.** After a few minutes it lists the new files there.
-Follow the [installation instructions](#install-the-desktop-app) for your system.
-
 ## Open a PDF
 
-To try ZoomDown, open a PDF you already have, such as a paper or a set of slides.
+To try ZoomDown, open a PDF you already have, such as a paper or a set of slides. Choose File ▸
+Open Deck in the app, or drag the PDF onto the app window. Each page becomes a slide.
 
-- In the **desktop app**, choose File ▸ Open Deck or drag the PDF onto the app window.
-- In a **terminal**, go to the folder containing the PDF and run `zoomdown serve` followed by the
-  filename. For example, if `lecture.pdf` is in Documents, run the commands below.
+Once the command is set up, you can also open a deck from a terminal. Go to the folder that
+contains the PDF and run `zoomdown open` followed by the filename.
 
 ```bash
 cd ~/Documents
-zoomdown serve lecture.pdf
+zoomdown open lecture.pdf
 ```
 
-You can also use the full path. Put it in quotes if it contains spaces, as in `zoomdown serve
-"/Users/ada/My lectures/lecture 1.pdf"`. Drag the file into the terminal to insert its path.
+Put a path in quotes if it contains spaces, as in `zoomdown open "My lectures/lecture 1.pdf"`. You
+can drag the file into the terminal to insert its path.
 
-The PDF opens in your browser, with one slide per page. Leave the command running while you
-present. To stop it, press Ctrl+C in the terminal.
+Each deck opens in a window of its own. Opening a deck that is already open brings its window to
+the front.
 
 ## Move through a presentation
 
-The **player** displays your deck. It works the same way in the desktop app and in a browser.
+The **player** displays your deck.
 
 | Key | Action |
 | --- | --- |
@@ -229,7 +100,7 @@ Open `slides.zd` with File ▸ Open Deck in the app, or run these commands in a 
 
 ```bash
 cd ~/Documents
-zoomdown serve talk/slides.zd
+zoomdown open talk/slides.zd
 ```
 
 Add a second slide below the first and save the file. It should now look like this.
@@ -251,8 +122,120 @@ It comes after the first one. Click this deck and press →.
 Click the presentation above and press → and ← to try it. You can do this with any live example in
 the guide. The markup appears below the slides.
 
-Keep your editor and the **preview** side by side. Each time you save, the preview updates without
-losing your place in the deck.
+Keep your editor and the app side by side. Each time you save, the app updates the deck without
+losing your place in it.
+
+## Build ZoomDown from source
+
+You need this only to change ZoomDown itself. A **full copy** is the project’s source code, from
+which you build the app and install it on your computer.
+
+To work from source you need Git, Node.js and npm. Node.js includes npm. Check what’s already
+installed by running these commands in a terminal.
+
+```bash
+git --version
+node --version
+npm --version
+```
+
+Each command should print a version number. Use Node.js 22.12 or later, or 20.19 or later in the
+20.x series. If a command is missing or your version is too old, install [Git](https://git-scm.com)
+or the LTS release of [Node.js](https://nodejs.org) as needed. Open a new terminal, go to the
+folder where you want to keep ZoomDown and run these commands.
+
+```bash
+git clone https://github.com/puppis/zoomdown.git ZoomDown
+cd ZoomDown
+npm run setup
+```
+
+The first command downloads ZoomDown into a new folder called `ZoomDown`. The second takes you into
+that folder. The third installs what ZoomDown needs, builds a local copy of this guide, and then
+reports its progress as it sets up three things.
+
+1. **Your editors.** Setup finds and [configures supported editors](editors.html), including VS
+   Code, Sublime Text, Emacs, Vim, Neovim and JetBrains IDEs.
+2. **Your AI assistants.** If it finds Claude Code or Codex, setup installs a [skill for writing
+   decks](ai-assistants.html), and it gives the assistants it finds ZoomDown's tools to see a deck
+   as they edit it.
+3. **The desktop app and its command.** Setup builds the [desktop app](desktop.html) from this copy
+   and installs it: in Applications on macOS, for your user on Windows, and as a `.deb` package on
+   Linux (or as `~/Applications/ZoomDown.AppImage` where there is no `apt`). This takes a few
+   minutes. Then it links the app’s `zoomdown` command, as the app’s own setup does.
+
+Open a new terminal and check that the command works.
+
+```bash
+zoomdown --help
+```
+
+You should see a list of commands. If you see `command not found`, follow the [troubleshooting
+instructions](manual-command.html#installing-the-command).
+
+Keep the `ZoomDown` folder where it is. Your editors and AI assistants use files in it.
+
+### The commands of a full copy
+
+Run these commands from the `ZoomDown` folder. You can run all the setup steps together or choose
+just the ones you need.
+
+| Command | What it does |
+| --- | --- |
+| `npm run setup` | installs what ZoomDown needs, then the three steps below |
+| `npm run setup:editors` | finds your text editors and sets them up |
+| `npm run setup:ai` | finds your AI assistants and gives them the skill and ZoomDown's tools |
+| `npm run setup:app` | builds the desktop app from this copy, installs it and links its `zoomdown` command |
+| `npm run build` | builds installers of the desktop app for this computer |
+| `npm run desktop` | runs the app straight from this copy, without installing it |
+
+Before setup changes anything outside the `ZoomDown` folder, it explains the change and asks. It
+asks about each editor and each assistant it finds, and, under `npm run setup`, about the app and
+its command. The app’s question comes last, so you can answer the others before its build starts.
+Press Enter or type `y` to accept, or type `n` to skip it. It doesn't ask about anything you already
+set up from this copy, or anything you name yourself. To accept every change without questions, add
+`-- --yes`.
+
+You can rerun setup whenever you install a new editor or assistant. It leaves existing settings in
+place. To see what’s installed without changing anything, add `-- --list` to a setup command. To
+undo that command’s changes, add `-- --remove`. On macOS the removed app goes to the Trash. Setup
+removes only an app that it installed, never one installed from a release.
+
+```bash
+npm run setup -- --list
+npm run setup:editors -- --remove
+```
+
+Use `--only` to select editors (`vscode`, `vscode-insiders`, `vscodium`, `cursor`, `sublime`,
+`emacs`, `vim`, `nvim` or `jetbrains`) or an assistant (`claude` or `codex`). This example sets up
+only VS Code and Vim.
+
+```bash
+npm run setup:editors -- --only vscode,vim
+```
+
+### Update a full copy
+
+Run these commands in the `ZoomDown` folder to download and install updates.
+
+```bash
+git pull
+npm run setup
+```
+
+Setup updates only what has changed. It builds the app again only when the files it is made of
+changed; if the app is open then, quit it and open it again. If you uploaded the skill to Claude or
+ChatGPT, look for a message about a new zip file. Upload that file to update the skill in the app.
+
+### Build installers of the desktop app
+
+`npm run setup` already installs the app from your copy. To give the app to someone else, run
+`npm run build`. It builds installers for your computer’s processor and operating system. On
+macOS you get a disk image, on Linux an AppImage and a `.deb` package, and on Windows an installer
+and a portable program.
+
+**The build clears the `release/` folder first.** After a few minutes it lists the new files there.
+Follow the [installation instructions](#install-the-desktop-app) for your system.
 
 ## What comes next
 

@@ -131,7 +131,7 @@ function vscodeLike(spec, context) {
       const list = join(folder, 'extensions.json');
       const older = others().length;
       return [
-        `Adds ZoomDown's extension: highlighting for .zd files and shortcuts to preview, jump to the slide and export.`,
+        `Adds ZoomDown's extension: highlighting for .zd files and shortcuts to show the deck in the app, jump to the slide and export.`,
         `Links ${short(target, home)} to ${short(VSCODE_EXTENSION, home)}${existsSync(list) ? `, listed in ${short(list, home)}` : ''}.`,
         ...(older ? [`Replaces the older ZoomDown extension${older > 1 ? 's' : ''} in ${short(folder, home)}.`] : []),
       ];
@@ -181,7 +181,7 @@ function sublime(context) {
     found,
     state: () => (linksTo(SUBLIME_PACKAGE, target) ? 'set up' : 'not set up'),
     elsewhere: () => linkedElsewhere(SUBLIME_PACKAGE, target),
-    plan: () => [`Adds ZoomDown's package: highlighting for .zd files and shortcuts to preview, jump to the slide and export.`, `Links ${short(target, home)} to ${short(SUBLIME_PACKAGE, home)}.`],
+    plan: () => [`Adds ZoomDown's package: highlighting for .zd files and shortcuts to show the deck in the app, jump to the slide and export.`, `Links ${short(target, home)} to ${short(SUBLIME_PACKAGE, home)}.`],
     setup: () => [linkWords(placeLink(SUBLIME_PACKAGE, target, { ours: (folder) => existsSync(join(folder, 'ZoomDown.sublime-syntax')), aside: join(base, 'ZoomDown.previous') }), home, 'the package')],
     remove: () => [linkWords(removeLink(SUBLIME_PACKAGE, target), home, 'the package')],
   };
@@ -210,7 +210,7 @@ function emacs(context) {
       return null;
     },
     plan: () => [
-      `Adds zoomdown-mode: highlighting for .zd files and shortcuts to preview, jump to the slide and export.`,
+      `Adds zoomdown-mode: highlighting for .zd files and shortcuts to show the deck in the app, jump to the slide and export.`,
       `Adds two lines that load ${short(EMACS_FOLDER, home)} to ${short(init, home)}${existsSync(init) ? '' : ' (a new file)'}, between marker lines.`,
     ],
     setup: () => {
@@ -255,7 +255,7 @@ function vimLike(kind, context) {
     absent,
     state: () => (linksTo(VIM_PACKAGE, target) ? 'set up' : 'not set up'),
     elsewhere: () => linkedElsewhere(VIM_PACKAGE, target),
-    plan: () => [`Adds ZoomDown's plugin: highlighting for .zd files and shortcuts to preview, jump to the slide and export.`, `Links ${short(target, home)} to ${short(VIM_PACKAGE, home)}.`],
+    plan: () => [`Adds ZoomDown's plugin: highlighting for .zd files and shortcuts to show the deck in the app, jump to the slide and export.`, `Links ${short(target, home)} to ${short(VIM_PACKAGE, home)}.`],
     setup: () => [linkWords(placeLink(VIM_PACKAGE, target, { ours: (folder) => existsSync(join(folder, 'plugin', 'zoomdown.vim')), aside }), home, 'the plugin'), ...notes],
     remove: () => [linkWords(removeLink(VIM_PACKAGE, target), home, 'the plugin')],
   };
@@ -291,7 +291,7 @@ function jetbrains(ide, context) {
     // A copied file: any copy of ZoomDown's tools may replace it.
     elsewhere: () => null,
     plan: () => [
-      'Adds ZoomDown\'s external tools to preview, jump to the slide and export, which you give shortcuts yourself.',
+      'Adds ZoomDown\'s external tools to show the deck in the app, jump to the slide and export, which you give shortcuts yourself.',
       `Copies ${short(JETBRAINS_TOOLS, home)} to ${short(target, home)}.`,
     ],
     setup: () => {
@@ -403,6 +403,6 @@ async function walkEditors({ only, remove, list, confirm, log, color, env, home,
       log(`  ${typeof item === 'string' ? doneText(item, color) : item.todo ? todoText(item.text, color) : item.text}`);
     }
   }
-  if (!chosen.length && !list) log('No editor to set up: any text editor works, with the preview open next to it.');
+  if (!chosen.length && !list) log('No editor to set up: any text editor works, with the app open next to it.');
   return { chosen: chosen.map((editor) => editor.key).filter((key) => !declined.includes(key)), declined };
 }

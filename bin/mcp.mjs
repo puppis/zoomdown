@@ -8,12 +8,14 @@
  *   zoomdown mcp [--chrome PATH] [--root FOLDER]...   the server (started by the assistant)
  *   zoomdown mcp --config                              the lines that add it to each assistant
  */
+import { connect as netConnect } from 'node:net';
 import { createInterface } from 'node:readline';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHANGED, DeckSession, MAX_WIDTH, reloadedUnder, removeOldFolders, sheetGrid, stopLabel } from './renderer.mjs';
+import { CHANGED, DeckSession, MAX_WIDTH, chooseBrowser, reloadedUnder, removeOldFolders, sheetGrid, stopLabel } from './renderer.mjs';
+import { appSocket } from './app-socket.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const VERSION = JSON.parse(readFileSync(join(here, '..', 'package.json'), 'utf8')).version;
@@ -27,7 +29,7 @@ export function negotiate(requested) {
 }
 
 /** What the server tells an assistant when it connects; the design skill says the rest. */
-const INSTRUCTIONS = `ZoomDown's tools show a deck of zooming slides as its audience will see it. Open the deck with open_deck, edit its source, then call check (errors and layout, as text) and changes (pictures of only the stops that look different since the last look). Use picture for one stop, at a slide or a source line, and region to read small text; use sheet to look over many slides in one picture. Pictures cost tokens: prefer text, sheets and crops. Assistants with file tools of their own edit with them; read_source, edit_source and write_source are for those without, and reach only the deck's folder.`;
+const INSTRUCTIONS = `ZoomDown's tools show a deck of zooming slides as its audience will see it. Open the deck with open_deck, edit its source, then call check (errors and layout, as text) and changes (pictures of only the stops that look different since the last look). Use picture for one stop, at a slide or a source line, and region to read small text; use sheet to look over many slides in one picture. Pictures cost tokens: prefer text, sheets and crops. Several decks may be open at once: the other tools take the deck to work on as deck (its path), the deck used last by default; decks lists them, and the windows of the ZoomDown app the person sees. Assistants with file tools of their own edit with them; read_source, edit_source and write_source are for those without, and reach only the folders of the open decks.`;
 
 // ---------------------------------------------------------------------------
 // The protocol: JSON-RPC messages, one per line
@@ -107,14 +109,29 @@ export class McpServer {
 const integer = (description, extra = {}) => ({ type: 'integer', description, ...extra });
 const string = (description) => ({ type: 'string', description });
 const slideList = { type: 'array', items: { type: 'string' }, description: 'Slide ids (with or without #); all slides when left out.' };
+/** The deck a tool works on, among those open: every tool but open_deck and decks takes it. */
+const deckArgument = string('The deck to work on, by the path open_deck took (absolute, or relative to the folder the assistant runs in), when several are open; the deck used last by default.');
+const withDeck = (tool) => ({ ...tool, inputSchema: { ...tool.inputSchema, properties: { deck: deckArgument, ...tool.inputSchema.properties } } });
+const portArgument = integer('One window of the ZoomDown app, by the port decks lists, when the deck is open in more than one place (the app, and a browser at another address).', { minimum: 1 });
 
 export const TOOLS = [
   {
     name: 'open_deck',
-    description: 'Open a deck (a .zd file, a PDF or a slide module) to check and picture it. Gives its slides with their stops and source lines, and its errors. Opening another deck closes the one before.',
+    description: 'Open a deck (a .zd file, a PDF or a slide module) to check and picture it. Gives its slides with their stops and source lines, and its errors. Decks opened before stay open (up to six; the one used longest ago closes first): the other tools take the deck to work on as deck, the deck used last by default. Opening a deck that is open already only makes it the one in use.',
     inputSchema: { type: 'object', properties: { path: string('The deck file: an absolute path, or one relative to the folder the assistant runs in.') }, required: ['path'] },
   },
   {
+    name: 'decks',
+    description: 'The decks open for you (by the path the deck argument of the other tools takes, the one in use marked), and the windows of the ZoomDown app the person sees: each with its port, its deck and the stop it shows. Text only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'close_deck',
+    description: 'Close a deck open for you, when you are done with it. The person\'s windows stay as they are.',
+    inputSchema: { type: 'object', properties: { deck: deckArgument } },
+  },
+/* The tools that work on one of the open decks. */
+  ...[  {
     name: 'stops',
     description: 'List the stops of the open deck in the order they play: number, slide, view on a slide whose viewport moves, and source line.',
     inputSchema: { type: 'object', properties: { slide: string('Only the stops of this slide (id, with or without #).') } },
@@ -165,12 +182,12 @@ export const TOOLS = [
   },
   {
     name: 'current',
-    description: 'Which stop the person is looking at in their own preview of the open deck (a browser tab or the ZoomDown app), so that "this slide" means something. Text only: picture shows the stop.',
-    inputSchema: { type: 'object', properties: {} },
+    description: 'Which stop the person is looking at in the deck\'s window of the ZoomDown app (or a browser at its address), so that "this slide" means something. Text only: picture shows the stop.',
+    inputSchema: { type: 'object', properties: { port: portArgument } },
   },
   {
     name: 'show',
-    description: 'Show a stop in the person\'s own preview of the open deck, to point them at what you mean or ask them to judge it. Name the stop as for picture. When no preview of the deck is open and the ZoomDown app is installed, the app opens the deck.',
+    description: 'Show a stop in the deck\'s window of the ZoomDown app, to point the person at what you mean or ask them to judge it. Name the stop as for picture. The window that shows the deck moves (no other opens); when there is none, the app opens the deck in a window of its own, and starts if it is not running.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -179,6 +196,7 @@ export const TOOLS = [
         step: integer('With slide: the stop of that slide, from 1.', { minimum: 1 }),
         line: integer('A source line: the stop at which it shows.', { minimum: 1 }),
         file: string('With line: the source file, when it is not the deck file itself.'),
+        port: portArgument,
       },
     },
   },
@@ -196,7 +214,8 @@ export const TOOLS = [
     name: 'write_source',
     description: 'For assistants without file tools of their own: write a whole text file inside the deck\'s folder (or a folder given to zoomdown mcp with --root), making it if needed.',
     inputSchema: { type: 'object', properties: { path: string('The file, relative to the deck\'s folder or absolute.'), text: string('Its whole content.') }, required: ['path', 'text'] },
-  },
+  }
+  ].map(withDeck),
 ];
 
 /** Whether `path` lies inside one of `roots`, following links (for a new file, those of its closest existing folder). */
@@ -253,20 +272,38 @@ const image = (data) => ({ type: 'image', data, mimeType: 'image/png' });
 const withHash = (id) => id.replace(/^#/, '');
 const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 
-/** The tools, on one deck at a time. `roots` are more folders write_source may write into. */
+/** How many decks stay open at once; opening one more closes the one used longest ago. */
+export const MAX_DECKS = 6;
+
+/** How long after the last call the app stops showing that an assistant works with it. */
+export const IDLE_AFTER = 10 * 60 * 1000;
+
+/**
+ * The tools, on the decks open for the assistant (`sessions`, by path, the one used longest ago
+ * first), one of them in use (`session`). They all draw in one browser: the app's hidden windows,
+ * or one Chrome without a window. `roots` are more folders write_source may write into.
+ */
 export class ZoomdownTools {
-  constructor({ chrome = null, roots = [], log = () => {}, cwd = process.cwd(), openSession = null } = {}) {
+  constructor({ chrome = null, roots = [], log = () => {}, cwd = process.cwd(), openSession = null, maxDecks = MAX_DECKS, presence = true, socket = null } = {}) {
     this.chrome = chrome;
+    /** Whether the tools tell the running app that an assistant works with them, which it shows; and the app's socket. */
+    this.announce = presence;
+    this.socketPath = socket;
+    this.presence = null;
+    this.idle = null;
     this.roots = roots;
     this.log = log;
     this.cwd = cwd;
+    this.sessions = new Map();
     this.session = null;
+    this.maxDecks = maxDecks;
+    this.browser = null;
     this.list = TOOLS;
     this.pictures = null;
     this.counter = 0;
     this.openSession = openSession ?? (async (deckPath) => {
       const { startPreview, parseArgs } = await import('./zoomdown.mjs');
-      const session = new DeckSession(deckPath, { chrome: this.chrome, log: this.log, startPreview, parseArgs, launch: (deck) => this.launchApp(deck) });
+      const session = new DeckSession(deckPath, { chrome: this.chrome, log: this.log, startPreview, parseArgs, browser: (deck) => this.sharedBrowser(deck) });
       try {
         await session.open();
       } catch (error) {
@@ -277,10 +314,86 @@ export class ZoomdownTools {
     });
   }
 
+  /** The browser every deck draws in, chosen when the first deck opens, and again once it closed. */
+  async sharedBrowser(deckPath) {
+    if (this.browser && !this.browser.closed) return this.browser;
+    this.browser = null;
+    this.browser = await chooseBrowser({ chrome: this.chrome, log: this.log, deckPath, launch: (deck) => this.launchApp(deck) });
+    return this.browser;
+  }
+
+  /**
+   * Tell the running app that an assistant works with it, which the app shows in its windows (two
+   * gears turning), and keep telling it until the tools have been idle for a while, their last deck
+   * closes, or they end. A connection to the app's socket stands for it; without an app, nothing.
+   */
+  async present() {
+    if (!this.announce) return;
+    clearTimeout(this.idle);
+    this.idle = setTimeout(() => this.absent(), IDLE_AFTER);
+    this.idle.unref?.();
+    if (this.presence && !this.presence.destroyed) return;
+    this.presence = null;
+    const socket = await new Promise((done) => {
+      const attempt = netConnect(this.socketPath ?? appSocket());
+      const timer = setTimeout(() => { attempt.destroy(); done(null); }, 1000);
+      attempt.once('connect', () => { clearTimeout(timer); done(attempt); });
+      attempt.once('error', () => { clearTimeout(timer); done(null); });
+    });
+    if (!socket) return;
+    socket.on('error', () => undefined);
+    socket.on('close', () => { if (this.presence === socket) this.presence = null; });
+    // The app's answers are not needed; reading them keeps the connection flowing.
+    socket.resume();
+    socket.unref();
+    socket.write(`${JSON.stringify({ id: 1, op: 'hello', client: 'assistant' })}\n`);
+    this.presence = socket;
+  }
+
+  /** Stop telling the app that an assistant works with it. */
+  absent() {
+    clearTimeout(this.idle);
+    this.idle = null;
+    this.presence?.destroy();
+    this.presence = null;
+  }
+
   async close() {
-    await this.session?.close();
+    this.absent();
+    for (const session of this.sessions.values()) await session.close();
+    this.sessions.clear();
     this.session = null;
+    await this.browser?.close().catch(() => undefined);
+    this.browser = null;
     if (this.pictures) rmSync(this.pictures, { recursive: true, force: true });
+  }
+
+  /** The path of a deck as the tools key it. */
+  deckKey(path) {
+    return resolve(this.cwd, path);
+  }
+
+  /** Make the deck named by a tool's deck argument the one in use, the latest used. */
+  useDeck(deck) {
+    const key = this.deckKey(deck);
+    const session = this.sessions.get(key);
+    if (!session) {
+      const open = [...this.sessions.keys()];
+      throw new Error(`${key} is not open: open it with open_deck first.${open.length ? ` Open now: ${open.join(', ')}.` : ''}`);
+    }
+    this.sessions.delete(key);
+    this.sessions.set(key, session);
+    this.session = session;
+    return session;
+  }
+
+  /** Forget a deck's session, closed; the deck used last before it is in use then. */
+  async forget(key) {
+    const session = this.sessions.get(key);
+    if (!session) return;
+    this.sessions.delete(key);
+    await session.close();
+    if (this.session === session) this.session = [...this.sessions.values()].pop() ?? null;
   }
 
   /** Start the installed ZoomDown app with a deck, when there is neither a running app nor Chrome: whether it started. */
@@ -307,9 +420,10 @@ export class ZoomdownTools {
     return this.session;
   }
 
-  /** The folders the source tools may touch: the open deck's, and those given with --root. */
+  /** The folders the source tools may touch: the open decks' (the one in use first), and those given with --root. */
   writable() {
-    return [...(this.session ? [dirname(this.session.deckPath)] : []), ...this.roots];
+    const decks = [this.session, ...this.sessions.values()].filter(Boolean).map((session) => dirname(session.deckPath));
+    return [...new Set([...decks, ...this.roots])];
   }
 
   sourcePath(path) {
@@ -321,15 +435,19 @@ export class ZoomdownTools {
   }
 
   async call(name, args) {
+    await this.present();
+    if (args?.deck !== undefined && !['open_deck', 'decks', 'close_deck'].includes(name)) this.useDeck(args.deck);
     // The app that drew the deck has quit: draw it again, with whatever is there now.
     let notice = null;
-    if (this.session?.browser?.closed && name !== 'open_deck') {
+    if (this.session?.browser?.closed && !['open_deck', 'decks', 'close_deck'].includes(name)) {
       const deckPath = this.session.deckPath;
+      const key = this.deckKey(deckPath);
       const was = this.session.browser.kind === 'app' ? 'The ZoomDown app' : 'The browser';
       this.log('the browser closed; opening the deck again');
       await this.session.close();
-      this.session = null;
       this.session = await this.openSession(deckPath);
+      this.sessions.delete(key);
+      this.sessions.set(key, this.session);
       const info = await this.session.deck().catch(() => null);
       if (info) for (const [key, data] of await this.session.look(info.stops, Date.now() + 20_000)) this.session.looked.set(key, data);
       notice = `${was} that drew the deck closed: it is drawn by ${this.session.browser.kind === 'app' ? 'the ZoomDown app' : 'Chrome'} now, and changes compares with how it looks now.`;
@@ -354,6 +472,8 @@ export class ZoomdownTools {
   async run(name, args) {
     switch (name) {
       case 'open_deck': return this.openDeck(args);
+      case 'decks': return this.decks();
+      case 'close_deck': return this.closeDeck(args);
       case 'stops': return this.stops(args);
       case 'check': return this.check();
       case 'picture': return this.picture(args);
@@ -382,11 +502,21 @@ export class ZoomdownTools {
 
   async openDeck({ path }) {
     if (typeof path !== 'string' || !path) throw new Error('open_deck needs the path of a deck.');
-    const deckPath = resolve(this.cwd, path);
+    const deckPath = this.deckKey(path);
     if (!existsSync(deckPath)) throw new Error(`There is no file ${deckPath}.`);
-    await this.session?.close();
-    this.session = null;
-    this.session = await this.openSession(deckPath);
+    const known = this.sessions.get(deckPath);
+    if (known && !known.browser?.closed) {
+      this.useDeck(deckPath);
+      const { info, error } = await this.deckOrError();
+      if (error) return textResult(`${deckPath} is open already, and in use now; it does not load:\n${error.content[0].text}`);
+      return textResult(`${deckPath} is open already, and in use now: ${info.stops.length} stops on ${info.slides.length} slides. Decks open: ${this.sessions.size}.`);
+    }
+    if (known) await this.forget(deckPath);
+    // One more than the tools keep: the deck used longest ago goes.
+    while (this.sessions.size >= this.maxDecks) await this.forget(this.sessions.keys().next().value);
+    const session = await this.openSession(deckPath);
+    this.sessions.set(deckPath, session);
+    this.session = session;
     const { info, error } = await this.deckOrError();
     if (error) return textResult(`Opened ${deckPath}, which does not load yet:\n${error.content[0].text}`);
     // The first look, for changes, when it is quick.
@@ -394,7 +524,8 @@ export class ZoomdownTools {
     for (const [key, data] of looked) this.session.looked.set(key, data);
     const browser = this.session.browser;
     const drawer = browser?.kind === 'app' ? (browser.started ? 'Drawn by the ZoomDown app, started for it.' : 'Drawn by the ZoomDown app.') : 'Drawn by Chrome without a window.';
-    const lines = [`Opened ${info.title || basename(deckPath)} (${deckPath}): ${info.stops.length} stops on ${info.slides.length} slides, ${info.width} × ${info.height}. ${drawer}`, 'Slides, with their stops and the line that defines them:'];
+    const others = this.sessions.size > 1 ? ` ${this.sessions.size} decks are open: this one is in use until a tool names another with deck.` : '';
+    const lines = [`Opened ${info.title || basename(deckPath)} (${deckPath}): ${info.stops.length} stops on ${info.slides.length} slides, ${info.width} × ${info.height}. ${drawer}${others}`, 'Slides, with their stops and the line that defines them:'];
     for (const slide of info.slides) {
       const stops = slide.first === null ? 'no stop' : slide.first === slide.last ? `stop ${slide.first}` : `stops ${slide.first}–${slide.last}`;
       const named = slide.name && slide.name !== slide.id ? `  "${slide.name}"` : '';
@@ -404,6 +535,40 @@ export class ZoomdownTools {
     if (errors.length) lines.push('', 'The page reported errors:', ...errors.map((text) => `- ${text}`));
     lines.push('', looked.size === info.stops.length ? 'The first look is taken: after an edit, changes shows what the edit changed.' : `The first look covers ${looked.size} of ${info.stops.length} stops; changes looks at the rest the first time.`);
     return textResult(lines.join('\n'));
+  }
+
+  /** The decks open for the assistant, and the windows the person sees. */
+  async decks() {
+    const lines = [];
+    if (!this.sessions.size) lines.push('No deck is open for you: open_deck opens one.');
+    else {
+      lines.push('Open for you (deck takes the path; the one in use is the default):');
+      for (const [key, session] of [...this.sessions.entries()].reverse()) {
+        const info = session.info;
+        lines.push(`- ${key}${session === this.session ? ' (in use)' : ''}${info ? `: ${info.stops.length} stops on ${info.slides.length} slides` : ''}`);
+      }
+    }
+    const { previews } = await import('./sync.mjs');
+    const windows = previews();
+    if (!windows.length) lines.push('', 'The person sees no deck: show opens one in the ZoomDown app.');
+    else {
+      lines.push('', 'What the person sees (each deck has a window of the ZoomDown app, or a page of another preview, at its port):');
+      for (const entry of windows) {
+        const state = await this.previewState(entry);
+        const at = state?.position ? `, at stop ${state.position.stop} of ${state.position.total}` : '';
+        lines.push(`- port ${entry.port}: ${entry.deck ?? entry.roots.join(', ')}${at}`);
+      }
+    }
+    return textResult(lines.join('\n'));
+  }
+
+  async closeDeck({ deck } = {}) {
+    const key = deck !== undefined ? this.deckKey(deck) : this.session ? this.deckKey(this.session.deckPath) : null;
+    if (!key || !this.sessions.has(key)) throw new Error(`${key ?? 'No deck'} is not open.`);
+    await this.forget(key);
+    // With no deck left, the assistant is done with the app for now.
+    if (!this.sessions.size) this.absent();
+    return textResult(`Closed ${key}.${this.session ? ` In use now: ${this.session.deckPath}.` : ' No deck is open.'}`);
   }
 
   async stops({ slide } = {}) {
@@ -558,7 +723,7 @@ export class ZoomdownTools {
     return textResult(`Line ${line} shows at stop ${stop.number} (#${stop.slide}, step ${stop.nth} of ${own.length}; the slide's stops are ${own[0].number}–${own[own.length - 1].number}).`);
   }
 
-  /** The person's own previews of the open deck (in a browser or the app), newest first. */
+  /** The person's windows of the deck in use (the app's, or another preview's), newest first. */
   async ownPreviews() {
     const { previews } = await import('./sync.mjs');
     const fold = (path) => {
@@ -571,6 +736,14 @@ export class ZoomdownTools {
     return previews().filter((entry) => typeof entry.deck === 'string' && fold(entry.deck) === deck);
   }
 
+  /** The previews of `entries` at `port`, when a tool names one; throws when none of the deck's is there. */
+  onPort(entries, port) {
+    if (port === undefined || port === null) return entries;
+    const chosen = entries.filter((entry) => entry.port === port);
+    if (!chosen.length) throw new Error(`No window of this deck is at port ${port}${entries.length ? `: it is at ${entries.map((entry) => entry.port).join(', ')}` : ''}. decks lists the windows.`);
+    return chosen;
+  }
+
   /** What a preview says of itself: the stop its page shows, if it told. */
   async previewState(entry) {
     try {
@@ -581,18 +754,18 @@ export class ZoomdownTools {
     }
   }
 
-  async current() {
+  async current({ port } = {}) {
     const { info, error } = await this.deckOrError();
     if (error) return error;
-    const entries = await this.ownPreviews();
+    const entries = this.onPort(await this.ownPreviews(), port);
     let best = null;
     for (const entry of entries) {
       const state = await this.previewState(entry);
       if (state?.position && (!best || state.position.at > best.at)) best = state.position;
     }
-    if (!best) return textResult(entries.length ? 'The person\'s preview of this deck has not said which stop it shows (it may still be loading).' : 'No preview of this deck is open: the person is not looking at it. show opens it in the ZoomDown app, when it is installed.');
+    if (!best) return textResult(entries.length ? 'The deck\'s window has not said which stop it shows (it may still be loading).' : 'No window shows this deck: the person is not looking at it. show opens it in the ZoomDown app.');
     const stop = info.stops[best.stop - 1];
-    const differs = best.total !== info.stops.length ? ` Their preview has ${best.total} stops and the deck as saved has ${info.stops.length}: it may not show the last save yet.` : '';
+    const differs = best.total !== info.stops.length ? ` Their window has ${best.total} stops and the deck as saved has ${info.stops.length}: it may not show the last save yet.` : '';
     return textResult(`The person is looking at ${stop ? lower(this.describe(info, stop)) : `stop ${best.stop} of ${best.total}.`}${differs}`);
   }
 
@@ -600,7 +773,7 @@ export class ZoomdownTools {
     const { info, error } = await this.deckOrError();
     if (error) return error;
     const stop = await this.chooseStop(info, args);
-    let entries = await this.ownPreviews();
+    let entries = this.onPort(await this.ownPreviews(), args.port);
     let opened = false;
     if (!entries.length) {
       // The app shows the deck in a window of its own: the app that runs, or the app started for it.
@@ -609,7 +782,7 @@ export class ZoomdownTools {
       try {
         answer = await showInApp({ deck: this.session.deckPath });
       } catch (problem) {
-        return textResult(`No preview of this deck is open, and the ZoomDown app could not show it: ${problem.message} Ask the person to open it (zoomdown open ${this.session.deckPath}), then show ${stop.number} again.`);
+        return textResult(`No window shows this deck, and the ZoomDown app could not show it: ${problem.message} Ask the person to open it (zoomdown open ${this.session.deckPath}), then show ${stop.number} again.`);
       }
       const entry = { port: answer.port };
       // The page has to load before it can move: it says which stop it shows once it has.
@@ -625,8 +798,11 @@ export class ZoomdownTools {
         if (response.ok) shown += 1;
       } catch { /* that preview is gone */ }
     }
-    if (!shown) return textResult('The person\'s preview did not answer: it may have closed.');
-    return textResult(`${opened ? 'The ZoomDown app opened the deck. ' : ''}The person's preview now shows ${lower(this.describe(info, stop))}`);
+    if (!shown) return textResult('The deck\'s window did not answer: it may have closed.');
+    // The page says which stop it shows a moment after it moved: current agrees once it has.
+    const until = Date.now() + 3000;
+    while (Date.now() < until && !(await Promise.all(entries.map((entry) => this.previewState(entry)))).some((state) => state?.position?.stop === stop.number)) await new Promise((done) => setTimeout(done, 150));
+    return textResult(`${opened ? 'The ZoomDown app opened the deck in a window of its own. ' : ''}The deck's window now shows ${lower(this.describe(info, stop))}`);
   }
 
   async readSource({ path, offset = 1, limit = 2000 }) {

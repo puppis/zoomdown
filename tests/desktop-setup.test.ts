@@ -150,8 +150,7 @@ describe('the app\'s setup: editors and assistants', () => {
     expect(results.filter((result) => result.kind === 'error')).toEqual([]);
     // The programs the skill's checks use, as npm run setup lists them: none is on this PATH.
     const checks = results.filter((result) => result.section === 'The skill\'s checks').map((result) => result.text);
-    // (Chrome is looked for in the usual places of the system running the tests, outside this PATH.)
-    expect(checks.map((text) => text.split(',')[0]).slice(0, 3)).toEqual(['Missing Python 3', 'Missing the zoomdown command', 'Missing Node.js 22 or later']);
+    expect(checks.map((text) => text.split(',')[0])).toEqual(['Missing Python 3', 'Missing the zoomdown command']);
     expect(checks[1]).toContain('select The zoomdown command above');
     const skill = join(home, '.claude', 'skills', 'zoomdown-slide-design');
     expect(realpathSync(skill)).toBe(realpathSync(join(copy, 'skills', 'zoomdown-slide-design')));

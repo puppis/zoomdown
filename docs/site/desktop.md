@@ -3,21 +3,24 @@ title: The desktop app
 description: Open decks, preview edits, set up your tools and manage updates on macOS, Windows and Linux.
 ---
 
-The [desktop app](getting-started.html#install-the-desktop-app) uses the same player and preview as
-the browser. You get the same tools, plus a File menu with your recent decks. The app includes
-everything it needs to run.
+The [desktop app](getting-started.html#install-the-desktop-app) shows your decks and updates each
+one when you save it. It includes everything it needs to run.
 
 You can [set up the command, editors and AI
 assistants](#set-up-the-command-editors-and-ai-assistants) from the app. To read or change the
-source code, get a [full copy of ZoomDown](getting-started.html#or-get-a-full-copy-of-zoomdown):
-its `npm run setup` builds the app from your copy and installs it.
+source code, get a [full copy of ZoomDown](getting-started.html#build-zoomdown-from-source): its
+`npm run setup` builds the app from your copy and installs it.
 
 ## Open a deck in the app
 
 - Choose **File ▸ Open Deck** and select a `.zd` file, a PDF or the `index.html` file of a
   Slajdomat presentation. Use **Open Recent** to return to a deck.
-- Drag a file onto the app window.
+- Drag a file onto an app window.
 - Double-click a `.zd` file.
+- Run `zoomdown open` with the deck, in a terminal. Your editor’s preview shortcut does the same.
+
+Each deck opens in a window of its own, so you can keep several decks open at once. Opening a deck
+that is already open brings its window to the front. **File ▸ Close Window** closes a deck.
 
 The first time you open ZoomDown, it offers to download and open the **tour deck**. You can also
 choose **File ▸ Download the Tour Deck…** at any time. The app downloads the tour from the ZoomDown
@@ -31,28 +34,35 @@ deck](getting-started.html#write-your-first-deck) and open `slides.zd` with File
 
 ## Who can reach the app
 
-By default, other devices on your network can open the current deck. This lets you [use a tablet as
-a drawing pad](player.html#draw-from-a-tablet) or a second screen. Anyone on the same network who
+The app serves each deck at an address of its own, at port 8765 for the first deck and the next
+free port for each other one. The **Help** menu lists the addresses of the deck in front.
+
+- **Copy Deck Address** copies the address on this computer. Paste it into another browser to
+  present the deck there as well.
+- **Open Deck in Browser** opens that address in your usual browser.
+- **Copy Network Address** copies the address that other devices on your network use.
+
+By default, other devices on your network can open the deck. This lets you [use a tablet as a
+drawing pad](player.html#draw-from-a-tablet) or a second screen. Anyone on the same network who
 knows your computer’s address can also view the deck and play its recordings in a browser.
 
 Only the presenting computer can save recordings and whiteboards to the deck folder, delete or
 render a talk, export the deck or open source lines in your editor. Other websites in your browser
 can’t do this either. Viewers can’t read your other files.
 
-On a network you don’t trust, [start the app with `--local`](#start-the-app-from-a-terminal) to
-restrict access to this computer.
+On a network you don’t trust, open the deck with [`zoomdown open --local`](#use-the-app-from-a-terminal)
+to keep it to this computer.
 
-If macOS asks about incoming connections, choose **Allow** to let your tablet connect. The Help
-menu shows the app’s address. The app uses port 8765 when available.
+If macOS asks about incoming connections, choose **Allow** to let your tablet connect.
 
 ## Edit while the app shows the deck
 
-Each time you save, the preview reloads at the same slide and step. Use the menus to **Reload
+Each time you save, the app reloads the deck at the same slide and step. Use the menus to **Reload
 Deck**, go full screen or zoom. **Reveal Deck Folder** opens the folder in Finder or your file
 manager. Your [recorded talks](recording.html) are in the `recordings/` subfolder. Web links open
 in your usual browser.
 
-To move from a line in your editor to the corresponding step in the app, use your editor’s preview
+To move from a line in your editor to the corresponding step in the app, use your editor’s jump
 shortcut (⌘⌥J on a Mac with Sublime Text or VS Code set up).
 
 To go the other way, press **E** in the app to open the source line for the current step. To find
@@ -66,14 +76,16 @@ feature, use **File ▸ Open Source Lines In**.
 
 When you open your first deck, choose which tools to set up.
 
-- **The `zoomdown` command** lets you preview and build decks from a terminal or editor. The app
-  runs it without a separate Node.js installation.
+- **The `zoomdown` command** shows a deck in the app from a terminal, moves the app to a line, and
+  checks and exports decks. Your editors’ shortcuts and the AI assistants’ checks use it. It runs
+  inside the app, so it needs no separate installation.
 - **Text editors.** Choose from the [supported editors](editors.html) the app finds on your
   computer.
 - **AI assistants.** Install the design skill and its standing instruction for Claude Code and
   Codex, or get the zip file to [upload to Claude or ChatGPT](ai-assistants.html). Add
   [ZoomDown's tools](manual-ai.html) to Claude Code, Codex and the ChatGPT app, and the Claude app:
-  with them, an assistant sees the deck it edits, drawn by this app.
+  with them, an assistant sees the deck it edits, drawn by this app. While an assistant works with
+  the tools, two turning gears show in the top right corner of every deck window.
 
 Select the tools you want and choose **Set Up**, or choose **Not Now** to decide later. The app
 lists what it did. Any remaining steps, such as reloading an editor window or starting a new
@@ -110,7 +122,8 @@ download finishes, choose one of these options.
 - **Skip This Version** waits until a newer version is available.
 
 To check manually, choose **Check for Updates…** from the ZoomDown menu on macOS or the Help menu
-on Windows and Linux. Updates never interrupt a full-screen presentation or a recording.
+on Windows and Linux. Updates never interrupt a full-screen presentation or a recording. **About
+ZoomDown**, in the same menu, shows the version you have.
 
 How the update works depends on how you installed ZoomDown.
 
@@ -133,39 +146,35 @@ To open a deck by double-clicking it, make ZoomDown the default app for `.zd` fi
 - **Linux.** The `.deb` package sets this up for you. For the AppImage, use your file manager’s
   Open With dialog.
 
-## Start the app from a terminal
+## Use the app from a terminal
 
-With the `zoomdown` command, `zoomdown open` shows a deck in the app. It starts the app if needed;
-an app that is already open shows the deck in its window. Your editors' Preview shortcut runs this
-command.
+Once the `zoomdown` command is set up, `zoomdown open` shows a deck in the app and prints its
+address. If the app is open, the deck appears there, in a window of its own; no second copy of the
+app starts. If it is not, the command starts it.
 
 ```bash
-zoomdown open path/to/slides.zd
+zoomdown open path/to/slides.zd --editor code
 ```
 
-You can also start the app itself, with the path to your deck followed by any `zoomdown serve`
-options.
+Here `--editor code` tells ZoomDown to open source lines in Visual Studio Code when you press E.
+See [Use another editor](editors.html#use-another-editor). Add `--local` to keep the deck to this
+computer.
+
+While the app shows the deck, `zoomdown jump` moves it to the step of a line of the source. This
+is what your editor’s jump shortcut runs.
+
+```bash
+zoomdown jump path/to/slides.zd 42
+```
+
+The [command line manual](manual-command.html) lists every command and option. You can also start
+the app’s program yourself, with decks and the same options.
 
 ```bash
 # macOS
-/Applications/ZoomDown.app/Contents/MacOS/ZoomDown path/to/slides.zd --editor code
+/Applications/ZoomDown.app/Contents/MacOS/ZoomDown path/to/slides.zd --local
 # Linux
 ./ZoomDown.AppImage path/to/slides.zd
 # Windows
 ZoomDown.exe path\to\slides.zd
-```
-
-Once you set up the `zoomdown` command, you can run any command in the [command line
-manual](manual-command.html) from any folder.
-
-In the macOS example, `--editor code` tells ZoomDown to open source lines in Visual Studio Code
-when you press E. See [Use another editor](editors.html#use-another-editor) and the [full list of
-options](manual-command.html#zoomdown-serve-the-preview).
-
-The desktop app [allows connections from your network](#who-can-reach-the-app) by default. With
-`zoomdown serve`, you need to add `--host` to allow them. To limit the desktop app to this
-computer, add `--local` after the deck name.
-
-```bash
-/Applications/ZoomDown.app/Contents/MacOS/ZoomDown path/to/slides.zd --local
 ```

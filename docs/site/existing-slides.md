@@ -8,7 +8,7 @@ Try one of the following options.
 
 ## Present a PDF as it is
 
-[Open your PDF](getting-started.html#open-a-pdf) in the desktop app or run `zoomdown serve
+[Open your PDF](getting-started.html#open-a-pdf) in the desktop app or run `zoomdown open
 lecture.pdf`. Each page becomes a slide. Press → to turn the page.
 
 ```zoomdown src=live/slides.pdf without="camera record screen"
@@ -101,10 +101,10 @@ inspired ZoomDown’s nested slides. Slajdomat exports a folder containing an `i
 can open that presentation directly.
 
 - In the desktop app, choose File ▸ Open Deck and select `index.html`.
-- In a terminal, pass the folder to `zoomdown serve`.
+- In a terminal, pass the folder to `zoomdown open`.
 
 ```bash
-zoomdown serve path/to/Presentation
+zoomdown open path/to/Presentation
 ```
 
 ZoomDown preserves the slide layout, order and zooms. You can draw with the pen, use the whiteboard

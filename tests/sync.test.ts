@@ -114,6 +114,17 @@ describe('inverse search', () => {
     expect(previewsFor('/home/me/decks/talkative/x.md', entries).map((entry) => entry.port)).toEqual([8001, 8000]);
     if (process.platform === 'win32') expect(previewsFor(abs('/home/me/decks/talk/slides.zd').toLowerCase(), entries).map((entry) => entry.port)).toEqual([8001]);
   });
+
+  it('sends a jump to the window that shows the file, when another deck of its folder is open too', () => {
+    const abs = (path: string) => resolve(path).split(sep).join('/');
+    const entries = [
+      { port: 8766, pid: 1, roots: [abs('/home/me/course')], deck: abs('/home/me/course/lecture2.zd'), editor: null, started: 2 },
+      { port: 8765, pid: 1, roots: [abs('/home/me/course')], deck: abs('/home/me/course/lecture1.zd'), editor: null, started: 1 },
+    ];
+    expect(previewsFor('/home/me/course/lecture1.zd', entries).map((entry) => entry.port)).toEqual([8765]);
+    // A file the decks share goes to both.
+    expect(previewsFor('/home/me/course/notation.zd', entries).map((entry) => entry.port)).toEqual([8766, 8765]);
+  });
 });
 
 describe('step lines', () => {

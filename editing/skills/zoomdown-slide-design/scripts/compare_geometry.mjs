@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compare two geometry files of a deck (check_deck.mjs --geometry, or geometry.js saved from the page),
+// Compare two geometry files of a deck (zoomdown check --geometry, or geometry.js saved from the page),
 // before and after a revision: which elements moved or changed size, by how much, slide by slide, and
 // which came or went. Element ids made up by ZoomDown (element-3, columns-4.column-5…) change when the
 // source above them changes; give an element an id when you want to follow it.

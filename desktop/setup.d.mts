@@ -9,6 +9,7 @@ export interface SetupInstall {
 
 export interface SetupContext {
   version: string;
+  build?: string | null;
   appPath: string;
   install: SetupInstall | null | unknown;
   env: Record<string, string | undefined>;
@@ -58,4 +59,4 @@ export function readRecord(file: string): { version: string; chosen?: string[]; 
 export function writeRecord(file: string, record: { version: string; chosen?: string[]; answered?: boolean }): void;
 export function setupDue(record: { version: string } | null, version: string): boolean;
 export function runProgram(command: string, args: string[], options?: { timeout?: number }): string;
-export function appContext(options: { version: string; appPath: string; install: unknown; env?: Record<string, string | undefined>; home: string; platform?: string; run?: SetupContext['run']; load?: SetupContext['load'] }): SetupContext;
+export function appContext(options: { version: string; build?: string | null; appPath: string; install: unknown; env?: Record<string, string | undefined>; home: string; platform?: string; run?: SetupContext['run']; load?: SetupContext['load'] }): SetupContext;

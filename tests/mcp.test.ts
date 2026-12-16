@@ -80,10 +80,12 @@ describe('the protocol', () => {
 
 describe('the tools', () => {
   it('describe each input with a schema, and name the deck and the stops as the player does', () => {
-    expect(TOOLS.map((tool) => tool.name)).toEqual(['open_deck', 'stops', 'check', 'picture', 'sheet', 'changes', 'locate', 'current', 'show', 'read_source', 'edit_source', 'write_source']);
+    expect(TOOLS.map((tool) => tool.name)).toEqual(['open_deck', 'decks', 'close_deck', 'stops', 'check', 'picture', 'sheet', 'changes', 'locate', 'current', 'show', 'read_source', 'edit_source', 'write_source']);
     for (const tool of TOOLS) {
       expect(tool.inputSchema.type, tool.name).toBe('object');
       expect(tool.description.length, tool.name).toBeGreaterThan(40);
+      // Every tool that works on a deck may name one of those open.
+      if (!['open_deck', 'decks'].includes(tool.name)) expect(Object.keys(tool.inputSchema.properties ?? {}), tool.name).toContain('deck');
     }
     expect(stopLabel({ number: 12, slide: 'intro', view: 1 })).toBe('12 #intro');
     expect(stopLabel({ number: 13, slide: 'proof', view: 2 })).toBe('13 #proof (view 2)');
@@ -93,10 +95,43 @@ describe('the tools', () => {
   });
 
   it('need an open deck, and say so', async () => {
-    const tools = new ZoomdownTools();
+    const tools = new ZoomdownTools({ presence: false });
     await expect(tools.call('check', {})).rejects.toThrow(/open_deck first/);
     await expect(tools.call('read_source', { path: 'slides.zd' })).rejects.toThrow(/open_deck first/);
     await expect(tools.call('open_deck', { path: '/no/such/deck.zd' })).rejects.toThrow(/no file/);
+  });
+
+  it('keep several decks open, work on the one named or the one used last, and close the one used longest ago', async () => {
+    const root = scratch();
+    for (const name of ['a', 'b', 'c']) writeFileSync(join(root, `${name}.zd`), '');
+    const closed: string[] = [];
+    const fake = (deckPath: string) => ({
+      deckPath,
+      browser: { closed: false, kind: 'app' },
+      info: { title: deckPath, stops: [{ number: 1, slide: 'x', nth: 1, kind: 'enter', view: 1, source: null }], slides: [{ id: 'x', name: 'X', depth: 0, first: 1, last: 1, source: null }], width: 16, height: 9, root: '/' },
+      looked: new Map(),
+      deck: async function deck(this: { info: unknown }) { return this.info; },
+      look: async () => new Map(),
+      pageErrors: () => [],
+      close: async () => { closed.push(deckPath); },
+    });
+    const tools = new ZoomdownTools({ cwd: root, maxDecks: 2, presence: false, openSession: async (deckPath: string) => fake(deckPath) as never });
+    await tools.call('open_deck', { path: 'a.zd' });
+    const second = await tools.call('open_deck', { path: 'b.zd' });
+    expect(second.content[0].text).toMatch(/2 decks are open/);
+    expect(tools.session?.deckPath).toBe(join(root, 'b.zd'));
+    // Naming a deck makes it the one in use; opening it again opens nothing.
+    await tools.call('stops', { deck: join(root, 'a.zd') });
+    expect(tools.session?.deckPath).toBe(join(root, 'a.zd'));
+    expect((await tools.call('open_deck', { path: 'a.zd' })).content[0].text).toMatch(/open already/);
+    // A third deck, over the limit of two: b, used longest ago, closes.
+    await tools.call('open_deck', { path: 'c.zd' });
+    expect(closed).toEqual([join(root, 'b.zd')]);
+    expect([...tools.sessions.keys()]).toEqual([join(root, 'a.zd'), join(root, 'c.zd')]);
+    await expect(tools.call('check', { deck: 'b.zd' })).rejects.toThrow(/not open: open it with open_deck first/);
+    expect((await tools.call('decks', {})).content[0].text).toMatch(/c\.zd \(in use\)/);
+    await tools.call('close_deck', { deck: 'c.zd' });
+    expect(tools.session?.deckPath).toBe(join(root, 'a.zd'));
   });
 
   it('read, edit and write files only inside the deck folder or a folder given with --root', async () => {
@@ -105,7 +140,7 @@ describe('the tools', () => {
     writeFileSync(join(root, 'slides.zd'), '# One {.title}\r\nSome text.\r\n');
     writeFileSync(join(outside, 'secret.txt'), 'no');
     symlinkSync(outside, join(root, 'link'));
-    const tools = new ZoomdownTools({ roots: [root] });
+    const tools = new ZoomdownTools({ roots: [root], presence: false });
     const read = await tools.call('read_source', { path: 'slides.zd' });
     expect(read.content[0].text).toBe('1\t# One {.title}\n2\tSome text.');
     const edited = await tools.call('edit_source', { path: 'slides.zd', old_text: '{.title}\nSome', new_text: '{.title}\nOther' });

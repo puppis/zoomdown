@@ -2,7 +2,7 @@ schema_version: "1.1"
 name: revise-alignment
 expected_outcome: |
   The revised slides.zd loads in ZoomDown and keeps every slide and what each says. Before
-  editing, the deck was checked (layout_check.js or check_deck.mjs, ideally with --geometry and
+  editing, the deck was checked (layout_check.js, zoomdown check or the tools' check, ideally with --geometry and
   --sheets); after, the layout check reports none of the faults the input has: titles at 0.5 over
   text at 0.65 (MARGIN), framed listings sticking out of their column (EDGE), a frame beside a
   panel a little higher or lower (LEVEL), labels of one row on several baselines (BASELINE), a

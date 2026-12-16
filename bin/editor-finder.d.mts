@@ -1,4 +1,4 @@
-/** Types of the choice of an editor for source lines (the desktop app, zoomdown serve without --editor). */
+/** Types of the choice of an editor for source lines (the desktop app, when no --editor names one). */
 export interface EditorChoice {
   key: string;
   name: string;

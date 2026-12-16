@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run build:app`: the desktop app for this computer, built from this copy of ZoomDown into
+ * `npm run build`: the desktop app for this computer, built from this copy of ZoomDown into
  * the folder release/. It builds what the releases offer for this system and processor only:
  * the disk image on macOS, the AppImage and the .deb package on Linux, the installer and the
  * portable program on Windows. The build has no developer certificate, as the releases have none.

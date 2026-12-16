@@ -1,65 +1,56 @@
 ---
 title: Command line manual
-description: Install the zoomdown command, preview and export decks, jump to a source line or update older files. Look up options and package scripts.
+description: Show a deck in the app from a terminal, jump to a source line, check and export decks, or update older files. Look up options and package scripts.
 ---
 
 Use the search box to find a command or option. For a walkthrough, see [Install ZoomDown and open a
 deck](getting-started.html) and [Exporting: PDF, web pages and videos](exporting.html). The
-[desktop app](desktop.html) uses the same preview and accepts the same options.
+`zoomdown` command comes with the [desktop app](desktop.html): it shows decks in the app, and runs
+the checks and exports of the app without a window.
 
 ```bash
-zoomdown open <deck> [--editor NAME] [--browser]
-zoomdown serve <deck> [--port N] [--host] [--no-open] [--editor NAME] [--scene Name] [--watch PATH]...
-zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--scene Name]
+zoomdown open <deck> [--editor NAME] [--scene Name] [--watch PATH]... [--port N] [--local]
 zoomdown jump <file> <line>
+zoomdown check <deck> [--shots DIR] [--sheets DIR] [--slides ID,ID] [--geometry FILE] [--chrome PATH]
+zoomdown build <deck> -o <folder> [--one-file] [--show-outline] [--without-notes] [--scene Name]
 zoomdown mcp [--chrome PATH] [--root FOLDER]... [--config]
 zoomdown migrate <file>... [--from VERSION] [--no-check]
 ```
 
 ## Installing the command
 
-To run ZoomDown from source, install Git, npm and Node.js. The current LTS release of Node.js is
-the easiest choice. Use 22.12 or later, or 20.19 or later in the 20.x series. Node 21 and versions
-older than 20.19 fail during the build with `crypto.hash is not a function`.
+The app’s [setup dialog](desktop.html#set-up-the-command-editors-and-ai-assistants) installs the
+command. It runs inside the app, so it needs no Node.js.
 
-To show a deck, use a browser with WebGL 2. You can write, present and export decks without Python
-or LaTeX. Install [ffmpeg](https://ffmpeg.org) for MP4 video. Otherwise the browser produces WebM.
+- **macOS** links `/usr/local/bin/zoomdown` to the app in Applications. Move the app there first:
+  an app run from its disk image can’t give a lasting command.
+- **Linux** links `~/.local/bin/zoomdown` to the installed package, or writes a small script there
+  for the AppImage.
+- **Windows** puts a folder of the installed app on your `PATH`. The portable program can’t.
 
-Run these checks before and after installation.
+In a [full copy of ZoomDown](getting-started.html#build-zoomdown-from-source), `npm run setup:app`
+builds and installs the app and then links its command in the same place. `npm run setup:app --
+--remove` takes out both. Without the app, run `node bin/zoomdown.mjs` from the `ZoomDown` folder
+in place of `zoomdown`: every command works this way except `open`, which needs the app.
 
-```bash
-git --version          # any version
-node --version         # v22.12 or later, or v20.19 or a later v20
-npm --version          # comes with Node.js
-```
-
-```bash
-git clone https://github.com/puppis/zoomdown.git ZoomDown
-cd ZoomDown
-npm run setup:command   # the dependencies, this documentation into docs/html/, the zoomdown command
-```
+Check the command in a new terminal.
 
 ```bash
 zoomdown --help        # lists the commands: the command is found
 ```
 
-`npm run setup:command` runs `npm install` and then `npm link`. The link gives you a `zoomdown`
-command that runs your local copy, so `git pull` also updates the command. Remove the link with
-`npm run setup:command -- --remove`. The full `npm run setup` also configures editors and AI
-assistants and installs the desktop app. It asks before each change, including the link. Without a link, you can run `node bin/zoomdown.mjs` from the ZoomDown folder.
+If `zoomdown --help` returns `command not found`, open the setup dialog again and select **The
+zoomdown command**. On Linux, log out and back in after the first setup, so that `~/.local/bin` is
+on your `PATH`. If an editor started from the Dock or a menu still can’t find the command, [give
+it the full path](editors.html#when-something-does-not-work).
 
-If npm can’t write to its global folder, the command explains what to do. This can happen on Linux
-when you install Node.js through the system package manager.
-
-If `zoomdown --help` returns `command not found`, run `npm prefix -g`. On macOS and Linux, add the
-`bin` subfolder of the path it prints to your shell’s `PATH`. On Windows, add the printed path
-itself. If an editor started from the Dock or a menu still can’t find the command, [give it the
-full path](editors.html#when-something-does-not-work).
+To show a deck, the app uses WebGL 2. You can write, present and export decks without Python or
+LaTeX. Install [ffmpeg](https://ffmpeg.org) for MP4 video. Otherwise the app produces WebM.
 
 ## What a deck can be
 
-Both `serve` and `build` accept the following inputs as `<deck>`, subject to the export
-restrictions below.
+The commands `open`, `check` and `build` accept the following inputs as `<deck>`, subject to the
+export restrictions below.
 
 - A `.zd` file with settings at the top. Older decks saved as `.md` also work.
 - A PDF. Each page becomes a slide.
@@ -70,80 +61,78 @@ restrictions below.
 - A JavaScript or TypeScript module that exports a deck. Use `--scene Name` to select a named
   export in place of the default. See [Slides written in TypeScript](code-slides.html).
 
-Both commands read the deck settings and any files they extend. If you have an old `deck.json` next
+The commands read the deck settings and any files they extend. If you have an old `deck.json` next
 to the deck, move its settings to the top of the deck and rename `imports` to `classes`. ZoomDown
 no longer reads `deck.json`.
 
-## zoomdown open: the deck in the desktop app
+## zoomdown open: the deck in the app
 
 ```bash
 zoomdown open talk/slides.zd --editor code
 ```
 
-Show the deck in the [desktop app](desktop.html). The command starts the app if needed; an app
-that is already open shows the deck in its window. It waits until the app shows the deck and then
-returns. The [editor setups](editors.html) run this command for their preview shortcut, with
-`--editor` naming the editor, so that E opens source lines there.
+Show the deck in the [desktop app](desktop.html), in a window of its own, and print its address.
+If the app is open, the command hands it the deck and no second copy of the app starts; if the
+deck is open already, its window comes to the front. If the app is not open, the command starts
+it. The command waits until the app shows the deck, so that a problem is reported where you ran
+it. `zoomdown serve`, the name of this command in earlier releases, does the same.
 
-The command looks for the app where the installers and `npm run setup` put it:
+The [editor setups](editors.html) run this command for their preview shortcut, with `--editor`
+naming the editor, so that E opens source lines there.
+
+| Option | Effect |
+| --- | --- |
+| `--editor NAME` | the editor that the player's E key and ⇧⌘ + click open source lines in: `emacs`, `sublime`, `code`, `vim`, `jetbrains`, … or a command with `{file}` and `{line}`; `ZOOMDOWN_EDITOR` is the default ([Write decks in your editor](editors.html)) |
+| `--scene Name` | for a deck written in code, a named export instead of the default one |
+| `--watch PATH` | also reload when this file or folder changes; may be given several times |
+| `--port N` | serve the deck on this port; a tablet that trusts the deck finds it again only on the same port |
+| `--local` | keep the deck to this computer: tablets and other devices can't reach it |
+
+The app serves the first deck at port 8765 and each other deck at the next free port. A deck asked
+for again with another port, other paths to watch or `--local` is served again with them, in the
+same window.
+
+The command prints the deck’s address, and its addresses on your network. Open the first one in
+another browser to present the deck there as well; it reloads on each save, as the app does. The
+Help menu of the app copies the same addresses.
+
+By default the app accepts requests addressed to the computer’s own host name, its IP addresses or
+any `.local` name, so that a [tablet](manual-player.html#a-tablet-as-a-drawing-pad) can pair with
+the player. It rejects other names to guard against DNS rebinding.
+
+Other devices on the network can view the deck and play recordings. Only this computer can save
+recordings or the whiteboard to the deck folder, delete or render a talk, export to disk or open a
+source line in your editor. The app rejects those requests from other devices and from other
+websites open on this computer. On other devices, the player saves recordings and exports as
+downloads, just as it does in an exported deck.
+
+When the app is not open, the command looks for it where the installers and `npm run setup` put it:
 `/Applications/ZoomDown.app` or `~/Applications/ZoomDown.app` on macOS, the installer's folder
 (`%LOCALAPPDATA%\Programs\ZoomDown`, then `%ProgramFiles%\ZoomDown`) on Windows, and
 `/opt/ZoomDown` or `~/Applications/ZoomDown.AppImage` on Linux. The `zoomdown` command that the
 app's setup installs always uses its own app.
 
-Without the app, `zoomdown open` does what `zoomdown serve` does and takes its options. Add
-`--browser` to use the browser even when the app is installed.
+### What reloads a deck
 
-## zoomdown serve: the preview
-
-```bash
-zoomdown serve talk/slides.zd
-```
-
-The command opens the deck in your browser at `http://127.0.0.1:8000/`. If port 8000 is busy, it
-prints the next available port in the terminal. Save the deck or a file it uses to reload the
-preview at the same slide and step. Press Ctrl+C to stop the server. It also stops when the program
-that launched it closes, for example when you close an editor’s build panel.
-
-| Option | Effect |
-| --- | --- |
-| `--port N` | serve on this port instead of 8000; a tablet that trusts the deck finds it again only on the same port |
-| `--host` | also listen on the network, so that a [tablet](manual-player.html#a-tablet-as-a-drawing-pad) can pair with the player |
-| `--no-open` | do not open a browser |
-| `--editor NAME` | the editor that the player's E key and ⇧⌘ + click open source lines in: `emacs`, `sublime`, `code`, `vim`, `jetbrains`, … or a command with `{file}` and `{line}`; `ZOOMDOWN_EDITOR` is the default ([Write decks in your editor](editors.html)) |
-| `--scene Name` | for a deck written in code, a named export instead of the default one |
-| `--watch PATH` | also reload when this file or folder changes; may be given several times |
-
-With `--host`, the server accepts requests addressed to the computer’s own host name, its IP
-addresses or any `.local` name. It rejects other names to guard against DNS rebinding.
-
-Other devices on the network can view the deck and play recordings. Only the local preview can save
-recordings or the whiteboard to the deck folder, delete or render a talk, export to disk or open a
-source line in your editor. The server rejects those requests from other devices and from other
-websites open on this computer. On other devices, the player saves recordings and exports as
-downloads, just as it does in an exported deck.
-
-### What reloads the preview
-
-The preview serves the deck folder, the folders named in its settings and the folders of any
+The app serves the deck folder, the folders named in its settings and the folders of any
 settings files it extends. It watches the deck, the full chain of settings files and anything the
 deck loads or looks for, including imports, components, themes, images, directives and fonts. It
 also watches every file in library folders such as `artworks/`, `fonts/` and `directives/`, plus
 any `--watch` paths.
 
-The preview updates this list on every reload. Saving an unrelated README or another deck next to a
+The app updates this list on every reload. Saving an unrelated README or another deck next to a
 shared settings file won’t trigger a reload.
 
-Save your changes to see them. The preview detects saves even if the editor replaces a file or
-moves the old version to a backup.
+Save your changes to see them. The app detects saves even if the editor replaces a file or moves
+the old version to a backup.
 
-By default, the preview ignores `build` and `dist` directories under any served folder, along with
+By default, the app ignores `build` and `dist` directories under any served folder, along with
 `node_modules`, `.git`, `recordings/` and the saved whiteboard. It pauses reloads while the player
 writes an export. The deck and its inherited settings files still trigger reloads wherever you
-store them. If a settings file is incomplete when you save it, the preview keeps watching the
+store them. If a settings file is incomplete when you save it, the app keeps watching the
 previous set of files so the next save can fix the problem.
 
-If the deck contains an error, the preview shows the message and the source line.
+If the deck contains an error, the app shows the message and the source line.
 
 ## zoomdown build: exporting a deck
 
@@ -153,7 +142,7 @@ zoomdown build talk/slides.zd -o out/talk --one-file   # one HTML file
 ```
 
 Export the last saved version of your deck as a single file or a folder. Both use the same player
-as the preview, including its outline, shortcuts, settings, pen, laser, backward navigation and
+as the app, including its outline, shortcuts, settings, pen, laser, backward navigation and
 links to specific steps or slides (`#step=` and `#slide=`). The player prepares the deck when you
 open it. Export again after changing the deck. Personal settings such as keyboard shortcuts stay in
 each viewer’s browser.
@@ -212,9 +201,9 @@ Without `--one-file`, ZoomDown writes `index.html`, `assets/` and `deck/`. The p
 and parts of the parsed deck from `assets/` as needed. The `deck/` folder contains the referenced
 files in their original form.
 
-Copy the whole folder and serve it over HTTP so the browser can load JavaScript modules. Both
-`zoomdown serve out/talk` and the desktop app recognize the export and open it directly. You can
-also use any static web server, for example the following command.
+Copy the whole folder and serve it over HTTP so the browser can load JavaScript modules. The app
+recognizes the export and shows it as it is: open the folder with `zoomdown open out/talk` or File ▸
+Open Deck. You can also use any static web server, for example the following command.
 
 ```bash
 cd out/talk && python3 -m http.server 8000
@@ -248,32 +237,35 @@ one part of a larger page, see [A deck inside a web page or a notebook](embeddin
 zoomdown jump talk/slides.zd 42
 ```
 
-Show the step for line 42 of the last saved file in the running preview. You can also write
-`slides.zd:42`. The [editor setups](editors.html) give this command a keyboard shortcut.
+Show, in the app, the step for line 42 of the last saved file. You can also write `slides.zd:42`.
+The [editor setups](editors.html) give this command a keyboard shortcut. The app stays as it is
+otherwise: no window opens and no second copy of the app starts, so an editor or an AI assistant
+can send jumps as often as it likes.
 
 ZoomDown goes to the step where everything up to the chosen line has appeared. A line of ordinary
 text takes you to its slide. An element with `step=3` takes you to that step. A line after
 `[[include: …]]` takes you to the return from that child. A line in an imported file takes you to
 the slide that uses it. Save first, since unsaved edits can shift the line numbers.
 
-Each preview registers its address and the folders it serves. The command finds the preview for
-your file’s folder automatically. If none matches, it tries all running previews because another
-deck may import the file. A jump sent during a reload takes effect when the page is ready.
+Each deck the app shows registers its address, the file it shows and the folders it serves. The
+jump goes to the window that shows your file. If none does, it goes to the windows that serve your
+file’s folder, and if none matches, to every window, because another deck may import the file. A
+jump sent during a reload takes effect when the page is ready.
 
-If the preview doesn’t move, check the following in order.
+If the app doesn’t move, check the following in order.
 
-1. **Open a preview.** Start `zoomdown serve` or the desktop app and open the deck.
-2. **Save the file.** The preview uses the last saved line numbers.
-3. **Check the folder.** Run the jump in a terminal to see whether it found a preview. “No preview
-   is running” can mean that no preview serves this folder or that the preview uses an older
-   version of ZoomDown.
-4. **Check the version.** Restart the preview after an update. If you see “unknown command”, your
+1. **Show the deck.** Open it with `zoomdown open`, your editor’s preview shortcut or File ▸ Open
+   Deck.
+2. **Save the file.** The app uses the last saved line numbers.
+3. **Read what the command says.** Run the jump in a terminal. “The ZoomDown app shows no deck”
+   means that no window is open, or that the app is older than the command.
+4. **Check the version.** Restart the app after an update. If you see “unknown command”, your
    editor is running an outdated copy of `zoomdown`.
 
-Editors can also send HTTP requests to the preview address. To jump to a line, send `POST
+Editors can also send HTTP requests to a deck’s address. To jump to a line, send `POST
 /__zoomdown/sync/jump` with the JSON body `{"file": "/absolute/path.zd", "line": 42}` or send a GET
-request with `?file=…&line=…`. Use `GET /__zoomdown/sync` to find out which editor launched the
-preview.
+request with `?file=…&line=…`. Use `GET /__zoomdown/sync` to find out which editor opens source
+lines.
 
 ### Opening a source line from the player
 
@@ -282,27 +274,43 @@ Ctrl + click on Windows and Linux) to open the line for a text block, formula, i
 listing, even inside a child tile. Click an empty part of the tile with the same keys to open its
 `[[include: …]]` line. You can change this gesture in [Settings](manual-player.html#settings).
 
-Without `--editor`, `zoomdown serve` finds your editor as the desktop app does (see below): each
-time you press E, the editor you have open, else the first one found, those with ZoomDown's
-shortcuts first. It prints the editors it found when it starts. To choose one yourself, use
-`zoomdown serve … --editor NAME`, where `NAME` is
-`emacs`, `sublime`, `code` (also `codium`, `cursor`), `vim`, `gvim`, `mvim`, `textmate`, `zed`,
-`jetbrains` (the first IDE launcher on the `PATH`) or one of `idea`, `webstorm`, `pycharm`,
-`phpstorm`, `goland`, `clion`, `rubymine`, `rider`, `rustrover`, or any command with `{file}` and
-`{line}` in it, such as `--editor "gedit +{line} {file}"`. The environment variable
-`ZOOMDOWN_EDITOR` is the default. The editor setups pass the right value when they start the
-preview, and the server prints what it will run. With no editor named or found, the player says so
-in its header when you press E.
-
-When you start the desktop app from the Dock, Finder or a menu, it looks for editors in their
-installation folders and on your login shell’s `PATH`. It recognizes Sublime Text, VS Code, VS Code
+The app looks for editors in their installation folders and on your login shell’s `PATH`, even
+when you start it from the Dock, Finder or a menu. It recognizes Sublime Text, VS Code, VS Code
 Insiders, VSCodium, Cursor, Emacs (with a running server for `emacsclient`), MacVim, gvim, JetBrains
-IDEs, Zed and TextMate. `zoomdown serve` recognizes the same editors, on the `PATH` of the terminal
-it runs in.
+IDEs, Zed and TextMate. Each time you press E, it looks for an open editor and gives priority to
+those with ZoomDown shortcuts. Use **File ▸ Open Source Lines In** to see the list and save a
+specific choice or select None. With no editor named or found, the player says so in its header
+when you press E.
 
-Each time you press E, the app looks for an open editor and gives priority to those with ZoomDown
-shortcuts. Use **File ▸ Open Source Lines In** to see the list and save a specific choice or select
-None. The `--editor` option and `ZOOMDOWN_EDITOR` override this choice and automatic detection.
+To name the editor yourself, use `zoomdown open … --editor NAME`, where `NAME` is `emacs`,
+`sublime`, `code` (also `codium`, `cursor`), `vim`, `gvim`, `mvim`, `textmate`, `zed`, `jetbrains`
+(the first IDE launcher on the `PATH`) or one of `idea`, `webstorm`, `pycharm`, `phpstorm`,
+`goland`, `clion`, `rubymine`, `rider`, `rustrover`, or any command with `{file}` and `{line}` in
+it, such as `--editor "gedit +{line} {file}"`. The environment variable `ZOOMDOWN_EDITOR` is the
+default. The editor setups pass the right value when they show the deck. An editor named this way
+answers the E key until you pick another under File ▸ Open Source Lines In.
+
+## zoomdown check: checking a deck without a window
+
+```bash
+zoomdown check talk/slides.zd --shots shots/
+```
+
+Load the deck without a window and print what the checks of the [design
+skill](ai-assistants.html) find: the lint of the source, when Python is installed, and the layout
+check of every slide, with warnings on alignment and spacing. If the deck does not load, the
+command prints the error and its line, and ends with status 1.
+
+The app draws the deck in a hidden window while it is open. Otherwise the command uses Chrome,
+Chromium or Edge without a window, and when none is installed, it starts the app.
+
+| Option | Effect |
+| --- | --- |
+| `--shots DIR` | save a picture of every stop, listed in `DIR/stops.txt` with its slide, view and source line |
+| `--sheets DIR` | save contact sheets: the last stop of each slide, four to a picture, listed in `DIR/sheets.txt` |
+| `--slides ID,ID` | take the pictures of these slides only |
+| `--geometry FILE` | write the box of every element of every slide as JSON, to compare before and after a revision |
+| `--chrome PATH` | draw the deck in this browser, even while the app is open |
 
 ## zoomdown mcp: tools for AI assistants
 
@@ -360,17 +368,13 @@ one of those setups, update it as follows.
 
 ## The desktop app's options and updates
 
-The [desktop app](desktop.html) accepts `zoomdown serve` options after the deck name. It listens on
-the network by default so tablets can pair. Use `--local` to restrict access to this computer. The
-app prefers port 8765 so trusted tablets can reconnect at the same address. If that port is busy,
-it uses the next available port. Use `--port` to require a specific port.
+The app’s own program takes decks and the options of `zoomdown open` after them, as in
+`ZoomDown slides.zd --editor code --local`. Started while the app is already open, it hands its
+decks and options to the open app and quits: a double-click on a deck works this way. The
+`zoomdown` command reaches the open app through a socket of your user’s instead, so it starts no
+second copy.
 
-If macOS asks about incoming connections, choose Allow to use a tablet. The Help menu shows the
-server address. The app also accepts `zoomdown jump` like any other preview.
-
-Started while it is already open, the app hands the deck and `--editor` to the open app and quits.
-`zoomdown open` starts it this way. An editor named with `--editor` answers the E key until you
-pick another under File ▸ Open Source Lines In.
+If macOS asks about incoming connections, choose Allow to use a tablet.
 
 The app checks GitHub for updates when you open a deck and every hour after that. It downloads
 updates in the background (about 200 MB) and checks each download against the digest GitHub
@@ -406,26 +410,26 @@ Changes under `examples/` reload the page. You can also use `zoomdown jump` and 
 | Script | Does |
 | --- | --- |
 | `npm run dev` | the development page |
-| `npm run serve -- <deck>` | the preview, as `zoomdown serve` |
-| `npm run setup:app` | build the desktop app from this copy and install it, as the last step of `npm run setup` does |
-| `npm run build:app` | the desktop app's installers for this computer, in `release/` |
+| `npm run desktop -- <deck>` | the app straight from this copy, without installing it |
+| `npm run setup:app` | build the desktop app from this copy, install it and link its `zoomdown` command, as the last step of `npm run setup` does |
+| `npm run build` | the desktop app's installers for this computer, in `release/` |
 | `npm test`, `npm run typecheck` | the unit tests, the TypeScript check |
 | `npm run docs` | rebuild this documentation into `docs/html/` |
 
 ## Building the desktop app
 
-The desktop app is in `desktop/`. Use electron-builder to package it.
+The desktop app is in `desktop/`, and the `zoomdown` command it carries in `bin/`. electron-builder
+packages them.
 
 ```bash
 npm install
 npm run desktop                 # run the app from the checkout (pass a deck after --)
 npm run desktop:dir             # an unpacked build in release/, for a quick check
-npm run desktop:build           # the installers for this system, in release/
+npm run build                   # the installers for this system and processor, in release/
 ```
 
-Each operating system builds its own installers. Run `npm run desktop:build` on macOS for Mac
-installers, on Linux for the AppImage and `.deb`, or on Windows for the installer and portable
-program.
+Each operating system builds its own installers. Run `npm run build` on macOS for a Mac disk
+image, on Linux for the AppImage and `.deb`, or on Windows for the installer and portable program.
 
 Pushing a version tag such as `v1.2.3` starts the **Desktop app** workflow. It builds on all three
 systems and attaches the installers to the GitHub release for that tag. A manual run saves the

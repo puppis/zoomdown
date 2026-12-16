@@ -60,11 +60,13 @@ export function refreshFiles(context, { force = false } = {}) {
   } catch {
     /* no copy yet */
   }
-  if (!force && made === context.version) return target;
+  // A build from a copy of ZoomDown carries the fingerprint of its files: a new build of the same version refreshes the copy too.
+  const mark = context.build ? `${context.version}+${context.build}` : context.version;
+  if (!force && made === mark) return target;
   rmSync(target, { recursive: true, force: true });
   mkdirSync(dirname(target), { recursive: true });
   cpSync(join(context.appPath, 'editing'), target, { recursive: true, filter: (path) => !path.split(sep).some((part) => part === 'node_modules' || part === '.DS_Store') });
-  writeFileSync(marker, `${context.version}\n`);
+  writeFileSync(marker, `${mark}\n`);
   return target;
 }
 
@@ -436,14 +438,7 @@ export async function applySetup(context, rows, chosen) {
   if (rows.some((row) => row.id.startsWith('assistant:') && wanted(row))) {
     const path = loginPath(context);
     const env = { ...context.env, PATH: path.join(delimiter), Path: path.join(delimiter) };
-    const node = path.map((dir) => join(dir, context.platform === 'win32' ? 'node.exe' : 'node')).find((file) => existsSync(file));
-    let nodeVersion = null;
-    try {
-      if (node) nodeVersion = context.run(node, ['--version'], { timeout: 5000 }).trim() || null;
-    } catch {
-      /* a Node.js that does not answer counts as none */
-    }
-    const missing = (skillsModule.programs ? skillsModule.programs(env, { nodeVersion }) : []).filter((program) => !program.found);
+    const missing = (skillsModule.programs ? skillsModule.programs(env) : []).filter((program) => !program.found);
     add('The skill\'s checks', missing.map((program) => ({
       text: `Missing ${program.name}, ${program.use}: ${/zoomdown command/.test(program.name) ? 'select The zoomdown command above and click Set Up again' : program.fix}.`,
       kind: 'todo',
@@ -495,8 +490,8 @@ export function runProgram(command, args, { timeout } = {}) {
 }
 
 /** The context of the running app: its system, folders and paths. */
-export function appContext({ version, appPath, install, env = process.env, home, platform = process.platform, run = runProgram, load = undefined }) {
-  const context = { version, appPath: resolve(appPath), install, env, home, platform, run, ...(load ? { load } : {}) };
+export function appContext({ version, build = null, appPath, install, env = process.env, home, platform = process.platform, run = runProgram, load = undefined }) {
+  const context = { version, build, appPath: resolve(appPath), install, env, home, platform, run, ...(load ? { load } : {}) };
   context.userPath = () => (platform === 'win32' ? windowsUserPath(run) : []);
   return context;
 }

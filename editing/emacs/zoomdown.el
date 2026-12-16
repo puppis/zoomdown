@@ -1,4 +1,4 @@
-;;; zoomdown.el --- Edit ZoomDown decks with live preview and export  -*- lexical-binding: t; -*-
+;;; zoomdown.el --- Edit ZoomDown decks shown live in the ZoomDown app  -*- lexical-binding: t; -*-
 
 ;; Keywords: multimedia, outlines
 ;; Package-Requires: ((emacs "27.1"))
@@ -8,19 +8,21 @@
 ;; `zoomdown-mode' derives from `markdown-mode' when it is installed (plain
 ;; `text-mode' otherwise) and adds:
 ;;
-;;   C-c C-b   zoomdown-preview   show the deck in the ZoomDown app (the browser without it)
-;;   C-c C-j   zoomdown-jump      show the stop of the current line in the preview
+;;   C-c C-b   zoomdown-preview   show the deck in the ZoomDown app
+;;   C-c C-j   zoomdown-jump      show the stop of the current line in the app
 ;;   C-c C-p   zoomdown-build     export one self-contained HTML file
-;;   C-c C-k   zoomdown-stop      stop the browser preview's server
 ;;
 ;; The same three commands are also on C-M-b, C-M-j and C-M-p (Ctrl+Alt+B, J, P), the keys
 ;; of the other editor setups, in deck buffers only; `zoomdown-ctrl-alt-keys' turns that off.
 ;;
 ;; plus highlighting of slide containers, directives and attributes. Nothing here
-;; saves the deck: the preview follows when you save it yourself. The preview is
-;; started with an editor command for the inverse search: E, or Shift+Cmd+click on an
-;; element, in the preview brings Emacs to the source line (through the Emacs
-;; server, started if needed; see `zoomdown-inverse-search').
+;; saves the deck: the app follows when you save it yourself. The deck is shown with
+;; an editor command for the inverse search: E, or Shift+Cmd+click on an element, in
+;; the app brings Emacs to the source line (through the Emacs server, started if
+;; needed; see `zoomdown-inverse-search').
+;;
+;; The commands run the zoomdown command of the ZoomDown app, which its setup links into
+;; /usr/local/bin (macOS) or ~/.local/bin (Linux), or puts on the PATH (Windows).
 ;;
 ;; Install: (add-to-list 'load-path "/path/to/ZoomDown/editing/emacs")
 ;;          (require 'zoomdown)
@@ -31,48 +33,34 @@
 
 (require 'compile)
 (require 'cl-lib)
+(require 'subr-x)
 
 (defgroup zoomdown nil "ZoomDown decks." :group 'text)
 
 (defcustom zoomdown-command "zoomdown"
-  "The zoomdown command: the global binary, or e.g. \"node /path/to/bin/zoomdown.mjs\".
-Left at \"zoomdown\", the command is looked up on Emacs's own path, then in the
-ZoomDown checkout this file belongs to (its bin/zoomdown.mjs run with node), then
-on the path of your login shell, which a graphical Emacs often does not inherit."
+  "The zoomdown command of the ZoomDown app.
+Left at \"zoomdown\", it is looked up on Emacs's own path, then where the app's
+setup puts it: /usr/local/bin and ~/.local/bin, or the app's folder on Windows. A
+graphical Emacs often starts without those folders on its path. Set it to the
+command's full path to choose another."
   :type 'string)
 
-(defconst zoomdown--directory
-  (file-name-directory (or load-file-name (bound-and-true-p byte-compile-current-file) buffer-file-name ""))
-  "The folder this file was loaded from, to find the checkout's own command line.")
-
-(defvar zoomdown--resolved nil "The command line found by `zoomdown--command', cached.")
-
-(defun zoomdown--login-shell-which (program)
-  "PROGRAM's full path according to the user's login shell, or nil.
-Reads the shell's startup files, where nvm and npm usually add their folders to PATH."
-  (let* ((shell (or (getenv "SHELL") "/bin/sh"))
-         (output (ignore-errors
-                   (with-temp-buffer
-                     (call-process shell nil t nil "-lic" (format "command -v %s" (shell-quote-argument program)))
-                     (buffer-string))))
-         (candidates (and output (reverse (split-string output "\n" t)))))
-    (cl-find-if (lambda (line) (and (file-name-absolute-p line) (file-executable-p line))) candidates)))
+(defun zoomdown--places ()
+  "Where the ZoomDown app's setup puts the zoomdown command."
+  (let ((local (getenv "LOCALAPPDATA")))
+    (delq nil (list "/usr/local/bin/zoomdown"
+                    (expand-file-name "~/.local/bin/zoomdown")
+                    (and local (expand-file-name "Programs/ZoomDown/resources/app/desktop/bin/win/zoomdown.cmd" local))))))
 
 (defun zoomdown--command ()
   "The command line prefix that runs zoomdown, see `zoomdown-command'."
-  (or (and (not (equal zoomdown-command "zoomdown")) zoomdown-command)
-      zoomdown--resolved
-      (setq zoomdown--resolved
-            (let ((global (executable-find "zoomdown")))
-              (cond
-               (global (shell-quote-argument global))
-               ((let* ((cli (expand-file-name "../../bin/zoomdown.mjs" zoomdown--directory))
-                       (node (and (file-exists-p cli)
-                                  (or (executable-find "node") (zoomdown--login-shell-which "node")))))
-                  (and node (format "%s %s" (shell-quote-argument node) (shell-quote-argument cli)))))
-               ((let ((found (zoomdown--login-shell-which "zoomdown")))
-                  (and found (shell-quote-argument found))))
-               (t (user-error "Cannot find the zoomdown command: run `npm link' in the ZoomDown checkout, or set `zoomdown-command' to e.g. \"node /path/to/ZoomDown/bin/zoomdown.mjs\"")))))))
+  (if (not (equal zoomdown-command "zoomdown"))
+      zoomdown-command
+    (let ((found (or (executable-find "zoomdown")
+                     (cl-find-if #'file-exists-p (zoomdown--places)))))
+      (if found
+          (shell-quote-argument found)
+        (user-error "ZoomDown: no zoomdown command. Set it up in the ZoomDown app (Set Up the Command, Editors and AI Assistants), or set `zoomdown-command' to its full path")))))
 
 (defcustom zoomdown-build-directory "build"
   "Folder, relative to the deck, where `zoomdown-build' writes the export."
@@ -198,38 +186,54 @@ of emphasis, which they leave in place.")
   (let ((default-directory (file-name-directory (zoomdown--deck-file))))
     (compilation-start command nil (lambda (_mode) buffer-name))))
 
+(defun zoomdown--background (command done)
+  "Run the shell COMMAND without a window; then call DONE with its exit status and output."
+  (let* ((buffer (generate-new-buffer " *zoomdown*"))
+         (process (start-process-shell-command "zoomdown" buffer command)))
+    (set-process-sentinel
+     process
+     (lambda (proc _event)
+       (unless (process-live-p proc)
+         (let ((output (with-current-buffer (process-buffer proc) (string-trim (buffer-string)))))
+           (kill-buffer (process-buffer proc))
+           (funcall done (process-exit-status proc) output)))))))
+
+(defun zoomdown--report (status output &optional note)
+  "Say how a command ended: the first line of OUTPUT when STATUS is 0, else all of it."
+  (message "ZoomDown: %s%s"
+           (if (zerop status) (car (split-string output "\n")) output)
+           (if (zerop status) (or note "") "")))
+
+(defun zoomdown--unsaved ()
+  "What a command says when the buffer has changes the app does not see yet."
+  (if (buffer-modified-p) " (unsaved changes: the app shows the deck as last saved)" ""))
+
 ;;;###autoload
 (defun zoomdown-preview ()
-  "Show the current deck in the ZoomDown app, or without the app serve it in the browser.
-The preview follows every save and keeps its position. With `zoomdown-inverse-search', the
-player's E key and Shift+Cmd+click open lines here."
+  "Show the current deck in the ZoomDown app, in a window of its own.
+The app follows every save and keeps its position. With `zoomdown-inverse-search', the
+app's E key and Shift+Cmd+click open lines here."
   (interactive)
-  (let ((editor (zoomdown--editor-command)))
-    (zoomdown--run "*zoomdown preview*"
-                   (format "%s open %s%s" (zoomdown--command) (shell-quote-argument (zoomdown--deck-file))
-                           (if editor (format " --editor %s" (shell-quote-argument editor)) "")))))
+  (let ((deck (zoomdown--deck-file))
+        (editor (zoomdown--editor-command))
+        (note (zoomdown--unsaved)))
+    (message "ZoomDown: showing %s…" (file-name-nondirectory deck))
+    (zoomdown--background
+     (format "%s open %s%s" (zoomdown--command) (shell-quote-argument deck)
+             (if editor (format " --editor %s" (shell-quote-argument editor)) ""))
+     (lambda (status output) (zoomdown--report status output note)))))
 
 ;;;###autoload
 (defun zoomdown-jump ()
-  "Show the stop of the current line in the preview (forward search).
-The deck must be shown by `zoomdown-preview', `zoomdown open' or `zoomdown serve', which show it as
-last saved; with unsaved changes the message says so."
+  "Show the stop of the current line in the ZoomDown app (forward search).
+The app shows the deck as last saved; with unsaved changes the message says so."
   (interactive)
   (let ((file (or (buffer-file-name) (user-error "Save the deck to a file first")))
         (line (save-restriction (widen) (line-number-at-pos)))
-        (note (if (buffer-modified-p) " (unsaved changes: the preview shows the deck as last saved)" "")))
-    (let ((process (start-process-shell-command
-                    "zoomdown-jump" " *zoomdown jump*"
-                    (format "%s jump %s %d" (zoomdown--command) (shell-quote-argument file) line))))
-      (set-process-sentinel
-       process
-       (lambda (proc _event)
-         (unless (process-live-p proc)
-           (if (zerop (process-exit-status proc))
-               (message "ZoomDown: line %d sent to the preview%s" line note)
-             (message "ZoomDown: %s" (string-trim (with-current-buffer (process-buffer proc) (buffer-string))))))
-         (when (buffer-live-p (process-buffer proc))
-           (with-current-buffer (process-buffer proc) (erase-buffer))))))))
+        (note (zoomdown--unsaved)))
+    (zoomdown--background
+     (format "%s jump %s %d" (zoomdown--command) (shell-quote-argument file) line)
+     (lambda (status output) (zoomdown--report status output note)))))
 
 ;;;###autoload
 (defun zoomdown-build ()
@@ -240,21 +244,11 @@ last saved; with unsaved changes the message says so."
                          (shell-quote-argument (zoomdown--deck-file))
                          (shell-quote-argument zoomdown-build-directory))))
 
-(defun zoomdown-stop ()
-  "Stop the server of a browser preview started by `zoomdown-preview'.
-A deck shown in the ZoomDown app stays there until you close it."
-  (interactive)
-  (let ((buffer (get-buffer "*zoomdown preview*")))
-    (if (and buffer (get-buffer-process buffer))
-        (interrupt-process (get-buffer-process buffer))
-      (message "No preview server is running"))))
-
 (defvar zoomdown-mode-map
   (let ((map (make-sparse-keymap)))
     (define-key map (kbd "C-c C-b") #'zoomdown-preview)
     (define-key map (kbd "C-c C-j") #'zoomdown-jump)
     (define-key map (kbd "C-c C-p") #'zoomdown-build)
-    (define-key map (kbd "C-c C-k") #'zoomdown-stop)
     map)
   "Keymap of `zoomdown-mode'.")
 
@@ -272,7 +266,7 @@ preformatted text, and highlights them as the Markdown they are."
 
 ;;;###autoload
 (define-derived-mode zoomdown-mode zoomdown--parent-mode "ZoomDown"
-  "Major mode for ZoomDown decks: Markdown plus containers, directives and a live preview."
+  "Major mode for ZoomDown decks: Markdown plus containers, directives, and the ZoomDown app."
   ;; Formulas, $…$ and $$…$$ as in the deck: a star or an underscore in one opens no emphasis,
   ;; which would run on over the lines that follow (markdown-mode's math, in this buffer only).
   (when (boundp 'markdown-enable-math) (setq-local markdown-enable-math t))

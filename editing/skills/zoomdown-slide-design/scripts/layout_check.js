@@ -1,5 +1,5 @@
-// ZoomDown layout check. Evaluate this whole file in the page of a loaded deck (the page that
-// `zoomdown serve deck.zd` opens, or the development page with ?deck=…), for instance with a
+// ZoomDown layout check. Evaluate this whole file in the page of a loaded deck (at the address that
+// `zoomdown open deck.zd` prints, or the development page with ?deck=…), for instance with a
 // browser tool's "run JavaScript" action. It returns a short text report of what a reader would
 // see as a mistake:
 //   - OUT: an element or a tile that leaves its slide (its content shows in the parent's view);

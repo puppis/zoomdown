@@ -7,6 +7,7 @@ import { appArguments, NO_APP, showInApp } from '../bin/desktop-app.mjs';
 import { parseArgs, UsageError } from '../bin/zoomdown.mjs';
 import { checkArguments, lastStops, stopLine } from '../bin/check.mjs';
 import { startAppSocket } from '../desktop/app-socket.mjs';
+import { ZoomdownTools } from '../bin/mcp.mjs';
 
 const made: string[] = [];
 const closers: Array<() => void> = [];
@@ -58,6 +59,30 @@ describe('the running app\'s socket', () => {
     // The connection closed, its windows close with it.
     await new Promise((done) => setTimeout(done, 50));
     expect(closed).toBe(1);
+  });
+
+  it('hears when an assistant works with the app, until its tools stop', async () => {
+    const path = socketPath();
+    const counts: number[] = [];
+    const socket = await startAppSocket({ version: '1', path, show: async () => ({}), assistants: (count) => counts.push(count) });
+    closers.push(() => socket?.close());
+    const settle = () => new Promise((done) => setTimeout(done, 80));
+    const first = new ZoomdownTools({ socket: path, openSession: async () => { throw new Error('no deck here'); } });
+    const second = new ZoomdownTools({ socket: path });
+    await first.call('decks', {});
+    await first.call('decks', {});
+    await second.call('decks', {});
+    await settle();
+    expect(counts).toEqual([1, 2]);
+    await first.close();
+    await settle();
+    expect(counts).toEqual([1, 2, 1]);
+    second.absent();
+    await settle();
+    expect(counts).toEqual([1, 2, 1, 0]);
+    // Plain requests, such as the command's, are no assistant at work.
+    await askApp({ op: 'hello' }, { path });
+    expect(counts).toEqual([1, 2, 1, 0]);
   });
 
   it('is no app where nothing listens', async () => {

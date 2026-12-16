@@ -167,8 +167,8 @@ The following gestures are the defaults.
 
 - **⇧⌘ + click** (Shift + Ctrl + click on Windows and Linux) opens the nearest element’s source
   line in your editor. Text inside a tile takes priority over the tile itself. Press **E** for the
-  current stop. For a command-line preview, use `zoomdown serve --editor …`. See [Opening a source
-  line from the player](manual-command.html#opening-a-source-line-from-the-player).
+  current stop. To name the editor from a terminal, use `zoomdown open --editor …`. See [Opening a
+  source line from the player](manual-command.html#opening-a-source-line-from-the-player).
 - **Click** a Markdown link or any element with `href=` without moving the pointer. Links within
   the deck (`#slide=`, `#step=`) jump to a stop. Other links open a new tab. A double-click also
   follows an internal link. The pointer turns into a hand over a link unless drawing is on. While
@@ -251,8 +251,7 @@ Saving again replaces the file. Saving an empty board removes it.
 
 When you reopen the deck, a notice confirms that the player restored the board. You can undo
 strokes individually, erase them with a finger and see them on a paired tablet. To save and restore
-the board, use `zoomdown serve` or the desktop app. Saving the board leaves the preview open at the
-current step.
+the board, use the desktop app. Saving the board leaves the deck open at the current step.
 
 ## Measuring coordinates on a slide
 
@@ -277,11 +276,11 @@ you draw. The computer sends a new image of the slide when a step finishes or th
 size. The tablet draws the ink on top as vector graphics. It loads quickly because the computer
 runs the presentation. Touching the slide won’t select text, scroll the page or zoom in.
 
-1. **Start the preview.** Run `zoomdown serve talk/slides.zd --host` or, from the ZoomDown folder,
-   `npm run dev -- --host`. The desktop app accepts network connections by default unless you use
-   `--local`. See [Who can reach the app](desktop.html#who-can-reach-the-app). You can’t pair with
-   an exported HTML file opened from disk. To guard against DNS rebinding, the server accepts only
-   its own addresses, its host name and `.local` names.
+1. **Open the deck in the app.** The app accepts network connections unless you opened the deck
+   with `zoomdown open --local`. See [Who can reach the app](desktop.html#who-can-reach-the-app).
+   The development page of a full copy does too with `npm run dev -- --host`. You can’t pair with
+   an exported HTML file opened from disk. To guard against DNS rebinding, the app accepts only its
+   own addresses, its host name and `.local` names.
 2. **Show the code.** On the computer, open **Settings ▸ Tablet** and choose **Show the pairing
    code**. The player displays one QR code and address at a time. Use the switch above it to choose
    the computer’s name (`Name.local` by default) or a Wi-Fi, cable or other network address. The
@@ -437,7 +436,7 @@ Only the record shortcut (**R** unless you changed it) or a click starts, pauses
 recording. Space and Enter never press the Record or Pause button, even when it has the focus:
 Space keeps moving to the next step.
 
-With `zoomdown serve`, the desktop app or the development page, ZoomDown writes the bundle to
+In the desktop app or the development page, ZoomDown writes the bundle to
 `recordings/` next to the deck as you speak. Each media file grows second by second. **Stop** adds
 only a few kilobytes for the timeline and ZIP directory. You can shut down as soon as the recording
 stops, without waiting for a copy or compression step.
@@ -473,9 +472,9 @@ what each combination records.
 | share held, no recording | S | Screen red; the system's sharing indicator | nothing is recorded |
 
 To show another app, a terminal or a web page during a talk, click **Screen** or press **S**.
-Choose what to share in the browser’s picker. Only you can select and confirm a source. The picker
-opens on the type you last used, initially the entire screen. Choose the entire screen to follow
-your work across apps.
+Choose what to share in the app’s picker, or the browser’s when the deck is open in a browser. Only
+you can select and confirm a source. The picker opens on the type you last used, initially the
+entire screen. Choose the entire screen to follow your work across apps.
 
 The Screen button stays red while sharing is active. Click the arrow beside it to choose another
 source. To stop sharing, click Screen, press **S** or use the browser’s sharing controls.
@@ -545,8 +544,8 @@ per minute for screen video, more than for the camera.
 
 ### Continuing a talk
 
-You can continue a talk recorded with `zoomdown serve`, the desktop app or the development page,
-even after closing the browser. [Downloaded recordings](#pausing-and-where-a-recording-is-saved)
+You can continue a talk recorded in the desktop app or the development page, even after closing
+the deck. [Downloaded recordings](#pausing-and-where-a-recording-is-saved)
 made without the server can’t be continued.
 
 Choose a saved talk in the Record dialog or select **Continue recording** in the list of talks. The
@@ -608,8 +607,8 @@ A recording bundle needs ZoomDown for playback. To share the talk with people wh
 players, export a video. Choose the talk in **Export** or click **Render video** in the list of
 talks to use your saved settings.
 
-- **MP4 or WebM.** With [ffmpeg](https://ffmpeg.org) and `zoomdown serve`, the desktop app or the
-  development page, ZoomDown renders `recordings/<name>.video.mp4` in the background. MP4 with
+- **MP4 or WebM.** With [ffmpeg](https://ffmpeg.org) and the desktop app or the development page,
+  ZoomDown renders `recordings/<name>.video.mp4` in the background. MP4 with
   H.264 video and AAC audio works on most devices and websites. Otherwise the page creates a WebM
   video as the talk plays once in real time.
 - **Location.** Background renders go in `recordings/`. When the page renders the video, Chrome,
@@ -778,9 +777,9 @@ in full. Cached images use up to about 200 MB of graphics memory.
 
 ## The preview while you edit
 
-When you save a deck or a file it uses, `zoomdown serve`, the desktop app and the development page
-bookmark your position, reload and return to the same slide and step. See [What reloads the
-preview](manual-command.html#what-reloads-the-preview). The player shows syntax and reference
+When you save a deck or a file it uses, the desktop app and the development page bookmark your
+position, reload and return to the same slide and step. See [What reloads a
+deck](manual-command.html#what-reloads-a-deck). The player shows syntax and reference
 errors with the source line.
 
 Use `zoomdown jump <file> <line>` to show the corresponding stop. Press **E** or use **⇧⌘ + click**

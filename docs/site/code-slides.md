@@ -74,7 +74,7 @@ classes: code-slides.ts
 Run the following command in the `sky` folder.
 
 ```bash
-zoomdown serve slides.zd
+zoomdown open slides.zd
 ```
 
 The deck opens on “The night sky”. Like other tiles without a preview, the orbit tile is empty
@@ -185,8 +185,8 @@ export default defineDeck({
 });
 ```
 
-Run `zoomdown serve sky.ts` to preview the deck or `zoomdown build` to export it. If the module
-exports several named decks, select one with `--scene Name`.
+Run `zoomdown open sky.ts` to show the deck in the app or `zoomdown build` to export it. If the
+module exports several named decks, select one with `--scene Name`.
 
 You can also set `foreground` and `background` in `defineDeck`. The foreground color, available as
 `ctx.foreground`, defaults to black. The background defaults to white.

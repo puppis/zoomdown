@@ -18,8 +18,9 @@ detail, then zoom back out so your audience can see how it fits into the talk.
 - **Share your work.** Export a PDF, a single HTML file or a folder you can put on a website.
   You can also turn a recording into a video.
 
-ZoomDown runs in a browser or in the desktop app. You don’t need to install LaTeX or Python.
-For MP4 video, install the free program ffmpeg. Without it, the browser saves video as WebM.
+ZoomDown is a desktop app, and the decks you export run in any browser. You don’t need to
+install LaTeX or Python. For MP4 video, install the free program ffmpeg. Without it, ZoomDown
+saves video as WebM.
 
 ## Take the tour
 
@@ -30,7 +31,8 @@ Each slide demonstrates a feature alongside the markup that produces it. Follow 
 ## Install ZoomDown
 
 Download the **[desktop app](https://github.com/puppis/zoomdown/releases)** for macOS, Windows
-or Linux. It can also set up the `zoomdown` command, your text editors and AI assistants.
+or Linux. It shows your decks and can set up the `zoomdown` command, your text editors and AI
+assistants.
 The app offers updates as they become available. Since the app is unsigned, you may see a
 [warning the first time you open it](https://puppis.github.io/zoomdown/getting-started.html#install-the-desktop-app).
 
@@ -40,13 +42,13 @@ Use Node.js 22.12 or later, or 20.19 or later in the 20.x series. Then run these
 ```bash
 git clone https://github.com/puppis/zoomdown.git ZoomDown
 cd ZoomDown
-npm run setup   # Set up the command, editors, AI assistants and the desktop app.
+npm run setup   # Set up editors and AI assistants; build and install the app and its command.
 ```
 
-To run just one part of setup, use `npm run setup:command`, `npm run setup:editors`,
-`npm run setup:ai` or `npm run setup:app`. To build installers of the desktop app for your
-computer, use `npm run build:app`.
-See [Install ZoomDown](https://puppis.github.io/zoomdown/getting-started.html#or-get-a-full-copy-of-zoomdown)
+To run just one part of setup, use `npm run setup:editors`, `npm run setup:ai` or
+`npm run setup:app`. To build installers of the desktop app for your computer, use
+`npm run build`.
+See [Install ZoomDown](https://puppis.github.io/zoomdown/getting-started.html#build-zoomdown-from-source)
 for details.
 
 ## Your first deck
@@ -68,14 +70,14 @@ It comes after the first one.
 :::
 ```
 
-In the desktop app, choose **File ▸ Open Deck** and select `slides.zd`. To open it in your
-browser, run the following command from the folder that contains `talk`.
+In the desktop app, choose **File ▸ Open Deck** and select `slides.zd`. Or, with the command set
+up, run the following command from the folder that contains `talk`.
 
 ```bash
-zoomdown serve talk/slides.zd
+zoomdown open talk/slides.zd
 ```
 
-Each time you save, the preview updates and stays on the current slide. Press **→** or **←**
+Each time you save, the app updates the deck and stays on the current slide. Press **→** or **←**
 to move through the deck, **O** to see the outline and **F** for full screen.
 
 Try adding `[[include: #details]]` just above the first closing `:::`. Press **→** on the
@@ -129,24 +131,24 @@ The development server opens the tour (`examples/tour/`) at `http://localhost:51
 it when a file changes. To open another deck, append `?deck=path/to/slides.zd`,
 `?deck=path/to/paper.pdf` or, for a deck written in code, `?deck=examples/tree-deck&scene=Demo`.
 
-The desktop app (`desktop/`) wraps the same player and preview in Electron. Use these commands
-to run it or build it with electron-builder.
+The desktop app (`desktop/`) shows the player in Electron, with a preview server for each deck.
+Use these commands to run it or build it with electron-builder.
 
 ```bash
 npm run desktop -- examples/tour/slides.zd   # run the app from the checkout, with a deck
 npm run desktop:dir                          # an unpacked build, for a quick try
-npm run desktop:build                        # the installers for this system, in release/
+npm run build                                # the installers for this system, in release/
 ```
 
 Each platform builds its own installers. When you push a version tag, the **Desktop app**
 workflow builds installers for all three platforms and attaches them to the GitHub release.
 The app checks these releases for updates. The
 [command line manual](https://puppis.github.io/zoomdown/manual-command.html) lists every
-option for `zoomdown serve`, `build`, `jump` and `migrate`.
+option for `zoomdown open`, `jump`, `check`, `build`, `mcp` and `migrate`.
 
 ```text
 ZoomDown/
-├── bin/          the zoomdown command (serve, build, jump, migrate) and the preview server
+├── bin/          the zoomdown command (open, jump, check, build, mcp, migrate) and the preview server
 ├── src/          slide engine and player
 │   ├── markup/   the Markdown dialect: parser, layout, renderer, deck loader
 │   ├── player/   the player: stage, keys, pen, recorder, printing, exports

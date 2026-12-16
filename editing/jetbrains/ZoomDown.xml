@@ -1,10 +1,12 @@
-<!-- ZoomDown preview and export as External Tools for WebStorm, IntelliJ IDEA, PyCharm and the
-     other JetBrains IDEs. npm run setup:editors copies this file to
-     <IDE configuration directory>/tools/ZoomDown.xml; by hand, copy it there (Help ▸ Show Log in
-     Finder/Explorer opens the directory one level below it). Restart the IDE, then assign
-     shortcuts under Settings ▸ Keymap ▸ External Tools ▸ ZoomDown. -->
+<!-- ZoomDown as External Tools for WebStorm, IntelliJ IDEA, PyCharm and the other JetBrains
+     IDEs: show the deck in the ZoomDown app, jump to a line, export. They run the zoomdown command
+     of the ZoomDown app, which its setup links into /usr/local/bin (macOS) or ~/.local/bin (Linux),
+     or puts on the PATH (Windows); write its full path under COMMAND if the IDE does not find it.
+     The setup copies this file to <IDE configuration directory>/tools/ZoomDown.xml; by hand, copy
+     it there (Help ▸ Show Log in Finder/Explorer opens the directory one level below it). Restart
+     the IDE, then assign shortcuts under Settings ▸ Keymap ▸ External Tools ▸ ZoomDown. -->
 <toolSet name="ZoomDown">
-  <tool name="Preview" description="Show the deck of the current file in the ZoomDown app, or in the browser without the app; it follows each save, and E or Shift+Cmd+click there opens the source line here" showInMainMenu="true" showInEditor="true" showInProject="true" showInSearchPopup="true" disabled="false" useConsole="true" showConsoleOnStdOut="true" showConsoleOnStdErr="true" synchronizeAfterRun="true">
+  <tool name="Preview" description="Show the deck of the current file in the ZoomDown app; it follows each save, and E or Shift+Cmd+click there opens the source line here" showInMainMenu="true" showInEditor="true" showInProject="true" showInSearchPopup="true" disabled="false" useConsole="true" showConsoleOnStdOut="true" showConsoleOnStdErr="true" synchronizeAfterRun="true">
     <exec>
       <option name="COMMAND" value="zoomdown" />
       <!-- `jetbrains` picks the first IDE launcher on the PATH (idea, webstorm, pycharm, …); name yours to be sure. -->
@@ -12,7 +14,7 @@
       <option name="WORKING_DIRECTORY" value="$FileDir$" />
     </exec>
   </tool>
-  <tool name="Jump to this line" description="Show the stop of the cursor line in the running preview" showInMainMenu="true" showInEditor="true" showInProject="false" showInSearchPopup="true" disabled="false" useConsole="false" showConsoleOnStdOut="false" showConsoleOnStdErr="true" synchronizeAfterRun="false">
+  <tool name="Jump to this line" description="Show the stop of the cursor line in the ZoomDown app" showInMainMenu="true" showInEditor="true" showInProject="false" showInSearchPopup="true" disabled="false" useConsole="false" showConsoleOnStdOut="false" showConsoleOnStdErr="true" synchronizeAfterRun="false">
     <exec>
       <option name="COMMAND" value="zoomdown" />
       <option name="PARAMETERS" value="jump &quot;$FilePath$&quot; $LineNumber$" />

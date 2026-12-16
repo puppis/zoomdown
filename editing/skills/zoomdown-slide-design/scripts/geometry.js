@@ -1,7 +1,7 @@
 // ZoomDown deck geometry. Evaluate this whole file in the page of a loaded deck, as layout_check.js.
 // It returns, as JSON text, every slide with its size and the box of each element and tile, in slide
 // units from the slide's top-left corner, y downward (as the markup writes them), with the first
-// baseline of a text. Saved before and after a revision (check_deck.mjs --geometry writes it to a
+// baseline of a text. Saved before and after a revision (zoomdown check --geometry writes it to a
 // file), two of them compare with compare_geometry.mjs: what moved, by how much.
 (() => {
   const z = window.zoomdown;

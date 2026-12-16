@@ -24,23 +24,23 @@ share with your audience.
 
 Your export options depend on where you open the deck.
 
-- The **desktop app** opens the deck on your computer.
-- **`zoomdown serve`** opens a preview in your browser.
+- The **desktop app** opens the deck on your computer. A browser on the same computer that opens
+  the deck’s address (Help ▸ Copy Deck Address) can do the same.
 - An **exported deck** runs in a browser from an HTML file or a website.
 - **`zoomdown build`** exports the deck from a terminal without opening it.
 
-Only the app and the browser preview can save files alongside the deck.
+Only the app can save files alongside the deck.
 
-| | Desktop app | `zoomdown serve` | Exported deck | `zoomdown build` |
-| --- | --- | --- | --- | --- |
-| Present and navigate: keys, outline, laser, pen, whiteboard | yes | yes | yes | – |
-| Save the whiteboard | yes | yes | – | – |
-| Draw from a tablet | yes | with `--host` | – | – |
-| Record a talk | saved with the deck | saved with the deck | downloaded at the end | – |
-| A PDF | yes | yes | yes | – |
-| A single HTML file | yes | yes | – | yes |
-| A folder for a web server | yes | yes | – | yes |
-| A video of a talk | MP4 with ffmpeg, else WebM | MP4 with ffmpeg, else WebM | WebM | – |
+| | Desktop app | Exported deck | `zoomdown build` |
+| --- | --- | --- | --- |
+| Present and navigate: keys, outline, laser, pen, whiteboard | yes | yes | – |
+| Save the whiteboard | yes | – | – |
+| Draw from a tablet | yes | – | – |
+| Record a talk | saved with the deck | downloaded at the end | – |
+| A PDF | yes | yes | – |
+| A single HTML file | yes | – | yes |
+| A folder for a web server | yes | – | yes |
+| A video of a talk | MP4 with ffmpeg, else WebM | WebM | – |
 
 A dash means the option is unavailable.
 
@@ -97,7 +97,7 @@ Copy the entire output folder to a web server, such as your course website or Gi
 the address of `index.html`.
 
 The folder needs a web server, so double-clicking `index.html` on disk won’t work. To preview it
-before publishing, choose File ▸ Open Deck in the desktop app or run `zoomdown serve out/talk`. To
+before publishing, choose File ▸ Open Deck in the desktop app or run `zoomdown open out/talk`. To
 share a file people can double-click, use the single HTML file instead.
 
 By default, the folder includes recorded talks. Visitors can click **Talk** to play them. To omit

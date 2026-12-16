@@ -1,23 +1,20 @@
-"""Run the zoomdown command from Sublime Text with the PATH of the user's login shell.
+"""Show ZoomDown decks in the ZoomDown app from Sublime Text, and export them.
 
-Sublime Text started from the Dock, a launcher or a menu inherits the bare system PATH, not
-the one your shell profile builds (where nvm, Homebrew or npm's global bin directory live),
-so a plain build system fails with "zoomdown: command not found" even though a terminal finds
-the command. This plugin provides the `zoomdown_exec` build target: it asks your login shell
-once for its PATH, caches it, and runs the build system's command with it. The command itself
-can be changed in ZoomDown.sublime-settings ("command": a name or an absolute path, or
-"node /path/to/ZoomDown/bin/zoomdown.mjs").
+The commands run the zoomdown command of the ZoomDown app, which its setup links into
+/usr/local/bin (macOS) or ~/.local/bin (Linux), or puts on the PATH (Windows). Sublime Text
+started from the Dock or a menu often has none of those folders on its PATH, so the command is
+looked for there too. The "command" of ZoomDown.sublime-settings names another one.
 
-It also connects the editor and the preview in both directions. The preview (`zoomdown open`: the
-ZoomDown app when it is installed, the browser otherwise) is started with `--editor` pointing at
-this Sublime Text, so E or Shift+Cmd+click in the player opens the source line here (inverse
-search), and `zoomdown_jump` (Ctrl+Alt+J) shows the stop of the cursor line in the preview
-(forward search).
+The editor and the app work in both directions. The deck is shown (`zoomdown open`) with
+`--editor` pointing at this Sublime Text, so E or Shift+Cmd+click in the app opens the source
+line here (inverse search), and `zoomdown_jump` (Ctrl+Alt+J) shows the stop of the cursor line in
+the app (forward search).
 
-Nothing here saves a deck: the preview follows when you save it yourself.
+Nothing here saves a deck: the app follows when you save it yourself.
 """
 import os
-import re
+import shlex
+import shutil
 import subprocess
 import time
 
@@ -25,37 +22,30 @@ import sublime
 import sublime_plugin
 from Default.exec import ExecCommand
 
-_cached_path = None
 
-
-def login_shell_path():
-    """The PATH of an interactive login shell, falling back to the editor's own PATH."""
-    global _cached_path
-    if _cached_path is not None:
-        return _cached_path
-    path = os.environ.get('PATH', '')
-    if sublime.platform() != 'windows':
-        shell = os.environ.get('SHELL') or '/bin/bash'
-        try:
-            result = subprocess.run(
-                [shell, '-l', '-i', '-c', 'printf "__ZOOMDOWN__%s__ZOOMDOWN__" "$PATH"'],
-                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20,
-            )
-            match = re.search(r'__ZOOMDOWN__(.*?)__ZOOMDOWN__', result.stdout.decode('utf-8', 'replace'), re.S)
-            if match and match.group(1).strip():
-                path = match.group(1).strip()
-            else:
-                print('ZoomDown: the login shell did not report a PATH; using the editor PATH')
-        except Exception as error:  # noqa: BLE001 - any failure falls back to the editor's PATH
-            print('ZoomDown: could not read the login shell PATH:', error)
-    _cached_path = path
-    return path
+def command_places():
+    """Where the ZoomDown app's setup puts the zoomdown command."""
+    places = ['/usr/local/bin/zoomdown', os.path.expanduser('~/.local/bin/zoomdown')]
+    local = os.environ.get('LOCALAPPDATA')
+    if local:
+        places.append(os.path.join(local, 'Programs', 'ZoomDown', 'resources', 'app', 'desktop', 'bin', 'win', 'zoomdown.cmd'))
+    return places
 
 
 def zoomdown_command():
-    """The command line prefix that runs zoomdown, as a list."""
-    command = sublime.load_settings('ZoomDown.sublime-settings').get('command') or 'zoomdown'
-    return command.split()
+    """The command that runs zoomdown, as a list: the setting, the PATH, or where the app's setup puts it."""
+    named = sublime.load_settings('ZoomDown.sublime-settings').get('command') or 'zoomdown'
+    if named != 'zoomdown':
+        # A full path (spaces and all), or a command line with its arguments, quoted as a shell quotes them.
+        return [named] if os.path.exists(named) else shlex.split(named, posix=sublime.platform() != 'windows')
+    found = shutil.which('zoomdown')
+    if found:
+        return [found]
+    for place in command_places():
+        if os.path.exists(place):
+            return [place]
+    raise RuntimeError('no zoomdown command. Set it up in the ZoomDown app (Set Up the Command, Editors and AI Assistants), '
+                       'or name it in ZoomDown.sublime-settings')
 
 
 def subl_path():
@@ -83,65 +73,12 @@ def editor_template():
     return '"%s" {file}:{line}' % subl_path()
 
 
-UNSAVED = ' (unsaved changes: the deck is taken as last saved)'
+UNSAVED = ' (unsaved changes: the app shows the deck as last saved)'
 
-# The commands that start a preview: `open` (the app, or the browser without it) and `serve`.
-PREVIEWS = {'open', 'serve'}
-
-TASKS = {
-    'preview': lambda path: ['zoomdown', 'open', path],
-    'build': lambda path: ['zoomdown', 'build', path, '-o', os.path.join(os.path.dirname(path), 'build'), '--one-file'],
-    'folder': lambda path: ['zoomdown', 'build', path, '-o', os.path.join(os.path.dirname(path), 'build')],
+EXPORTS = {
+    'build': lambda path: ['build', path, '-o', os.path.join(os.path.dirname(path), 'build'), '--one-file'],
+    'folder': lambda path: ['build', path, '-o', os.path.join(os.path.dirname(path), 'build')],
 }
-
-
-class ZoomdownRunCommand(sublime_plugin.WindowCommand):
-    """Preview or export the deck of the active file, as it was last saved.
-
-    The keys and the Command Palette run `zoomdown_exec` through this rather than through Sublime
-    Text's own `build`, which saves files before it runs anything (Tools > Save All on Build).
-    """
-
-    def run(self, task='preview'):
-        view = self.window.active_view()
-        path = view.file_name() if view else None
-        if not path:
-            sublime.status_message('ZoomDown: save the deck to a file first')
-            return
-        self.window.run_command('zoomdown_exec', {'cmd': TASKS[task](path), 'working_dir': os.path.dirname(path)})
-        if view.is_dirty():
-            sublime.status_message('ZoomDown: started' + UNSAVED)
-
-
-class ZoomdownExecCommand(ExecCommand):
-    """`exec` with the login shell's PATH and the configurable zoomdown command.
-
-    `kill` stops what it started, the preview also after an export took its place in the panel.
-    """
-
-    preview = None
-
-    def running(self):
-        return [proc for proc in {self.proc, self.preview} if proc is not None and proc.poll()]
-
-    def is_enabled(self, kill=False, **kwargs):
-        return bool(self.running()) if kill else True
-
-    def run(self, cmd=None, kill=False, **kwargs):
-        if kill:
-            for proc in self.running():
-                proc.kill()
-            return
-        if cmd:
-            if cmd[0] == 'zoomdown':
-                cmd = zoomdown_command() + list(cmd[1:])
-            # The preview opens source lines here when the player asks (E, Shift+Cmd+click).
-            if PREVIEWS & set(cmd) and '--editor' not in cmd:
-                cmd = cmd + ['--editor', editor_template()]
-        kwargs.setdefault('path', login_shell_path())
-        super().run(cmd=cmd, **kwargs)
-        if cmd and PREVIEWS & set(cmd):
-            self.preview = self.proc
 
 
 def log(message):
@@ -154,13 +91,86 @@ def log(message):
         pass
 
 
-class ZoomdownJumpCommand(sublime_plugin.TextCommand):
-    """Forward search: show the stop of the cursor line in the running preview.
+def run_in_background(arguments, what, note=''):
+    """Run the zoomdown command with `arguments` off the UI thread; say how it went.
 
-    Everything slow (reading the login shell's PATH, running the command) happens off the UI
-    thread; the outcome goes to the status bar, the console and ZoomDown.log in the cache folder,
-    and a failure also to a dialog.
+    The first line of its output goes to the status bar; a failure also to a dialog, since it
+    means a missing app or command, which deserves more than a status flash.
     """
+    def work():
+        try:
+            command = zoomdown_command() + arguments
+        except RuntimeError as error:
+            problem = str(error)
+            command = ['zoomdown'] + arguments
+        else:
+            try:
+                startup = None
+                if sublime.platform() == 'windows':
+                    startup = subprocess.STARTUPINFO()
+                    startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                        timeout=150, startupinfo=startup)
+                output = result.stdout.decode('utf-8', 'replace').strip()
+                if result.returncode == 0:
+                    first = output.split('\n')[0] if output else 'done'
+                    log('%s: %s' % (what, first))
+                    sublime.status_message('ZoomDown: %s%s' % (first, note))
+                    return
+                problem = output or 'the command failed with status %d' % result.returncode
+            except Exception as error:  # noqa: BLE001
+                problem = 'cannot run the command: %s' % error
+        shown = ' '.join(command)
+        log('%s failed: %s -- %s' % (what, shown, problem))
+        sublime.set_timeout(lambda: sublime.error_message('ZoomDown: %s failed.\n\n%s\n\nCommand: %s' % (what, problem, shown)), 0)
+
+    sublime.set_timeout_async(work, 0)
+
+
+class ZoomdownRunCommand(sublime_plugin.WindowCommand):
+    """Show the deck of the active file in the app, or export it, as it was last saved.
+
+    The keys and the Command Palette run these rather than Sublime Text's own `build`, which
+    saves files before it runs anything (Tools > Save All on Build).
+    """
+
+    def run(self, task='preview'):
+        view = self.window.active_view()
+        path = view.file_name() if view else None
+        if not path:
+            sublime.status_message('ZoomDown: save the deck to a file first')
+            return
+        note = UNSAVED if view.is_dirty() else ''
+        if task == 'preview':
+            sublime.status_message('ZoomDown: showing %s…' % os.path.basename(path))
+            run_in_background(['open', path, '--editor', editor_template()], 'the preview', note)
+            return
+        self.window.run_command('zoomdown_exec', {'cmd': ['zoomdown'] + EXPORTS[task](path), 'working_dir': os.path.dirname(path)})
+        if note:
+            sublime.status_message('ZoomDown: export started' + note)
+
+
+class ZoomdownExecCommand(ExecCommand):
+    """`exec` with the zoomdown command found as `zoomdown_command` finds it, for the exports.
+
+    The build system's Preview variant runs through here too, with `--editor` added.
+    """
+
+    def run(self, cmd=None, kill=False, **kwargs):
+        if cmd and not kill and cmd[0] == 'zoomdown':
+            try:
+                cmd = zoomdown_command() + list(cmd[1:])
+            except RuntimeError as error:
+                sublime.error_message('ZoomDown: %s' % error)
+                return
+            # The app opens source lines here when you press E in it.
+            if 'open' in cmd and '--editor' not in cmd:
+                cmd = cmd + ['--editor', editor_template()]
+        super().run(cmd=cmd, kill=kill, **kwargs)
+
+
+class ZoomdownJumpCommand(sublime_plugin.TextCommand):
+    """Forward search: show the stop of the cursor line in the app."""
 
     def run(self, edit):
         view = self.view
@@ -169,36 +179,8 @@ class ZoomdownJumpCommand(sublime_plugin.TextCommand):
             sublime.status_message('ZoomDown: save the deck to a file first')
             return
         line = view.rowcol(view.sel()[0].begin())[0] + 1
-        note = UNSAVED if view.is_dirty() else ''
         log('jump requested for %s:%d' % (path, line))
-        sublime.set_timeout_async(lambda: self._send(path, line, note), 0)
-
-    def _send(self, path, line, note):
-        command = zoomdown_command() + ['jump', path, str(line)]
-        shown = ' '.join(command)
-        try:
-            env = dict(os.environ, PATH=login_shell_path())
-            result = subprocess.run(command, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=20)
-            output = result.stdout.decode('utf-8', 'replace').strip()
-            if result.returncode == 0:
-                log('jump sent: %s' % output)
-                sublime.status_message('ZoomDown: line %d sent to the preview%s' % (line, note))
-                return
-            problem = output or 'the command failed with status %d' % result.returncode
-        except Exception as error:  # noqa: BLE001
-            problem = 'cannot run the command: %s' % error
-        log('jump failed: %s -- %s' % (shown, problem))
-        # A jump that fails means a missing preview or command, which deserves more than a status flash.
-        sublime.set_timeout(lambda: sublime.error_message('ZoomDown: the jump to line %d failed.\n\n%s\n\nCommand: %s' % (line, problem, shown)), 0)
+        run_in_background(['jump', path, str(line)], 'the jump to line %d' % line, UNSAVED if view.is_dirty() else '')
 
     def is_enabled(self):
         return bool(self.view.file_name())
-
-
-class ZoomdownForgetPathCommand(sublime_plugin.WindowCommand):
-    """Re-read the login shell's PATH on the next build (after installing the command, for example)."""
-
-    def run(self):
-        global _cached_path
-        _cached_path = None
-        sublime.status_message('ZoomDown: the PATH will be read again on the next build')

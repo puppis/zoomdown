@@ -1,5 +1,5 @@
 /**
- * Vite plugin shared by `zoomdown serve` and the development server: relays
+ * Vite plugin shared by the app's preview servers and the development server: relays
  * the companion-tablet messages between the pages connected to the server's
  * WebSocket, and tells a page which network addresses a tablet can use.
  */
