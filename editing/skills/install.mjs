@@ -406,7 +406,8 @@ export async function setupTools({ only = [], remove = false, list = false, conf
       if (result.done !== 'kept') given.push(target.name);
     }
   }
-  if (given.length) log(`${doneText(`${joinNames(given)} now ${given.length > 1 ? 'have' : 'has'} ZoomDown's tools.`, color)} Restart ${given.length > 1 ? 'them' : 'it'} to load them. They draw decks in the ZoomDown app when it runs, else in Chrome.`);
+  // One name ("Codex and the ChatGPT app") may hold an "and": the names go one by one, after a colon.
+  if (given.length) log(`${doneText(`ZoomDown's tools added: ${given.join('; ')}.`, color)} Restart ${given.length > 1 ? 'each of them' : 'it'} to load them. They draw decks in the ZoomDown app when it runs, else in Chrome.`);
   return given;
 }
 
