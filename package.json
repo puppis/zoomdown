@@ -1,7 +1,7 @@
 {
   "name": "zoomdown",
   "desktopName": "zoomdown.desktop",
-  "version": "0.9.31",
+  "version": "0.9.32",
   "description": "Write presentations in Markdown and zoom into nested slides in your browser.",
   "keywords": [
     "presentation",
