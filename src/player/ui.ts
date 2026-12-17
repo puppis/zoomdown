@@ -23,7 +23,7 @@ import { Recorder, initialEvents, type CapturedMedia } from './recorder';
 import { Playback } from './playback';
 import { exportMimeType, exportVideo, type ExportSource } from './export';
 import { MeasureOverlay, type MeasuredPoint } from './measure';
-import { MAX_TALK_MINUTES, MIN_TALK_MINUTES, TimerView, sanitizeTalkMinutes } from './timer';
+import { MAX_TALK_MINUTES, MIN_TALK_MINUTES, TimerView, sanitizeTalkMinutes, type TimerReading } from './timer';
 import { PRINT_WIDTHS, printDeck, printPages, type PrintPages } from './print';
 import { zipFiles } from './zip';
 import {
@@ -505,8 +505,12 @@ export class PlayerUI {
   private readonly _abort = new AbortController();
   private _resizeObserver: ResizeObserver | null = null;
   private readonly _settings: PlayerSettings;
-  /** The talk timer's bar and notice on the stage. */
+  /** The talk timer, whose notice is on the stage and which the progress bar shows while it is on. */
   private readonly _timer: TimerView;
+  /** Where the deck stands, which the progress bar shows while the timer is off. */
+  private _stopProgress = { value: 0, max: 1 };
+  /** The timer's last reading while it is on, which the progress bar shows instead; null while it is off. */
+  private _timerReading: TimerReading | null = null;
   private readonly _dialog: HTMLDialogElement;
   private readonly _shortcuts: HTMLElement;
   private _capturing: ActionName | null = null;
@@ -610,8 +614,11 @@ export class PlayerUI {
     this._padRequest = el('div', { class: 'pad-request', role: 'dialog', 'aria-label': 'Tablet pairing request', hidden: '' });
     this._cableOffer = el('div', { class: 'pad-request cable-offer', role: 'dialog', 'aria-label': 'Pair the tablet connected by cable', hidden: '' });
     // The timer is the presenter's: a page embedding decks keeps none through a reload, since its decks would share one.
-    this._timer = new TimerView(this._settings.talkMinutes, !this._embedded);
-    this.stageHost.append(this._boardLayer, this._highlights, this._screen, this._system, this._camera, this._spotlight, this._remoteCursor, this._timer.bar, this._timer.notice, this._error, this._loading, this._padRequest, this._cableOffer);
+    this._timer = new TimerView(this._settings.talkMinutes, !this._embedded, (reading) => {
+      this._timerReading = reading;
+      this._renderProgress();
+    });
+    this.stageHost.append(this._boardLayer, this._highlights, this._screen, this._system, this._camera, this._spotlight, this._remoteCursor, this._timer.notice, this._error, this._loading, this._padRequest, this._cableOffer);
     this._measure = new MeasureOverlay(this.stageHost);
 
     this._previous = el('button', { class: 'previous', 'aria-label': 'Previous step', title: 'Previous step (←)', text: '←' });
@@ -703,6 +710,8 @@ export class PlayerUI {
     this.root.style.setProperty('--foreground', deck.foreground);
     this.root.style.colorScheme = colorScheme;
     this._applyFeatures(header, footer);
+    // A timer kept through a reload shows in the progress bar from the start.
+    this._timer.refresh();
     host.replaceChildren(this.root);
 
     this._outlineToggle.addEventListener('click', () => this.toggleOutline());
@@ -789,6 +798,33 @@ export class PlayerUI {
     this.root.remove();
   }
 
+  /**
+   * The progress bar: the share of the stops played, or while the timer is on the share of the
+   * talk's time gone by, in the same bar. In full screen, where the footer is gone, the bar stays
+   * along the bottom edge while the timer is on (the class `timing`).
+   */
+  private _renderProgress(): void {
+    const progress = this._progress;
+    const reading = this._timerReading;
+    if (reading) {
+      progress.max = 1;
+      progress.value = reading.share;
+      const label = `Talk timer: ${reading.left}`;
+      if (progress.title !== label) {
+        progress.title = label;
+        progress.setAttribute('aria-label', label);
+      }
+    } else {
+      progress.max = this._stopProgress.max;
+      progress.value = this._stopProgress.value;
+      if (progress.title) {
+        progress.removeAttribute('title');
+        progress.setAttribute('aria-label', 'Presentation progress');
+      }
+    }
+    this.root.classList.toggle('timing', reading !== null);
+  }
+
   private _renderShortcuts(): void {
     const keys = (action: ActionName) => this._settings.bindings[action].map(describeCombo).join(' / ') || '—';
     const { pen, pointer, advance, edit, measure } = this._settings.pointer;
@@ -807,7 +843,7 @@ export class PlayerUI {
       `${keys('undo')}: undo stroke`, `${keys('redo')}: redo stroke`, `${keys('clear')}: clear strokes`,
       `${keys('whiteboard')}: whiteboard (${(['boardLeft', 'boardRight', 'boardUp', 'boardDown'] as const).map(keys).join(' ')} or scroll with a wheel or two fingers to pan. Press ${keys('saveBoard')} to save beside the deck.)`,
       `${keys('camera')}: show the camera in a corner, then full screen, then turn it off. The corner view floats over other apps. Full screen pauses screen capture.`, `${keys('screen')}: start or stop sharing. Choose a screen to record when you leave the deck.`, `${keys('record')}: start recording or continue a saved talk`,
-      `${keys('timer')}: start or pause the talk timer, a thin bar along the bottom (${keys('timerReset')} resets it)`,
+      `${keys('timer')}: start or pause the talk timer, which the progress bar shows instead of the steps (${keys('timerReset')} resets it)`,
       ...(this._editSource ? [`${keys('edit')}: open the source for this step`] : []),
       `${keys('settings')}: settings`,
     ];
@@ -903,8 +939,8 @@ export class PlayerUI {
       this._sendState();
       this._breadcrumb.textContent = ancestors(clip.slide).map((slide) => slide.name).join(' / ');
       this._showStopNumber(index);
-      this._progress.max = navigation.clips.length;
-      this._progress.value = index + 1;
+      this._stopProgress = { value: index + 1, max: navigation.clips.length };
+      this._renderProgress();
       this._previous.disabled = index === 0;
       this._next.disabled = index === navigation.clips.length - 1;
       for (const [id, button] of this._buttons) button.setAttribute('aria-current', String(id === clip.slide));
@@ -3992,7 +4028,7 @@ export class PlayerUI {
       ['timer', 'Timer', el('section', { role: 'tabpanel', id: 'zd-settings-timer' },
         el('h3', { text: 'Timer' }),
         this._timerNote,
-        el('div', { class: 'bindings' }, setting('Length of the talk', el('span', { class: 'minutes' }, this._talkMinutesInput, ' minutes'), 'The bar is full when this time has passed. Changing it keeps the time already counted.')),
+        el('div', { class: 'bindings' }, setting('Length of the talk', el('span', { class: 'minutes' }, this._talkMinutesInput, ' minutes'), 'The progress bar is full when this time has passed. Changing it keeps the time already counted.')),
       )],
       ['tablet', 'Tablet', el('section', { class: 'tablet', role: 'tabpanel', id: 'zd-settings-tablet' },
         el('h3', { text: 'Tablet' }),
@@ -4334,7 +4370,7 @@ export class PlayerUI {
     this._markFadeSelect.value = String(this._settings.markFade ?? 'keep');
     this._talkMinutesInput.value = String(this._settings.talkMinutes);
     const timerKeys = (action: ActionName) => this._settings.bindings[action].map(describeCombo).join(' or ') || 'its key (none is set)';
-    this._timerNote.textContent = `Press ${timerKeys('timer')} to start or pause the timer, and ${timerKeys('timerReset')} to reset it. While it runs, a thin gray bar along the bottom of the slides fills up, and a line of small text says when it starts or pauses.`;
+    this._timerNote.textContent = `Press ${timerKeys('timer')} to start or pause the timer, and ${timerKeys('timerReset')} to reset it. While it is on, the progress bar under the slides follows the time instead of the steps; in full screen it shows along the bottom edge. A line of small text says when it starts or pauses.`;
     this._renderGestures();
     const pen = this._settings.pen;
     this._tipSelect.value = String(this._settings.tipSize);

@@ -27,7 +27,7 @@ walkthrough, see [Presenting a deck](player.html), [Recording a talk](recording.
 | S | start or stop screen sharing. Choose a screen when prompted. During recording, ZoomDown captures it whenever you leave the deck |
 | R | start a new recording, continue a saved talk or stop recording |
 | T | start, pause or resume the talk timer ([The talk timer](#the-talk-timer)) |
-| ⇧T / Shift+T | reset the talk timer and hide its bar |
+| ⇧T / Shift+T | reset the talk timer: the progress bar follows the stops again |
 | E | open the source line of this stop in the editor (preview server with `--editor`; see [Opening a source line from the player](manual-command.html#opening-a-source-line-from-the-player)) |
 | P, ⌘P / Ctrl+P | print the deck to a PDF, one page per stage |
 | X | export the deck as a web page, or a recorded talk as a video ([Exporting a deck](#exporting-a-deck-as-a-web-page)) |
@@ -43,7 +43,8 @@ previous and next buttons flank the stop counter. Click the counter's number, ty
 press Enter to go to that stop; a number past the end goes to the last stop, and Esc leaves it as
 it was. Next come the pen colors and Whiteboard, then
 Camera, Screen, Record, Pause and Talk. On the right you’ll find Print, Fullscreen, Export and the
-settings gear. A progress bar runs along the top of the footer.
+settings gear. A progress bar runs along the top of the footer. It shows how many stops you have
+played, or, while the [talk timer](#the-talk-timer) is on, how much of the talk's time has gone by.
 
 Camera, Screen and Record turn red when the camera is on, a screen is shared or a recording is in
 progress. The header shows the path to the current slide, the playback state (Playing, Paused or
@@ -405,13 +406,16 @@ keeps the camera feed while it’s on, even when you leave the deck.
 ## The talk timer
 
 The timer shows how much of your talk has gone by, in a way the audience is unlikely to notice.
-Press **T** to start it. A bar 3 pixels high appears along the bottom edge of the stage, which is
-the bottom of the screen in full screen. It fills from left to right and reaches the right edge when
-the talk's time is up. After that it stays full.
+Press **T** to start it. The progress bar along the top of the footer, which otherwise follows the
+stops, then follows the time: it fills from left to right and reaches the right edge when the
+talk's time is up. After that it stays full. Point at the bar to see the minutes left.
 
-Press **T** again to pause the timer, and once more to resume it. **Shift+T** resets it and hides the
-bar. Each time, a line of small text appears in the bottom left corner for about two seconds and
-fades out:
+In full screen the footer is hidden, and so is the progress bar, except while the timer is on: then
+the bar alone stays along the bottom edge of the screen, in the same look.
+
+Press **T** again to pause the timer, and once more to resume it. **Shift+T** resets it: the bar
+follows the stops again, and in full screen it goes away. Each time, a line of small text appears in
+the bottom left corner of the slides for about two seconds and fades out:
 
 | You press | The text says, for example |
 | --- | --- |
@@ -421,8 +425,9 @@ fades out:
 | T, after the end | Timer paused (3 minutes over) |
 | Shift+T | Timer reset |
 
-The bar and the text are drawn in a half gray at half strength: light gray on a white deck, dark
-gray on a black one. Nothing else on the stage changes, and no dialog opens.
+The bar keeps the look of the progress bar, 2 pixels high in the deck's text color. The text is a
+half gray, which reads on a white deck and on a black one. Nothing else on the stage changes, and
+no dialog opens.
 
 **The length of the talk** is 50 minutes unless you change it under **Settings ▸ Timer**. Changing it
 while the timer runs keeps the time already counted, and the bar jumps to the new share. The

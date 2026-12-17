@@ -602,7 +602,7 @@ Split a deck across files, reuse markup and write slides in TypeScript. {#sec-st
 | Open the whiteboard | `W` |
 | Show the camera or share a screen | `C` for the camera, `S` for screen sharing |
 | Record and replay a talk | `R` to start or stop, then ▶ Talk to replay |
-| Time the talk | `T` to start or pause a thin bar along the bottom, `Shift+T` to reset |
+| Time the talk | `T` turns the progress bar into a timer or pauses it, `Shift+T` resets it |
 | Print to PDF | `P`, even in this tour |
 | Export a web page | `X` in the desktop app or `zoomdown serve` |
 | Pair a tablet | Settings ▸ Tablet in the app or `zoomdown serve --host` |

@@ -75,17 +75,19 @@ screen.
 
 ## Keep an eye on the time
 
-Press **T** when your talk begins. A thin gray bar appears along the bottom edge of the slides and
-fills up from left to right as the time passes, until it reaches the right edge at the end of the
-talk. A line of small text in the bottom left corner says "Timer started (50 minutes)" and fades
-out after a moment.
+The thin progress bar under the slides shows how far you are into the deck. Press **T** when your
+talk begins, and the same bar shows the time instead: it fills up from left to right as the time
+passes, and reaches the right edge at the end of the talk. A line of small text in the bottom left
+corner says "Timer started (50 minutes)" and fades out after a moment.
 
-The bar is meant for you alone. It is half gray, so it shows faintly on a light deck and on a dark
-one, and nothing else on the slides changes. You only have to know where to look.
+In full screen, where the bar under the slides is hidden, the timer's bar stays along the bottom
+edge of the screen. It is meant for you alone, and nothing else on the slides changes. You only have
+to know where to look.
 
 - Press **T** again to pause the timer, for example during questions, and once more to resume it.
   The small text tells you how many minutes are left.
-- Press **Shift+T** to reset the timer and hide the bar.
+- Press **Shift+T** to reset the timer. The bar shows the progress through the deck again, and in
+  full screen it goes away.
 - A talk lasts 50 minutes unless you change it. Press **,** and choose **Timer** to set its length.
 
 Recordings, videos and PDFs leave the bar out. Anyone who sees your screen, for example in a video

@@ -1,8 +1,8 @@
 /**
- * The talk timer: a bar along the bottom of the stage, thin and half gray so that it reads on a
- * light deck and on a dark one, filling up as the talk's time passes. The presenter starts and
- * pauses it with a key; a short line of small text says so and fades out. Nothing else shows,
- * so that the audience is not distracted by it.
+ * The talk timer. While it is on, the player's progress bar, which otherwise follows the stops,
+ * fills up as the talk's time passes instead. The presenter starts and pauses it with a key; a
+ * short line of small text says so and fades out. Nothing else shows, so that the audience is
+ * not distracted by it.
  */
 
 /** The talk's length when the settings say nothing, in minutes. */
@@ -119,13 +119,20 @@ const STORAGE_KEY = 'zoomdown:talk-timer';
 /** How long the notice stays before it fades out, in milliseconds. */
 const NOTICE_MS = 1800;
 
-/** The bar and the notice on the stage, and the timer behind them. */
+/** What the progress bar shows of the timer: the share of the talk gone by, and the time left in words. */
+export interface TimerReading {
+  share: number;
+  left: string;
+}
+
+/**
+ * The timer, its notice on the stage, and what it gives the progress bar: `show` is called with a
+ * reading while the timer is on (every second while it runs), and with null when it goes off.
+ */
 export class TimerView {
   readonly timer = new TalkTimer();
-  /** The bar, then the line of text; both go in the stage. */
-  readonly bar: HTMLElement;
+  /** The line of small text, which goes in the stage. */
   readonly notice: HTMLElement;
-  private readonly _fill: HTMLElement;
   private _lengthMs: number;
   private _tick: number | null = null;
   private _noticeTimer: number | null = null;
@@ -133,16 +140,10 @@ export class TimerView {
   /**
    * `lengthMinutes` is the talk's length; `persist` keeps the timer through a reload of the page
    * (the standalone player; a page embedding several decks would share one timer among them).
+   * Nothing is shown until `refresh`, once the progress bar exists.
    */
-  constructor(lengthMinutes: number, private readonly _persist: boolean) {
+  constructor(lengthMinutes: number, private readonly _persist: boolean, private readonly _show: (reading: TimerReading | null) => void) {
     this._lengthMs = sanitizeTalkMinutes(lengthMinutes) * 60000;
-    this._fill = document.createElement('div');
-    this._fill.className = 'fill';
-    this.bar = document.createElement('div');
-    this.bar.className = 'talk-timer';
-    this.bar.setAttribute('aria-hidden', 'true');
-    this.bar.hidden = true;
-    this.bar.append(this._fill);
     this.notice = document.createElement('div');
     this.notice.className = 'timer-notice';
     this.notice.setAttribute('role', 'status');
@@ -153,13 +154,12 @@ export class TimerView {
         /* storage unavailable or corrupt: the timer starts off */
       }
     }
-    this._update();
   }
 
   /** A new length for the talk, from the settings: the time already counted stays. */
   set lengthMinutes(value: number) {
     this._lengthMs = sanitizeTalkMinutes(value) * 60000;
-    this._update();
+    this.refresh();
   }
 
   /** Start, pause or resume, and say so. */
@@ -167,7 +167,7 @@ export class TimerView {
     const now = Date.now();
     const change = this.timer.toggle(now);
     this._save();
-    this._update();
+    this.refresh();
     this._say(timerNotice(change, this.timer.elapsed(now), this._lengthMs));
   }
 
@@ -175,7 +175,7 @@ export class TimerView {
   reset(): void {
     this.timer.reset();
     this._save();
-    this._update();
+    this.refresh();
     this._say(timerNotice('reset', 0, this._lengthMs));
   }
 
@@ -185,12 +185,12 @@ export class TimerView {
     this._tick = this._noticeTimer = null;
   }
 
-  /** The bar's length now, and a tick every second while the timer runs (the bar moves a pixel every few seconds). */
-  private _update(): void {
+  /** Show the timer's reading now, and tick every second while it runs (the bar moves a pixel every few seconds). */
+  refresh(): void {
     const { timer } = this;
-    this.bar.hidden = !timer.on;
-    this._fill.style.transform = `scaleX(${timer.fraction(Date.now(), this._lengthMs)})`;
-    if (timer.running && this._tick === null) this._tick = window.setInterval(() => this._update(), 1000);
+    const now = Date.now();
+    this._show(timer.on ? { share: timer.fraction(now, this._lengthMs), left: timeLeft(timer.elapsed(now), this._lengthMs) } : null);
+    if (timer.running && this._tick === null) this._tick = window.setInterval(() => this.refresh(), 1000);
     else if (!timer.running && this._tick !== null) {
       clearInterval(this._tick);
       this._tick = null;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_TALK_MINUTES, TalkTimer, TimerView, sanitizeTalkMinutes, timeLeft, timerNotice } from '../src/player/timer';
+import { DEFAULT_TALK_MINUTES, TalkTimer, TimerView, sanitizeTalkMinutes, timeLeft, timerNotice, type TimerReading } from '../src/player/timer';
 import { actionFor, defaultSettings, loadSettings, saveSettings } from '../src/player/settings';
 
 const MINUTE = 60000;
@@ -76,7 +76,7 @@ describe('the talk timer', () => {
   });
 });
 
-describe('the timer on the stage', () => {
+describe('the timer in the progress bar', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
@@ -84,38 +84,49 @@ describe('the timer on the stage', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('shows the bar while on, moves it every second while running, and fades its notice out', () => {
-    const view = new TimerView(50, true);
-    const fill = view.bar.querySelector('.fill') as HTMLElement;
-    expect(view.bar.hidden).toBe(true);
-    view.toggle();
-    expect(view.bar.hidden).toBe(false);
-    expect(view.notice.textContent).toBe('Timer started (50 minutes)');
-    expect(view.notice.classList.contains('shown')).toBe(true);
+  /** A timer view and the readings it gave the progress bar, the last one first. */
+  function view(persist = true) {
+    const readings: Array<TimerReading | null> = [];
+    const timer = new TimerView(50, persist, (reading) => readings.unshift(reading));
+    return { timer, readings };
+  }
+
+  it('gives the bar its reading while on, every second while running, and fades its notice out', () => {
+    const { timer, readings } = view();
+    timer.refresh();
+    expect(readings[0]).toBeNull();
+    timer.toggle();
+    expect(readings[0]).toEqual({ share: 0, left: '50 minutes left' });
+    expect(timer.notice.textContent).toBe('Timer started (50 minutes)');
+    expect(timer.notice.classList.contains('shown')).toBe(true);
     vi.advanceTimersByTime(5 * MINUTE);
-    expect(fill.style.transform).toBe('scaleX(0.1)');
-    expect(view.notice.classList.contains('shown')).toBe(false);
-    view.toggle();
-    expect(view.notice.textContent).toBe('Timer paused (45 minutes left)');
+    expect(readings[0]).toEqual({ share: 0.1, left: '45 minutes left' });
+    expect(timer.notice.classList.contains('shown')).toBe(false);
+    timer.toggle();
+    expect(timer.notice.textContent).toBe('Timer paused (45 minutes left)');
+    const count = readings.length;
     vi.advanceTimersByTime(5 * MINUTE);
-    expect(fill.style.transform).toBe('scaleX(0.1)');
-    view.lengthMinutes = 10;
-    expect(fill.style.transform).toBe('scaleX(0.5)');
-    view.reset();
-    expect(view.bar.hidden).toBe(true);
-    view.dispose();
+    expect(readings.length).toBe(count);
+    timer.lengthMinutes = 10;
+    expect(readings[0]).toEqual({ share: 0.5, left: '5 minutes left' });
+    timer.reset();
+    expect(readings[0]).toBeNull();
+    timer.dispose();
   });
 
   it('picks up after a reload of the page, but not in a page that embeds decks', () => {
-    const first = new TimerView(50, true);
-    first.toggle();
-    first.dispose();
+    const first = view();
+    first.timer.toggle();
+    first.timer.dispose();
     vi.advanceTimersByTime(10 * MINUTE);
-    const reloaded = new TimerView(50, true);
-    expect(reloaded.timer.running).toBe(true);
-    expect(reloaded.timer.elapsed(Date.now())).toBe(10 * MINUTE);
-    reloaded.dispose();
-    expect(new TimerView(50, false).timer.on).toBe(false);
+    const reloaded = view();
+    expect(reloaded.readings).toEqual([]);
+    reloaded.timer.refresh();
+    expect(reloaded.readings[0]).toEqual({ share: 0.2, left: '40 minutes left' });
+    reloaded.timer.dispose();
+    const embedded = view(false);
+    embedded.timer.refresh();
+    expect(embedded.readings[0]).toBeNull();
   });
 });
 
