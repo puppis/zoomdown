@@ -505,11 +505,11 @@ export class PlayerUI {
   private readonly _abort = new AbortController();
   private _resizeObserver: ResizeObserver | null = null;
   private readonly _settings: PlayerSettings;
-  /** The talk timer, whose notice is on the stage and which the progress bar shows while it is on. */
+  /** The talk timer, whose notice is on the stage and which the progress bar shows while it runs. */
   private readonly _timer: TimerView;
   /** Where the deck stands, which the progress bar shows while the timer is off. */
   private _stopProgress = { value: 0, max: 1 };
-  /** The timer's last reading while it is on, which the progress bar shows instead; null while it is off. */
+  /** The timer's last reading while it runs, which the progress bar shows instead; null while it is paused or off. */
   private _timerReading: TimerReading | null = null;
   private readonly _dialog: HTMLDialogElement;
   private readonly _shortcuts: HTMLElement;
@@ -710,7 +710,7 @@ export class PlayerUI {
     this.root.style.setProperty('--foreground', deck.foreground);
     this.root.style.colorScheme = colorScheme;
     this._applyFeatures(header, footer);
-    // A timer kept through a reload shows in the progress bar from the start.
+    // A timer kept running through a reload shows in the progress bar from the start.
     this._timer.refresh();
     host.replaceChildren(this.root);
 
@@ -799,9 +799,9 @@ export class PlayerUI {
   }
 
   /**
-   * The progress bar: the share of the stops played, or while the timer is on the share of the
+   * The progress bar: the share of the stops played, or while the timer runs the share of the
    * talk's time gone by, in the same bar. In full screen, where the footer is gone, the bar stays
-   * along the bottom edge while the timer is on (the class `timing`).
+   * along the bottom edge while the timer runs (the class `timing`).
    */
   private _renderProgress(): void {
     const progress = this._progress;
@@ -4370,7 +4370,7 @@ export class PlayerUI {
     this._markFadeSelect.value = String(this._settings.markFade ?? 'keep');
     this._talkMinutesInput.value = String(this._settings.talkMinutes);
     const timerKeys = (action: ActionName) => this._settings.bindings[action].map(describeCombo).join(' or ') || 'its key (none is set)';
-    this._timerNote.textContent = `Press ${timerKeys('timer')} to start or pause the timer, and ${timerKeys('timerReset')} to reset it. While it is on, the progress bar under the slides follows the time instead of the steps; in full screen it shows along the bottom edge. A line of small text says when it starts or pauses.`;
+    this._timerNote.textContent = `Press ${timerKeys('timer')} to start or pause the timer, and ${timerKeys('timerReset')} to reset it. While it runs, the progress bar under the slides follows the time instead of the steps, and in full screen it shows along the bottom edge. Paused, the bar follows the steps again. A line of small text says when it starts or pauses.`;
     this._renderGestures();
     const pen = this._settings.pen;
     this._tipSelect.value = String(this._settings.tipSize);

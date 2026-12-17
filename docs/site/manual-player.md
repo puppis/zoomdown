@@ -26,8 +26,8 @@ walkthrough, see [Presenting a deck](player.html), [Recording a talk](recording.
 | C | camera: in a corner, then full frame, then off |
 | S | start or stop screen sharing. Choose a screen when prompted. During recording, ZoomDown captures it whenever you leave the deck |
 | R | start a new recording, continue a saved talk or stop recording |
-| T | start, pause or resume the talk timer ([The talk timer](#the-talk-timer)) |
-| ⇧T / Shift+T | reset the talk timer: the progress bar follows the stops again |
+| T | start, pause or resume the talk timer, which the progress bar shows while it runs ([The talk timer](#the-talk-timer)) |
+| ⇧T / Shift+T | reset the talk timer to zero |
 | E | open the source line of this stop in the editor (preview server with `--editor`; see [Opening a source line from the player](manual-command.html#opening-a-source-line-from-the-player)) |
 | P, ⌘P / Ctrl+P | print the deck to a PDF, one page per stage |
 | X | export the deck as a web page, or a recorded talk as a video ([Exporting a deck](#exporting-a-deck-as-a-web-page)) |
@@ -44,7 +44,7 @@ press Enter to go to that stop; a number past the end goes to the last stop, and
 it was. Next come the pen colors and Whiteboard, then
 Camera, Screen, Record, Pause and Talk. On the right you’ll find Print, Fullscreen, Export and the
 settings gear. A progress bar runs along the top of the footer. It shows how many stops you have
-played, or, while the [talk timer](#the-talk-timer) is on, how much of the talk's time has gone by.
+played, or, while the [talk timer](#the-talk-timer) runs, how much of the talk's time has gone by.
 
 Camera, Screen and Record turn red when the camera is on, a screen is shared or a recording is in
 progress. The header shows the path to the current slide, the playback state (Playing, Paused or
@@ -410,12 +410,13 @@ Press **T** to start it. The progress bar along the top of the footer, which oth
 stops, then follows the time: it fills from left to right and reaches the right edge when the
 talk's time is up. After that it stays full. Point at the bar to see the minutes left.
 
-In full screen the footer is hidden, and so is the progress bar, except while the timer is on: then
+In full screen the footer is hidden, and so is the progress bar, except while the timer runs: then
 the bar alone stays along the bottom edge of the screen, in the same look.
 
-Press **T** again to pause the timer, and once more to resume it. **Shift+T** resets it: the bar
-follows the stops again, and in full screen it goes away. Each time, a line of small text appears in
-the bottom left corner of the slides for about two seconds and fades out:
+Press **T** again to pause the timer. The bar follows the stops again, and in full screen it goes
+away. Press **T** once more to resume the timer where it stopped. **Shift+T** resets it to zero.
+Each time, a line of small text appears in the bottom left corner of the slides for about two
+seconds and fades out:
 
 | You press | The text says, for example |
 | --- | --- |

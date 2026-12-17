@@ -1,6 +1,6 @@
 /**
- * The talk timer. While it is on, the player's progress bar, which otherwise follows the stops,
- * fills up as the talk's time passes instead. The presenter starts and pauses it with a key; a
+ * The talk timer. While it runs, the player's progress bar, which otherwise follows the stops,
+ * fills up as the talk's time passes instead; paused, the bar follows the stops again. The presenter starts and pauses it with a key; a
  * short line of small text says so and fades out. Nothing else shows, so that the audience is
  * not distracted by it.
  */
@@ -127,7 +127,8 @@ export interface TimerReading {
 
 /**
  * The timer, its notice on the stage, and what it gives the progress bar: `show` is called with a
- * reading while the timer is on (every second while it runs), and with null when it goes off.
+ * reading every second while the timer runs, and with null when it pauses or is reset, so that the
+ * bar follows the stops again.
  */
 export class TimerView {
   readonly timer = new TalkTimer();
@@ -189,7 +190,7 @@ export class TimerView {
   refresh(): void {
     const { timer } = this;
     const now = Date.now();
-    this._show(timer.on ? { share: timer.fraction(now, this._lengthMs), left: timeLeft(timer.elapsed(now), this._lengthMs) } : null);
+    this._show(timer.running ? { share: timer.fraction(now, this._lengthMs), left: timeLeft(timer.elapsed(now), this._lengthMs) } : null);
     if (timer.running && this._tick === null) this._tick = window.setInterval(() => this.refresh(), 1000);
     else if (!timer.running && this._tick !== null) {
       clearInterval(this._tick);

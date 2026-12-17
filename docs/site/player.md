@@ -81,13 +81,13 @@ passes, and reaches the right edge at the end of the talk. A line of small text 
 corner says "Timer started (50 minutes)" and fades out after a moment.
 
 In full screen, where the bar under the slides is hidden, the timer's bar stays along the bottom
-edge of the screen. It is meant for you alone, and nothing else on the slides changes. You only have
-to know where to look.
+edge of the screen while the timer runs. It is meant for you alone, and nothing else on the slides
+changes. You only have to know where to look.
 
-- Press **T** again to pause the timer, for example during questions, and once more to resume it.
-  The small text tells you how many minutes are left.
-- Press **Shift+T** to reset the timer. The bar shows the progress through the deck again, and in
-  full screen it goes away.
+- Press **T** again to pause the timer, for example during questions. The bar shows the progress
+  through the deck again, and in full screen it goes away. Press **T** once more to resume the
+  timer where it stopped. The small text tells you how many minutes are left.
+- Press **Shift+T** to reset the timer, so that the next **T** starts it from zero.
 - A talk lasts 50 minutes unless you change it. Press **,** and choose **Timer** to set its length.
 
 Recordings, videos and PDFs leave the bar out. Anyone who sees your screen, for example in a video

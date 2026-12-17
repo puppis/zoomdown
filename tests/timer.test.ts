@@ -91,7 +91,7 @@ describe('the timer in the progress bar', () => {
     return { timer, readings };
   }
 
-  it('gives the bar its reading while on, every second while running, and fades its notice out', () => {
+  it('gives the bar its reading every second while running, hands it back to the stops while paused, and fades its notice out', () => {
     const { timer, readings } = view();
     timer.refresh();
     expect(readings[0]).toBeNull();
@@ -104,10 +104,14 @@ describe('the timer in the progress bar', () => {
     expect(timer.notice.classList.contains('shown')).toBe(false);
     timer.toggle();
     expect(timer.notice.textContent).toBe('Timer paused (45 minutes left)');
+    expect(readings[0]).toBeNull();
     const count = readings.length;
     vi.advanceTimersByTime(5 * MINUTE);
     expect(readings.length).toBe(count);
     timer.lengthMinutes = 10;
+    expect(readings[0]).toBeNull();
+    timer.toggle();
+    expect(timer.notice.textContent).toBe('Timer resumed (5 minutes left)');
     expect(readings[0]).toEqual({ share: 0.5, left: '5 minutes left' });
     timer.reset();
     expect(readings[0]).toBeNull();
@@ -127,6 +131,15 @@ describe('the timer in the progress bar', () => {
     const embedded = view(false);
     embedded.timer.refresh();
     expect(embedded.readings[0]).toBeNull();
+    // Paused before the reload, it stays paused, and the bar follows the stops.
+    sessionStorage.clear();
+    const paused = view();
+    paused.timer.toggle();
+    paused.timer.toggle();
+    const after = view();
+    after.timer.refresh();
+    expect(after.timer.timer.on).toBe(true);
+    expect(after.readings[0]).toBeNull();
   });
 });
 
