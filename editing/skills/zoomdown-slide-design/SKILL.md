@@ -1,393 +1,392 @@
 ---
 name: zoomdown-slide-design
-description: Design and write ZoomDown decks (zooming slides in .zd markup) that teach well and look clean. Plans the content as a tree of slides, picks a layout for each relationship between ideas (overview and detail, contrast, cases, categories, definition and example, theorem and proof, algorithm and run), and writes markup that places elements relative to one another and to the slide's edges instead of by coordinates. Use it whenever the user asks to create, generate, draft, convert, restructure, revise or review a ZoomDown deck, a .zd file, or a lecture or talk to present with ZoomDown, including when they only describe the technical content (math, computer science, science) and say nothing about design. Use it also for any change to a .zd file, even a small one (a title, a color, a slide that looks cramped), when the request does not say ZoomDown.
+description: Use for any ZoomDown presentation or .zd file, including small edits to wording, colors or spacing even when the user does not mention ZoomDown. Create a deck from a topic, notes or a paper, convert an existing talk, revise or review slides, and check the layout at each click.
 ---
 
-# Designing ZoomDown decks
+# Design and revise ZoomDown decks
 
-A ZoomDown deck is a tree of slides. A parent shows its children as small tiles; the camera
-zooms into a tile, plays the child's clicks and zooms back out. This skill turns technical
-content into such a deck: a plan first, then a layout for every relationship between ideas, then
-markup that a person could have written, then a check of what the audience will see.
+Use a zoom to show where a detail belongs. A **tile** is a miniature of a **child** slide
+on its **parent**. Place the tile beside the claim, term or picture the child explains.
+When the argument simply advances one step, reveal the next line on the current slide.
 
-The user should be able to give little more than the content. Defaults below cover the rest;
-ask a question only when the answer changes the deck's shape (see *Inputs*).
+Keep three terms distinct. A **step** schedules a change within a slide. A **stop** is
+one state in the player's sequence, including slide entries, reveals and returns. A
+**view** is the part of a slide inside the viewport. Several stops can share one view.
 
-## What a good deck does
+## Start with the request
 
-- **It keeps the audience oriented.** Zoom exists to show where a detail belongs: the parent
-  stays on screen around the child, and coming back out recalls the context. Never zoom for
-  show: where a plain next slide or a click would do, use that.
-- **The layout carries the logic.** Side by side means "compare". A tile beside a word means
-  "this is the detail of that word". Top to bottom means "this follows" or "this refines that".
-  A color means one kind of thing, everywhere. A reader who looks only at how things are
-  arranged, without reading them, should be able to guess the argument.
-- **One idea per view, few words.** At most three or four items visible at once. Phrases, not
-  paragraphs. Say what the figures show, not every figure. Pictures, diagrams, tables and
-  formulas instead of prose wherever they carry the same facts.
-- **It is understood at first reading.** For every block, choose the form the audience grasps
-  fastest, with almost no effort spent decoding it. Often that is not a sentence: pseudocode, a
-  rule written as condition and action ("**on** receive ⟨marker⟩ **if** no snapshot yet: …"), a
-  table or a formula reads faster than prose. Write prose only where the schematic form would
-  be longer, because it would have to spell out details that do not matter to the point. Never
-  make the reader recall or reread something else: "the same as above", "likewise" and "as
-  before" are quick to read but slow to understand. Write the thing out again, or state the two
-  cases together in one block.
-- **The eye knows where to look.** What changes at a click is marked where it happens (a color,
-  a box, a short label beside it), not described in a footer. Everything else stays still.
-- **It is consistent.** One set of text sizes, three spacings (`.smallskip`, `.medskip`,
-  `.bigskip`), one table look, one meaning per color, the same title placement on every slide.
-- **The source reads like a document.** Elements follow one another in reading order and are
-  placed relative to one another; coordinates and sizes in the markup are rare. When the content
-  changes, the layout follows by itself.
-
-## Inputs
-
-Read what the user gives (notes, a paper, an old PDF, an outline, a list of results). Before
-writing, look for what already exists:
-
-- An existing deck or a course theme (`course.yaml`, a deck's front matter with `extends:`).
-  If there is one, its colors, sizes and styles take precedence over this skill's theme, and new
-  slides must look as if they had always been part of it.
-- The ZoomDown documentation, if the checkout is at hand: `docs/markup.md` (compact reference),
-  `docs/site/*.md` (one page per topic). The docs follow the engine's changes more closely than
-  this skill: when the two disagree, follow the docs. Report engine bugs or missing features to the user with a minimal repro rather than
-  working around them silently.
-
-Directives the user may give, with the defaults when they do not:
-
-| Directive | Default |
+| Task | What to do |
 | --- | --- |
-| audience and level | students who know the prerequisites of the topic |
-| length | about one stop per minute of talk. A child costs more stops than its own clicks: the click that shows its caption, and the return to the parent when the parent has more to show after it or the child is the last. On a map with many children, `preview` on the includes shows the children and their captions from the start, which saves the caption clicks. A full proof or a run takes about one stop per sentence or step; to stay within the length, save stops elsewhere (preview a map; let a viewport move bring the next block at the same click), and say so in the report |
-| aspect | 16 × 9 (`viewport: 16x9`); an existing course keeps its own |
-| map | progressive: each tile shows its title just before its visit (`step=-1`) |
-| theme | `assets/theme.yaml` of this skill, copied next to the deck |
-| language and notation | the user's; macros for every recurring notation |
+| Create or convert a deck | Follow steps 1–7. Plan the talk before writing markup. |
+| Revise a deck | Inspect the original **before editing** (step 6). Apply steps 1–5 to the requested changes, then check the result and report. |
+| Make a small edit | Keep the change local. Compare the affected stops and parent tile before and after (step 6). Preserve unrelated wording, layout and timing. |
+| Review only | Inspect the source and rendered deck without editing. Identify each problem by slide and stop, explain its effect and suggest a fix. |
 
-## The process
+Follow the user's instructions first, then the conventions of the existing deck and course
+theme. Use the defaults below for the remaining choices. Ask a question only if the answer
+would change the content or structure substantially, such as whether to include a full proof.
 
-### 1. Understand the content
+Resolve `assets/`, `references/`, `examples/` and `scripts/` relative to this file.
+If syntax or playback differs from these examples, follow the documentation for the
+installed version of ZoomDown. In a source checkout, consult `docs/markup.md` and the
+relevant page in `docs/site/`.
 
-List the units of content: definitions, results, proofs, algorithms, examples, counterexamples,
-models, assumptions. Mark each as **core** (the talk fails without it), **support** (an example,
-a proof step) or **optional** (a side remark, a backup detail). Find the one message of the
-talk, and keep every unit that serves it. When converting existing slides, nothing
-substantive may disappear silently: encode it, nest it, split it or demote it (see
-`references/patterns.md`, *Lossless compression*), and list what you dropped.
+## 1. Identify what the audience must understand
 
-### 2. Name the relationships
+Read the supplied material. In an existing deck, check its front matter, imports and
+inherited theme (`extends:`, often pointing to `course.yaml`). Before changing a shared
+style, check which other slides or decks use it.
 
-For each pair of related units, say how they relate. This vocabulary covers almost everything:
+- State the main point of the talk in one sentence. Use the user's language and notation.
+  For a lecture with no stated audience, assume students who know the topic's prerequisites.
+- List the definitions, assumptions, claims, proof steps, algorithms and examples. Distinguish
+  what the audience must learn, what helps explain it and what can wait for questions.
+- When converting or revising, preserve the substance, including qualifications, bounds,
+  edge cases and both directions of a proof. To save space, encode a fact in a diagram or
+  formula, move a detail into a child, spread the argument over views or slides, or put
+  a secondary remark in a footnote. Keep essential hypotheses visible with the claim.
+- If the user asks for an abridgment, account for what you omit. If the time limit leaves
+  too little room for required material, explain the tradeoff and keep the material unless
+  the user agrees to cut it.
 
-| Relationship | Typical mechanism |
+See *Lossless compression* in `references/patterns.md` for examples.
+
+## 2. Choose how to show each relationship
+
+Decide what the audience needs to do next. Use this table to choose the layout or action,
+then read the matching pattern in `references/patterns.md`. See `assets/gallery.zd` for
+working examples.
+
+| What the audience needs | How to show it |
 | --- | --- |
-| B details, proves, explains or exemplifies a part of A | B is a **child** of A, its tile beside that part |
-| B comes after A at the same level (next topic, phase, theorem) | **siblings**, tiles in visit order |
-| B is the next state of the same picture (a run, a derivation) | **steps** on one slide, the picture fixed |
-| A and B are one thread too long for a view (a long derivation, listing or run) | **one long slide** whose content runs past its bottom, the viewport moving down at clicks (`[[move-viewport]]`) |
-| A and B are compared (models, algorithms, naive and improved) | **columns** side by side, parallel rows |
-| A splits into cases or kinds | a **grid** of cells, one per case, with colored heads |
-| B is an instance of A, or A a rule and B its run | **columns**: rule left, example right, shared colors |
-| A is a claim and B refutes it | B under A, in the `bad` color with a cross |
-| A is a question and B its answer | B at the next click, or in a child |
-| A is an assumption or convention for a whole slide or section | a muted footnote, or stated once on the section's parent |
+| Examine one part in depth | Place a child beside that part. For a theorem, keep the statement and proof outline on the parent and zoom into the difficult steps. |
+| Move to the next topic at the same level | Make the topics siblings. Arrange equal tiles in visit order, left to right, then top to bottom. |
+| Follow a change to one object | Keep the drawing or formula in place. Reveal or highlight only what changes at each step. |
+| Continue a derivation, listing or run past the bottom of the view | Keep one slide and move its viewport (step 5). |
+| Compare alternatives | Use parallel columns with matching rows. Use a table for several criteria. |
+| Distinguish cases or categories | Use a grid. Give each cell a heading that names the case or states its condition. |
+| Connect a definition to an instance, or rules to a run | Put the definition or rules on the left and the example on the right. Match labels and colors across the two. |
+| Understand why a claim fails | Show the claim, then reveal a counterexample below it with a cross and the `bad` color. |
+| Think about a question | Pause before revealing the answer. Use a child if the explanation needs its own space. |
+| Recall a standing convention | State it on the section map or in a muted footnote on the slide where it applies. |
 
-### 3. Build the tree
+In `examples/euclid/slides.zd`, the proof that a division preserves the gcd has its own
+slide. The three divisions in the run on (1071, 462) are successive states of one
+computation. They share a slide, and each click updates the same drawing.
 
-- The root is a **map** of the talk: its title, a hook (a question, a picture of the problem, a
-  small drawing) and one tile per part, in visit order (left to right, top to bottom). Three to
-  six parts. Each tile fills in when the talk reaches it, so the last return lands on the root
-  with every tile filled in: the whole talk at a glance.
-- Each part is again a map or a content slide. Keep depth to **three levels below the root**
-  at most; a fourth level is rare and must be a detail on demand (a proof step, a backup).
-- **A tile sits beside what it details**: next to the list item, under the term, on the branch
-  of the tree, at the node of the diagram. A tile in a separate gallery says nothing about
-  where it belongs.
-- Prefer a click on the same slide over a child when the next thing stays on the same subject
-  (the next line of a derivation, the next step of a run). Prefer a sibling over a child when B
-  is not part of A.
-- **A node too big for one view** but continuous (a derivation of many lines, an algorithm with
-  its data, rounds and cost) stays one slide. Do not shrink its text, and do not cut it into
-  children. Its content runs past the bottom edge, and `[[move-viewport: below=#x step=+]]`
-  moves the view down at the clicks that need it; each new view still shows the last lines of
-  the one before. On the parent it is one tall tile, and counts as one node of the plan. See `references/patterns.md`, *A long
-  thread*.
-- Plan the returns: by default the camera goes from one child straight to the next sibling.
-  Use `force-return` only where the parent has something to say between two children.
-- Write the plan as a comment at the top of the deck: one line per slide with its role and its
-  pattern. It is the deck's table of contents for whoever edits it later.
+## 3. Plan the slide tree and the timing
 
-### 4. Choose a pattern for each slide
+Make the root slide a **map**, an overview of the talk. Open with a question, a puzzle,
+an example of what can go wrong or a picture of the problem. Use one tile per part,
+usually three to six. If you have more than six, group related parts under section maps.
+Keep the main talk within three levels below the root. Reserve a fourth level for
+optional details.
 
-Each slide has one job. Pick the pattern for its main relationship from
-`references/patterns.md`. That file gives, for each pattern, when to use it, the layout, markup
-rendered and checked in `assets/gallery.zd`, and its pitfalls. Then decide:
+Choose how the audience first sees the map.
 
-- **the visual**: a diagram, a table, an icon, a formula with named parts. A slide that is only
-  text is the exception, and then it is short.
-- **the clicks**: one idea per click, in reading order, revealed cumulatively (what appeared
-  stays). Do not use reveals to hide an overfull slide; split it instead.
-- **the colors**: which concepts recur across slides and deserve a color of their own (see
-  *Color*). Decide them for the whole deck before writing any slide.
+- **Progressive map (default).** Write `[[include: #proof]]`. Each tile starts empty.
+  The child's `step=-1` title appears on the parent one click before the visit. Give the
+  opening map content of its own so the audience has something to consider.
+- **Whole map at once.** Write `[[include: #proof preview]]` to show the child's opening
+  view, including its title, from the start. Use this for an index or to save caption clicks.
+  The starter uses this option. Remove `preview` for a progressive map.
 
-### 5. Write the markup
+After a visit, the tile shows the child's final state. By default the camera moves
+directly to the next sibling if nothing happens on the parent in between. It returns to
+the parent for a new caption or reveal, and after the last child. To show the unchanged
+parent between two visits, put `force-return` on the first of the two includes. Let the
+final return show the completed map.
 
-Start from `assets/starter.zd` and `assets/theme.yaml` (or the deck's existing theme). Follow
-`references/markup.md`, the cookbook for layouts, relative placement, tiles, steps, styles and
-the traps that cost time. The essentials:
+Budget roughly one stop per minute. Include captions, visits and returns in the count.
+A full proof or run may need one click per line. To save clicks, preview a
+map or reveal a block as the viewport moves. Check the actual count in step 6 and explain
+any substantial difference from the planned pace.
 
-- **Placement, in order of preference**: the flow (just write blocks in reading order); a
-  layout (`::: columns`, `::: grid`, `::: stack`, `::: multicol`, `::: align`); a relation to
-  another element or to the slide's edges (`below=#x`, `right-of=#x`, `left-aligned=#x`,
-  `above=#BOTTOM`, `above-left-of=#BOTTOMRIGHT`, `#LAST`); an anchor on an anchor
-  (`at=top-left:#x.bottom-right`). Use coordinates only for points inside a drawing's own frame
-  (the nodes of a `::: graph`, the members of a `::: group`), and place the drawing itself by a
-  relation. The one exception is the row of tiles on a map, placed by its center
-  (`at=center:(8,y)`; *Alignment and spacing* below says where). Never fix a text's position by
-  coordinates.
-- **Sizes**: never set `font-size=` on a block. The theme's sizes are the deck's: body, headings,
-  code, one `small` style, and the `title` style. When something does not fit, change the layout
-  (split the slide, move a detail into a child, widen a column), never the size.
-- **Spacing**: the flow's own, or `.smallskip`, `.medskip`, `.bigskip`. Give an explicit `buff=`
-  only where each of the three would make things collide.
-- **Titles**: every slide's title, the root's too, is its own caption: `# Title {.title
-  step=-1}`. On a child, the title appears on its tile at the click before the visit, and stays
-  as the slide's title. The title is not part of the flow: the flow starts below it, at the
-  theme's `flow-top`. Keep titles to about 28 characters, which is what one line holds at the
-  title size on a slide 16 units wide. Make them specific ("Echo: one wave", not "Algorithm").
-  A claim that needs a sentence goes on the slide's first line, under the title; this skill
-  calls that line the slide's *lead line*.
-- **Names**: ids only where something refers to them; meaningful ones (`#claim`, `#run`).
-  Styles named by meaning (`.request`, `.reply`), classes first in the braces.
-- **Steps**: decks use `steps: sequential`. An element without `step` appears with the element
-  before it; `step=+` puts it at the next click. An include is visited at the click after the
-  element before it. An element written after an include, if it has no `step` of its own,
-  appears together with the child: at the click that shows the child's caption, just before the zoom in. Give it
-  `step=+` to make it appear after the visit instead. So write the slide's persistent content
-  (notes, footnotes) before its includes.
+After the YAML front matter, write the plan in an HTML comment. Give each slide one line
+with its ID, purpose and pattern. Indent children under their parents. Update the plan when
+you change the structure.
 
-**Alignment and spacing.** A deck must come out aligned without someone moving things by hand
-afterwards. Near misses (two edges 0.1 apart, two baselines 0.05 apart) look like mistakes, and
-the layout check reports them; get them right while writing:
+## 4. Write what the audience will see
 
-- **Margins**: the title's distance from the top-left corner is the layout margin. (The title
-  style is `below-right-of=#TOPLEFT` with no `buff`: a placement at a corner leaves the margin by
-  itself.) The right and bottom margins equal the left and top ones. Only tiles go past them,
-  with two exceptions: a picture may reach down to the bottom edge, and the content of a slide
-  whose viewport moves (or of a page in a chain of pages, see `references/markup.md`) runs on
-  past it. The flow starts about 0.6 below the title: `flow-top` = margin + 1.3 ×
-  title size / 100 + 0.6, rounded up. That is 2.2 for the theme's title size of 80 and margin
-  of 0.5.
-- **One split**: every two-column slide uses the same split: `:::: columns {.split}` with no
-  widths, and `gap=1` on a grid of two columns. Then every right column starts at the same x,
-  the slide's middle plus the margin.
-- **Frames**: a block on a frame (a `.statement` box, a framed listing) is indented by the
-  frame's margin (`.inset`) and narrower by twice it (`width=14.5` on a full slide), so the
-  frame's edge, not its content, lines up with the text around it. What follows is placed
-  against the frame (`below=#frame left-aligned=#frame .medskip`); `references/markup.md`, Relative
-  placement, gives the spacing.
-- **Rows**: in a row of demos or of labeled pictures, each column keeps one left edge and each
-  row's labels share a baseline: `baseline-aligned=` the first label of the row. A label under a
-  picture takes both, `below=#picture baseline-aligned=#first` (no `buff`): centered under its
-  picture, on the row's baseline, whatever the heights of the pictures and the letters. A block
-  that must line up with blocks in both columns is written after the closing `::::`, and placed
-  against blocks of either column.
-- **Maps**: on a map with a single row of tiles, put the row's center at a point,
-  `at=center:(8,y)`, with y halfway between the bottom of the lead line and the bottom margin.
-  The row then stands in the middle of the free space, not right under the lead line with the
-  bottom half of the slide empty. A shorter second row is a `::: stack {direction=right}` placed
-  `below=` the first row, which centers it under the first.
-- **The bottom**: a block placed at the bottom edge (a legend, a note) has at least 0.45 of free
-  space between it and the content above. When the content does not leave that, cut words or
-  split the slide; never shrink text.
-- **Lead lines**: when a lead line wraps and leaves a word or two alone on its second line,
-  shorten it until it fits on one line, or rewrite it to fill two.
+Give each slide one purpose. In each view, make the current claim, visual or action the
+easiest thing to see. Limit each content view to four main items or fewer.
 
-### 6. Check what the audience sees
+- **Choose the shortest clear form.** Use a formula for a relation, a table for a comparison
+  or a drawing for a construction. State the conclusion a figure supports. Keep text-only
+  slides short. Use a sentence when a schematic version would add distracting detail.
+- **Make each statement self-contained.** Replace “as before” or “likewise” with the actual
+  rule, or combine the cases. For example, write “Both rounds end when all replies arrive.”
+  Use “this” only when the audience can see what it refers to.
+- **Write algorithms as pseudocode or event rules.** Give the trigger, condition and action
+  in that order. For example, “**When** a request arrives **and** the lock is free, grant
+  the request.” Show a short run alongside the rules.
+- **Reuse one example.** Keep the same objects, positions and notation across slides.
+  Illustrate proof steps where a drawing helps. For a division `a = qb + r`, divide a bar
+  into `q` pieces of length `b` and a remainder of length `r`.
+- **Reveal one idea at a time.** Follow reading order and keep earlier material visible
+  while it is relevant. Highlight each change where it happens and keep the rest still.
+  Animate only changes in the subject. Check that the slide still fits after the last reveal.
+- **Use space deliberately.** Let diagrams and charts fill their column or most of the slide
+  width. If the final view fills only the top half, enlarge the visual or put it beside the
+  text. Check that the last reveal leaves the audience with the result.
 
-Do not hand over a deck you have not looked at.
+### Use color and emphasis consistently
 
-**With ZoomDown's tools** (`open_deck`, `check`, `picture`, `sheet`, `changes`, from
-`zoomdown mcp`), use them for all of this step, as `references/viewing.md` explains:
+Choose the meanings of colors for the whole deck before styling individual slides. In the
+supplied theme, use `ink` on white for ordinary text, `term` for the object being explained,
+`good` for success, `bad` for failure, `muted` for secondary text, `faded` for inactive parts
+and `pale` for fills.
 
-- Open the deck once.
-- After each edit, call `check` (errors and layout, as text) and `changes` (pictures of only the
-  stops that look different, old beside new).
-- Use a sheet to look over many slides, a picture for the stop you work on, and a crop of a
-  picture to read small text.
-- Text costs less than pictures: until the final full look, look at what changed, not at
-  everything.
-- `current` says which stop the person is looking at; `show` puts a stop in front of them.
+Define up to four extra concept colors under `colors:` in the front matter, using the
+theme's spare hues. Give each a single meaning, such as `request` or `reply`. Keep hex
+values in the theme or front matter. Use the same name in text, formulas and diagrams
+(`[d(u)]{color=term}`, `$\textcolor{term}{d(u)}$` and `color=term` on the node).
+Pair color with a label, symbol, position or line style. Refer to a node by its name
+so the audience can identify it without relying on color.
 
-**On a long deck**, whether you use the tools or the steps below, mark the slides you work on
-with `only-this`, and one of them with `start-here`. Only the marked slides are drawn, so each
-check is quick. `debug` on a slide draws its frame and a dot at every unit, to read positions in
-the pictures. Take all of these out before the final full look (the lint lists them as EDIT).
+Use bold for a short label or a key phrase. Avoid making a whole sentence both bold and
+colored. Reserve the `.statement` frame for at most one claim per slide. Use `sketch=true`
+for informal illustrations and clean lines for formal statements.
 
-Without the tools, in order:
+## 5. Write the markup
 
-1. **Lint the source**: `python3 scripts/lint_zd.py deck.zd` flags coordinates on text, sizes on
-   blocks, hex colors inside slides, long lists, wordy slides, long titles, deep trees, tiles
-   without titles, arrows between tiles, and `only-this`, `start-here` or `debug` left from
-   editing. It also flags two mistakes in a chain of pages: a page whose content starts under
-   the part of the page before that covers it, and a page whose caption makes the camera zoom
-   out between two pages.
-2. **Load it**: `zoomdown check deck.zd --shots shots/` does steps 2 to 4 at once, with no
-   browser tool: it loads the deck without a window (in the ZoomDown app, or in Chrome while the
-   app is closed), prints the lint and the layout check's report, and saves a picture of every
-   stop in `shots/`, listed in `shots/stops.txt` (the slide, its view, the source line).
-   `--sheets sheets/` saves contact sheets, four slides to a picture, each at its last stop, to
-   look over a whole deck at once (with `--shots` or without it). `--slides a,b` takes pictures
-   of those slides only, for a fast recheck. Look at the pictures as you would at the stops. A markup
-   error shows its line; fix it before anything else.
+For a new deck without a course theme, copy `assets/starter.zd` and `assets/theme.yaml` into
+the deck folder. Rename the starter as needed and keep `extends: theme.yaml`. Replace the
+sample content and choose the map behavior from step 3. For an existing deck, keep its
+viewport, styles and step mode. The examples below assume the supplied 16 × 9 theme.
 
-   **With a browser tool**, `zoomdown open deck.zd` shows the deck in the ZoomDown app and prints
-   its address, which the browser tool can open as well (on a ZoomDown checkout, the development
-   page with `?deck=path` works too). Where the `zoomdown` command is missing, lint the source,
-   and say in the report that the deck was not loaded and that its stops were not seen.
-3. **Run the layout check**: evaluate `scripts/layout_check.js` in the page (any browser tool
-   that runs JavaScript). On the development server of a ZoomDown checkout,
-   `eval(await (await fetch('/editing/skills/zoomdown-slide-design/scripts/layout_check.js')).text())`
-   does it (not `?raw`, which the server turns into a module); elsewhere, paste the file's text.
-   It lists texts leaving their slide, texts that overlap while both are on screen, tiles too
-   small for their title, and text that appears outside the current view on a slide whose
-   viewport moves. It lists the chains of pages with their problems: content of two pages
-   crossing, a block cut by the next view, the camera zooming out between two pages. It gives
-   the stops and views of each slide. Then come warnings on alignment and spacing, each with the
-   slide, the elements and the amount:
-   - EDGE: left edges less than 0.3 apart that do not match;
-   - LEVEL: frames, panels, tiles or pictures side by side whose tops differ a little;
-   - BASELINE: texts of one row on different baselines;
-   - MARGIN: something past the right or the bottom margin (a picture may reach the bottom
-     edge), or a title not at the margin;
-   - CRAMPED: less than 0.45 of space above a block at the bottom edge, or less than 0.4 under a
-     panel;
-   - OVERLAP: a text touching an icon, a picture, a shape or a panel.
+Consult `references/markup.md` for the syntax of each construct you use. Write blocks in
+reading order. Give slides and referenced elements meaningful IDs such as `#claim` and
+`#proof`. Put classes first in attribute lists. Name styles by purpose (`.request`, `.reply`)
+and define macros for recurring notation.
 
-   Fix each warning, or say in the report why it stays. A warning that applies to many slides
-   names them all on one line, and usually comes from one style. These warnings leave out the
-   parts of drawings and the elements a click moves.
-4. **Look at every stop**: step through with `window.zoomdown.player.goTo(i, false)` (the clips
-   are `window.zoomdown.navigation.clips`) and screenshot each. Look at each parent at its own
-   scale too: every tile must read as a landmark (a title and one recognizable visual), not as a
-   blur of small text. Check the neighbors: a child's view must not show half of the next tile,
-   unless the two are pages of one chain. On a slide whose viewport moves, look at every view.
-5. Fix, reload, recheck the stops you changed.
+### Titles and reveals
 
-**Revising a deck** ("improve the spacing and alignment"): save its geometry first,
-`zoomdown check deck.zd --geometry before.json --sheets sheets/`, look at the sheets
-and the warnings, fix the source (the theme's numbers, then the slides), and compare:
-`node scripts/compare_geometry.mjs before.json after.json` lists what moved and by how much, so
-nothing moves that should not. In the page, `scripts/geometry.js` gives the same boxes.
+Write each title as a heading with `{.title step=-1}`, including the root title. Use a
+specific title such as `# One round keeps the gcd {.title step=-1}`. Keep it on one line
+(about 28 characters at size 80). Put a longer claim in the **lead line**, the first line
+of text below the title.
 
-The full checklist is at the end of `references/patterns.md`.
+The child's title doubles as its caption on the parent. Omit duplicate labels on the
+parent. Use proximity to connect the tile to its subject. Never draw lines or arrows
+between tiles or from text to a tile.
 
-### 7. Report
+The supplied theme sets `steps: sequential` under `layout:`. In this mode, a block
+without `step` inherits the previous step, even across columns. At the top of a slide
+it appears on entry. A `step=-1` caption does not advance the count.
 
-Give the user the tree (slides and stops), the patterns used, the colors and what each means,
-anything dropped or demoted, deliberate deviations from their material, engine problems found,
-and the open questions. Say what you checked and what you could not.
+- Open a content slide on the title alone. Give its first content block `step=+`. On a
+  map, show the opening question or picture immediately.
+- Use `step=+` for the next click. Omit `step` to appear with the preceding block.
+  Give distant blocks the same step number to show them together. A frame can appear
+  before the text it surrounds, so give both the same step.
+- Write anything that should stay visible on the parent before its includes. Write the
+  includes in visit order. An include without `step` schedules the visit one step after
+  the preceding element.
 
-## Engagement
+**Watch the first block after an include.** Without `step`, it shares the visit step.
+If the child has a separate caption click, the block appears with the caption, before
+the zoom. To reveal a conclusion **after** the visit, use `step=+` as in this fragment
+of a parent slide.
 
-Engagement comes from content, not decoration:
+```markdown
+[[include: #proof]]
 
-- **Open with a reason to care**: a question, a puzzle, a failure story, a picture of the
-  problem. It goes on the root, or in the first child.
-- **Use a running example**: one small instance that comes back on several slides, always drawn
-  the same way.
-- **Show things happening**: a run that unfolds click by click, a formula that morphs, a message
-  that travels. Animate only what changes in the subject itself, never for show.
-- **Use icons as words** (a server, a cross, a clock), each with one meaning, and pictures that
-  carry content. Use the hand-drawn style (`sketch=true`) for intuitions, and the normal style
-  for formal statements.
-- **Ask**: a quiz in a corner tile, a question with its answer at the next click.
-- **Draw the proofs too**: a proof step that a picture explains gets a small diagram beside it
-  (a bar cut into $q$ copies of $b$ and a remainder, two sets inside each other, the two runs an
-  adversary keeps apart), in the colors of its formulas.
+Each round preserves the gcd. {step=+}
+```
 
-## Composition
+The `+` shorthand requires sequential steps. In a deck with explicit steps, schedule the
+visit and the conclusion separately, for example `[[include: #proof step=2]]` followed by
+a conclusion with `{step=3}`.
 
-The checks find collisions and near misses. What they cannot judge is whether a view looks
-finished: the eye lands at once on one thing, and everything else stays quieter.
+### Placement and spacing
 
-- **One focal point per view**: the visual, the statement or the step being explained. It is the
-  largest or the darkest thing in the view; what supports it (notes, labels, assumptions) is
-  `muted` or `small`.
-- **Visuals at full size**: a diagram, a picture or a chart takes all the room it has: the
-  whole column beside text, most of the width when it stands alone. A small drawing among text
-  reads as decoration, and its labels are too small to read.
-- **A balanced last view**: when the last view of a slide fills only its top half, enlarge the
-  visual, set it beside the text instead of under it, or give the room to a picture. Empty space
-  is good around one thing, not as a strip left over at the bottom.
-- **Quiet emphasis**: bold for a run-in head (**Lemma.**, **Case $r \le b/2$.**) or for a word or
-  two, a color for a meaning, one `statement` frame per slide at most. A whole sentence is never
-  both bold and colored.
-- **Drawings of one family**: every drawing of the deck has the same line width, node size,
-  arrowheads and label size, in the deck's colors. Set them once with the styles of their kinds
-  (`node`, `edge`, `arrow`, `line`, `rectangle`) in the front matter, not element by element.
-- **Clean line ends**: a paragraph, a list item or a lead line that leaves a word or two alone on
-  its last line is rephrased or given more width, and a formula stays on the line of the words
-  it belongs to.
+Try these methods in order. Stop at the first one that expresses the intended relationship.
 
-## House style
+1. **Flow.** Write consecutive blocks with a blank line between them. Use `\\` only for
+   an intentional line break within a paragraph.
+2. **Layout.** Use `::: columns` for parallel material, `::: grid` for cases, `::: stack`
+   for a sequence, `::: multicol` for a long list and `::: align` for matching terms or
+   equations. Use `::: group` to place a drawing and its labels as a unit.
+3. **Relative placement.** Use `below=#claim left-aligned=#claim` for a block under a
+   claim, `right-of=#run` for a neighbor and `above=#BOTTOM` for a footer. Use `#LAST`
+   for the previous element in the source, skipping arrows, lines and attachments.
+4. **Anchor to anchor.** Use `at=top-left:#box.bottom-right` when two particular points
+   must coincide.
 
-These come from the lecture decks of ZoomDown's author and from reviews of them; apply them
-unless the user or an existing deck says otherwise.
+Use coordinates for points inside a drawing, graph nodes and times on a timeline.
+Place the drawing itself by a relation whenever possible. Keep prose, headings, lists
+and formulas free of coordinates. A single row of map tiles has its own centering rule below.
 
-- **Text sizes**: body 27, headings 40.5, code 20, one `small` 20, titles 80 (the `title` style,
-  at the top-left corner). A step never changes the size of a text, and a caption has the same size
-  on the tile as in the slide.
-- **Openings**: a content slide opens on its title alone, its first block at the first click
-  (`step=+`), so that the speaker introduces the topic before anything else is on screen. A map
-  opens with its tiles already on screen.
-- **Tiles**: no arrows or lines between tiles, nor from text to a tile: the zoom already shows
-  the connection. No caption on the parent that repeats the child's title: the child's `step=-1`
-  title is the caption.
-- **Tables**: one look for the whole deck (the theme's `table` style: grey cells, white row gaps,
-  black column rules, italic header cells written `| *Name* |`). A table drawn from rectangles is
-  a mistake; so is an icon drawn from ellipses: use `[[icon: …]]` or an artwork.
-- **Colors** by name, defined in the front matter, never hex inside slides.
-- **Line breaks**: `\\` only where the line break matters; none at the end of a paragraph.
-- **Prose**: succinct, plain words, no clumsy phrasing; never verbose. Say what the figures show,
-  not every figure. Each sentence reads on its own: no "the same" or "as before", and no "this"
-  unless what it points to is on screen.
-- **Algorithms**: in pseudocode, or as schematic rules, one per event, the trigger and its
-  precondition first, as `if`/`when` constructs ("**When** p receives ⟨token⟩ **and** p is
-  passive: …"). Describe an algorithm in sentences only where pseudocode would be longer,
-  because it would have to spell out details that do not matter to the point.
+Keep the theme's sizes throughout. The supplied sizes are 27 for body text, 40.5 for
+headings, 20 for code and `.small`, and 80 for titles. Never set `font-size=` on a block
+or shrink text to fit. Rephrase, rearrange, split independent topics or move the viewport
+for a continuous argument. Shorten long lines of code before the renderer scales them
+down. Keep formulas with the words they qualify. If the last line contains only one or
+two words, rephrase the text or widen the block.
 
-## Color
+Use the flow's normal spacing or `.smallskip`, `.medskip` and `.bigskip`. Set `buff=`
+explicitly only if the named gaps cannot give the required clearance.
 
-- Black text on white; color only to encode meaning or to point. Define meanings before
-  writing: the theme has `term` (the object a slide is about), `good` (what works), `bad` (what
-  fails), `muted` and `faded` (secondary), `pale` (quiet fills). Add the deck's own concepts
-  (`crash`, `leader`, `request`) from the theme's spare hues, at most three or four.
-- One meaning per color for the whole deck, on the parent and in the child alike. The same
-  object keeps its color in the formula, in the diagram and in the text
-  (`$\textcolor{term}{d(u)}$`, `[d(u)]{color=term}`, `color=term` on the node).
-- Gray says "inherited, assumed, secondary": what a variant shares with the version before,
-  standing assumptions, side remarks.
-- Color is never the only cue: pair it with an icon (check, cross), a label, a position, a
-  dashed line. Never say "the red node".
+- **Margins.** Keep the title at the layout margin from the top left. The `.title` style
+  uses `below-right-of=#TOPLEFT` without `buff`. The flow skips this caption and starts at
+  `flow-top=2.2`. When designing a theme with different sizes, leave about 0.6 below the
+  title. Set `flow-top` to `margin + 1.3 × title size / 100 + 0.6` rounded up to one decimal.
+  Respect the same margin on all four sides. Tiles may enter the margins, pictures may
+  reach the bottom, and a continuous argument may extend into the next view.
+- **Two columns.** Use `:::: columns {.split}` without column widths, or `gap=1` on a
+  two-column grid. The right column then starts at 8.5. To align a block with elements
+  in different columns, write it after the closing `::::` and reference those elements.
+- **Frames.** Align the outside of the frame with the surrounding text. Indent its
+  contents by the frame's padding (0.25 for `.statement`). Use `.inset` after a block
+  on the desired left edge. Subtract twice the padding from the available width,
+  giving `width=14.5` for a full-width block.
+  Place the next block against the frame, as in `{.medskip below=#frame left-aligned=#frame}`.
+- **Rows.** Align the tops of adjacent panels or pictures. Place the first label below
+  its picture and give it an ID. For each later label use `below=#picture baseline-aligned=#first`
+  with its own picture ID and the first label's ID. Omit `buff`.
+- **Map tiles.** Center a single row horizontally and halfway between the bottom of the
+  lead line and the bottom margin. If these are at 2.6 and 8.5, use `at=center:(8,5.55)`.
+  Recalculate the midpoint if the lead line wraps or a footer needs space. Center a
+  shorter second row under the first with `::: stack {direction=right below=#row1}`.
+- **Clearance.** Leave at least 0.45 units above a bottom note or legend and aim for
+  at least 0.4 below a panel. Make room by shortening or moving content.
 
-## References
+Set line widths, node sizes, arrowheads and labels once in the theme or deck styles.
+Use the same table style throughout. With the supplied theme, write a Markdown table in
+`::: element` with italic header cells (`| *Name* |`). Use `[[icon: clock]]` or an artwork
+for an icon. Give each icon one meaning.
 
-- `references/patterns.md`: the catalog of slide and deck patterns, with markup, pitfalls and
-  the final checklist. Read the patterns you are about to use.
-- `references/markup.md`: the markup cookbook: layouts, relative placement, tiles, steps, styles,
-  drawings, and the traps.
-- `references/viewing.md`: how to look at a deck with ZoomDown's tools (`zoomdown mcp`): the loop
-  of edit, check and changes, and a budget of pictures.
-- `examples/euclid/`: a deck this skill wrote from a one-sentence request (a map shown at once,
-  a run on a fixed drawing, two long proofs whose viewport moves). Look at it for the level of
-  result to aim at.
-- `references/evidence.md`: why these rules hold: published advice on scientific talks,
-  multimedia learning, color and zooming presentations, and what the author's earlier zooming
-  lectures do. Read it when a rule seems arguable or a case is not covered.
-- `assets/theme.yaml`, `assets/starter.zd`: the theme and the skeleton of a new deck.
-- `assets/gallery.zd`: every pattern, rendered; open it to see one before using it.
-- `scripts/lint_zd.py`, `scripts/layout_check.js`: the two checks above; `scripts/geometry.js` and
-  `scripts/compare_geometry.mjs`: the boxes of a deck, before and after a revision. `zoomdown
-  check` runs them and takes the pictures of the stops when there is no browser tool.
+### Continuous arguments
+
+For a long proof, listing or run, let content flow past the bottom. Move the viewport
+before revealing a block outside the current view. Keep the last lines the audience
+still needs in sight.
+
+For example, if a lemma follows `#setup`, use `[[move-viewport: below=#setup step=+]]`
+to scroll the setup out of sight while keeping the lemma visible. Omit `step` on the
+first line of the proof to reveal it as the pan finishes. On the parent, allow space
+for the full height of the resulting tile.
+
+If the parts need separate slides, for instance because each has children, use a **chain
+of pages**. These are sibling tiles that deliberately overlap. Keep the new text in the
+uncovered half of each continuation. Omit the `step=-1` title on continuation pages and
+keep the parent unchanged between visits so the camera pans directly. See *A long thread*
+in `references/patterns.md` and *Tiles* in `references/markup.md`.
+
+## 6. Check what the audience sees
+
+**Before editing an existing deck**, record how it looks. For a new deck, start with the
+first draft. After each save, inspect what changed, including any shifts in layout or
+timing. Use the first available method below. If a check is unavailable, report the gap.
+
+1. **Lint the source.** Check the files you changed, including imported files.
+2. **Load the deck.** Fix any markup error at the reported line before judging layout.
+3. **Check the layout.** Read the problems and warnings. Resolve them as described below.
+4. **Inspect the stops.** Look at the actual images, including intermediate reveals.
+   Repeat the checks after each fix.
+
+### Choose a way to check the deck
+
+**ZoomDown's assistant tools (`zoomdown mcp`).** See `references/viewing.md`. Call
+`open_deck` once with the deck path. Use `check` for the text report and `stops` for the
+playback order. After each save, call `check` and then `changes`. The first comparison
+uses the deck as opened. Later comparisons use the previous call to `changes`. Inspect
+changed, added and removed stops. If any stops remain unchecked, call `changes` again.
+
+Use `sheet` for an overview, `picture` for one stop and `region` to enlarge small text.
+These tools count stops from 1. In `picture`, `{"slide":"proof"}` selects the last stop
+of `#proof` and `{"slide":"proof","step":1}` the first, even if the opening has no
+numbered reveal. Use `current` to identify the slide the user is looking at. Use `show`
+only when you intend to change the view in the user's window.
+
+**Command line.** Run the examples from the deck folder. Substitute the actual deck
+path for `deck.zd` and set `SKILL_DIR` to the absolute path of the folder containing
+`SKILL.md`. Use a fresh output directory for each set of pictures you want to keep.
+
+```sh
+zoomdown check deck.zd --shots shots/ --sheets sheets/
+```
+
+Read the report even if the command exits successfully. A zero exit status means the
+deck loaded. It may still have layout problems. Use `shots/stops.txt` to find the image
+for each stop and `sheets/sheets.txt` to find the overview sheets. During editing, add
+`--slides proof,example` with the actual slide IDs to limit which pictures are saved.
+Remove the filter for the full check.
+
+For a spacing or alignment revision, compare element positions and sizes. Run the first
+command before editing. Read the warnings and inspect the sheets. Run the other two
+commands after editing and investigate any movement you did not intend.
+
+```sh
+zoomdown check deck.zd --geometry before.json --sheets before/
+zoomdown check deck.zd --geometry after.json --sheets after/
+node "$SKILL_DIR/scripts/compare_geometry.mjs" before.json after.json
+```
+
+**Browser preview.** Use the address printed by `zoomdown open deck.zd` or the
+development page with `?deck=path/to/deck.zd`. If the browser allows page scripts,
+run the contents of `scripts/layout_check.js` in the loaded page. Use `scripts/geometry.js`
+to record element positions and sizes before and after a revision. The player API uses
+zero-based indices. For each index `i` in `window.zoomdown.navigation.clips`, run
+`await window.zoomdown.player.goTo(i, false)` and inspect the resulting view.
+If you cannot run page scripts, step through the preview manually.
+
+**Source only.** If you cannot render the deck, review the markup and run the linter
+with Python 3 if available. State that appearance and playback remain unverified.
+
+```sh
+python3 "$SKILL_DIR/scripts/lint_zd.py" deck.zd
+```
+
+The linter reads only the named files. The assistant tools and `zoomdown check` lint
+the main deck when Python is available. Run the linter separately on changed `.zd`
+imports, or on the main file if the report contains no lint results.
+
+### Interpret the report
+
+| Finding | What to check or fix |
+| --- | --- |
+| `OUT` or `MARGIN` | Bring the block inside the slide and its margins. Check the title offset and the outside edge of any frame. |
+| `OVERLAP` | Find the stop where both elements are visible. Separate them, align the label inside its shape or correct their timing. |
+| `TILE` | Check for a missing title, an arrow between tiles or a title too small to read at parent scale. Enlarge a cramped tile or group siblings into sections. |
+| `VIEW` | Move the viewport earlier or reveal the block later so the entire block is visible when it appears. |
+| `CHAIN` | Check the uncovered half of each page, the cut between views and any caption or parent step that interrupts the pan. |
+| `EDGE`, `LEVEL` or `BASELINE` | Align left edges, tops or text baselines respectively. |
+| `CRAMPED` | Restore space above the footer or below the panel. |
+| `COORD`, `SIZE` or `HEX` | Replace text coordinates with a layout or relation. Move sizes and colors into named styles or the theme. |
+| `TITLE`, `WORDS`, `LIST` or `TREE` | Shorten the title, reduce the prose per view, split the list or regroup the topics. |
+| `EDIT` | Check for temporary `only-this`, `start-here` or `debug` flags. |
+
+Fix problems within the requested scope. For a repeated warning, check whether one
+shared style accounts for all occurrences before editing individual slides. Explain any
+exception or remaining problem. For an engine bug or missing feature, give the smallest
+example that shows it.
+
+### Inspect the final result
+
+When editing a long deck, you can speed up intermediate checks by putting `only-this`
+on the slides under revision and `start-here` on one of them. This omits the other
+slides and renumbers the stops. Use `debug` to see a slide's frame and unit grid.
+Remove the temporary flags you added, list the stops again and check the complete deck.
+
+- Inspect every stop. Default sheets show only the last stop of each slide. Use `sheet`
+  with explicit stop numbers or the individual shots to cover intermediate states.
+  Enlarge anything too small to judge.
+- Check every parent at its own scale. After a visit, the tile should be recognizable
+  from its title and one visual even when the body text is too small to read.
+- Check the first stop of each child for pieces of neighboring tiles. The deliberate
+  overlap in a chain of pages is an exception. Inspect every view of a moving viewport
+  for clipped lines and missing context.
+- Check the final view for balance, readable labels and a clear conclusion. Use the
+  checklist at the end of `references/patterns.md`. For the reasoning behind a design
+  choice, see `references/evidence.md`.
+
+## 7. Report the result
+
+For a full deck, summarize the tree, slide and stop counts, main patterns and color
+meanings. Identify any material shortened, moved out of the main talk or omitted, and
+any assumptions or open questions. For a small edit, say what changed and where.
+
+Say which checks ran, which stops you inspected and what remains unverified. Distinguish
+a successful load, a clean layout report and a visual review.
