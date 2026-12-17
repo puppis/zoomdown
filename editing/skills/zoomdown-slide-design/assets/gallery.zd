@@ -22,7 +22,7 @@ macros:
 
 *One relationship between ideas, one layout that shows it.*
 
-<!-- A single row of tiles, centered on the room under the lead line (from 2.6 to the bottom margin, 8.5). -->
+<!-- A single row of tiles, centered in the free space under the lead line (from 2.6 to the bottom margin, 8.5). -->
 ::: grid {columns=4 gap=0.5 at=center:(8,5.55)}
 [[include: #structure preview]]
 [[include: #relations preview]]

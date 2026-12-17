@@ -28,8 +28,9 @@ gallery to see one. Snippets assume the theme (`assets/theme.yaml`): its colors 
 
 **When.** The root of every deck, and the parent of every section with several parts.
 
-**Layout.** Title, a hook when the tiles start empty, then one tile per part in visit order: a
-row for two or three parts, a grid for four to six. Every tile must read from the
+**Layout.** The title, then one tile per part in visit order: a row for two or three parts, a
+grid for four to six. When the tiles start empty (includes without `preview`), the opening view
+also needs a hook: a question, a picture of the problem, or a one-line promise with a drawing. Every tile must read from the
 parent as a landmark: the child's title (80 on the child shows at about a third of that on a
 tile a third as wide) and one recognizable visual (a diagram, an icon, a table). A tile that
 shows only small text is a blur.
@@ -51,7 +52,7 @@ Two ways to show the map:
 
 *One relationship between ideas, one layout that shows it.*
 
-<!-- A single row of tiles, centered on the room under the lead line (from 2.6 to the bottom margin, 8.5). -->
+<!-- A single row of tiles, centered in the free space under the lead line (from 2.6 to the bottom margin, 8.5). -->
 ::: grid {columns=4 gap=0.5 at=center:(8,5.55)}
 [[include: #structure preview]]
 [[include: #relations preview]]
@@ -61,16 +62,18 @@ Two ways to show the map:
 :::
 ```
 
-A **single row of tiles** stands centered on the room under the lead line, by its center at the
-middle of that room (`at=center:(8,y)`, y halfway between the lead line's bottom and the bottom
-margin), not right under the lead line with the bottom half of the slide empty. A **shorter
-second row** is centered under the first: write the first row as a `::: stack {#row1
-direction=right gap=0.5}` (or a grid), and the second as a stack placed `below=#row1`, which a
-direction centers on the other axis.
+The **lead line** is the slide's first line of text, under the title (here, the italic
+sentence). On a map with a **single row of tiles**, put the row's center at a point,
+`at=center:(8,y)`, with y halfway between the bottom of the lead line and the bottom margin. The
+row then stands in the middle of the free space, not right under the lead line with the bottom
+half of the slide empty. A **shorter second row** is centered under the first: write the first
+row as a `::: stack {#row1 direction=right gap=0.5}` (or a grid), and the second as a stack
+placed `below=#row1`. Like every direction, `below=` centers the element on the other axis, so
+the second row comes out centered under the first.
 
-A front page can also be a **concept map**: the title's key word splitting into its readings or
-kinds, with the tiles under each branch (see *Categories*), or a hub: the central concept with
-its components around it, each a tile.
+The root map, the deck's front page, can also be a **concept map**: the title's key word
+splitting into its readings or kinds, with the tiles under each branch. It can also be a hub: the
+central concept with its components around it, each a tile.
 
 The talk ends where it began: the last return lands on the root, every tile now filled in with
 the last view of its slide, the whole talk at a glance.
@@ -110,9 +113,9 @@ For a list whose items each have a detail, place each tile against its item:
 tile, item, tile.
 
 **Pitfalls.** No arrow from the claim to the tile: the zoom shows the link. Text written after
-the include without a step comes with the visit, at the click of the tile's caption (sequential
-steps); give `step=+` to what should come after the visit, and write the slide's persistent text
-first.
+the include, if it has no `step` of its own, appears with the visit: at the click that shows the
+tile's caption (sequential steps). Give `step=+` to what should come after the visit, and write
+the slide's persistent text first.
 
 ### Peers in order
 
@@ -148,22 +151,23 @@ the clicks where the audience has read to the bottom, as a page is scrolled: eac
 end of what came before above what is new. On the parent the slide is one tall tile, the whole
 thread as a page, which the camera's return to the parent shows whole.
 
-- Move by what the audience has just read: `below=#x` (#x has just left the view) or
-  `top-aligned=#y` (#y comes to the top). Give the move `step=+`; what follows it without a step
+- Move by what the audience has just read: `below=#x` moves the view down until #x is just out
+  of sight above it; `top-aligned=#y` moves it until #y is at the top. Give the move `step=+`; what follows it without a step
   appears with it, after the pan, inside the new view.
 - Never let a block appear outside the view of its click, or cut by its edge: the layout check
   reports it (VIEW). Move first, then show.
-- A box drawn around #x (`[[box]]`, `.statement`) reaches past #x's own box: `below=#x` with no
-  `buff` leaves its lower edge at the top of the next view. Give the move a `buff` larger than the
-  box's, or move below the block after it.
-- `#TOP`, `#BOTTOMLEFT` and the other names of the slide are those of the view of each element's
-  click, so a footnote or a cue placed `above-right-of=#BOTTOMLEFT` stays in view.
-  `[[move-viewport: at=top-left:#VIEWPORT.left]]` moves by half a view.
+- A box drawn around #x (`[[box]]`, `.statement`) reaches past #x's own box, so with `below=#x`
+  and no `buff`, the box's lower edge stays visible at the top of the next view. Give the move a
+  `buff` larger than the box's margin, or move below the block written after #x.
+- On such a slide, `#TOP`, `#BOTTOMLEFT` and the slide's other edge and corner names refer to
+  the view shown at the click where the element appears, so a footnote or a cue placed
+  `above-right-of=#BOTTOMLEFT` stays in view. `[[move-viewport: at=top-left:#VIEWPORT.left]]`
+  moves the view down by half its height.
 - On the parent, the include's `width` is the first view's width and the tile is as tall as the
   thread: give it a column of its own, or room below. What is placed `below=` the tile goes under
   the whole thread.
-- Down, in practice: the flow runs down. A move `right-of=#x` works, but what stands further
-  right must be placed by relations.
+- In practice, move the view down, because the flow runs down. A move `right-of=#x` works too,
+  but the flow does not reach content further right, so place that content by relations.
 
 ```markdown
 ::: slide {#long-thread}
@@ -207,14 +211,17 @@ and on the parent, a tall tile in a column of its own:
 ::::
 ```
 
-**Variant: pages that are slides of their own.** When the parts must be separate slides (a row of
-stages read across, pages with children of their own), make a chain of sibling pages of one size,
-each starting halfway along (or down) the one before, read through the same moving window:
+**Variant: pages that are slides of their own.** Sometimes the parts must be separate slides: a
+row of stages read across, or parts with children of their own. Then make each part a child
+slide, here called a page. Give the pages one size and include them as a chain of siblings, each
+starting halfway along (or down) the one before. The camera pans from page to page, as it moves
+along a long slide:
 
-- each page's top-left corner on the middle of the top edge of the page before
-  (`at=top-left:#page.top`), or of its left edge for a column (`.left`): half a page of overlap;
+- place each page's top-left corner on the middle of the top edge of the page before
+  (`at=top-left:#page.top`); for a chain that goes down, use the middle of its left edge
+  (`.left`). Either way, each page overlaps half of the one before;
 - every page after the first starts its flow past its own middle plus the margin (`flow-left=8.5`
-  on 16 × 9, `flow-top=5` down) and has no `step=-1` caption, which would make the camera zoom
+  on 16 × 9; `flow-top=5` in a chain that goes down) and has no `step=-1` caption, which would make the camera zoom
   out between two pages; a plain heading in its flow may name its part;
 - nothing of the parent changes between two pages (text after the chain takes `step=+`), and
   `force-return` on the last page's include when other tiles follow.
@@ -241,15 +248,15 @@ p (2.4,1.3) "+"
 ```
 
 **Pitfalls.** A long thread is one node of the plan: keep it to three or four views; a longer one
-is a section of its own. In a chain across, the first page's title at the title size must fit in
-its first half (about 13 characters on a 16-wide slide). `layout_check.js` lists the views of each
+is a section of its own. In a chain that goes right, the first page's title, at the title size,
+must fit in the page's left half (about 13 characters on a 16-wide slide). `layout_check.js` lists the views of each
 slide and the chains of pages, and reports text appearing outside its view, content of two pages
 that crosses, a block cut by the next page's view, and a camera that zooms out between pages.
 
 ### A detail on a word
 
 **When.** A single word or phrase of the parent's text opens onto its detail (a term in a table
-row, an item in an example list). The user's older zooming lectures used it often.
+row, an item in an example list). The author's earlier zooming lectures used it often.
 
 **Layout.** The tile sits on or right next to the word, and the child's title repeats the word
 exactly, so the zoom reads as diving into it. Place the tile relative to the word's text
@@ -291,8 +298,8 @@ camera zooms back out for it. The parent's own text takes the argument on from t
 **When.** One example threads through several slides (the same network, the same formula, the
 same program).
 
-**Layout.** Draw it once and reuse it: a `::: component` with parameters for what varies
-(`[[net: id=… highlight=…]]`), always at the same scale and in the same colors, so the audience
+**Layout.** Draw it once and reuse it: define a `::: component net {…}` whose parameters are
+what varies, and use it as `[[net: id=… highlight=…]]`, always at the same scale and in the same colors, so the audience
 recognizes it at a glance. Highlight what changes from one slide to the next (a color, a blob),
 not the whole drawing.
 
@@ -383,8 +390,8 @@ model.
 
 **Layout.** A grid of cells, one per category, each with an icon, the term in its color and a
 one-line gloss. The colors introduced here mark the same categories for the rest of the deck. A
-hierarchy (kinds of kinds) is a tree: a `::: graph` with the categories as nodes, or a split
-drawn by lines, with tiles under the leaves.
+hierarchy (kinds of kinds) is a tree: a `::: graph` with the categories as nodes, or a branching
+drawn with lines, with tiles under the leaves.
 
 ```markdown
 A process may fail in three ways, each harder to tolerate than the one before:
@@ -475,9 +482,11 @@ needed: state the theorem first, then zoom into the lemma from the step that use
 
 **When.** An algorithm or protocol: its rules, then what they do on an example.
 
-**Layout.** Two columns: the rules (five to eight short lines, numbered or as compact
-pseudocode, each rule's trigger and precondition first, as in "**on** receive m **if** passive:
-…"; a sentence only where pseudocode would bury the idea in details) on the left, a small example on the right whose state changes at each click. Use
+**Layout.** Two columns. On the left go the rules: five to eight short lines, numbered or as
+compact pseudocode. Each rule starts with its trigger and precondition, as in "**on** receive m
+**if** passive: …". Write a rule as a sentence only where pseudocode would be longer, because it
+would have to spell out details that do not matter to the idea. On the right goes a small
+example whose state changes at each click. Use
 one color per kind of action, the same in the rules and in the run (a request in `term`, a
 reply in `good`). Keep the example fixed; color or add only what changes.
 
@@ -750,8 +759,8 @@ support, not every number.
 :::
 ```
 
-The theme's `table` role style gives every table the deck's look; the header cells are in
-italics.
+The theme's `table` role style gives every table the deck's look; write the header cells in
+italics (`*Algorithm*`).
 
 ### Pointing at a part
 
@@ -832,17 +841,17 @@ Refactoring triggers:
 - **A long thread squeezed or chopped**: smaller text to fit one view, or a continuous
   argument cut into unrelated children; let it run past the bottom and move the viewport.
 - **Unrelated things in a row**: proximity says "related" and order says "sequence"; separate
-  what is not a sequence with space, a rule or a heading.
+  what is not a sequence with space, a drawn line or a heading.
 - **Near misses** (EDGE, LEVEL, BASELINE): two left edges 0.1 apart, a title at 0.5 over text
   at 0.65, two framed listings side by side whose frames' tops differ, labels of one row on two
   baselines. Edges that almost match look like mistakes: make them match.
-- **Frames sticking out** (EDGE, MARGIN): a box or a framed listing at the text's left edge, its
-  frame past the column by its margin. Indent the framed block by the margin (`.inset`).
+- **Frames sticking out** (EDGE, MARGIN): a box or a framed listing placed at the text's left
+  edge, so that its frame sticks out past the column by the frame's margin. Indent the framed block by the margin (`.inset`).
 - **A different split on every slide**: right columns at 6.9 here, 8.4 there. Use `.split`.
 - **Off the margins** (MARGIN): a title off the layout margin, a block past the right margin, a
   last line that runs into the bottom margin.
-- **Crowded bottom** (CRAMPED): content ending just above a key line or a note at the bottom
-  edge, or text squeezed under a panel. Cut words or split; never shrink the text.
+- **Crowded bottom** (CRAMPED): content ending just above a block placed at the bottom edge
+  (a legend, a note), or text squeezed under a panel. Cut words or split; never shrink the text.
 - **Touching** (OVERLAP): a label touching an icon, a picture or a shape it is not inside.
 - **A map's row stuck under the lead line**, the bottom half of the slide empty; a shorter second
   row starting at the left.
@@ -857,7 +866,7 @@ Before handing over a deck:
 - [ ] Every tile reads as a landmark from its parent (title and one visual).
 - [ ] Every slide has one job, a short specific title (about 28 characters at most), at most
       three or four items visible at once; content slides open on their title alone.
-- [ ] Every view has one focal point; visuals take the room they have; no last view fills only
+- [ ] Every view has one focal point; drawings and pictures fill the room they have; no last view fills only
       the top half of its slide; no word or two alone on the last line of a paragraph.
 - [ ] Every relationship has its layout (columns for contrast, grid for cases and kinds, tile
       beside its anchor for detail, a moving viewport for a thread longer than a view).
@@ -873,9 +882,10 @@ Before handing over a deck:
       frame's margin), tiles; one split for every two-column slide (`.split`).
 - [ ] Side by side, frames and pictures share their top (LEVEL), and each row's labels share a
       baseline (BASELINE: `baseline-aligned=` the first).
-- [ ] At least 0.45 above a key line or a note at the bottom, and 0.4 under a panel (CRAMPED); no text
+- [ ] At least 0.45 of free space above a block at the bottom edge (a legend, a note), and 0.4
+      under a panel (CRAMPED); no text
       touching an icon, a picture or a shape (OVERLAP).
-- [ ] A map's single row of tiles centered on the room under the lead line; a shorter second row
+- [ ] A map's single row of tiles centered in the free space under the lead line; a shorter second row
       centered under the first; no lead line with a word or two alone on its second line.
 - [ ] Every warning of the layout check fixed, or explained in the report.
 - [ ] Every stop was looked at, parents at their own scale too.

@@ -519,7 +519,7 @@ $$ E=mc^2 $$ {#formula x=8 y=6.5 step=3}
 ```
 
 Attributes at the end of a block describe that block; brackets around the whole block are optional.
-A `[text]{…}` inside text is an inline span, which takes `color` and `underline` only, and an
+A `[text]{…}` inside text is an inline span, which takes `color`, `underline` and `hover` only, and an
 `::: element` container gives a table its attributes.
 IDs are unique within their slide; omitted IDs become `element-N`.
 

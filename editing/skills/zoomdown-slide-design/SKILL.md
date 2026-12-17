@@ -162,8 +162,8 @@ the traps that cost time. The essentials:
   Styles named by meaning (`.request`, `.reply`), classes first in the braces.
 - **Steps**: decks use `steps: sequential`. An element without `step` appears with the element
   before it; `step=+` puts it at the next click. An include is visited at the click after the
-  element before it. An element written after an include without a step appears together with
-  the child: at the click that shows the child's caption, just before the zoom in. Give it
+  element before it. An element written after an include, if it has no `step` of its own,
+  appears together with the child: at the click that shows the child's caption, just before the zoom in. Give it
   `step=+` to make it appear after the visit instead. So write the slide's persistent content
   (notes, footnotes) before its includes.
 

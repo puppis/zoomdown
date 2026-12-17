@@ -22,14 +22,16 @@ before the process that uses them (pre-training) [15]. Printing the presenter's 
 printing technical terms, formulas and names helps [15]. Content that disappears must be held in
 memory, so keep what matters on screen or bring it back [18][19].
 
-**Titles that say something.** A short sentence stating the point beats a topic label [2][5][12],
-though the evidence is modest and no picture should be forced on a slide that does not need one
+**Titles that say something.** A short sentence that states the point makes a better title than
+a topic label [2][5][12]. The evidence for this is modest, though [6]. The same advice pairs each
+such title with a picture as evidence; do not force a picture onto a slide that does not need one
 [6]. With ZoomDown's 80-point titles a full sentence does not fit, so the skill keeps titles short
 and specific and puts the claim on the slide's first line.
 
 **Reveal cumulatively, and only to pace.** Build a slide one element at a time as you speak, and
 keep what appeared [15][16][17]. Reveals do not fix a crowded slide; rewriting does [4][10][14].
-Overlays suit small changes to one complex figure [11][12].
+Overlays (successive versions of one figure, shown click by click) suit small changes to one
+complex figure [11][12].
 
 **Animate change, nothing else.** Animation helps when it shows a change in the subject (a run, a
 structure evolving, information flowing), slowly, schematically and with the changing part
@@ -56,15 +58,16 @@ Examples are the main weapon: when time is short, drop the general case, not the
 a running example helps [12]. A worked example, a solution shown step by step, teaches newcomers
 better than a problem to solve, and less so as they grow expert [30]. Comparing cases side by side
 teaches well [36]. Make algorithms
-concrete with a run on an example; keep the pseudocode short and mark the line that acts next to
-the state it changes [10][12][15][18][37].
+concrete with a run on an example; keep the pseudocode short, put it beside the state it changes,
+and at each step mark the line that acts [10][12][15][18][37].
 
 **Zooming presentations.** Spatial layouts are rated better organized and help presenters convey
 structure, but they do not by themselves improve recall [25][27][28]: zoom buys orientation, not
-learning. So the canvas layout should be the content's structure [25][28]; the pattern is overview,
-zoom into one topic, zoom out, next topic [28][29][31]; most good canvases use three levels at most
-[28]; rotation is decorative and harms spatial memory [28]; camera moves should be calm and each
-should mean something [16][29][32]. Never land on a view without landmarks [33]. Recall the
+learning. So the canvas layout should follow the content's structure [25][28]. The pattern is overview,
+zoom into one topic, zoom out, next topic [28][29][31]. Most good canvases use three levels at
+most [28]. Rotation is decorative and harms spatial memory [28]. Camera moves should be calm, and
+each should mean something [16][29][32]. Never land on a view without landmarks, elements that
+tell viewers where they are [33]. Recall the
 definitions a child needs, since the parent's text is off screen [19]. Use zoom for close-ups of
 intricate figures and for details on demand [10][31]. Some viewers are sensitive to motion: keep
 moves short and purposeful [26][34].
@@ -91,9 +94,11 @@ What worked:
 - Color is semantic: red crosses for failure, green for success and replies, one color per
   message in a run, a yellow highlighter on changed lines, the same color for a phrase and its
   symbol.
-- Trees are shallow (mostly one or two levels below the root); siblings are visited in a run and
-  the map is revisited at section boundaries.
-- Long sections are chains of overlapping pages: an algorithm as four pages down one column of
+- Trees are shallow (mostly one or two levels below the root); siblings are visited one after
+  another, without a return to the parent between them, and the map is revisited at section
+  boundaries.
+- Long sections are chains of overlapping pages: child slides of one size, each overlapping half
+  of the one before, so that the camera pans from one to the next. Examples: an algorithm as four pages down one column of
   the front page (the idea, its data, a round, its cost), an architecture continued by a second
   page half a page lower, three warm-up cases each half a page right of the one before. The
   camera pans, each view keeps the end of the previous page, and the column reads as one page on
@@ -102,7 +107,6 @@ What worked:
 What did not work, and became rules:
 
 - Front pages and inline tiles too small to read: only the headings carried the map.
-- Children opening on a bare title, a near-empty stop.
 - Titles wider than their tiles, cut at the edge.
 - Content bleeding past a frame; neighbor tiles peeking into a view.
 - Sibling titles in inconsistent styles and sizes.
@@ -121,25 +125,26 @@ From converting lectures to ZoomDown and reviewing the result:
 - No arrows between tiles.
 - One table look for every table.
 - Relative placement over coordinates, above all for text.
-- Gaps by three named spacings; options only where they change something.
-- Succinct text; ideas, not numbers.
-- A node of the plan that needs long text or many elements is best presented in one flow through
-  a moving window, as sibling pages partly overlapping or as one slide whose viewport moves
-  down at clicks (`[[move-viewport]]`, designed with the author): very
-  convenient for organizing long sections of a talk.
+- Gaps by three named spacings. Write an attribute only where it changes the result.
+- Succinct text. Show the ideas that figures support, not every figure.
+- A node of the plan that needs long text or many elements is best shown as one continuous flow
+  that the camera moves along. There are two ways to do it: sibling pages that partly overlap, or
+  one slide whose viewport moves down at clicks (`[[move-viewport]]`, a feature designed with the
+  author). Both are very convenient for organizing long sections of a talk.
 
 From a review of the ZoomDown tour deck:
 
 - Overviews must be readable at a glance: larger headings, one recognizable visual per topic.
-- Put a cue next to the thing that will change, not in a footer; mark where a moving object
+- Put a cue (a short line that says what the next click does) next to the thing that will change, not in a footer; mark where a moving object
   starts.
 - A demonstration that mixes many kinds of element is hard to read: a 2 × 2 grid of clear text
-  shows a grid better than a medley; separate examples visually (rules, space, headings).
+  shows a grid better than a medley; separate examples visually (drawn lines, space, headings).
 - Things placed in a row read as a sequence: separate what is not one.
 - Pale text and thin pale lines vanish; contrast matters.
 - Keep wording plain; drop phrases that say nothing ("saved next to"); never leave a box placed
   for no visible reason.
-- Give the last view a finish: a next step, not the opening slide again.
+- Give the last view a finish, such as a next step, rather than the opening view as it was at
+  the start.
 
 ## Sources
 
