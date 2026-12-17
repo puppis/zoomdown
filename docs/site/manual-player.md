@@ -26,6 +26,8 @@ walkthrough, see [Presenting a deck](player.html), [Recording a talk](recording.
 | C | camera: in a corner, then full frame, then off |
 | S | start or stop screen sharing. Choose a screen when prompted. During recording, ZoomDown captures it whenever you leave the deck |
 | R | start a new recording, continue a saved talk or stop recording |
+| T | start, pause or resume the talk timer ([The talk timer](#the-talk-timer)) |
+| ⇧T / Shift+T | reset the talk timer and hide its bar |
 | E | open the source line of this stop in the editor (preview server with `--editor`; see [Opening a source line from the player](manual-command.html#opening-a-source-line-from-the-player)) |
 | P, ⌘P / Ctrl+P | print the deck to a PDF, one page per stage |
 | X | export the deck as a web page, or a recorded talk as a video ([Exporting a deck](#exporting-a-deck-as-a-web-page)) |
@@ -52,8 +54,8 @@ whether the camera, microphone or screen sharing is active.
 
 ## Settings
 
-Click the gear or press `,` to open Settings. Use the arrow keys to move through the six categories
-on the left. The dialog remembers the last category you opened.
+Click the gear or press `,` to open Settings. Use the arrow keys to move through the seven
+categories on the left. The dialog remembers the last category you opened.
 
 - **Pointer** lets you choose the laser or spotlight, set how long marks last and configure five
   gestures. Use these to draw, point, advance, open an element’s source or [measure
@@ -63,6 +65,8 @@ on the left. The dialog remembers the last category you opened.
 - **Recording** lets you choose a microphone and camera, place the camera image, request screen
   sharing at the start and render a video when recording ends. You can also set the size and aspect
   ratio of rendered and exported videos. See [Recording a talk](#recording-a-talk).
+- **Timer** sets the length of a talk in minutes, 50 by default. See [The talk
+  timer](#the-talk-timer).
 - **Tablet** lets you pair a tablet and manage connected and trusted devices. See [A tablet as a
   drawing pad](#a-tablet-as-a-drawing-pad).
 - **Keyboard** lists shortcuts for presenting, scrolling the whiteboard and playing a recording.
@@ -84,7 +88,8 @@ press the new combination. A shortcut already assigned in the same group moves t
 Settings take effect immediately. Click **Close** or **×**, or press Esc to return to the deck.
 
 Use **Restore default gestures**, **Restore the default pen** or **Restore default keys** to reset
-just that section. The browser remembers your settings for every deck you open in it.
+just that section. The browser remembers your settings for every deck you open in it, the length of
+a talk included.
 
 ## Moving through a deck
 
@@ -396,6 +401,43 @@ slides or whiteboard.
 You decide when to show the camera. Turn it on for part of a talk or leave it off for the entire
 recording. [Screen capture](#recording-a-talk) leaves the camera settings alone. The recording
 keeps the camera feed while it’s on, even when you leave the deck.
+
+## The talk timer
+
+The timer shows how much of your talk has gone by, in a way the audience is unlikely to notice.
+Press **T** to start it. A bar 3 pixels high appears along the bottom edge of the stage, which is
+the bottom of the screen in full screen. It fills from left to right and reaches the right edge when
+the talk's time is up. After that it stays full.
+
+Press **T** again to pause the timer, and once more to resume it. **Shift+T** resets it and hides the
+bar. Each time, a line of small text appears in the bottom left corner for about two seconds and
+fades out:
+
+| You press | The text says, for example |
+| --- | --- |
+| T, the first time | Timer started (50 minutes) |
+| T, while it runs | Timer paused (32 minutes left) |
+| T, while it is paused | Timer resumed (32 minutes left) |
+| T, after the end | Timer paused (3 minutes over) |
+| Shift+T | Timer reset |
+
+The bar and the text are drawn in a half gray at half strength: light gray on a white deck, dark
+gray on a black one. Nothing else on the stage changes, and no dialog opens.
+
+**The length of the talk** is 50 minutes unless you change it under **Settings ▸ Timer**. Changing it
+while the timer runs keeps the time already counted, and the bar jumps to the new share. The
+browser remembers the length for every deck.
+
+**Reloading the page** keeps the timer, running or paused: saving the deck while you present does
+not reset it. Closing the window or the tab does. In a page that embeds decks, the timer lasts as
+long as the page.
+
+**What the audience can see.** The timer is not part of a recording, a rendered or exported video,
+or a PDF. A video call that shares your screen or the deck's window shows it, as the projector
+does.
+
+To use other keys, change **Start or pause the talk timer** and **Reset the talk timer** under
+**Settings ▸ Keyboard**.
 
 ## Recording a talk
 

@@ -5,6 +5,7 @@
 
 import { DEFAULT_PEN_STYLE, sanitizePenStyle, type PenStyle } from './ink';
 import type { Corner } from './timeline';
+import { DEFAULT_TALK_MINUTES, sanitizeTalkMinutes } from './timer';
 
 /** How a talk is recorded: which devices, and where the camera picture sits. */
 export interface RecordingSettings {
@@ -69,7 +70,7 @@ export function sanitizeRecording(value: unknown): RecordingSettings {
 
 export type ActionName =
   | 'next' | 'previous' | 'home' | 'replay' | 'fullscreen' | 'outline' | 'undo' | 'redo' | 'clear' | 'settings' | 'exit' | 'pointer' | 'whiteboard'
-  | 'edit' | 'camera' | 'screen' | 'record' | 'print' | 'export' | 'draw'
+  | 'edit' | 'camera' | 'screen' | 'record' | 'print' | 'export' | 'draw' | 'timer' | 'timerReset'
   | 'color1' | 'color2' | 'color3' | 'color4' | 'color5' | 'saveBoard'
   | 'boardLeft' | 'boardRight' | 'boardUp' | 'boardDown'
   | 'playPause' | 'seekBack' | 'seekForward' | 'playStart' | 'closePlayback';
@@ -114,6 +115,8 @@ export const ACTIONS: ActionInfo[] = [
   { name: 'camera', label: 'Camera: in a corner, full frame, off', group: 'deck' },
   { name: 'screen', label: 'Share the screen to record other apps', group: 'deck' },
   { name: 'record', label: 'Start or stop recording', group: 'deck' },
+  { name: 'timer', label: 'Start or pause the talk timer', group: 'deck' },
+  { name: 'timerReset', label: 'Reset the talk timer', group: 'deck' },
   { name: 'edit', label: "Open this step's line in your editor", group: 'deck' },
   { name: 'print', label: 'Print to PDF', group: 'deck' },
   { name: 'export', label: 'Export the deck or a recorded talk', group: 'deck' },
@@ -193,6 +196,8 @@ export const DEFAULT_BINDINGS: Record<ActionName, string[]> = {
   camera: ['c'],
   screen: ['s'],
   record: ['r'],
+  timer: ['t'],
+  timerReset: ['Shift+t'],
   edit: ['e'],
   print: ['p', 'Meta+p', 'Control+p'],
   export: ['x'],
@@ -359,6 +364,8 @@ export interface PlayerSettings {
   recording: RecordingSettings;
   /** The tablets allowed to draw without the pairing code. */
   pads: PadSettings;
+  /** The length of a talk in minutes, which the timer's bar fills up in. */
+  talkMinutes: number;
 }
 
 const STORAGE_KEY = 'zoomdown:settings';
@@ -464,6 +471,7 @@ export function defaultSettings(): PlayerSettings {
     tipSize: DEFAULT_TIP_SIZE,
     recording: { ...DEFAULT_RECORDING },
     pads: { trusted: [], notes: true },
+    talkMinutes: DEFAULT_TALK_MINUTES,
   };
 }
 
@@ -475,6 +483,12 @@ export function loadSettings(): PlayerSettings {
       for (const action of ACTIONS) {
         const list = saved.bindings[action.name];
         if (Array.isArray(list)) settings.bindings[action.name] = list.filter((item) => typeof item === 'string');
+      }
+      // An action newer than the saved settings gets its default keys, except those they give to another action of its group.
+      for (const action of ACTIONS) {
+        if (Array.isArray(saved.bindings[action.name])) continue;
+        const taken = (key: string) => ACTIONS.some((other) => other.group === action.group && other.name !== action.name && Array.isArray(saved.bindings?.[other.name]) && settings.bindings[other.name].includes(key));
+        settings.bindings[action.name] = settings.bindings[action.name].filter((key) => !taken(key));
       }
       for (const former of FORMER_BINDINGS) {
         const untouched = Object.entries(former).every(([name, keys]) => JSON.stringify(settings.bindings[name as ActionName]) === JSON.stringify(keys));
@@ -504,6 +518,7 @@ export function loadSettings(): PlayerSettings {
     if (saved?.recording) settings.recording = sanitizeRecording(saved.recording);
     if (saved?.pads) settings.pads = sanitizePads(saved.pads);
     if (saved?.rendering) settings.rendering = sanitizeRendering(saved.rendering);
+    if (saved && 'talkMinutes' in saved) settings.talkMinutes = sanitizeTalkMinutes(saved.talkMinutes);
   } catch {
     /* no storage or corrupt data: defaults */
   }

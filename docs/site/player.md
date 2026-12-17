@@ -73,6 +73,24 @@ computer. To share a deck, send its published web address.
 Press **F** to fill the screen and hide the header and footer. Press **Esc** or **F** to leave full
 screen.
 
+## Keep an eye on the time
+
+Press **T** when your talk begins. A thin gray bar appears along the bottom edge of the slides and
+fills up from left to right as the time passes, until it reaches the right edge at the end of the
+talk. A line of small text in the bottom left corner says "Timer started (50 minutes)" and fades
+out after a moment.
+
+The bar is meant for you alone. It is half gray, so it shows faintly on a light deck and on a dark
+one, and nothing else on the slides changes. You only have to know where to look.
+
+- Press **T** again to pause the timer, for example during questions, and once more to resume it.
+  The small text tells you how many minutes are left.
+- Press **Shift+T** to reset the timer and hide the bar.
+- A talk lasts 50 minutes unless you change it. Press **,** and choose **Timer** to set its length.
+
+Recordings, videos and PDFs leave the bar out. Anyone who sees your screen, for example in a video
+call where you share it, sees it as you do.
+
 ## Point with the laser or the spotlight
 
 Hold **Shift** and move the mouse to point with a red **laser** dot. Press **L** to switch to a
@@ -149,8 +167,8 @@ trusted](manual-player.html#a-tablet-as-a-drawing-pad) to reconnect without scan
 ## Change the keys and the settings
 
 Press **,** or click the gear at the right of the footer to open settings. You can adjust the
-pointer and gestures, pen, recording, tablet, keyboard and advanced options such as animation
-speed.
+pointer and gestures, pen, recording, the timer, tablet, keyboard and advanced options such as
+animation speed.
 
 Under **Keyboard**, click a shortcut to remove it. To assign a new one, choose **Add key** and
 press the key. Your browser remembers the settings for all decks you open in it.
@@ -167,6 +185,7 @@ press the key. Your browser remembers the settings for all decks you open in it.
 | ⌘Z, ⌘⇧Z, Delete | undo, redo, clear the slide |
 | W, ⌘S | the whiteboard, save it |
 | C | the camera: in a corner, full frame, off |
+| T, Shift+T | start or pause the talk timer, reset it |
 | R, S | record a talk, film the screen (next page) |
 | P, X | print to PDF, export (on the page after next) |
 | , | the settings |

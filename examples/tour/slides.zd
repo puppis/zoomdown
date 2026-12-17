@@ -591,7 +591,7 @@ Split a deck across files, reuse markup and write slides in TypeScript. {#sec-st
 ::: slide {#player width=20}
 # Player shortcuts {.title step=-1}
 
-::: element {#player-keys width=18.75 rules=rows header=true font-size=18}
+::: element {#player-keys width=18.75 rules=rows header=true font-size=18 padding-y=0.14}
 | Action | Shortcut |
 | :--- | :--- |
 | Go forward or back | → or `Space` to advance, ← to go back, or use the arrows below the slide |
@@ -602,6 +602,7 @@ Split a deck across files, reuse markup and write slides in TypeScript. {#sec-st
 | Open the whiteboard | `W` |
 | Show the camera or share a screen | `C` for the camera, `S` for screen sharing |
 | Record and replay a talk | `R` to start or stop, then ▶ Talk to replay |
+| Time the talk | `T` to start or pause a thin bar along the bottom, `Shift+T` to reset |
 | Print to PDF | `P`, even in this tour |
 | Export a web page | `X` in the desktop app or `zoomdown serve` |
 | Pair a tablet | Settings ▸ Tablet in the app or `zoomdown serve --host` |

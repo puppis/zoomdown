@@ -23,6 +23,7 @@ import { Recorder, initialEvents, type CapturedMedia } from './recorder';
 import { Playback } from './playback';
 import { exportMimeType, exportVideo, type ExportSource } from './export';
 import { MeasureOverlay, type MeasuredPoint } from './measure';
+import { MAX_TALK_MINUTES, MIN_TALK_MINUTES, TimerView, sanitizeTalkMinutes } from './timer';
 import { PRINT_WIDTHS, printDeck, printPages, type PrintPages } from './print';
 import { zipFiles } from './zip';
 import {
@@ -504,6 +505,8 @@ export class PlayerUI {
   private readonly _abort = new AbortController();
   private _resizeObserver: ResizeObserver | null = null;
   private readonly _settings: PlayerSettings;
+  /** The talk timer's bar and notice on the stage. */
+  private readonly _timer: TimerView;
   private readonly _dialog: HTMLDialogElement;
   private readonly _shortcuts: HTMLElement;
   private _capturing: ActionName | null = null;
@@ -606,7 +609,9 @@ export class PlayerUI {
     closePlayback.addEventListener('click', () => this.closeRecording());
     this._padRequest = el('div', { class: 'pad-request', role: 'dialog', 'aria-label': 'Tablet pairing request', hidden: '' });
     this._cableOffer = el('div', { class: 'pad-request cable-offer', role: 'dialog', 'aria-label': 'Pair the tablet connected by cable', hidden: '' });
-    this.stageHost.append(this._boardLayer, this._highlights, this._screen, this._system, this._camera, this._spotlight, this._remoteCursor, this._error, this._loading, this._padRequest, this._cableOffer);
+    // The timer is the presenter's: a page embedding decks keeps none through a reload, since its decks would share one.
+    this._timer = new TimerView(this._settings.talkMinutes, !this._embedded);
+    this.stageHost.append(this._boardLayer, this._highlights, this._screen, this._system, this._camera, this._spotlight, this._remoteCursor, this._timer.bar, this._timer.notice, this._error, this._loading, this._padRequest, this._cableOffer);
     this._measure = new MeasureOverlay(this.stageHost);
 
     this._previous = el('button', { class: 'previous', 'aria-label': 'Previous step', title: 'Previous step (←)', text: '←' });
@@ -770,6 +775,7 @@ export class PlayerUI {
     this._resizeObserver = null;
     if (this._noticeTimer !== null) clearTimeout(this._noticeTimer);
     if (this._frameTimer !== null) clearTimeout(this._frameTimer);
+    this._timer.dispose();
     this._finishStroke();
     if (this._recorder) void this.toggleRecording();
     if (this._screenHeld()) void this.toggleScreen();
@@ -801,6 +807,7 @@ export class PlayerUI {
       `${keys('undo')}: undo stroke`, `${keys('redo')}: redo stroke`, `${keys('clear')}: clear strokes`,
       `${keys('whiteboard')}: whiteboard (${(['boardLeft', 'boardRight', 'boardUp', 'boardDown'] as const).map(keys).join(' ')} or scroll with a wheel or two fingers to pan. Press ${keys('saveBoard')} to save beside the deck.)`,
       `${keys('camera')}: show the camera in a corner, then full screen, then turn it off. The corner view floats over other apps. Full screen pauses screen capture.`, `${keys('screen')}: start or stop sharing. Choose a screen to record when you leave the deck.`, `${keys('record')}: start recording or continue a saved talk`,
+      `${keys('timer')}: start or pause the talk timer, a thin bar along the bottom (${keys('timerReset')} resets it)`,
       ...(this._editSource ? [`${keys('edit')}: open the source for this step`] : []),
       `${keys('settings')}: settings`,
     ];
@@ -1083,6 +1090,8 @@ export class PlayerUI {
       case 'camera': void this.toggleCamera(); break;
       case 'screen': void this.toggleScreen(); break;
       case 'record': void this.toggleRecording(); break;
+      case 'timer': this._timer.toggle(); break;
+      case 'timerReset': this._timer.reset(); break;
       case 'print': this.openPrint(); break;
       case 'export': void this.openExport(); break;
       case 'boardLeft': this._panBoardBy(-1, 0); break;
@@ -3619,6 +3628,7 @@ export class PlayerUI {
   private _bindingsTable!: HTMLElement;
   private _pointerModeSelect!: HTMLSelectElement;
   private _markFadeSelect!: HTMLSelectElement;
+  private _talkMinutesInput!: HTMLInputElement;
   private _gestureTable!: HTMLElement;
   private _penPreset!: HTMLSelectElement;
   private readonly _penRanges = new Map<'thinning' | 'smoothing' | 'streamline' | 'pencilPressure' | 'pencilWidth', HTMLInputElement>();
@@ -3631,7 +3641,7 @@ export class PlayerUI {
     return this._settings;
   }
 
-  /** Open the settings, on the category last looked at (or `category`: pointer, pen, recording, tablet, keyboard, advanced). */
+  /** Open the settings, on the category last looked at (or `category`: pointer, pen, recording, timer, tablet, keyboard, advanced). */
   openSettings(category?: string): void {
     this._syncSettingsForm();
     this._renderBindings();
@@ -3944,6 +3954,16 @@ export class PlayerUI {
     });
     const padNotesRow = el('div', { class: 'bindings' }, setting('Show my notes on the tablet', this._padNotesToggle, 'Presenter notes appear below each slide on the tablet.'));
 
+    // Timer: the talk's length, which the bar along the bottom of the stage fills up in.
+    this._talkMinutesInput = el('input', { type: 'number', min: String(MIN_TALK_MINUTES), max: String(MAX_TALK_MINUTES), step: '1', class: 'talk-minutes', 'aria-label': 'Length of the talk in minutes' });
+    this._talkMinutesInput.addEventListener('change', () => {
+      this._settings.talkMinutes = sanitizeTalkMinutes(Number(this._talkMinutesInput.value));
+      this._talkMinutesInput.value = String(this._settings.talkMinutes);
+      this._timer.lengthMinutes = this._settings.talkMinutes;
+      saveSettings(this._settings);
+    });
+    this._timerNote = el('p', { class: 'note' });
+
     const categories: Array<[string, string, HTMLElement]> = [
       ['pointer', 'Pointer', el('section', { role: 'tabpanel', id: 'zd-settings-pointer' },
         el('h3', { text: 'Pointer' }),
@@ -3968,6 +3988,11 @@ export class PlayerUI {
         this._testPanel,
         recordingRows,
         el('div', { class: 'row' }, resetRecording),
+      )],
+      ['timer', 'Timer', el('section', { role: 'tabpanel', id: 'zd-settings-timer' },
+        el('h3', { text: 'Timer' }),
+        this._timerNote,
+        el('div', { class: 'bindings' }, setting('Length of the talk', el('span', { class: 'minutes' }, this._talkMinutesInput, ' minutes'), 'The bar is full when this time has passed. Changing it keeps the time already counted.')),
       )],
       ['tablet', 'Tablet', el('section', { class: 'tablet', role: 'tabpanel', id: 'zd-settings-tablet' },
         el('h3', { text: 'Tablet' }),
@@ -4042,6 +4067,7 @@ export class PlayerUI {
   private _cameraSelect!: HTMLSelectElement;
   private _mirrorToggle!: HTMLInputElement;
   private _padNotesToggle!: HTMLInputElement;
+  private _timerNote!: HTMLElement;
   private _screenAskToggle!: HTMLInputElement;
   private _systemAudioToggle!: HTMLInputElement;
   private _hoverCameraToggle!: HTMLInputElement;
@@ -4306,6 +4332,9 @@ export class PlayerUI {
       : "When you stop recording, the browser downloads a zip file. To keep it with the deck, move it to the recordings folder beside the deck file.";
     this._pointerModeSelect.value = this._settings.pointerMode;
     this._markFadeSelect.value = String(this._settings.markFade ?? 'keep');
+    this._talkMinutesInput.value = String(this._settings.talkMinutes);
+    const timerKeys = (action: ActionName) => this._settings.bindings[action].map(describeCombo).join(' or ') || 'its key (none is set)';
+    this._timerNote.textContent = `Press ${timerKeys('timer')} to start or pause the timer, and ${timerKeys('timerReset')} to reset it. While it runs, a thin gray bar along the bottom of the slides fills up, and a line of small text says when it starts or pauses.`;
     this._renderGestures();
     const pen = this._settings.pen;
     this._tipSelect.value = String(this._settings.tipSize);
