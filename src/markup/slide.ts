@@ -2046,6 +2046,8 @@ export class SlideBuilder {
       paths?: string[]; artworks?: string[]; artworkModules?: Record<string, ArtworkModule>;
       fonts?: string[]; effects?: string[]; charts?: string[]; languages?: string[]; codeThemes?: string[]; directives?: string[];
       effectModules?: Record<string, EffectModule>; chartModules?: Record<string, ChartModule>; directiveModules?: Record<string, DirectiveModule>;
+      /** The folder, relative to the main document, of the file each line came from: relative paths in an imported file name files next to it. */
+      folderOf?: (line: number) => string;
       /** The documents `[[pdf: file #id]]` placed, loaded ahead, by id. */
       documents?: Map<string, Slide>;
       /** The deck's background color, which halo bridges take unless they name another. */
@@ -2055,7 +2057,7 @@ export class SlideBuilder {
     document = new ASTTransformer().validate(document);
     const renderer = this.renderer ?? new MarkupRenderer({
       layout: this.layout, basePath: document.basePath, macros: options.macros, assets: options.assets, background: options.background,
-      paths: options.paths, artworks: options.artworks, artworkModules: options.artworkModules,
+      paths: options.paths, folderOf: options.folderOf, artworks: options.artworks, artworkModules: options.artworkModules,
       fonts: options.fonts, effects: options.effects, charts: options.charts, languages: options.languages, codeThemes: options.codeThemes,
       directives: options.directives, effectModules: options.effectModules, chartModules: options.chartModules, directiveModules: options.directiveModules,
     });

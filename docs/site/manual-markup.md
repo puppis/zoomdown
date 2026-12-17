@@ -446,14 +446,19 @@ an import can add slides and style blocks. Inside a slide, it can add elements a
 file extension works, including `.zd` and `.md`. You can quote the path. Imports can nest up to
 eight levels deep and must never form a cycle. Errors identify the imported file and line.
 
-Resolve paths according to the kind of file.
+A relative path written in an imported file names a file next to that file, as in the main deck.
 
-- For an import, ZoomDown looks relative to the file containing the import, then in the `paths`
+- For an import, ZoomDown looks next to the file containing the import, then in the `paths`
   folders.
-- For images, videos and other assets inside an imported file, use paths relative to the main deck
-  you opened.
+- For an image, a video, a page, a PDF or a chart's data, it looks next to the file that names it,
+  then next to the main deck (where versions up to 0.9.32 looked), then in the `paths` folders.
+  A component's paths count from the file that uses it, since its arguments are written there.
 - For settings named in `extends`, use paths relative to the file containing the setting. See [The
   front matter](#the-front-matter).
+
+An imported file can have front matter of its own. ZoomDown leaves it out when it imports the file,
+and the main deck's settings apply. It uses it when you open the file alone, for example to work on
+one part of a long deck.
 
 Consider this folder.
 
@@ -463,12 +468,11 @@ course/
 ├── figures/tree.png
 └── week-1/
     ├── slides.zd         extends: ../course.yaml, and [[import: parts/intro.zd]]
-    └── parts/intro.zd    ![A tree](../figures/tree.png)
+    └── parts/intro.zd    extends: ../../course.yaml, and ![A tree](../../figures/tree.png)
 ```
 
-the image line in `parts/intro.zd` is read as if it stood in `week-1/slides.zd`, so it names
-`course/figures/tree.png`; written as in `parts/`, `../../figures/tree.png` would leave the
-`course` folder.
+The image line in `parts/intro.zd` names `course/figures/tree.png`, whether you open
+`week-1/slides.zd` or `parts/intro.zd` alone.
 
 An import line inside a fenced code block is left alone.
 

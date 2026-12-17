@@ -4,7 +4,7 @@ import { PresenterConfig, type PresenterConfigOptions } from '../runtime';
 import { MarkupParser } from './parser';
 import { MarkupError, formerSpelling, normalizeStyles, parseColor, setDeckColors } from './ast';
 import type { MacroDefinition } from './latex';
-import { describeOrigin, expandImports, type LineOrigin } from './imports';
+import { besideFile, describeOrigin, expandImports, lineFolder, type LineOrigin } from './imports';
 import { decodeDocument, decodeOrigins, encodeDocument, encodeOrigins, type CompiledDeck } from './compiled';
 import { LayoutConfig, type LayoutConfigOptions } from './renderer';
 import { SlideBuilder, type SlideNamespace } from './slide';
@@ -659,15 +659,20 @@ export function markupDeck(options: MarkupDeckOptions): ResolvedDeck {
       }
       // The documents placed with [[pdf: file]] load now, their pages as slides under a hidden root.
       const documents = new Map<string, Slide>();
+      // A relative path written in an imported file names a file next to it.
+      const folderOf = (line: number) => lineFolder(parsed.origins[line - 1]);
       for (const slide of document.slides) {
         const src = slide.placeholder ? slide.attributes.src : undefined;
         if (!src) continue;
         const clean = src.replace(/^\.\//, '');
-        const preloaded = (options.assets ?? {})[src] ?? (options.assets ?? {})[clean];
-        let url = preloaded ?? new URL(src, base).href;
+        const own = /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(src) ? src : besideFile(folderOf(slide.line), src);
+        const preloaded = (options.assets ?? {})[own] ?? (options.assets ?? {})[own.replace(/^\.\//, '')];
+        let url = preloaded ?? new URL(own, base).href;
         if (!preloaded && typeof fetch !== 'undefined') {
-          // The document's own folder first, then the search folders.
-          for (const candidate of [url, ...paths.map((folder) => new URL(folder + clean, base).href)]) {
+          // The folder of the file that names it first, then the main document's (where 0.9.32 and
+          // earlier looked for it), then the search folders.
+          const nearby = own === src ? [url] : [url, new URL(src, base).href];
+          for (const candidate of [...nearby, ...paths.map((folder) => new URL(folder + clean, base).href)]) {
             try {
               const response = await fetch(candidate, { method: 'HEAD' });
               if (response.ok && !(response.headers.get('content-type') ?? '').includes('text/html')) {
@@ -704,7 +709,7 @@ export function markupDeck(options: MarkupDeckOptions): ResolvedDeck {
       };
       return new SlideBuilder({ layout }).build(document, {
         namespace: Object.keys(namespace).length ? namespace : null, macros: options.macros, assets: options.assets, locate, background: options.background,
-        paths, artworks: folders.artworks, artworkModules: options.artworkModules,
+        paths, folderOf, artworks: folders.artworks, artworkModules: options.artworkModules,
         fonts: folders.fonts, effects: folders.effects, charts: folders.charts, languages: folders.languages, codeThemes: folders.codeThemes,
         directives: folders.directives, effectModules: options.effectModules, chartModules: options.chartModules, directiveModules: options.directiveModules,
         documents,

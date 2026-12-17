@@ -35,6 +35,7 @@ import {
   polylinePoints, span, type Attributes,
 } from './ast';
 import { MarkupParser } from './parser';
+import { besideFile } from './imports';
 import { MONOSPACE, PX_PER_WORLD_BASE, StyledLine, baselineY, layoutParagraph, markLines, markSpacingLines, measureRun, shareColumns, spacingLines, textLines, textResolutionScale, type ColumnMeasure, type MathPiece, type SharedColumns } from './text';
 import { UnclosedFormula, codeFormulas, layoutCode } from './code';
 import { DEFAULT_TEXT_FONT } from '../fonts';
@@ -706,6 +707,12 @@ export interface MarkupRendererOptions {
    * absolute URLs ending in a slash, or as keys of `assets` ending in a slash in a bundle.
    */
   paths?: string[];
+  /**
+   * The folder of the file that a line of the expanded markup came from, relative to the main
+   * document and ending in a slash ('' for the main document's own lines): a relative path written
+   * in an imported file names a file next to it.
+   */
+  folderOf?: (line: number) => string;
   /** Folders searched for artworks (`name.svg`, or `name.js`, `.mjs`, `.ts`), the same way. */
   artworks?: string[];
   /** Artwork modules bundled ahead of time, by name; an export carries them this way. */
@@ -748,6 +755,8 @@ export class MarkupRenderer {
   private readonly _plainMacros: Record<string, string> | undefined;
   readonly assets: Record<string, string>;
   readonly paths: string[];
+  /** The folder, relative to the main document, of the file each line of the markup came from. */
+  readonly folderOf: (line: number) => string;
   readonly artworks: string[];
   readonly artworkModules: Record<string, ArtworkModule>;
   readonly fonts: string[];
@@ -778,6 +787,7 @@ export class MarkupRenderer {
     this._plainMacros = plainMacros(this.macros);
     this.assets = options.assets ?? {};
     this.paths = options.paths ?? [];
+    this.folderOf = options.folderOf ?? (() => '');
     this.artworks = options.artworks ?? [];
     this.artworkModules = options.artworkModules ?? {};
     this.fonts = options.fonts ?? [];
@@ -970,15 +980,19 @@ export class MarkupRenderer {
    * folders, the first that answers; a path that is absolute, a data URI or preloaded is taken
    * as it is. When nothing answers, the document's own URL is returned, so the error names it.
    */
-  locate(path: string, folders: string[] = this.paths): Promise<string> {
-    const first = this.resolveUrl(path);
-    const preloaded = this.assets[path] ?? this.assets[path.replace(/^\.\//, '')];
-    if (!folders.length || this._absolute(path) || preloaded) return Promise.resolve(first);
-    const key = `${folders.join('|')}::${path}`;
+  locate(path: string, folders: string[] = this.paths, line?: number): Promise<string> {
+    const folder = line === undefined || this._absolute(path) ? '' : this.folderOf(line);
+    // A path written in an imported file names a file next to it; until 0.9.32 it named one next
+    // to the main document, so that place comes next, before the search folders.
+    const own = folder ? besideFile(folder, path) : path;
+    const first = this.resolveUrl(own);
+    const preloaded = this.assets[own] ?? this.assets[own.replace(/^\.\//, '')];
+    if ((!folders.length && !folder) || this._absolute(path) || preloaded) return Promise.resolve(first);
+    const key = `${folders.join('|')}::${folder}::${path}`;
     let pending = this._located.get(key);
     if (!pending) {
       pending = (async () => {
-        const candidates = this._candidates(path, folders);
+        const candidates = folder ? [first, ...this._candidates(path, folders)] : this._candidates(path, folders);
         const kind = /\.x?html?(\?|#|$)/i.test(path) ? 'page' : 'file';
         for (const candidate of candidates) {
           if (candidate.startsWith('data:') || (await this._exists(candidate, kind))) return candidate;
@@ -1074,11 +1088,13 @@ export class MarkupRenderer {
     }
   }
 
-  private _rasterSource(path: string): Promise<RasterSource> {
-    let pending = this._sources.get(path);
+  private _rasterSource(path: string, line?: number): Promise<RasterSource> {
+    const folder = line === undefined ? '' : this.folderOf(line);
+    const key = `${folder}::${path}`;
+    let pending = this._sources.get(key);
     if (!pending) {
-      pending = this.locate(path).then((url) => RasterSource.load(url));
-      this._sources.set(path, pending);
+      pending = this.locate(path, this.paths, line).then((url) => RasterSource.load(url));
+      this._sources.set(key, pending);
     }
     return pending;
   }
@@ -1312,11 +1328,11 @@ export class MarkupRenderer {
         if (label.getWidth() > 0) inside = label;
       }
       inside?.moveTo([0, 0, 0]);
-      obj = new IframeHost(await this.locate(element.source), box, inside, caption);
+      obj = new IframeHost(await this.locate(element.source, this.paths, element.line), box, inside, caption);
     } else if (element.kind === 'image' && VIDEO_EXTENSIONS.test(element.source)) {
       // A clip that cannot load (a missing file, a codec the browser lacks) leaves its place blank
       // and a warning in the console, rather than stopping the deck.
-      const video = new VideoClip(await this.locate(element.source), { width, muted: attrs.muted !== 'false' });
+      const video = new VideoClip(await this.locate(element.source, this.paths, element.line), { width, muted: attrs.muted !== 'false' });
       await video.waitForLoad();
       obj = video;
     } else if (element.kind === 'image') {
@@ -1324,7 +1340,7 @@ export class MarkupRenderer {
         // An SVG is drawn at its size at once: the engine keeps a stroke's width when a shape is scaled.
         const tall = numberValue(attrs, 'height', element.line);
         try {
-          obj = await loadSvgMobject(await this.locate(element.source), tall !== null && tall > 0 ? { height: tall, defaultColor: this.layout.color } : { width, defaultColor: this.layout.color });
+          obj = await loadSvgMobject(await this.locate(element.source, this.paths, element.line), tall !== null && tall > 0 ? { height: tall, defaultColor: this.layout.color } : { width, defaultColor: this.layout.color });
           sized = tall !== null && tall > 0;
         } catch (error) {
           throw new MarkupError(`Image not found: ${element.source} (${(error as Error).message})`, element.line);
@@ -1332,7 +1348,7 @@ export class MarkupRenderer {
       } else {
         let source: RasterSource;
         try {
-          source = await this._rasterSource(element.source);
+          source = await this._rasterSource(element.source, element.line);
         } catch (error) {
           throw new MarkupError(`Image not found: ${element.source} (${(error as Error).message})`, element.line);
         }
@@ -1465,7 +1481,7 @@ export class MarkupRenderer {
       let rows = element.source;
       if (attrs.src) {
         // The rows come from a CSV (or TSV, or JSON) file next to the document or in its search folders.
-        const url = await this.locate(attrs.src);
+        const url = await this.locate(attrs.src, this.paths, element.line);
         try {
           const response = await fetch(url);
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1550,14 +1566,14 @@ export class MarkupRenderer {
   async loadImage(source: string, width: number, line: number): Promise<Mobject> {
     if (/\.svg(?:[?#].*)?$/i.test(source)) {
       try {
-        return await loadSvgMobject(await this.locate(source), { width, defaultColor: this.layout.color });
+        return await loadSvgMobject(await this.locate(source, this.paths, line), { width, defaultColor: this.layout.color });
       } catch (error) {
         throw new MarkupError(`Image not found: ${source} (${(error as Error).message})`, line);
       }
     }
     let raster: RasterSource;
     try {
-      raster = await this._rasterSource(source);
+      raster = await this._rasterSource(source, line);
     } catch (error) {
       throw new MarkupError(`Image not found: ${source} (${(error as Error).message})`, line);
     }

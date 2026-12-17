@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Circle, Group, Rectangle, VGroup } from 'manim-web';
-import { expandImports, fillSnippet } from '../src/markup/imports';
+import { besideFile, expandImports, fillSnippet, lineFolder } from '../src/markup/imports';
 import { migrateMarkup, migrateSettings } from '../src/markup/migrate';
 import { ASTTransformer, MarkupParser } from '../src/markup/parser';
 import { ElementSpec, IncludeSpec, MarkupError } from '../src/markup/ast';
@@ -134,6 +134,31 @@ describe('components', () => {
     const legacy = await expandImports('::: snippet card\n## {{title|Untitled}}\n:::\n[[snippet: card]]', { load, legacy: true });
     expect(legacy.source).toContain('## Untitled');
     expect(fillSnippet('s', 'a {{ x | 1 }} b', {}, 'Line 1')).toBe('a 1 b');
+  });
+});
+
+describe('imported files in folders', () => {
+  it('leave their front matter out, keeping the numbers of their lines', async () => {
+    const files: Record<string, string> = { 'parts/a.zd': '---\ntitle: Part A\n---\n::: slide #a\n![](fig.png)\n:::\n' };
+    const main = '::: slide #root\n[[include: #a]]\n:::\n[[import: parts/a.zd]]\n';
+    const { source, origins } = await expandImports(main, { load: async (path) => files[path] });
+    const document = new MarkupParser().parse(source);
+    expect(document.slides.map((slide) => slide.id)).toEqual(['root', 'a']);
+    const image = source.split('\n').findIndex((line) => line.includes('fig.png'));
+    expect(origins[image]).toEqual({ file: 'parts/a.zd', line: 5 });
+    expect(lineFolder(origins[image])).toBe('parts/');
+    expect(lineFolder(origins[0])).toBe('');
+    // A component's lines name files from where it is used.
+    expect(lineFolder({ file: 'components/card.zd', line: 2, use: { file: 'parts/a.zd', line: 7 } })).toBe('parts/');
+  });
+
+  it('name files next to them by relative paths', () => {
+    expect(besideFile('parts/', 'fig.png')).toBe('parts/fig.png');
+    expect(besideFile('parts/', './img/fig.png')).toBe('parts/img/fig.png');
+    expect(besideFile('parts/deep/', '../fig.png')).toBe('parts/fig.png');
+    expect(besideFile('parts/', '../../fig.png')).toBe('../fig.png');
+    expect(besideFile('', 'fig.png')).toBe('fig.png');
+    expect(besideFile('parts/', '/abs/fig.png')).toBe('/abs/fig.png');
   });
 });
 

@@ -95,6 +95,33 @@ describe('the search folders of a deck', () => {
     expect(await renderer.locate('figure.svg')).toBe('https://x.org/talk/figure.svg');
   });
 
+  it('look for a file named in an imported file next to it, then next to the main document, then in the search folders', async () => {
+    const asked: string[] = [];
+    const present = new Set(['https://x.org/talk/parts/near.png', 'https://x.org/talk/old.png', 'https://x.org/shared/logo.png']);
+    globalThis.fetch = (async (url: string) => {
+      asked.push(url);
+      return { ok: present.has(url), headers: new Headers({ 'content-type': 'image/png' }) } as Response;
+    }) as typeof fetch;
+    // Line 1 was written in the main document, line 2 in parts/part.zd.
+    const folderOf = (line: number) => (line === 2 ? 'parts/' : '');
+    const renderer = new MarkupRenderer({ basePath: 'https://x.org/talk/slides.zd', paths: ['https://x.org/shared/'], folderOf });
+    expect(await renderer.locate('near.png', renderer.paths, 2)).toBe('https://x.org/talk/parts/near.png');
+    expect(await renderer.locate('../up.png', renderer.paths, 2)).toBe('https://x.org/talk/up.png');
+    // Where 0.9.32 and earlier looked, then the search folders.
+    expect(await renderer.locate('old.png', renderer.paths, 2)).toBe('https://x.org/talk/old.png');
+    expect(await renderer.locate('logo.png', renderer.paths, 2)).toBe('https://x.org/shared/logo.png');
+    expect(asked.filter((url) => url.includes('logo'))).toEqual(['https://x.org/talk/parts/logo.png', 'https://x.org/talk/logo.png', 'https://x.org/shared/logo.png']);
+    // The main document's own lines, and absolute paths, as before.
+    expect(await renderer.locate('near.png', renderer.paths, 1)).toBe('https://x.org/talk/near.png');
+    expect(await renderer.locate('https://cdn.org/a.png', renderer.paths, 2)).toBe('https://cdn.org/a.png');
+    // Without search folders, an imported file's paths are still looked for in both places.
+    const plain = new MarkupRenderer({ basePath: 'https://x.org/talk/slides.zd', folderOf });
+    expect(await plain.locate('old.png', plain.paths, 2)).toBe('https://x.org/talk/old.png');
+    // In a bundle, the asset of the file next to the imported one.
+    const bundled = new MarkupRenderer({ basePath: 'x', assets: { 'parts/near.png': 'data:near' }, folderOf });
+    expect(await bundled.locate('near.png', bundled.paths, 2)).toBe('data:near');
+  });
+
   it('without search folders, resolve as before and never ask', async () => {
     globalThis.fetch = (async () => { throw new Error('should not be called'); }) as typeof fetch;
     const renderer = new MarkupRenderer({ basePath: 'https://x.org/talk/slides.zd' });

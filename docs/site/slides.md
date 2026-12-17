@@ -384,9 +384,12 @@ contents of `file.zd` at that point.
 [[import: parts/appendix.zd]]
 ```
 
-Import between slides to add whole slides, or inside a slide to add elements. Paths are relative to
-the importing file. Imported files can import other files. Saving any file updates the preview, and
-the export includes all of them.
+Import between slides to add whole slides, or inside a slide to add elements. Paths in an imported
+file, for its images or its own imports, are relative to that file. Imported files can import other
+files. Saving any file updates the deck, and the export includes all of them.
+
+An imported file can also open alone, with front matter of its own if it needs settings. ZoomDown
+leaves that front matter out when it imports the file.
 
 ## Settings that help while you write
 

@@ -109,8 +109,10 @@ each example beside the markup that produced it.
 slides it contributes slides and `::: styles` blocks; inside a slide it contributes elements and
 directives. Paths are relative to the importing file, imported files may import others (cycles
 are errors), import lines inside fenced code are left alone, and error messages name the
-imported file and line. Asset paths in imported files resolve relative to the main document.
-Exports embed the imported files.
+imported file and line. Images, videos, pages, PDFs and chart data named in an imported file are
+looked for next to it first, then next to the main document, then in the search folders. An
+imported file's front matter is left out, so the file can also open alone. Exports embed the
+imported files.
 
 ## Code-authored children
 

@@ -7,6 +7,7 @@
  * came from, so errors can name them.
  */
 import { BARE_FLAGS, CONTAINER, MarkupError, formerSpelling, insideFence, parseAttributes, type Attributes } from './ast';
+import { splitFrontMatter } from './frontmatter.mjs';
 
 /** A `[[import: path]]` line; the path may be quoted. */
 export const IMPORT_DIRECTIVE = /^\s*\[\[import:\s*(.*?)\s*\]\]\s*$/;
@@ -312,6 +313,25 @@ function resolvePath(path: string, from: string): string {
   return parts.join('/');
 }
 
+/** The folder of `file` (a path relative to the main document), ending in a slash; '' for the main document's own. */
+export function folderOfFile(file: string): string {
+  return file.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '';
+}
+
+/**
+ * The folder, relative to the main document, whose files a line names by relative paths: that of
+ * the file the line was written in, or for a line a component wrote, that of the file using it (its
+ * arguments are written there).
+ */
+export function lineFolder(origin: LineOrigin | undefined): string {
+  return origin ? folderOfFile(origin.use?.file ?? origin.file) : '';
+}
+
+/** `path`, written in a file of `folder` (relative to the main document), as the main document names it. */
+export function besideFile(folder: string, path: string): string {
+  return folder ? resolvePath(path, folder) : path;
+}
+
 /** Describe a line of the main document ('' file) or of an imported file. */
 export function describeOrigin(origin: LineOrigin | undefined, line: number): string {
   if (!origin) return `Line ${line}`;
@@ -320,8 +340,9 @@ export function describeOrigin(origin: LineOrigin | undefined, line: number): st
 
 /**
  * Replace every `[[import: path]]` line outside fenced code blocks by the
- * imported file's lines, recursively. Paths are relative to the importing
- * file; the main document is file ''.
+ * imported file's lines, recursively, its front matter left out (blank lines
+ * keep the numbers of the others). Paths are relative to the importing file;
+ * the main document is file ''.
  */
 export async function expandImports(source: string, options: ExpandOptions): Promise<ExpandedSource> {
   const maxDepth = options.maxDepth ?? 8;
@@ -444,6 +465,12 @@ export async function expandImports(source: string, options: ExpandOptions): Pro
         imported = await options.load(resolved);
       } catch (error) {
         throw new MarkupError(`${where}: cannot import ${resolved} (${(error as Error).message})`);
+      }
+      // Front matter lets the file open alone as a deck; imported, it takes the main document's settings.
+      try {
+        imported = splitFrontMatter(imported).body;
+      } catch (error) {
+        throw new MarkupError(`${resolved}: ${(error as Error).message}`);
       }
       await expand(imported, resolved, [...stack, resolved]);
     }
