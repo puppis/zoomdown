@@ -34,6 +34,14 @@ const PAGE = `<!doctype html>
   ul.results li.todo::before { content: '→'; }
   ul.results li.plain::before { content: '·'; }
   ul.results li.error::before { content: '✕'; }
+  ul.results li.warn { font-weight: 600; color: #b35c00; }
+  ul.results li.warn::before { content: '⚠'; }
+  @media (prefers-color-scheme: dark) { ul.results li.warn { color: #ffb44d; } }
+  /* An app's copy of the skill out of date: said first, in a box that the eye cannot miss. */
+  .warning { margin: 0 0 12px; padding: 8px 10px; border-radius: 6px; border: 1px solid #e0a030; background: rgba(255, 180, 40, .16); font-weight: 600; }
+  .warning::before { content: '⚠ '; }
+  label.row .note.warn { opacity: 1; color: #b35c00; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { label.row .note.warn { color: #ffb44d; } }
   ul.results li.section { display: block; font-size: 12px; font-weight: 600; margin: 12px 0 2px; opacity: .8; }
   ul.results li.section::before { content: none; }
   footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 12px; }
@@ -47,7 +55,7 @@ const PAGE = `<!doctype html>
 <h1 id="title">Set up ZoomDown</h1>
 <p class="intro" id="intro"></p>
 <main id="choices"></main>
-<main id="done" hidden><ul class="results" id="results"></ul></main>
+<main id="done" hidden><p class="warning" id="warning" hidden></p><ul class="results" id="results"></ul></main>
 <footer>
   <span class="hint" id="hint">You can reopen setup from the ZoomDown or Help menu.</span>
   <button id="later">Not Now</button><button id="apply" class="primary">Set Up</button>
@@ -79,7 +87,7 @@ const PAGE = `<!doctype html>
       name.className = 'name';
       name.textContent = row.name;
       const note = document.createElement('span');
-      note.className = 'note';
+      note.className = row.warning ? 'note warn' : 'note';
       note.textContent = row.note || '';
       label.append(tick, name, note);
       box.append(label);
@@ -90,7 +98,11 @@ const PAGE = `<!doctype html>
   window.results = ({ results, zip }) => {
     document.getElementById('choices').hidden = true;
     document.getElementById('done').hidden = false;
-    document.getElementById('intro').textContent = results.some((r) => r.kind === 'todo' || r.kind === 'error') ? 'Check the items in bold to finish setup.' : 'Done.';
+    document.getElementById('intro').textContent = results.some((r) => r.kind === 'todo' || r.kind === 'warn' || r.kind === 'error') ? 'Check the items in bold to finish setup.' : 'Done.';
+    const warned = results.filter((r) => r.kind === 'warn').map((r) => r.text);
+    const warning = document.getElementById('warning');
+    warning.hidden = !warned.length;
+    warning.textContent = warned.join(' ') + (warned.length && zip ? ' Click Show Zip File to find the new one, then replace the old version in the app.' : '');
     const list = document.getElementById('results');
     let section = null;
     for (const result of results) {

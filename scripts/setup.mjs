@@ -25,7 +25,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { supported } from './check-node.mjs';
 import { asker, colorEnabled, doneText, todoText } from '../editing/files.mjs';
 import { EDITOR_KEYS, setupEditors } from '../editing/editors.mjs';
-import { APP_ZIP, SKILL_NAME, joinNames, setupAssistants } from '../editing/skills/install.mjs';
+import { APP_ZIP, SKILL_NAME, joinNames, printWarning, setupAssistants } from '../editing/skills/install.mjs';
 import { installPlan, setupApp, setupAppCommand } from './app-install.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -150,6 +150,7 @@ async function main(argv) {
   const several = [parts.editors, parts.ai, parts.app].filter(Boolean).length > 1;
   let appOk = true;
   let apps = [];
+  let warning = [];
   const color = colorEnabled();
   const section = (title) => several && console.log(`\n${title}`);
   const indent = several ? '  ' : '';
@@ -169,7 +170,7 @@ async function main(argv) {
     }
     if (parts.ai) {
       section('AI assistants');
-      ({ apps } = await setupAssistants({ only: parts.assistantKeys, list, remove, yes, instruction: options.instruction, tools: options.tools, zip: options.zip, appZip: APP_ZIP, color, confirm, log }));
+      ({ apps, warning } = await setupAssistants({ only: parts.assistantKeys, list, remove, yes, instruction: options.instruction, tools: options.tools, zip: options.zip, appZip: APP_ZIP, color, confirm, log }));
     }
     if (parts.app) {
       // Last, as its build takes minutes: the questions before it are answered first.
@@ -194,6 +195,8 @@ async function main(argv) {
       ? `\n${todoText('Your editors need the app and its zoomdown command. Fix the problem shown above, then run npm run setup -- --only app.', color)}`
       : `\n${doneText('Done.', color)} Open a .zd file in your editor and press Ctrl+Alt+B (⌘⌥B on macOS) to show it in the app.${left}`);
   }
+  // An app's copy of the skill out of date: said again last, so that it is not lost among the lines above.
+  printWarning(warning, { color });
   if (!appOk) process.exitCode = 1;
 }
 

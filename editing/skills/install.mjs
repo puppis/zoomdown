@@ -26,7 +26,7 @@
  * already in place.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -174,8 +174,9 @@ export function skillFingerprint(source = SKILL_DIR) {
 /**
  * Keep the zip for the apps at `zipPath`, made again when the skill's files changed since it was
  * made (or when it is missing). A hidden file beside it holds the fingerprint of the skill it was
- * made from. Returns the zip's path, whether it was made now, and whether the skill changed since
- * the zip before, which an app may hold.
+ * made from. Returns the zip's path, whether it was made now, whether the skill changed since the
+ * zip before, which an app may hold, and since when this computer has had this version of the
+ * skill (when the hidden file was written).
  */
 export async function keepAppZip(zipPath = APP_ZIP, source = SKILL_DIR) {
   const record = join(dirname(zipPath), `.${basename(zipPath)}.fingerprint`);
@@ -191,7 +192,80 @@ export async function keepAppZip(zipPath = APP_ZIP, source = SKILL_DIR) {
     await packSkill(zipPath, source);
     writeFileSync(record, `${print}\n`);
   }
-  return { zip: zipPath, made, changed: before !== null && before !== print };
+  let since = null;
+  try {
+    since = statSync(record).mtime;
+  } catch {
+    /* no record: no date */
+  }
+  return { zip: zipPath, made, changed: before !== null && before !== print, since };
+}
+
+/** The Claude app's name, as apps() gives it. */
+const CLAUDE_APP = 'the Claude app';
+
+/** A day in words: December 12, 2026. */
+function day(date) {
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+/** When the Claude app says the skill was uploaded, from the manifest of its synced skills; else the copy's own date. */
+function uploadDate(bucket, folder) {
+  try {
+    const manifest = JSON.parse(readFileSync(join(bucket, 'manifest.json'), 'utf8'));
+    const entry = (manifest.skills ?? []).find((skill) => skill?.name === SKILL_NAME);
+    const date = entry?.updatedAt ? new Date(entry.updatedAt) : null;
+    if (date && !Number.isNaN(date.getTime())) return date;
+  } catch {
+    /* no manifest: the file's date */
+  }
+  try {
+    return statSync(join(folder, 'SKILL.md')).mtime;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The copies of the skill the Claude app keeps on this computer, synced from the user's account
+ * (where Claude Code finds them too), each with the date of its upload.
+ */
+export function syncedCopies({ home = homedir() } = {}) {
+  const copies = [];
+  for (const base of [join(home, '.claude', 'skills', 'synced'), join(home, '.agents', 'skills', 'synced')]) {
+    let buckets = [];
+    try {
+      buckets = readdirSync(base, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => join(base, entry.name));
+    } catch {
+      continue;
+    }
+    for (const bucket of buckets) {
+      const folder = join(bucket, SKILL_NAME);
+      if (holdsSkill(folder)) copies.push({ folder, updated: uploadDate(bucket, folder) });
+    }
+  }
+  return copies;
+}
+
+/**
+ * Whether the skill uploaded to the Claude app is this one, as the copies it synced to this
+ * computer tell: `current`, `old` (with the date of the upload when known), or `unknown` when it
+ * synced none here (the skill not uploaded, or the app not signed in on this computer).
+ */
+export function claudeUpload({ home = homedir(), source = SKILL_DIR } = {}) {
+  const copies = syncedCopies({ home });
+  if (!copies.length) return { state: 'unknown', updated: null };
+  const print = skillFingerprint(source);
+  const old = copies.filter((copy) => skillFingerprint(copy.folder) !== print);
+  if (!old.length) return { state: 'current', updated: null };
+  const dates = old.map((copy) => copy.updated).filter(Boolean).sort((a, b) => b - a);
+  return { state: 'old', updated: dates[0] ?? null };
+}
+
+/** The warning for an out-of-date upload to the Claude app, or null. */
+export function uploadWarning(upload) {
+  if (upload?.state !== 'old') return null;
+  return `The skill in ${CLAUDE_APP} is out of date${upload.updated ? `: it holds the version uploaded on ${day(upload.updated)}` : ''}.`;
 }
 
 /**
@@ -242,30 +316,54 @@ export function joinNames(names, word = 'and') {
 
 /**
  * The steps left to the user for the apps found (the Claude app, the ChatGPT app), which keep
- * their skills in the user's account online: this setup cannot reach them. `kept` is what
- * keepAppZip returned, when the setup keeps the zip, and `home` shortens its path. The first line
- * is the heading; none when no app was found.
+ * their skills in the user's account online: this setup cannot upload to them. Each line has a
+ * kind: `warn` for a copy out of date (known from the Claude app's synced copy, or likely because
+ * the skill changed since the last zip), `todo` for a step by hand, `done`, and `plain` for the
+ * details under a step. `kept` is what keepAppZip returned, when the setup keeps the zip;
+ * `upload` is what claudeUpload found; `home` shortens paths. None when no app was found.
  */
-export function appSteps(found, kept = null, home = homedir()) {
+export function appSteps(found, kept = null, home = homedir(), upload = null) {
   if (!found.length) return [];
-  const many = found.length > 1;
-  const names = joinNames(found.map((app) => app.name));
   const zip = kept ? short(kept.zip, home) : null;
-  if (kept?.changed) {
-    return [
-      `To do by hand: update the skill in ${names}. The uploaded copy is out of date.`,
-      `  If you installed it in ${many ? 'either app' : 'this app'}, remove the old version and upload the new ZIP file below.`,
-      `  ${zip}`,
-      `  Steps: ${DOCS_PAGE}#when-the-skill-changes`,
-    ];
+  const status = (app) => {
+    if (app.name === CLAUDE_APP && (upload?.state === 'old' || upload?.state === 'current')) return upload.state;
+    return kept?.changed ? 'maybe' : 'unknown';
+  };
+  const named = (state) => found.filter((app) => status(app) === state);
+  const [old, maybe, current, unknown] = ['old', 'maybe', 'current', 'unknown'].map(named);
+  const steps = [];
+  if (old.length || maybe.length) {
+    if (old.length) steps.push({ text: uploadWarning(upload), kind: 'warn' });
+    if (maybe.length) steps.push({ text: `The skill changed: if you installed it in ${joinNames(maybe.map((app) => app.name), 'or')}, the copy there is out of date.`, kind: 'warn' });
+    const outdated = [...old, ...maybe];
+    steps.push({ text: `  To do by hand: in ${outdated.length > 1 ? 'each app' : outdated[0].name}, remove the old version and upload the new ZIP file${zip ? ':' : '.'}`, kind: 'plain' });
+    if (zip) steps.push({ text: `  ${zip}`, kind: 'plain' });
+    steps.push({ text: `  Steps: ${DOCS_PAGE}#when-the-skill-changes`, kind: 'plain' });
   }
-  return [
-    `To do by hand (optional): ${names}`,
-    `  ${many ? 'These apps store' : 'This app stores'} skills in your online account. Setup can’t upload files for you. Follow these steps in ${many ? 'each app' : 'the app'}.`,
-    zip ? `  1. Upload this ZIP file: ${zip}` : '  1. Run npm run setup -- --only ai --zip and upload the ZIP file it creates.',
-    '  2. Paste the text from editing/skills/instruction.md into the app\'s settings.',
-    `  Steps: ${DOCS_PAGE}#set-up-the-skill`,
-  ];
+  for (const app of current) steps.push({ text: `${app.name[0].toUpperCase()}${app.name.slice(1)} has the current skill.`, kind: 'done' });
+  if (unknown.length) {
+    const many = unknown.length > 1;
+    const names = joinNames(unknown.map((app) => app.name));
+    steps.push(
+      { text: `To do by hand (optional): ${names}`, kind: 'todo' },
+      { text: `  ${many ? 'These apps store' : 'This app stores'} skills in your online account. Setup can’t upload files for you. Follow these steps in ${many ? 'each app' : 'the app'}.`, kind: 'plain' },
+      { text: zip ? `  1. Upload this ZIP file: ${zip}` : '  1. Run npm run setup -- --only ai --zip and upload the ZIP file it creates.', kind: 'plain' },
+      { text: '  2. Paste the text from editing/skills/instruction.md into the app\'s settings.', kind: 'plain' },
+    );
+    // This computer cannot see what the ChatGPT app holds (nor the Claude app, signed in elsewhere):
+    // a copy uploaded before it had this version of the skill is likely older.
+    if (kept?.since) steps.push({ text: `  If you uploaded the skill to ${names} before ${day(kept.since)}, upload it again: this ZIP file is newer.`, kind: 'todo' });
+    steps.push({ text: `  Steps: ${DOCS_PAGE}#set-up-the-skill`, kind: 'plain' });
+  }
+  return steps;
+}
+
+/** The lines to repeat at the end of a setup when an app's copy of the skill is out of date: none otherwise. */
+export function appWarning(steps) {
+  const warned = steps.filter((step) => step.kind === 'warn').map((step) => step.text);
+  if (!warned.length) return [];
+  const zip = steps.find((step, index) => index > 0 && steps[index - 1].text.endsWith('ZIP file:'));
+  return [...warned, zip ? `Remove the old version and upload ${zip.text.trim()}` : 'Remove the old version and upload the new ZIP file.', `Steps: ${DOCS_PAGE}#when-the-skill-changes`];
 }
 
 /**
@@ -277,7 +375,7 @@ export function appSteps(found, kept = null, home = homedir()) {
  * Returns the keys of the assistants chosen, the names of those set up in this run, and the names
  * of the apps found, which are left to the user.
  */
-export async function setupAssistants({ only = [], remove = false, list = false, instruction = true, tools = true, zip = null, appZip = null, confirm = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), found = apps({ home }), toolOptions = {} } = {}) {
+export async function setupAssistants({ only = [], remove = false, list = false, instruction = true, tools = true, zip = null, appZip = null, confirm = null, log = console.log, color = log === console.log && colorEnabled(), env = process.env, home = homedir(), found = apps({ home }), upload = undefined, toolOptions = {} } = {}) {
   const known = assistants({ env, home });
   const chosen = only.length ? known.filter((a) => only.includes(a.key)) : known.filter((a) => a.installed);
   const text = readFileSync(INSTRUCTION_FILE, 'utf8');
@@ -335,11 +433,16 @@ export async function setupAssistants({ only = [], remove = false, list = false,
   }
   // The zip for the apps found, kept up to date with the skill (a request of --zip aside).
   const kept = !remove && !list && found.length && appZip ? await keepAppZip(appZip) : null;
-  if (!remove) appSteps(found, kept, home).forEach((line, index) => log(index === 0 ? todoText(line, color) : line));
+  // What the Claude app holds, from the copy it synced to this computer: out of date, it is said again at the end.
+  const uploaded = upload !== undefined ? upload : !remove && found.some((app) => app.name === CLAUDE_APP) ? claudeUpload({ home }) : null;
+  const steps = remove ? [] : appSteps(found, kept, home, uploaded);
+  for (const step of steps) {
+    log(step.kind === 'warn' ? todoText(`⚠ ${step.text}`, color) : step.kind === 'todo' ? todoText(step.text, color) : step.kind === 'done' ? doneText(step.text, color) : step.text);
+  }
   // The ChatGPT app shares Codex's settings: the apps found say whether it is here.
   const targets = toolTargets({ env, home, chatgpt: found.some((app) => app.name === 'the ChatGPT app') });
   const given = tools ? await setupTools({ only, remove, list, confirm, log, color, env, home, targets, ...toolOptions }) : [];
-  return { chosen: chosen.map((a) => a.key), setUp, apps: remove ? [] : found.map((app) => app.name), tools: given };
+  return { chosen: chosen.map((a) => a.key), setUp, apps: remove ? [] : found.map((app) => app.name), tools: given, warning: appWarning(steps) };
 }
 
 const TOOLS_STATE = { ours: 'has ZoomDown\'s tools', outdated: 'has ZoomDown\'s tools from another copy of ZoomDown', other: 'has a zoomdown server of its own', none: 'no tools', unreadable: 'its settings file is not valid' };
@@ -411,6 +514,13 @@ export function parseOptions(argv, home = homedir()) {
   return options;
 }
 
+/** Say the warning of appWarning last, set apart and marked, so that it is not lost among the lines above. */
+export function printWarning(warning, { log = console.log, color = log === console.log && colorEnabled() } = {}) {
+  if (!warning.length) return;
+  log('');
+  warning.forEach((text, index) => log(todoText(index === 0 ? `⚠ ${text}` : `  ${text}`, color)));
+}
+
 export const HELP = `Set up the ZoomDown design skill for Claude Code and Codex.
 From the folder ZoomDown, npm run setup -- --only ai does the same, with the same options.
 
@@ -433,12 +543,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       .then(async () => {
         const options = parseOptions(argv);
         const questions = options.yes || options.list || options.remove ? null : asker();
+        let warning = [];
         try {
-          await setupAssistants({ ...options, confirm: questions?.confirm ?? null });
+          ({ warning } = await setupAssistants({ ...options, confirm: questions?.confirm ?? null }));
         } finally {
           questions?.close();
         }
         if (questions?.skipped()) console.log(todoText('Nothing was changed for the questions above: run this in a terminal to answer, or add --yes.', colorEnabled()));
+        printWarning(warning);
       })
       .catch((error) => {
         console.error(`setup: ${error.message}`);

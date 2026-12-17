@@ -373,7 +373,9 @@ export async function setupRows(context, remembered = null) {
   if (apps.length) {
     const zip = join(dataFolder(context), `${skillsModule.SKILL_NAME}.zip`);
     const state = existsSync(zip) ? 'ours' : 'none';
-    rows.push({ id: 'apps', group: 'assistants', name: `Skill zip file for ${skillsModule.joinNames(apps.map((found) => found.name))}`, state, on: tick('apps', state), note: 'ZoomDown creates a zip file and shows you where to find it. Upload it to each app.' });
+    // The Claude app's synced copy says whether its upload is out of date: then the row says so, and is ticked.
+    const warning = skillsModule.uploadWarning?.(skillsModule.claudeUpload?.({ home: context.home, source: skill })) ?? null;
+    rows.push({ id: 'apps', group: 'assistants', name: `Skill zip file for ${skillsModule.joinNames(apps.map((found) => found.name))}`, state, on: Boolean(warning) || tick('apps', state), warning, note: warning ? `${warning} Select this to make the new zip file and see how to replace it.` : 'ZoomDown creates a zip file and shows you where to find it. Upload it to each app.' });
   }
   return rows;
 }
@@ -446,8 +448,10 @@ export async function applySetup(context, rows, chosen) {
           zip = path;
           // The steps name the instruction's file as a full copy has it: here, the app's copy of it.
           const instruction = tilde(join(filesFolder(context), 'skills', 'instruction.md'), context.home);
-          const steps = skillsModule.appSteps(skillsModule.apps({ home: context.home }), kept, context.home).map((text) => text.replace('editing/skills/instruction.md', instruction));
-          add(row.name, steps.map((text, index) => ({ text: text.trim(), kind: index === 0 ? 'todo' : 'plain' })));
+          const found = skillsModule.apps({ home: context.home });
+          const upload = found.some((app) => app.name === 'the Claude app') ? skillsModule.claudeUpload({ home: context.home, source: skill }) : null;
+          const steps = skillsModule.appSteps(found, kept, context.home, upload);
+          add(row.name, steps.map((step) => ({ text: step.text.trim().replace('editing/skills/instruction.md', instruction), kind: step.kind })));
         } else {
           rmSync(path, { force: true });
           rmSync(join(dirname(path), `.${skillsModule.SKILL_NAME}.zip.fingerprint`), { force: true });

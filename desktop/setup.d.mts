@@ -36,12 +36,14 @@ export interface SetupRow {
   state: 'ours' | 'other' | 'none' | 'unavailable';
   note: string;
   on: boolean;
+  /** For the zip row: the Claude app's copy of the skill is out of date, in words. */
+  warning?: string | null;
 }
 
 export interface SetupLine {
   section?: string;
   text: string;
-  kind: 'done' | 'todo' | 'plain' | 'error';
+  kind: 'done' | 'todo' | 'warn' | 'plain' | 'error';
 }
 
 export function dataFolder(context: { platform: string; env: Record<string, string | undefined>; home: string }): string;

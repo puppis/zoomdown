@@ -137,10 +137,20 @@ Claude on the web, on the desktop and on phones takes the skill as a zip file:
 After [updating a full copy](getting-started.html#update-a-full-copy), run `npm run setup`. This
 refreshes any copied files and the zip. Linked copies update with `git pull`.
 
-If you uploaded a zip, check **To do by hand** for an update notice. Remove the old skill from the
-app and upload the new zip. You can also download the latest zip from this page. Claude Code may
-list both its linked copy and the one you uploaded to Claude. Update both or remove the uploaded
-copy.
+If you uploaded a zip, the setup tells you when it is out of date:
+
+- **The Claude app** keeps a copy of the skills you uploaded on each computer where it is signed
+  in, and the setup compares that copy with the current skill. When it is older, a line marked ⚠
+  says so, with the date of your upload. `npm run setup` repeats it as its last lines, and the
+  app's setup dialog shows it in a box at the top, and already on the row of the zip file before
+  you click **Set Up**.
+- **ChatGPT** keeps no copy on the computer, so the setup cannot compare. It gives the date this
+  computer got the current version of the skill: if you uploaded the skill before that date,
+  upload it again.
+
+To update, remove the old skill from the app and upload the new zip, as in the steps above. You can
+also download the latest zip from this page. Claude Code may list both its linked copy and the one
+you uploaded to Claude. Update both or remove the uploaded copy.
 
 ### Use the skill
 

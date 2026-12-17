@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { BEGIN, END, INSTRUCTION_FILE, SKILL_DIR, SKILL_NAME, appSteps, assistants, joinNames, keepAppZip, linkSkill, packSkill, removeInstruction, setupAssistants, skillFingerprint, unlinkSkill, withInstruction, withoutInstruction, writeInstruction } from '../editing/skills/install.mjs';
+import { BEGIN, END, INSTRUCTION_FILE, SKILL_DIR, SKILL_NAME, appSteps, appWarning, assistants, claudeUpload, joinNames, keepAppZip, linkSkill, packSkill, printWarning, removeInstruction, setupAssistants, skillFingerprint, syncedCopies, unlinkSkill, uploadWarning, withInstruction, withoutInstruction, writeInstruction } from '../editing/skills/install.mjs';
+import { cpSync } from 'node:fs';
 import { COPY_MARK, colorEnabled, doneText, paint, setupCopy, todoText } from '../editing/files.mjs';
 import { readDirectory, readEntry } from '../bin/bundle.mjs';
 
@@ -165,22 +166,22 @@ describe('the zip kept for the apps', () => {
     mkdirSync(source);
     writeFileSync(join(source, 'SKILL.md'), '---\nname: zoomdown-slide-design\ndescription: first\n---\n');
     const zip = join(home, 'kept', 'zoomdown-slide-design.zip');
-    expect(await keepAppZip(zip, source)).toEqual({ zip, made: true, changed: false });
+    expect(await keepAppZip(zip, source)).toMatchObject({ zip, made: true, changed: false, since: expect.any(Date) });
     expect(existsSync(zip)).toBe(true);
-    expect(await keepAppZip(zip, source)).toEqual({ zip, made: false, changed: false });
+    expect(await keepAppZip(zip, source)).toMatchObject({ zip, made: false, changed: false });
     // A hidden file, as the mark of a copy, is not part of the skill.
     writeFileSync(join(source, '.zoomdown-copy'), 'mark');
     expect((await keepAppZip(zip, source)).made).toBe(false);
     const before = skillFingerprint(source);
     writeFileSync(join(source, 'notes.md'), 'more');
     expect(skillFingerprint(source)).not.toBe(before);
-    expect(await keepAppZip(zip, source)).toEqual({ zip, made: true, changed: true });
+    expect(await keepAppZip(zip, source)).toMatchObject({ zip, made: true, changed: true });
     const listing = await readDirectory(zip);
     expect(listing!.entries.map((entry) => entry.name)).toContain('zoomdown-slide-design/notes.md');
-    expect(await keepAppZip(zip, source)).toEqual({ zip, made: false, changed: false });
+    expect(await keepAppZip(zip, source)).toMatchObject({ zip, made: false, changed: false });
     // A zip taken away is made again, with nothing to upload anew.
     rmSync(zip);
-    expect(await keepAppZip(zip, source)).toEqual({ zip, made: true, changed: false });
+    expect(await keepAppZip(zip, source)).toMatchObject({ zip, made: true, changed: false, since: expect.any(Date) });
   });
 });
 
@@ -247,16 +248,20 @@ describe('what the setup says', () => {
     expect(block.join('\n')).toMatch(/npm run setup -- --only ai --zip/);
     expect(block.join('\n')).toMatch(/editing\/skills\/instruction\.md/);
     expect(block.at(-1)).toMatch(/ai-assistants\.html#set-up-the-skill$/);
-    expect(appSteps([claudeApp])[1]).toMatch(/^ {2}This app stores skills in your online account\. Setup can’t upload files for you\. Follow these steps in the app\.$/);
+    const texts = (steps: Array<{ text: string; kind: string }>) => steps.map((step) => slash(step.text));
+    expect(appSteps([claudeApp])[0]).toEqual({ text: 'To do by hand (optional): the Claude app', kind: 'todo' });
+    expect(appSteps([claudeApp])[1].text).toMatch(/^ {2}This app stores skills in your online account\. Setup can’t upload files for you\. Follow these steps in the app\.$/);
     // With the zip the setup keeps: its path in the first step, or, the skill changed, the update.
     const zip = join(home, 'ZoomDown', 'editing', 'skills', 'zoomdown-slide-design.zip');
-    expect(slash(appSteps([claudeApp], { zip, made: true, changed: false }, home)[2])).toBe("  1. Upload this ZIP file: ~/ZoomDown/editing/skills/zoomdown-slide-design.zip");
-    expect(appSteps([claudeApp, chatgptApp], { zip, made: true, changed: true }, home).map(slash)).toEqual([
-      'To do by hand: update the skill in the Claude app and the ChatGPT app. The uploaded copy is out of date.',
-      '  If you installed it in either app, remove the old version and upload the new ZIP file below.',
+    expect(slash(appSteps([claudeApp], { zip, made: true, changed: false }, home)[2].text)).toBe("  1. Upload this ZIP file: ~/ZoomDown/editing/skills/zoomdown-slide-design.zip");
+    const changed = appSteps([claudeApp, chatgptApp], { zip, made: true, changed: true }, home);
+    expect(texts(changed)).toEqual([
+      'The skill changed: if you installed it in the Claude app or the ChatGPT app, the copy there is out of date.',
+      '  To do by hand: in each app, remove the old version and upload the new ZIP file:',
       '  ~/ZoomDown/editing/skills/zoomdown-slide-design.zip',
       '  Steps: https://puppis.github.io/zoomdown/ai-assistants.html#when-the-skill-changes',
     ]);
+    expect(changed[0].kind).toBe('warn');
     const kept = join(home, 'kept.zip');
     const { lines: withZip } = await say({ found: [claudeApp], appZip: kept });
     expect(existsSync(kept)).toBe(true);
@@ -264,6 +269,73 @@ describe('what the setup says', () => {
     expect((await say({ found: [claudeApp], appZip: kept, list: true })).lines.join('\n')).not.toMatch(/kept\.zip/);
     expect(appSteps([])).toEqual([]);
     expect((await say({ found: [claudeApp], remove: true })).lines.join('\n')).not.toMatch(/To do by hand/);
+  });
+
+  it('knows from the copy the Claude app synced to this computer whether the upload is out of date', () => {
+    const source = join(home, 'skill');
+    mkdirSync(source);
+    writeFileSync(join(source, 'SKILL.md'), '---\nname: zoomdown-slide-design\ndescription: now\n---\n');
+    expect(claudeUpload({ home, source })).toEqual({ state: 'unknown', updated: null });
+    const bucket = join(home, '.claude', 'skills', 'synced', 'org_user');
+    const synced = join(bucket, 'zoomdown-slide-design');
+    cpSync(source, synced, { recursive: true });
+    expect(syncedCopies({ home }).map((copy) => copy.folder)).toEqual([synced]);
+    expect(claudeUpload({ home, source })).toEqual({ state: 'current', updated: null });
+    // Uploaded earlier: the date is the one the app gives the upload in its manifest.
+    writeFileSync(join(synced, 'SKILL.md'), '---\nname: zoomdown-slide-design\ndescription: before\n---\n');
+    writeFileSync(join(bucket, 'manifest.json'), JSON.stringify({ skills: [{ name: 'other', updatedAt: '2026-12-01T12:00:00Z' }, { name: 'zoomdown-slide-design', updatedAt: '2026-12-12T12:00:00Z' }] }));
+    const upload = claudeUpload({ home, source });
+    expect(upload.state).toBe('old');
+    expect(upload.updated?.toISOString()).toBe('2026-12-12T12:00:00.000Z');
+    expect(uploadWarning(upload)).toBe('The skill in the Claude app is out of date: it holds the version uploaded on December 12, 2026.');
+    expect(uploadWarning({ state: 'current', updated: null })).toBeNull();
+    // Without a manifest, the copy's own date.
+    rmSync(join(bucket, 'manifest.json'));
+    expect(claudeUpload({ home, source }).updated).toBeInstanceOf(Date);
+  });
+
+  it('warns about an out-of-date upload among the steps, and again at the end of the setup', async () => {
+    const zip = join(home, 'kept.zip');
+    const old = { state: 'old' as const, updated: new Date('2026-12-12T12:00:00Z') };
+    const kept = { zip, made: false, changed: false, since: new Date('2026-12-17T12:00:00Z') };
+    const steps = appSteps([claudeApp, chatgptApp], kept, home, old);
+    expect(steps.map((step) => [step.kind, slash(step.text)])).toEqual([
+      ['warn', 'The skill in the Claude app is out of date: it holds the version uploaded on December 12, 2026.'],
+      ['plain', '  To do by hand: in the Claude app, remove the old version and upload the new ZIP file:'],
+      ['plain', '  ~/kept.zip'],
+      ['plain', '  Steps: https://puppis.github.io/zoomdown/ai-assistants.html#when-the-skill-changes'],
+      ['todo', 'To do by hand (optional): the ChatGPT app'],
+      ['plain', '  This app stores skills in your online account. Setup can’t upload files for you. Follow these steps in the app.'],
+      ['plain', '  1. Upload this ZIP file: ~/kept.zip'],
+      ['plain', "  2. Paste the text from editing/skills/instruction.md into the app's settings."],
+      ['todo', '  If you uploaded the skill to the ChatGPT app before December 17, 2026, upload it again: this ZIP file is newer.'],
+      ['plain', '  Steps: https://puppis.github.io/zoomdown/ai-assistants.html#set-up-the-skill'],
+    ]);
+    expect(appWarning(steps).map(slash)).toEqual([
+      'The skill in the Claude app is out of date: it holds the version uploaded on December 12, 2026.',
+      'Remove the old version and upload ~/kept.zip',
+      'Steps: https://puppis.github.io/zoomdown/ai-assistants.html#when-the-skill-changes',
+    ]);
+    // Up to date: said as done, and nothing to warn about.
+    const current = appSteps([claudeApp], kept, home, { state: 'current', updated: null });
+    expect(current).toEqual([{ text: 'The Claude app has the current skill.', kind: 'done' }]);
+    expect(appWarning(current)).toEqual([]);
+    // The setup says it among the steps, marked, and returns it to be said again last.
+    const { lines, result } = await say({ found: [claudeApp], appZip: zip, upload: old });
+    expect(lines).toContain('⚠ The skill in the Claude app is out of date: it holds the version uploaded on December 12, 2026.');
+    expect(result.warning[0]).toBe('The skill in the Claude app is out of date: it holds the version uploaded on December 12, 2026.');
+    const printed: string[] = [];
+    printWarning(result.warning, { log: (line) => printed.push(slash(line)), color: false });
+    expect(printed).toEqual(['', '⚠ The skill in the Claude app is out of date: it holds the version uploaded on December 12, 2026.', '  Remove the old version and upload ~/kept.zip', '  Steps: https://puppis.github.io/zoomdown/ai-assistants.html#when-the-skill-changes']);
+    printWarning([], { log: (line) => printed.push(line) });
+    expect(printed.length).toBe(4);
+    // Found by itself, from the copy synced to this home.
+    const synced = join(home, '.claude', 'skills', 'synced', 'org_user', 'zoomdown-slide-design');
+    cpSync(SKILL_DIR, synced, { recursive: true });
+    writeFileSync(join(synced, 'SKILL.md'), `${readFileSync(join(synced, 'SKILL.md'), 'utf8')}\nAn older line.\n`);
+    expect((await say({ found: [claudeApp], appZip: zip })).result.warning[0]).toMatch(/^The skill in the Claude app is out of date/);
+    expect((await say({ found: [claudeApp], appZip: zip, list: true })).lines.join('\n')).toMatch(/⚠ The skill in the Claude app is out of date/);
+    expect((await say({ found: [claudeApp], appZip: zip, remove: true })).result.warning).toEqual([]);
   });
 
   it('joins names in plain words', () => {
