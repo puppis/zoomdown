@@ -146,6 +146,12 @@ To open a deck by double-clicking it, make ZoomDown the default app for `.zd` fi
 - **Linux.** The `.deb` package sets this up for you. For the AppImage, use your file manager’s
   Open With dialog.
 
+ZoomDown also appears in the Open With menu of PDF files, so you can present a PDF by
+right-clicking it. ZoomDown never becomes the default app for PDFs. A double-click still opens a
+PDF in your usual viewer. On macOS, ZoomDown is listed once it is in Applications. On Windows, the
+installer lists it. On Linux, the `.deb` package lists it. The portable `.exe` and the AppImage
+are not listed.
+
 ## Use the app from a terminal
 
 Once the `zoomdown` command is set up, `zoomdown open` shows a deck in the app and prints its

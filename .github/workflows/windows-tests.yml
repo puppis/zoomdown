@@ -64,6 +64,17 @@ jobs:
       - name: Setup, the app (built again and installed for this user)
         continue-on-error: true
         run: npm run setup -- --only app 2>&1 | Tee-Object e2e-results/setup-app.log; exit $LASTEXITCODE
+      - name: PDF files list the installed app in Open with, and keep their default
+        continue-on-error: true
+        run: |
+          $classes = 'HKCU:\Software\Classes'
+          $listed = (Get-Item "$classes\.pdf\OpenWithProgids" -ErrorAction SilentlyContinue).Property
+          $default = (Get-ItemProperty "$classes\.pdf" -ErrorAction SilentlyContinue).'(default)'
+          $command = (Get-ItemProperty "$classes\ZoomDown.pdf\shell\open\command" -ErrorAction SilentlyContinue).'(default)'
+          "Open with list of .pdf: $($listed -join ', ')", "default class of .pdf: $default", "ZoomDown.pdf opens with: $command" | Tee-Object e2e-results/open-with.log
+          if ($listed -notcontains 'ZoomDown.pdf') { 'ZoomDown.pdf is not in the Open with list of .pdf'; exit 1 }
+          if ($default -eq 'ZoomDown.pdf') { 'the installer made ZoomDown the default app for PDFs'; exit 1 }
+          if ($command -notmatch 'ZoomDown\.exe') { 'ZoomDown.pdf has no command that opens the app'; exit 1 }
       - name: The app's command in cmd
         continue-on-error: true
         shell: cmd
@@ -88,6 +99,8 @@ jobs:
         run: |
           npm run setup -- --only app --remove 2>&1 | Tee-Object e2e-results/setup-app-remove.log
           if (Test-Path "$env:LOCALAPPDATA\Programs\ZoomDown\ZoomDown.exe") { 'the app is still installed'; exit 1 }
+          if ((Get-Item 'HKCU:\Software\Classes\.pdf\OpenWithProgids' -ErrorAction SilentlyContinue).Property -contains 'ZoomDown.pdf') { 'ZoomDown.pdf is still in the Open with list of .pdf'; exit 1 }
+          if (Test-Path 'HKCU:\Software\Classes\ZoomDown.pdf') { 'the ZoomDown.pdf class is still there'; exit 1 }
       - name: Leftover processes
         if: always()
         continue-on-error: true

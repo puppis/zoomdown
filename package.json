@@ -119,6 +119,7 @@
       "tsconfig.json",
       "package.json",
       "!desktop/sign.mjs",
+      "!desktop/installer.nsh",
       "!**/*.map"
     ],
     "afterPack": "desktop/sign.mjs",
@@ -158,6 +159,16 @@
       "extendInfo": {
         "NSCameraUsageDescription": "When you turn on the camera, ZoomDown shows your video during the presentation and includes it in any recording.",
         "NSMicrophoneUsageDescription": "ZoomDown records your voice when you record a talk.",
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "PDF document",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "com.adobe.pdf"
+            ]
+          }
+        ],
         "UTExportedTypeDeclarations": [
           {
             "UTTypeIdentifier": "io.github.puppis.zoomdown.deck",
@@ -196,7 +207,8 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "include": "desktop/installer.nsh"
     },
     "linux": {
       "target": [
@@ -204,6 +216,9 @@
         "deb"
       ],
       "category": "Office",
+      "mimeTypes": [
+        "application/pdf"
+      ],
       "maintainer": "Gabriele Puppis",
       "syncDesktopName": true
     },

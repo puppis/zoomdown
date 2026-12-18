@@ -40,7 +40,9 @@ update.
 ## Open a PDF
 
 To try ZoomDown, open a PDF you already have, such as a paper or a set of slides. Choose File ▸
-Open Deck in the app, or drag the PDF onto the app window. Each page becomes a slide.
+Open Deck in the app, or drag the PDF onto the app window. Each page becomes a slide. You can also
+right-click the PDF and choose ZoomDown under Open With. Double-clicking a PDF still opens it in
+your usual viewer.
 
 Once the command is set up, you can also open a deck from a terminal. Go to the folder that
 contains the PDF and run `zoomdown open` followed by the filename.

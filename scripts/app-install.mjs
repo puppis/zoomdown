@@ -23,6 +23,9 @@ import { doneText, onPath, short, todoText } from '../editing/files.mjs';
 import { appPlaces } from '../bin/desktop-app.mjs';
 import { appContext, commandPlan, commandState, setCommand } from '../desktop/setup.mjs';
 
+/** The macOS program that registers an app's file types with Launch Services. */
+const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
+
 /** What electron-builder puts in the app (package.json's build.files), which the fingerprint covers. */
 export const PACKED = ['desktop', 'bin', 'editing', 'src', 'index.html', 'pad.html', 'remote.html', 'tsconfig.json', 'package.json', 'package-lock.json'];
 
@@ -232,6 +235,9 @@ export async function setupApp({ root, list = false, remove = false, confirm = n
     }
     mkdirSync(dirname(plan.target), { recursive: true });
     status = run('ditto', [product.path, plan.target]);
+    // Launch Services reads the new app's file types at once, so that Finder's Open with lists
+    // it for PDFs before its first start.
+    if (status === 0 && existsSync(LSREGISTER)) run(LSREGISTER, ['-f', plan.target]);
   } else if (plan.kind === 'nsis') {
     log('  running the installer…');
     status = run(product.path, ['/S', '/currentuser']);
