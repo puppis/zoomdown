@@ -156,20 +156,4 @@ describe('the migration', () => {
     expect(refused.decks[0].error).not.toBeNull();
     expect(disk.get('/d/talk/other.zd')).toContain('[span]{color=RED x=1}');
   });
-
-  it('turns a count of waves into wavy=true, in a style and on an arrow', async () => {
-    const disk = new Map<string, string>([
-      ['/d/waves.zd', "---\nstyles:\n  run: 'stroke-width=1.5 wavy=4 amplitude=0.07'\n---\n::: slide {#a}\n[[arrow: (1,1) -> (3,1), wavy=1.2, amplitude=0.18]]\n\n[[arrow: (1,2) -> (3,2) .run]]\n:::\n"],
-    ]);
-    const files = {
-      read: async (path: string) => disk.get(path) as string,
-      write: async (path: string, text: string) => { disk.set(path, text); },
-      join: (base: string, path: string) => (path.startsWith('/') ? path : `${base}/${path}`),
-      dirname: (path: string) => path.slice(0, path.lastIndexOf('/')),
-    };
-    const report = await migrateFiles(['/d/waves.zd'], files);
-    expect(report.decks).toEqual([{ path: '/d/waves.zd', error: null }]);
-    expect(disk.get('/d/waves.zd')).toContain("run: 'stroke-width=1.5 wavy=true amplitude=0.07'");
-    expect(disk.get('/d/waves.zd')).toContain('[[arrow: (1,1) -> (3,1), wavy=true, amplitude=0.18]]');
-  });
 });

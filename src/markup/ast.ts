@@ -797,18 +797,14 @@ export function parseAt(value: string, line: number): AtExpression {
 
 /** Normalize deck-provided styles (attribute strings or plain objects) into attribute maps. */
 /**
- * A connection's `wavy`: true or false. It counted the waves before 0.9.36; the waves now keep
- * their length whatever the length of the line. A count is refused, and read as true in legacy mode.
+ * A connection's `wavy`: `true` for waves of a fixed length (more of them on a longer line), a
+ * positive number of waves (longer on a longer line), or `false` for none.
  */
-export function checkWavy(attrs: Record<string, string>, line: number | null = null, where = ''): void {
+export function checkWavy(attrs: Record<string, string>, line: number | null = null): void {
   const value = attrs.wavy;
   if (value === 'true' || value === 'false') return;
-  if (value.trim() && Number.isFinite(Number(value))) {
-    formerSpelling(`${where}wavy=${value} counted the waves, which now keep their length whatever the length of the line: write wavy=true, and wavelength= for longer or shorter waves (zoomdown migrate rewrites it)`, line);
-    attrs.wavy = 'true';
-    return;
-  }
-  throw new MarkupError(`${where}wavy must be true or false`, line);
+  if (!(value.trim() && Number(value) > 0)) throw new MarkupError('wavy must be true, false or a positive number of waves', line);
+  if ('wavelength' in attrs) throw new MarkupError(`wavelength goes with wavy=true: wavy=${value} sets the number of waves instead`, line);
 }
 
 export function normalizeStyles(styles: Record<string, string | Record<string, unknown>> | undefined): StyleSheet {
@@ -825,7 +821,6 @@ export function normalizeStyles(styles: Record<string, string | Record<string, u
       for (const key of Object.keys(value)) if (key.includes('_')) formerSpelling(`Style ${name}: "${key}" is now written ${key.replace(/_/g, '-')}`);
       result[name] = Object.fromEntries(Object.entries(value).map(([key, item]) => [flagName(key), String(item)]));
     }
-    if ('wavy' in result[name]) checkWavy(result[name], null, `Style ${name}: `);
   }
   return result;
 }

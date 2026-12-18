@@ -4,8 +4,7 @@
  * `return-to-parent`, `[[move_along: …]]` and `[[skip_next: …]]`, rates with underscores,
  * `style="color: …"`, `[[subslide: …]]`, targets written without `#`, `preview` on a `[[pdf: …]]`
  * (its first page always shows), a span inside text carrying a block's attributes, `::: element`
- * around anything but a table, `::: tiles` (now a `::: grid`), a count of waves on `wavy` (now
- * `wavy=true`: the waves keep their length), and settings written in camelCase. Each deck is then read before (its former spellings read in
+ * around anything but a table, `::: tiles` (now a `::: grid`), and settings written in camelCase. Each deck is then read before (its former spellings read in
  * legacy mode) and after (strictly): both readings must make the same document, or nothing is
  * written.
  *
@@ -59,7 +58,6 @@ function attributeSpellings(text: string, counter: Counter): string {
   out = rewrite(out, new RegExp(`(?<=[\\s{,]|^)(${FLAGS.join('|')})(?=[\\s},\\]]|$)`, 'g'), (name) => name.replace(/_/g, '-'), 'names with hyphens', counter);
   out = rewrite(out, /(?<![\w#./\\$-])([a-z]+(?:_[a-z]+)+)(?==)/g, (name) => name.replace(/_/g, '-'), 'names with hyphens', counter);
   out = rewrite(out, new RegExp(`(?<=rate=)(${RATES.join('|')})(?![\\w-])`, 'g'), (rate) => rate.replace(/_/g, '-'), 'rates with hyphens', counter);
-  out = rewrite(out, /(?<![\w#./\\$-])wavy=-?(?:\d+\.?\d*|\.\d+)(?![\w.])/g, () => 'wavy=true', 'wavy=true, the waves of a fixed length', counter);
   return out;
 }
 

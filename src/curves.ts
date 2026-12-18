@@ -3,7 +3,8 @@
  *
  * A connection's path is a chain of cubic Bézier curves, measured by its length: an arc that
  * leaves at an angle (`bend`, as TikZ draws it), a loop back to the element it leaves (`loop`), a
- * regular wave along the straight line (`wavy`), or a smooth curve through given points (`via`).
+ * regular wave along the straight line (`wavy`, of a fixed wavelength or a number of waves), or a
+ * smooth curve through given points (`via`).
  * Points along it, its direction, the part between two distances and its dashes all come from a
  * table of samples made once, when the slide is laid out; what is drawn keeps the exact curves.
  *
@@ -357,11 +358,11 @@ export function waveCubics(start: Vec, end: Vec, wavelength: number, amplitude: 
 }
 
 /**
- * `waves` periods of a sine from `start` to `end`, `amplitude` away from the straight line at most.
- * Over its first and last quarter period the wave grows from the line and settles back on it, so
- * that it leaves and arrives along the line.
+ * `waves` periods of a sine from `start` to `end`, `amplitude` away from the straight line at most:
+ * a longer line has longer waves. Over its first and last quarter period the wave grows from the
+ * line and settles back on it, so that it leaves and arrives along the line.
  */
-function sineCubics(start: Vec, end: Vec, waves: number, amplitude: number): Cubic[] {
+export function sineCubics(start: Vec, end: Vec, waves: number, amplitude: number): Cubic[] {
   const length = distance(start, end);
   const along: Vec = [(end[0] - start[0]) / length, (end[1] - start[1]) / length];
   const across: Vec = [-along[1], along[0]];

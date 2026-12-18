@@ -2418,9 +2418,9 @@ export class ASTTransformer {
         throw new MarkupError('via must list points: (x,y) on the slide, +(x,y) from the start, ++(x,y) from the point before', item.line);
       }
       if ('looseness' in item.attributes && !styledHere.has('looseness') && !('bend' in item.attributes) && !('loop' in item.attributes)) throw new MarkupError('looseness requires bend or loop', item.line);
-      for (const key of ['wavelength', 'amplitude']) {
-        if (key in item.attributes && !styledHere.has(key) && item.attributes.wavy !== 'true') throw new MarkupError(`${key} requires wavy=true`, item.line);
-      }
+      const waving = 'wavy' in item.attributes && item.attributes.wavy !== 'false';
+      if ('amplitude' in item.attributes && !styledHere.has('amplitude') && !waving) throw new MarkupError('amplitude requires wavy', item.line);
+      if ('wavelength' in item.attributes && !styledHere.has('wavelength') && !waving) throw new MarkupError('wavelength requires wavy=true', item.line);
       // A connection's label: on which side of the edge, in the label's own frame along it, and whether it turns along the edge.
       if ('label_side' in item.attributes && !['above', 'below', 'on'].includes(item.attributes.label_side)) throw new MarkupError('An arrow\'s or a line\'s label_side must be above, below or on', item.line);
       if ('slanted' in item.attributes && !['true', 'false'].includes(item.attributes.slanted)) throw new MarkupError('slanted must be true or false', item.line);

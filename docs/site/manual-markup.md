@@ -88,7 +88,6 @@ If you use an older spelling, ZoomDown identifies the line and suggests the curr
 | `[[snippet: name key=value]]` | `[[name: key=value]]` |
 | `snippets:` in the front matter, a `snippets/` folder | `components:`, a `components/` folder |
 | `[[pdf: a.pdf #a preview]]` | `[[pdf: a.pdf #a]]`: a PDF always shows its first page |
-| `wavy=3`, a number of waves | `wavy=true`: the waves keep their length, set by `wavelength` (default 0.5), so a longer arrow has more of them |
 
 Run `zoomdown migrate <deck> [parts…] [course.yaml] [--from VERSION]` to update a deck, its
 imports, its components and any YAML settings it extends. The command parses each deck before and
@@ -904,7 +903,7 @@ first, as in `[[line: #l (1,1) -> (1,4)]]`. Use `<->` for an arrowhead at both e
 ZoomDown positions connections after their endpoints. You can place a brace along a connection, but
 you can’t position an element relative to it or target it with another connection, box or blob.
 
-A connection is straight unless it takes one of `bend`, `loop`, `wavy=true` and `via`. A curve stops
+A connection is straight unless it takes one of `bend`, `loop`, `wavy` and `via`. A curve stops
 at each element's border along its own way, and an arrow's tip points along its last stretch;
 labels, `label-pos`, `slanted`, dashes, hand-drawn strokes and `halo-bridge` follow the curve.
 
@@ -944,9 +943,9 @@ labels, `label-pos`, `slanted`, dashes, hand-drawn strokes and `halo-bridge` fol
 | `bend` | degrees (unlike `angle` and `start-angle`, in radians) | | an arc leaving at that angle to the line between the ends and arriving at the mirrored one, as TikZ's `bend left` (negative bends right) |
 | `loop` | `above`, `below`, `left`, `right`, degrees | | a loop from an element back to itself (`from` and `to` the same element), on the side named or toward that angle (0 right, 90 above), leaving 35 degrees to one side of its direction and returning 35 degrees to the other |
 | `looseness` | positive number | 1 | how far a bend or a loop reaches; requires `bend` or `loop` |
-| `wavy` | `true`, `false` | `false` | a regular wave along the straight line, growing from it over the first quarter wave and settling back over the last; the waves keep their length, so a longer connection has more of them; a wavy arrow keeps the ends of the straight one, and its tip points the same way |
+| `wavy` | `true`, `false`, a positive number | `false` | a regular wave along the straight line, growing from it over the first quarter wave and settling back over the last. With `true` the waves keep their length, so a longer connection has more of them; with a number the connection has that many waves, longer on a longer connection. A wavy arrow keeps the ends of the straight one, and its tip points the same way |
 | `wavelength` | units | 0.5 | the length of a wave, crest to crest; the wave holds a whole number of half waves, and its length and height stretch together by the little that takes; with no `amplitude`, the amplitude is a fifth of the wavelength; requires `wavy=true` |
-| `amplitude` | units | 0.1 | how far the wave reaches from the line, to the left of the way first (negative: to the right); with no `wavelength`, the wavelength is five times the amplitude; requires `wavy=true` |
+| `amplitude` | units | 0.1 | how far the wave reaches from the line, to the left of the way first (negative: to the right); with `wavy=true` and no `wavelength`, the wavelength is five times the amplitude; requires `wavy` |
 | `via` | `(x,y)`, `+(x,y)`, `++(x,y)` … | | a smooth curve through the points: `+(x,y)` from the start (the center or anchor it leaves), so that it moves with its elements, `++(x,y)` from the point before, `(x,y)` on the slide |
 | `opacity` | 0 to 1 | 1 | |
 | `step`, `hide`, `run-time`, `lag`, `href`, `hover` | | | as for elements; connections fade only |

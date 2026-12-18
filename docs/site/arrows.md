@@ -175,7 +175,8 @@ widen a bend or loop, or set it below 1 to tighten it.
 Use `wavy=true` for a wavy arrow. Its waves keep their length, so a longer arrow has more waves.
 The `wavelength` sets the length of each wave (default 0.5 units), and the `amplitude` sets its
 distance from the straight path (default 0.1 units). If you set only one of them, the other
-changes with it, so the waves keep their shape. To choose points along a curve, use `via`. A point written `+(x,y)` moves with the start of
+changes with it, so the waves keep their shape. Use `wavy=3` instead for exactly three waves, which
+grow longer on a longer arrow. To choose points along a curve, use `via`. A point written `+(x,y)` moves with the start of
 the arrow. A point written `(x,y)` stays fixed on the slide.
 
 ```zoomdown

@@ -1385,14 +1385,15 @@ Put the title, text sizes, math commands and styles between `---` lines at the s
 [[box: #shapes-source, .panel]]
 
 ```markdown {#shapes-source width=18.25 .boxed}
-[[rectangle: #box at=center:(3.5,7.0) width=3.4 height=1.8 corner-radius=0.3 color=BLUE_E fill-opacity=0.15]]
+[[rectangle: #box at=center:(3.5,7.1) width=3.4 height=1.8 corner-radius=0.3 color=BLUE_E fill-opacity=0.15]]
 [[circle: #disk right-of=#box buff=4 radius=0.9 color=GREEN_E href=https://puppis.github.io/zoomdown/]]
 [[arrow: #box -> #disk, #edge, label="sends a request", bend=20]]
 [[arrow: #disk -> #disk, #self, loop=above, tip=open, color=GREEN_E]]
-[[line: #disk -> (15.5,8.5), #drop, color=GRAY, dashed=true, label="a dashed line", slanted=true]]
+[[arrow: #disk -> (15.5,5.8), #wave, wavy=true, label="a wavy arrow", slanted=true]]
+[[line: #disk -> (15.5,8.6), #drop, color=GRAY, dashed=true, label="a dashed line", slanted=true]]
 ```
 
-[[rectangle: #box at=center:(3.5,7.0) width=3.4 height=1.8 corner-radius=0.3 color=BLUE_E fill-opacity=0.15]]
+[[rectangle: #box at=center:(3.5,7.1) width=3.4 height=1.8 corner-radius=0.3 color=BLUE_E fill-opacity=0.15]]
 
 [[circle: #disk right-of=#box buff=4 radius=0.9 color=GREEN_E href=https://puppis.github.io/zoomdown/]]
 
@@ -1400,13 +1401,15 @@ Put the title, text sizes, math commands and styles between `---` lines at the s
 
 [[arrow: #disk -> #disk, #self, loop=above, tip=open, color=GREEN_E]]
 
-[[line: #disk -> (15.5,8.5), #drop, color=GRAY, dashed=true, label="a dashed line", slanted=true]]
+[[arrow: #disk -> (15.5,5.8), #wave, wavy=true, label="a wavy arrow", slanted=true]]
+
+[[line: #disk -> (15.5,8.6), #drop, color=GRAY, dashed=true, label="a dashed line", slanted=true]]
 
 [a rectangle, #box]{.footnote font-size=16 below=#box buff=0.2}
 
 [Click the circle to open the guide ↗]{#shapes-link .footnote font-size=16 color=BLUE_E below=#disk buff=0.25 href=https://puppis.github.io/zoomdown/}
 
-Use `bend` for a curve, `loop` for a self-loop and `dashed=true` for a dashed line. Add `href=` to make any element a link, like the circle. {#shapes-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
+Use `bend` for a curve, `loop` for a self-loop, `wavy=true` for waves and `dashed=true` for dashes. Add `href=` to make any element a link, like the circle. {#shapes-more .footnote above-right-of=#BOTTOMLEFT width=18.75}
 
 Draw a shape with `[[rectangle: …]]`. Give it an ID after `#` and set `color` and `fill-opacity`. Connect shapes with `[[arrow: #box -> #disk]]` and add a label if needed. {#shapes-key .key above=#shapes-more left-aligned=#shapes-more buff=0.2 width=18.75}
 
