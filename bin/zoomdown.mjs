@@ -1164,9 +1164,11 @@ function run(command, task) {
 }
 
 // The command line runs only when this file is the program (also through the app's own command,
-// desktop/bin/zoomdown.sh); imported by the desktop app, it only lends its functions.
+// desktop/bin/zoomdown.sh); imported by the desktop app, it only lends its functions. The app's
+// own process (process.type 'browser') never runs it, even when started with this file first: the
+// app then runs the command in a process of its own (desktop/command.mjs).
 const invoked = process.argv[1] ? (() => { try { return realpathSync(process.argv[1]); } catch { return process.argv[1]; } })() : '';
-if (invoked && pathToFileURL(invoked).href === import.meta.url) {
+if (invoked && pathToFileURL(invoked).href === import.meta.url && process.type !== 'browser') {
   const [command, ...rest] = process.argv.slice(2);
   const commands = { open, serve: open, build, jump, migrate };
   if (command === undefined || command === '-h' || command === '--help' || command === 'help') usage();

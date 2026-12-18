@@ -33,6 +33,7 @@ import { showSetup } from './setup-page.mjs';
 import { isRemotePage, remotePage } from './remote.mjs';
 import { assistantWindows } from './assistant.mjs';
 import { startAppSocket } from './app-socket.mjs';
+import { commandArguments } from './command.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, '..');
@@ -1111,17 +1112,16 @@ function allowMedia() {
 }
 
 /**
- * The app's program with one of the zoomdown command's words first, as `zoomdown open slides.zd`
- * reaches it where the Linux package puts the program itself on the PATH as zoomdown: it runs the
- * command, as its launcher (desktop/bin/zoomdown.sh) does, without a window, and ends with it. A
- * file of that name in the folder is a deck, as before.
+ * The app's program with one of the zoomdown command's words first, or with the command's script
+ * first (command.mjs says when): it runs the command, as its launcher (desktop/bin/zoomdown.sh)
+ * does, without a window, and ends with it.
  */
-const COMMAND_WORDS = new Set(['open', 'serve', 'jump', 'check', 'build', 'mcp', 'migrate', 'editors', 'help', '--help', '-h']);
-const commandWord = startArguments()[0];
-const asCommand = Boolean(commandWord && COMMAND_WORDS.has(commandWord) && !existsSync(resolve(commandWord)));
+const COMMAND_SCRIPT = join(packageRoot, 'bin', 'zoomdown.mjs');
+const commandArgs = commandArguments(startArguments(), { script: COMMAND_SCRIPT });
+const asCommand = commandArgs !== null;
 if (asCommand) {
   if (process.platform === 'darwin') app.dock?.hide();
-  const command = spawn(process.execPath, [join(packageRoot, 'bin', 'zoomdown.mjs'), ...startArguments()], { stdio: 'inherit', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
+  const command = spawn(process.execPath, [COMMAND_SCRIPT, ...commandArgs], { stdio: 'inherit', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
   command.on('exit', (code) => app.exit(code ?? 1));
   command.on('error', (error) => {
     console.error(error.message);
