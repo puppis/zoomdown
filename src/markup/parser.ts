@@ -15,7 +15,7 @@ import {
   CELL_ATTRS, DASH_ATTRS, LABEL_SIDES, LAYOUT, SHAPE_LABEL_ATTRS, NEIGHBORS, POSITION_REFERENCES, RATE_NAMES, SHAPES, SKETCH_ATTRS, STROKE_ATTRS, TEXT_LIKE, TIMING_ATTRS, TREMBLE_ATTRS,
   VECTOR_KINDS, VERTICAL_POSITION, VIDEO_EXTENSIONS, FILL_STYLE_NAMES, CHART_ATTRS, CHART_TYPE_NAMES, DIAGONALS, TABLE_ATTRS, TABLE_RULE_NAMES,
   INHERITED_ATTRS, gradientColor,
-  ActionSpec, AlignSpec, alignBlocks, AnimationStep, BARE_FLAGS, INCLUDE_ROW, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LIFELINE_BEFORE, ALIGN_BLOCK, LAYOUT_KINDS, FRAME_PLACEMENT, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
+  ActionSpec, AlignSpec, alignBlocks, AnimationStep, BARE_FLAGS, INCLUDE_ROW, LayoutSpec, placedChildren, trackList, trackSize, LAYOUT_ATTRS, LAYOUT_HOLDER, LIFELINE_BEFORE, ALIGN_BLOCK, LAYOUT_KINDS, FRAME_PLACEMENT, PLACED_BY_LAYOUT, RENAMED_ATTRIBUTES, MEANING_CHANGES, checkWavy, formerSpelling, readingLegacy, writtenBefore, fenceLength, insideFence, ElementSpec, EventSpec, GroupSpec, CodeSlideSpec, IncludeSpec, InlineSpan, MarkupDocument, MarkupError, TableSpec,
   type CellAlignment,
   type ListItem,
   NextSpec, SkipNextSpec, SlideItem, SlideSpec, StepChange, StyleSheet, Attributes, applyStyles, roleStyledKeys, attachmentTargets, checkClassName, childKey, connectionEnd, endpoint, styledKeys,
@@ -2310,7 +2310,7 @@ export class ASTTransformer {
     if (item instanceof LayoutSpec) allowed = new Set(LAYOUT_ATTRS[item.kind]);
     else if (item.kind === 'group') allowed = new Set(GROUP_ATTRS);
     else if (CONNECTIONS.has(item.kind)) {
-      allowed = new Set(['id', 'step', 'hide', 'color', 'from', 'to', 'buff', 'buff_start', 'buff_end', 'offset', 'dx', 'dy', ...DASH_ATTRS, 'halo_bridge', 'halo_width', 'tip', 'tip_start', 'tip_length', 'tip_width', 'bend', 'loop', 'looseness', 'wavy', 'amplitude', 'via', 'label', 'label_buff', 'label_color', 'label_pos', 'label_side', 'label_width', 'slanted', 'font', 'font_size', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);
+      allowed = new Set(['id', 'step', 'hide', 'color', 'from', 'to', 'buff', 'buff_start', 'buff_end', 'offset', 'dx', 'dy', ...DASH_ATTRS, 'halo_bridge', 'halo_width', 'tip', 'tip_start', 'tip_length', 'tip_width', 'bend', 'loop', 'looseness', 'wavy', 'wavelength', 'amplitude', 'via', 'label', 'label_buff', 'label_color', 'label_pos', 'label_side', 'label_width', 'slanted', 'font', 'font_size', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);
     }
     else if (ATTACHMENTS.has(item.kind)) {
       allowed = new Set(['id', 'target', 'step', 'hide', 'color', 'buff', 'opacity', 'href', ...STROKE_ATTRS, ...TIMING_ATTRS, ...SKETCH_ATTRS]);
@@ -2404,7 +2404,7 @@ export class ASTTransformer {
       }
       for (const key of ['tip', 'tip_start']) if (key in item.attributes && !(TIP_KINDS as readonly string[]).includes(item.attributes[key])) throw new MarkupError(`${shownName(key)} must be triangle, open or none`, item.line);
       // The way a connection goes: straight, or one of a bend, a loop, a wave and a curve through points.
-      const ways = ['bend', 'loop', 'wavy', 'via'].filter((key) => key in item.attributes);
+      const ways = ['bend', 'loop', 'wavy', 'via'].filter((key) => key in item.attributes && !(key === 'wavy' && item.attributes.wavy === 'false'));
       if (ways.length > 1) throw new MarkupError(`${ways.join(' and ')} cannot be combined: a connection bends, loops, waves or passes through points`, item.line);
       if ('loop' in item.attributes) {
         const side = item.attributes.loop;
@@ -2418,7 +2418,9 @@ export class ASTTransformer {
         throw new MarkupError('via must list points: (x,y) on the slide, +(x,y) from the start, ++(x,y) from the point before', item.line);
       }
       if ('looseness' in item.attributes && !styledHere.has('looseness') && !('bend' in item.attributes) && !('loop' in item.attributes)) throw new MarkupError('looseness requires bend or loop', item.line);
-      if ('amplitude' in item.attributes && !styledHere.has('amplitude') && !('wavy' in item.attributes)) throw new MarkupError('amplitude requires wavy', item.line);
+      for (const key of ['wavelength', 'amplitude']) {
+        if (key in item.attributes && !styledHere.has(key) && item.attributes.wavy !== 'true') throw new MarkupError(`${key} requires wavy=true`, item.line);
+      }
       // A connection's label: on which side of the edge, in the label's own frame along it, and whether it turns along the edge.
       if ('label_side' in item.attributes && !['above', 'below', 'on'].includes(item.attributes.label_side)) throw new MarkupError('An arrow\'s or a line\'s label_side must be above, below or on', item.line);
       if ('slanted' in item.attributes && !['true', 'false'].includes(item.attributes.slanted)) throw new MarkupError('slanted must be true or false', item.line);
@@ -3011,6 +3013,7 @@ export class ASTTransformer {
   }
 
   private _checkAttrs(attrs: Attributes, allowed: Set<string>, line: number): void {
+    if ('wavy' in attrs) checkWavy(attrs, line);
     for (const [old, now] of Object.entries(RENAMED_ATTRIBUTES)) {
       if (old in attrs) throw new MarkupError(`${shownName(old)} is now called ${shownName(now)}, written bare as in [[include: #id ${shownName(now)}]]`, line);
     }
@@ -3026,7 +3029,7 @@ export class ASTTransformer {
     for (const key of [...GEOMETRY, 'font_size', 'size', 'buff', 'radius', 'corner_radius', 'stroke_width', 'fill_opacity', 'opacity', 'dx', 'dy', 'run_time', 'lag',
       'start_angle', 'scale', 'roughness', 'bowing', 'hachure_angle', 'hachure_gap', 'fill_weight', 'seed', 'smoothness', 'tremble_amplitude', 'tremble_rate',
       'padding_x', 'padding_y', 'header_opacity', 'stripe_opacity', 'min', 'max', 'row_rule_width', 'col_rule_width', 'header_col_rule_width', 'label_buff', 'sublabel_buff', 'sublabel_font_size', 'halo_width',
-      'tip_length', 'tip_width', 'sublabel_width', 'bend', 'looseness', 'wavy', 'amplitude', 'buff_start', 'buff_end', 'flow_top', 'flow_left', 'label_width', 'line_height', 'header_font_size']) {
+      'tip_length', 'tip_width', 'sublabel_width', 'bend', 'looseness', 'wavelength', 'amplitude', 'buff_start', 'buff_end', 'flow_top', 'flow_left', 'label_width', 'line_height', 'header_font_size']) {
       if (!(key in attrs)) continue;
       // A chart's scale is its value axis's, linear or log, not a factor.
       if (key === 'scale' && allowed.has('x_title')) {
@@ -3038,7 +3041,7 @@ export class ASTTransformer {
       if (['buff_start', 'buff_end', 'corner_radius', 'stroke_width', 'lag', 'roughness', 'bowing', 'fill_weight', 'seed', 'tremble_amplitude', 'padding_x', 'padding_y', 'row_rule_width', 'col_rule_width', 'header_col_rule_width', 'label_buff', 'sublabel_buff', 'halo_width', 'flow_top', 'flow_left'].includes(key) && number < 0) {
         throw new MarkupError(`${shownName(key)} must be nonnegative`, line);
       }
-      if (['radius', 'run_time', 'hachure_gap', 'tremble_rate', 'tip_length', 'tip_width', 'looseness', 'wavy', 'label_width', 'line_height', 'header_font_size', 'sublabel_font_size', 'sublabel_width', 'scale'].includes(key) && number <= 0) throw new MarkupError(`${shownName(key)} must be positive`, line);
+      if (['radius', 'run_time', 'hachure_gap', 'tremble_rate', 'tip_length', 'tip_width', 'looseness', 'wavelength', 'label_width', 'line_height', 'header_font_size', 'sublabel_font_size', 'sublabel_width', 'scale'].includes(key) && number <= 0) throw new MarkupError(`${shownName(key)} must be positive`, line);
       if (['fill_opacity', 'opacity', 'smoothness', 'header_opacity', 'stripe_opacity'].includes(key) && (number < 0 || number > 1)) {
         throw new MarkupError(`${shownName(key)} must be between zero and one`, line);
       }

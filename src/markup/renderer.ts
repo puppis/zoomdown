@@ -1783,7 +1783,7 @@ export class MarkupRenderer {
 
   /**
    * Create an arrow or line between laid-out objects or fixed coordinates: straight, or bent
-   * (`bend`), a loop (`loop`), wavy (`wavy`) or through points (`via`), with an arrow's tip
+   * (`bend`), a loop (`loop`), wavy (`wavy=true`) or through points (`via`), with an arrow's tip
    * (`tip`) a filled triangle, open or none.
    */
   async connection(element: ElementSpec, objects: Map<string, Mobject>, frame: Frame = LOCAL_FRAME): Promise<Mobject> {
@@ -1841,12 +1841,13 @@ export class MarkupRenderer {
       start3 = [a[0] + unit[0] * from, a[1] + unit[1] * from, a[2] + unit[2] * from];
       end3 = [b[0] - unit[0] * to, b[1] - unit[1] * to, b[2] - unit[2] * to];
       straight = Math.hypot(end3[0] - start3[0], end3[1] - start3[1], end3[2] - start3[2]);
-      if ('wavy' in attrs) {
+      if (attrs.wavy === 'true') {
         // A wave runs where the straight connection would, between the same ends, and settles on it
         // at the base of the tip: the tip is the straight arrow's, and points where that one points.
         const reach = tip === 'none' ? 0 : Math.min(tipSize(tip, width, straight, explicit('tip_length'), explicit('tip_width'))[0], 0.75 * straight);
         const last: Vec = [end3[0] - unit[0] * reach, end3[1] - unit[1] * reach];
-        const wave = waveCubics([start3[0], start3[1]], last, Number(attrs.wavy), numberValue(attrs, 'amplitude', element.line, WAVE_AMPLITUDE) as number);
+        const [wavelength, amplitude] = waveSize(numberValue(attrs, 'wavelength', element.line), numberValue(attrs, 'amplitude', element.line));
+        const wave = waveCubics([start3[0], start3[1]], last, wavelength, amplitude);
         path = new Spline(reach > 0 ? [...wave, lineCubic(last, [end3[0], end3[1]])] : wave);
         tipDirection = [unit[0], unit[1]];
       } else if (isArrow && (tip !== 'triangle' || tipStart !== 'none')) path = new Spline([lineCubic([start3[0], start3[1]], [end3[0], end3[1]])]);
@@ -1996,6 +1997,21 @@ const UNSEEN_FILL = 1e-6;
 
 /** How far a wavy connection reaches from its line unless `amplitude` says otherwise: a wave read as such, close to its line. */
 export const WAVE_AMPLITUDE = 0.1;
+/** The length of a wavy connection's waves, crest to crest, unless `wavelength` says otherwise. */
+export const WAVE_LENGTH = 0.5;
+
+/**
+ * The wavelength and the amplitude of a wavy connection: those given, the defaults when neither
+ * is. When only one is given, the other keeps the default wave's shape (an amplitude a fifth of
+ * the wavelength). A negative amplitude puts the first crest to the right.
+ */
+export function waveSize(wavelength: number | null, amplitude: number | null): [number, number] {
+  const ratio = WAVE_AMPLITUDE / WAVE_LENGTH;
+  if (wavelength !== null && amplitude !== null) return [wavelength, amplitude];
+  if (wavelength !== null) return [wavelength, wavelength * ratio];
+  if (amplitude !== null && amplitude !== 0) return [Math.abs(amplitude) / ratio, amplitude];
+  return [WAVE_LENGTH, amplitude ?? WAVE_AMPLITUDE];
+}
 
 /** The space an arrow leaves at each end unless `buff` says otherwise, so that its tip does not touch what it reaches. */
 export const ARROW_GAP = 0.08;

@@ -342,12 +342,26 @@ export function throughPoints(points: readonly Vec[]): Cubic[] {
 }
 
 /**
- * A regular wave from `start` to `end`: `waves` periods of a sine `amplitude` away from the
- * straight line at most, its first crest to the left of the way (to the right with a negative
- * amplitude). Over its first and last quarter period the wave grows from the line and settles
- * back on it, so that it leaves and arrives along the line.
+ * A regular wave from `start` to `end`, about `wavelength` from crest to crest and `amplitude` away
+ * from the straight line at most, its first crest to the left of the way (to the right with a
+ * negative amplitude). A longer line has more waves, not longer ones. The wave holds a whole
+ * number of half waves, so that it meets the line at both ends: its wavelength and its amplitude
+ * stretch together by the little that takes, and the wave keeps its shape.
  */
-export function waveCubics(start: Vec, end: Vec, waves: number, amplitude: number): Cubic[] {
+export function waveCubics(start: Vec, end: Vec, wavelength: number, amplitude: number): Cubic[] {
+  const length = distance(start, end);
+  if (!(length > 0)) return [lineCubic(start, end)];
+  const halves = Math.max(1, Math.round((2 * length) / wavelength));
+  const stretch = (2 * length) / (halves * wavelength);
+  return sineCubics(start, end, halves / 2, amplitude * stretch);
+}
+
+/**
+ * `waves` periods of a sine from `start` to `end`, `amplitude` away from the straight line at most.
+ * Over its first and last quarter period the wave grows from the line and settles back on it, so
+ * that it leaves and arrives along the line.
+ */
+function sineCubics(start: Vec, end: Vec, waves: number, amplitude: number): Cubic[] {
   const length = distance(start, end);
   const along: Vec = [(end[0] - start[0]) / length, (end[1] - start[1]) / length];
   const across: Vec = [-along[1], along[0]];

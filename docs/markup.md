@@ -376,7 +376,8 @@ or `dotted=true` breaks the stroke (`dash-length`, `dash-gap`); `label-side=on` 
 on the line, over a patch of the background that breaks it; `dx`, `dy` move it whole. A
 connection curves with one of `bend` (degrees, as TikZ's `bend left`; `looseness`), `loop`
 (`above`, `below`, `left`, `right` or degrees, from an element back to itself; `looseness`),
-`wavy` (a number of waves; `amplitude`, 0.1) and `via` (points `+(x,y)` from the start,
+`wavy=true` (waves of a fixed length, more of them on a longer line; `wavelength`, 0.5, and
+`amplitude`, 0.1) and `via` (points `+(x,y)` from the start,
 `++(x,y)` from the point before, `(x,y)` on the slide); a curve stops at each element's border
 along its own way, its tip follows its last stretch, and labels, dashes and `halo-bridge` follow
 it. Connections are created after all other elements, cannot anchor other elements (a brace may

@@ -5,7 +5,7 @@ import { BRIDGE_PATHS, type BridgePath } from '../src/bridges';
 import { sketch } from '../src/sketch';
 import { MarkupParser } from '../src/markup/parser';
 import { MarkupRenderer, tipSize, type RoundMobject } from '../src/markup/renderer';
-import type { ElementSpec } from '../src/markup/ast';
+import { readLegacy, type ElementSpec } from '../src/markup/ast';
 
 const distance = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const renderer = new MarkupRenderer({ basePath: 'x' });
@@ -61,7 +61,7 @@ describe('paths of curves', () => {
   });
 
   it('wave regularly, leaving and arriving along the line', () => {
-    const wave = new Spline(waveCubics([0, 0], [4, 0], 2.5, 0.3));
+    const wave = new Spline(waveCubics([0, 0], [4, 0], 1.6, 0.3));
     expect(distance(wave.start, [0, 0])).toBeLessThan(1e-12);
     expect(distance(wave.end, [4, 0])).toBeLessThan(1e-12);
     expect(distance(wave.directionAt(0), [1, 0])).toBeLessThan(1e-6);
@@ -71,6 +71,30 @@ describe('paths of curves', () => {
     expect(Math.min(...ys)).toBeCloseTo(-0.3, 2);
     // The first crest is to the left of the way, up here.
     expect(wave.pointAt(wave.length * 0.1)[1]).toBeGreaterThan(0);
+  });
+
+  it('wave with waves of the same length on a longer line, more of them', () => {
+    // The crests of a wave along the x axis: where y turns from rising to falling, and their heights.
+    const crests = (length: number, wavelength: number, amplitude: number) => {
+      const ys = new Spline(waveCubics([0, 0], [length, 0], wavelength, amplitude)).polyline();
+      const tops = ys.filter((p, i) => i > 0 && i < ys.length - 1 && p[1] > ys[i - 1][1] && p[1] >= ys[i + 1][1] && p[1] > amplitude / 2);
+      return { count: tops.length, height: Math.max(...ys.map(([, y]) => y)), spacing: tops.length > 1 ? (tops[tops.length - 1][0] - tops[0][0]) / (tops.length - 1) : null };
+    };
+    for (const length of [2, 4, 8]) {
+      const wave = crests(length, 0.5, 0.1);
+      expect(wave.count, `${length}`).toBe(length / 0.5);
+      expect(wave.spacing, `${length}`).toBeCloseTo(0.5, 2);
+      expect(wave.height, `${length}`).toBeCloseTo(0.1, 2);
+    }
+    // A length that holds no whole number of half waves stretches the wave a little, shape and all.
+    const odd = crests(4.1, 0.5, 0.1);
+    expect(odd.count).toBe(8);
+    expect(odd.spacing).toBeCloseTo(4.1 / 8, 2);
+    expect(odd.height).toBeCloseTo(0.1 * (4.1 / 8 / 0.5), 2);
+    // A line shorter than half a wave has half a wave, its amplitude in proportion.
+    const short = new Spline(waveCubics([0, 0], [0.1, 0], 0.5, 0.1)).polyline().map(([, y]) => y);
+    expect(Math.max(...short)).toBeLessThan(0.1 * (0.2 / 0.5) + 1e-3);
+    expect(Math.min(...short)).toBeGreaterThan(-1e-9);
   });
 
   it('read via points from the slide, from the start, or from the point before', () => {
@@ -175,11 +199,11 @@ describe('curved arrows and lines', () => {
 
   it('wavy: wave between the outlines, and via: pass through points given from the start', async () => {
     // Without a gap, the wave leaves and reaches the outlines on the line between them.
-    const flush = await connection('arrow', { from: '#a', to: '#b', wavy: '2', amplitude: '0.2', buff: '0' }, objects);
+    const flush = await connection('arrow', { from: '#a', to: '#b', wavy: 'true', wavelength: '1', amplitude: '0.2', buff: '0' }, objects);
     expect(distance(ends(flush)[0], [0.25, 0])).toBeLessThan(1e-9);
     expect(distance(ends(flush)[1], [2.75, 0])).toBeLessThan(1e-9);
     // Its ends, gaps included, are those of the straight arrow.
-    const wave = await connection('arrow', { from: '#a', to: '#b', wavy: '2', amplitude: '0.2' }, objects);
+    const wave = await connection('arrow', { from: '#a', to: '#b', wavy: 'true', wavelength: '1', amplitude: '0.2' }, objects);
     const [start, end] = ends(wave);
     expect(distance(start, [0.33, 0])).toBeLessThan(1e-9);
     expect(distance(end, [2.67, 0])).toBeLessThan(1e-9);
@@ -194,9 +218,16 @@ describe('curved arrows and lines', () => {
   });
 
   it('wavy: reach a tenth of a unit from their line unless an amplitude says otherwise', async () => {
-    const reach = async (attrs: Record<string, string>) => Math.max(...(BRIDGE_PATHS.get(await connection('line', { wavy: '3', ...attrs })) as BridgePath).strokes.flat().map(([, y]) => Math.abs(y)));
+    const wave = async (attrs: Record<string, string>) => (BRIDGE_PATHS.get(await connection('line', { wavy: 'true', ...attrs })) as BridgePath).strokes.flat();
+    const reach = async (attrs: Record<string, string>) => Math.max(...(await wave(attrs)).map(([, y]) => Math.abs(y)));
+    // The line from the origin to (4,0) holds 16 half waves of 0.5 exactly.
     expect(await reach({})).toBeCloseTo(0.1, 2);
     expect(await reach({ amplitude: '0.15' })).toBeCloseTo(0.15, 2);
+    // A wavelength alone keeps the wave's shape: an amplitude a fifth of it.
+    expect(await reach({ wavelength: '1' })).toBeCloseTo(0.2, 2);
+    expect(await reach({ wavelength: '1', amplitude: '0.1' })).toBeCloseTo(0.1, 2);
+    // wavy=false is a straight line.
+    expect(await reach({ wavy: 'false' })).toBeLessThan(1e-9);
   });
 
   it('wavy: have the tip of the straight arrow, whatever the waves, the gaps and the tip', async () => {
@@ -207,14 +238,14 @@ describe('curved arrows and lines', () => {
       const unit = end.map((v) => v / Math.hypot(end[0], end[1]));
       const extras: Array<Record<string, string>> = [{}, { buff: '0.4' }, { buff_end: '0' }, { tip_length: '0.16', tip_width: '0.08' }, { dashed: 'true' }, { offset: '0.3' }];
       for (const extra of extras) {
-        for (const wavy of ['0.3', '1.2', '2', '4', '7.5']) {
+        for (const wavelength of ['0.3', '0.5', '1.2', '2', '7.5']) {
           const straight = await connection('arrow', { to, ...extra });
-          const wave = await connection('arrow', { to, wavy, amplitude: '0.25', ...extra });
+          const wave = await connection('arrow', { to, wavy: 'true', wavelength, amplitude: '0.25', ...extra });
           const [tip, left, right] = triangle(wave);
           const base = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2];
           const length = distance(tip, base);
-          expect((tip[0] - base[0]) / length, `${to} ${wavy}`).toBeCloseTo(unit[0], 9);
-          expect((tip[1] - base[1]) / length, `${to} ${wavy}`).toBeCloseTo(unit[1], 9);
+          expect((tip[0] - base[0]) / length, `${to} ${wavelength}`).toBeCloseTo(unit[0], 9);
+          expect((tip[1] - base[1]) / length, `${to} ${wavelength}`).toBeCloseTo(unit[1], 9);
           // Its point is where the straight arrow's is, and the stroke meets its base.
           expect(distance(tip, (BRIDGE_PATHS.get(straight) as BridgePath).ends[1])).toBeLessThan(1e-9);
           expect(distance((BRIDGE_PATHS.get(wave) as BridgePath).shaftEnds[1], base)).toBeLessThan(1e-6);
@@ -222,7 +253,7 @@ describe('curved arrows and lines', () => {
       }
     }
     // An open tip too.
-    const open = await connection('arrow', { wavy: '3', amplitude: '0.3', tip: 'open' });
+    const open = await connection('arrow', { wavy: 'true', wavelength: '1.2', amplitude: '0.3', tip: 'open' });
     const strokes = open.children[open.children.length - 1] as VMobject;
     const ys = strokes.getPoints().map(([, y]) => y);
     expect(Math.max(...ys)).toBeCloseTo(-Math.min(...ys), 9);
@@ -276,18 +307,27 @@ describe('curved arrows and lines', () => {
     const parse = (body: string) => new MarkupParser().parse(`::: slide {#s}\n[[circle: #a x=-2 y=0 radius=0.3]]\n\n[[circle: #b x=2 y=0 radius=0.3]]\n\n${body}\n:::`);
     for (const ok of [
       '[[arrow: #a -> #b, tip=open, tip-length=0.2, tip-width=0.1]]', '[[arrow: #a -> #b, bend=20, looseness=1.5]]', '[[arrow: #a -> #a, loop=above]]',
-      '[[line: #a -> #a, loop=45]]', '[[arrow: #a -> #b, wavy=2.5, amplitude=0.3, dashed=true]]', '[[arrow: #a -> #b, via="+(0.4,-0.3) ++(0.1,-0.9) (1,1)"]]',
+      '[[line: #a -> #a, loop=45]]', '[[arrow: #a -> #b, wavy=true, wavelength=0.6, amplitude=0.3, dashed=true]]',
+      '[[arrow: #a -> #b, wavy=true]]', '[[arrow: #a -> #b, wavy=false, bend=20]]', '[[arrow: #a -> #b, via="+(0.4,-0.3) ++(0.1,-0.9) (1,1)"]]',
     ]) expect(() => parse(ok)).not.toThrow();
     expect(() => parse('[[line: #a -> #b, tip=open]]')).toThrow(/tip applies to arrows only/);
     expect(() => parse('[[arrow: #a -> #b, tip=arrowhead]]')).toThrow(/tip must be triangle, open or none/);
     expect(() => parse('[[arrow: #a -> #b, tip-length=0]]')).toThrow(/tip-length must be positive/);
-    expect(() => parse('[[arrow: #a -> #b, bend=20, wavy=2]]')).toThrow(/bend and wavy cannot be combined/);
+    expect(() => parse('[[arrow: #a -> #b, bend=20, wavy=true]]')).toThrow(/bend and wavy cannot be combined/);
     expect(() => parse('[[arrow: #a -> #b, loop=above]]')).toThrow(/same element at both ends/);
     expect(() => parse('[[arrow: #a -> #a, loop=sideways]]')).toThrow(/loop must be above/);
     expect(() => parse('[[arrow: #a -> #b, via="(1,x)"]]')).toThrow(/via must list points/);
     expect(() => parse('[[arrow: #a -> #b, looseness=2]]')).toThrow(/looseness requires bend or loop/);
-    expect(() => parse('[[arrow: #a -> #b, amplitude=2]]')).toThrow(/amplitude requires wavy/);
-    expect(() => parse('[[arrow: #a -> #b, wavy=0]]')).toThrow(/wavy must be positive/);
+    expect(() => parse('[[arrow: #a -> #b, amplitude=2]]')).toThrow(/amplitude requires wavy=true/);
+    expect(() => parse('[[arrow: #a -> #b, wavelength=2, wavy=false]]')).toThrow(/wavelength requires wavy=true/);
+    expect(() => parse('[[arrow: #a -> #b, wavy=true, wavelength=0]]')).toThrow(/wavelength must be positive/);
+    expect(() => parse('[[arrow: #a -> #b, wavy=wobbly]]')).toThrow(/wavy must be true or false/);
+    // wavy counted the waves before 0.9.36: a count is refused, with what to write now.
+    expect(() => parse('[[arrow: #a -> #b, wavy=3]]')).toThrow(/wavy=3 counted the waves.*write wavy=true/);
+    expect(() => new MarkupParser().parse('::: styles\nrun: wavy=4 amplitude=0.1\n:::\n\n::: slide {#s}\n[[circle: #a x=-2 y=0 radius=0.3]]\n\n[[circle: #b x=2 y=0 radius=0.3]]\n\n[[arrow: #a -> #b .run]]\n:::')).toThrow(/wavy=4 counted the waves/);
+    // Read in legacy mode, as zoomdown migrate reads a deck before rewriting it, a count is a wave.
+    const legacy = readLegacy(() => parse('[[arrow: #a -> #b, wavy=3]]'));
+    expect(JSON.stringify(legacy)).toContain('"wavy":"true"');
     // A style may give every arrow an open tip.
     expect(() => new MarkupParser().parse('::: styles\narrow: tip=open\n:::\n\n::: slide {#s}\n[[circle: #a x=-2 y=0 radius=0.3]]\n\n[[circle: #b x=2 y=0 radius=0.3]]\n\n[[arrow: #a -> #b]]\n:::')).not.toThrow();
   });

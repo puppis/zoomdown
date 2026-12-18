@@ -172,13 +172,15 @@ widen a bend or loop, or set it below 1 to tighten it.
 
 ### Wavy arrows, and arrows through chosen points
 
-Use `wavy=3` for three waves. The `amplitude` sets the distance from the straight path (default 0.1
-units). To choose points along a curve, use `via`. A point written `+(x,y)` moves with the start of
+Use `wavy=true` for a wavy arrow. Its waves keep their length, so a longer arrow has more waves.
+The `wavelength` sets the length of each wave (default 0.5 units), and the `amplitude` sets its
+distance from the straight path (default 0.1 units). If you set only one of them, the other
+changes with it, so the waves keep their shape. To choose points along a curve, use `via`. A point written `+(x,y)` moves with the start of
 the arrow. A point written `(x,y)` stays fixed on the slide.
 
 ```zoomdown
 ::: slide {#waves width=16 height=3.5}
-[[arrow: (1,2) -> (7,2), wavy=3 amplitude=0.25]]
+[[arrow: (1,2) -> (7,2), wavy=true, amplitude=0.25]]
 [[dot: #s at=center:(9,3)]]
 [[dot: #t at=center:(15,3)]]
 [[arrow: #s -> #t, via="+(3,-2)"]]
